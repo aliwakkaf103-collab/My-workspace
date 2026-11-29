@@ -1,151 +1,130 @@
-# A30 AI Executive — Requirements and Acceptance Criteria
+# A30 AI Executive — Product Requirements
 
-- **Status:** Design baseline
-- **Requirement language:** MUST = mandatory; SHOULD = strong default; MAY = optional
+- **Status:** Consolidated design baseline
 - **Date:** 2026-11-29
+- **Requirement language:** MUST = mandatory; SHOULD = strong default; MAY = optional
+- **Detailed traceability:** [TRACEABILITY.md](TRACEABILITY.md)
 
-## 1. Product scope
+## 1. Product definition
 
-A30 AI Executive is a user-controlled executive orchestration system. It is not a general-purpose autonomous agent with unrestricted access. It coordinates models, specialist agents, knowledge, workflows, integrations, and enrolled devices under explicit policies.
+A30 AI Executive is a persistent, model-agnostic executive agent system with one central intelligence core, specialist agents, durable tasks, memory/knowledge, authorized communication and integrations, multi-device execution, proactive operations, business/resource intelligence, and defensive security.
 
-### In scope
+It is not unrestricted autonomous software. Autonomy operates within user-defined goals, policies, scoped permissions, approval requirements, and platform/legal constraints.
 
-- Executive command center and task lifecycle.
-- Multi-provider model routing.
-- Durable workflow orchestration.
-- Specialist agent runtime and registry.
-- User-controlled memory and knowledge.
-- Approval and policy enforcement.
-- Integration and device execution routing.
-- Android companion with future cross-platform device adapters.
-- Skill Foundry with sandboxing and activation gates.
-- Defensive Cyber Defense/SOC agent.
-- Audit, observability, cost governance, backup, and recovery.
+## 2. User-confirmed product requirements
 
-### Out of scope for initial release
+- The system MUST preserve a persistent identity, memory, projects, and task state independent of model provider and physical device.
+- The system MUST support a cloud-first hybrid architecture and offline-safe local operation.
+- The initial Android target MUST be considered no-Root, Galaxy A30 / Android 11 / 4 GB RAM.
+- The system MUST support background-first execution and preserve the foreground screen whenever a supported non-UI route exists.
+- The system SHOULD support floating bubble, notification shortcut, voice, and wake-word invocation where platform and battery conditions allow.
+- The system MUST use one executive core to coordinate specialist agents.
+- The system MUST support high autonomy for authorized routine work, with approval for important, sensitive, destructive, external high-impact, production-changing, and financial actions.
+- The system MUST support automatic, reviewable, editable, exportable, and deletable memory with provenance.
+- The system MUST support persistent knowledge with sources, confidence, contradiction/freshness handling, and fact/inference distinction.
+- The system MUST support multi-model routing without binding A30 identity to one provider.
+- The system MUST support multi-device enrollment, capability discovery, migration, revocation, and safe task handoff.
+- The system MUST support a Skill Foundry and isolated Self-Development Lab; new skills/capabilities require review and approval before activation.
+- The system SHOULD proactively monitor authorized projects/tasks and surface useful opportunities/issues without notification spam.
+- The system SHOULD support business/revenue analysis and resource self-sufficiency while retaining user control over finances and legal commitments.
+- The system MUST include a defensive Cyber Defense capability, independent Security Auditor, Incident Response Agent, and Security Operations Center.
+- The system MAY extend to authorized physical-world devices in future platform-specific phases.
 
-- Unrestricted autonomous financial activity.
-- Bypassing OS security or application access controls.
-- General offensive cyber operations or testing third-party assets without authorization.
-- Automatic public deployment or account connection without explicit authorization.
-- A requirement that every logical module be a separately deployed microservice.
-- Guaranteed background control of arbitrary Android applications.
+## 3. Functional requirements
 
-## 2. Functional requirements
+### FR-01 — Executive Command Center
+The system MUST provide one authenticated control surface for requests, task status, approvals, projects, agents, memory, devices, integrations, business/finance, security, and operations.
 
-### FR-01 — Command center
-The system MUST provide a single authenticated place to submit requests, inspect task state, view outputs, review pending approvals, manage devices, and inspect memory. It SHOULD support responsive web access before or alongside the Android companion.
+### FR-02 — Executive Console
+The system MUST support text and SHOULD support voice interaction. It MUST return a task acknowledgement, progress, final result, or a clear blocker.
 
-**Acceptance:** a user can create a task, follow its state, inspect its result, and see any approval requirement without accessing internal databases.
+### FR-03 — Durable task lifecycle
+The system MUST persist tasks and support dependencies, scheduling, deadlines, pause/resume, cancellation, retries, recovery, and outcome reconciliation.
 
-### FR-02 — Task orchestration
-The system MUST persist task state, support long-running workflows, deadlines, retries, cancellation, pause/resume, and recovery after worker restart.
+### FR-04 — Central intelligence
+The system MUST separate intent understanding, reasoning, planning, decision support, context retrieval, learning, and goal management from authorization.
 
-**Acceptance:** a test workflow survives process restart and resumes without losing its durable state or duplicating a verified side effect.
+### FR-05 — Multi-agent orchestration
+The system MUST register, assign, supervise, evaluate, isolate, suspend, and replace specialist agents with bounded manifests and scoped permissions.
 
-### FR-03 — Multi-model gateway
-The system MUST support multiple model providers through provider-neutral contracts and policy-controlled routing. It MUST record model/provider, latency, token usage where available, and cost.
+### FR-06 — Model-agnostic routing
+The system MUST route tasks across multiple allowed providers/models based on capability, quality, privacy, latency, availability, and budget. Fallback must obey the same policies.
 
-**Acceptance:** a representative task can be routed to two configured providers without changing agent business logic; a disallowed provider is rejected by policy.
+### FR-07 — Memory and knowledge
+The system MUST support six memory classes, source provenance, confidence, review/correction/export/deletion, freshness, conflict detection, and scope isolation.
 
-### FR-04 — Specialist agents
-Each agent MUST have a manifest, bounded role, version, input/output schema, tool allowlist, quotas, and execution identity. Agents MUST NOT inherit unrestricted user or system credentials.
+### FR-08 — Governance and approval
+The system MUST enforce RBAC/ABAC, risk classification, action-specific approvals, short-lived delegated grants, audit, and emergency stop. Approval must bind to exact action parameters and expire.
 
-**Acceptance:** an agent cannot invoke a tool absent from its manifest or task grant; denied attempts are auditable.
+### FR-09 — Device-independent execution
+The system MUST enroll devices with unique identities and capability profiles, route only supported work, support revocation and migration, and reconcile offline tasks safely.
 
-### FR-05 — Memory and knowledge
-The system MUST support review, correction, export, deletion, source provenance, scope separation, and retention. Retrieved external content MUST be marked untrusted and MUST NOT override system or user instructions.
+### FR-10 — Android companion
+The system MUST support the initial Galaxy A30 profile without Root. Shizuku, VirtualDisplay, Accessibility, and wake-word listening remain optional, permission-bound capabilities.
 
-**Acceptance:** users can find the source behind a stored fact, edit it, delete it, and verify that retrieval no longer returns the deleted record after the defined deletion window.
+### FR-11 — Integrations
+The system MUST register connectors with scopes, credentials references, versions, tests, revocation, rate limits, and verified webhooks. External writes require authorization.
 
-### FR-06 — Approval and policy
-The system MUST classify actions by risk and enforce authorization immediately before side effects. Approvals MUST identify the exact action, target, parameters, scope, and expiry; a changed action requires a new approval.
+### FR-12 — Communication and digital identity
+The system MUST apply the combined user-selected message policy: clear ordinary commands may send directly; preview is shown when requested or when ambiguous/sensitive; contact trust settings never override protected-action policy. A30 must disclose AI identity where required and must not impersonate a human.
 
-**Acceptance:** an approved low-risk action executes within scope; an altered or expired action is blocked; a high-risk action remains pending until approved.
+### FR-13 — Proactive intelligence
+The system SHOULD monitor authorized sources, identify issues/opportunities, track long-term goals, and recommend or execute safe delegated actions. Alerts must be tiered and rate-limited.
 
-### FR-07 — Device registry and routing
-Devices MUST enroll with unique identity and explicit capabilities. The system MUST support revocation, re-enrollment, capability updates, and task routing based on capability and policy.
+### FR-14 — Skill Foundry and self-development
+The system MUST sandbox, scan, test, evaluate, version, and obtain approval before activating new skills or promoting production changes. Rollback is mandatory.
 
-**Acceptance:** a revoked device cannot receive new work or authenticate; an unsupported capability is not dispatched.
+### FR-15 — Cyber Defense / SOC
+The system MUST limit security activity to owned or explicitly authorized assets, preserve evidence, separate defense/audit/incident response roles, and require approval for intrusive tests and production-impacting changes.
 
-### FR-08 — Android companion
-The initial Android companion SHOULD support secure enrollment, status reporting, approved task receipt, local execution of supported capabilities, acknowledgement, result return, and reconnect reconciliation. Shizuku and VirtualDisplay MUST remain optional capability modules.
+### FR-16 — Financial and resource governance
+The system MUST meter cost and enforce deny-by-default paid usage. No purchase, payment, subscription, transfer, or financial/legal commitment may occur without explicit approval.
 
-**Acceptance:** supported work completes on a test device; unavailable permissions/capabilities fail closed with a clear reason; revoked or expired task envelopes are rejected.
+### FR-17 — Business and revenue intelligence
+The system SHOULD research opportunities, prepare business cases, manage approved projects, and report verified revenue/expenses separately from forecasts.
 
-### FR-09 — Integrations
-External integrations MUST use per-connector scopes, revocable credentials, explicit data classification, and policy checks. External writes MUST use idempotency or reconciliation where supported.
+### FR-18 — File and document intelligence
+The system SHOULD discover, parse, index, convert, organize, and version authorized files while preserving ownership and access controls.
 
-**Acceptance:** connector scopes can be reviewed and revoked; an action outside the granted scope is denied.
+### FR-19 — Monitoring and reliability
+The system MUST monitor health, queues, agents, devices, integrations, costs, and security events; failures must be bounded, observable, and recoverable.
 
-### FR-10 — Proactive intelligence
-The system SHOULD monitor only user-authorized sources and produce prioritized recommendations. Proactive behavior MUST be configurable, rate-limited, explainable, and non-destructive by default.
+### FR-20 — Backup and recovery
+The system MUST support encrypted, versioned backups, integrity checks, restore procedures, and periodic restore drills. RPO/RTO must be selected before production.
 
-**Acceptance:** informational alerts can be generated without side effects; any consequential action follows the approval policy.
+### FR-21 — Human control and transparency
+The system MUST provide inspectable activity, approval history, per-task pause/cancel, emergency stop, permission revocation, and user memory controls.
 
-### FR-11 — Skill Foundry
-New or modified skills MUST be versioned, scanned, sandbox-tested, evaluated against declared tests, signed or otherwise integrity-protected, and approved before production activation. Revocation MUST prevent future dispatch.
+### FR-22 — Performance
+The system SHOULD minimize unnecessary UI operations and reasoning, route to the fastest compliant executor, parallelize independent work, and measure end-to-end and per-stage latency.
 
-**Acceptance:** an unapproved skill cannot execute in production; a revoked skill is denied even if an agent requests it.
+### FR-23 — Localization and accessibility
+The interface SHOULD be Arabic-first, RTL-ready, responsive, accessible, and Unicode-safe.
 
-### FR-12 — Cyber Defense / SOC
-The Cyber Defense agent MUST operate defensively, continuously where infrastructure allows, and only against an explicit allowlist of owned or authorized assets. It MUST separate observation from remediation. Production changes, intrusive tests, external scans, and disruptive actions require approval.
+### FR-24 — Platform and legal compliance
+All device, browser, messaging, account, and physical-world actions MUST obey platform permissions, terms, applicable law, and the explicit asset/account scope.
 
-**Acceptance:** out-of-scope targets are rejected; all findings retain evidence and asset identity; production remediation is blocked until approved.
+## 4. Non-functional requirements
 
-### FR-13 — Audit and observability
-The system MUST record actor, action, target, authorization decision, approval reference, timestamps, correlation/task IDs, result, and relevant cost metadata for consequential operations. Audit records MUST be protected from agent modification.
+- Security: least privilege, zero-trust boundaries, isolation, secure secrets, encryption, auditable authorization.
+- Privacy: minimization, purpose limitation, consent, retention, export/delete, provider-specific data policy.
+- Reliability: durable task state, bounded retries, idempotent side effects, recovery, and reconciliation.
+- Portability: provider-neutral model contracts, standard APIs, capability-based device adapters.
+- Maintainability: versioned schemas, documented contracts, automated tests, reproducible builds.
+- Observability: structured logs, metrics, traces, correlation IDs, security and cost events.
+- Performance: measurable latency/throughput SLOs derived from pilot workloads, not invented guarantees.
+- Resource efficiency: heavy reasoning and development workloads are cloud-first; A30 client degrades gracefully under 4 GB RAM and unstable connectivity.
 
-**Acceptance:** a reviewer can reconstruct the sequence and authorization basis for a sample sensitive action.
+## 5. Out of scope / prohibited assumptions
 
-### FR-14 — Financial governance
-The system MUST enforce hard budgets, per-provider quotas, rate limits, alerts, and kill switches. No paid provider, subscription, purchase, or other financial commitment may be activated without explicit user approval.
+- No Root requirement or promise of unrestricted Android control.
+- No guaranteed background UI control of every application.
+- No bypassing OS permissions, MFA, CAPTCHA, platform protections, or third-party authorization.
+- No offensive cyber activity against assets outside explicit authorization.
+- No autonomous spending or financial commitments.
+- No claim that a design document, successful build, or isolated unit test proves end-to-end readiness.
+- No claim of production readiness before the global acceptance gates pass.
 
-**Acceptance:** reaching a configured cap blocks further paid requests; missing or unknown budget configuration defaults to deny paid usage.
+## 6. Acceptance and traceability
 
-### FR-15 — Backup and recovery
-The system MUST support encrypted, versioned backups of critical data and documented restore procedures. Restore tests MUST be scheduled and recorded.
-
-**Acceptance:** a clean environment can restore a defined backup and pass integrity checks within the target recovery objectives selected before production.
-
-## 3. Non-functional requirements
-
-- **Security:** least privilege, strong identity, secure secrets, encryption in transit/at rest, sandboxing, auditable authorization.
-- **Privacy:** data minimization, retention controls, user export/delete, provider-specific data policies.
-- **Reliability:** durable task state, bounded retries, idempotent side effects, recoverable queues.
-- **Portability:** provider-neutral model contracts, standard APIs, capability-based device adapters, containerized services.
-- **Maintainability:** versioned schemas, documented interfaces, automated tests, reproducible builds.
-- **Observability:** structured logs, metrics, traces, correlation IDs, security and cost events.
-- **Performance:** establish measurable latency and throughput SLOs from pilot workloads; do not invent targets before workload evidence exists.
-- **Accessibility/localization:** RTL-ready UI and Arabic localization; preserve Unicode and locale-aware formatting.
-- **Resource efficiency:** the A30 client must offload heavy reasoning and orchestration to cloud services and remain usable under constrained memory and connectivity.
-
-## 4. Platform requirements
-
-### Initial device profile
-- Samsung Galaxy A30, Android 11, 4 GB RAM — initial compatibility target only.
-- The client MUST degrade gracefully when background execution, battery optimization, permissions, or vendor restrictions limit capabilities.
-- Use Android-supported scheduling and foreground execution patterns where applicable.
-- Do not assume root, Shizuku, VirtualDisplay, unrestricted accessibility, or persistent background services.
-
-### Future device profiles
-- Android, iOS where permitted by platform policy, Windows, Linux, macOS, and cloud workers.
-- Common enrollment, identity, task envelope, capability, acknowledgement, and revocation contracts.
-- Platform-specific adapters declare capabilities rather than pretending every platform supports every action.
-
-## 5. Global acceptance gates
-
-A release cannot pass unless:
-1. No critical authorization or cross-user data isolation failure is open.
-2. Sensitive side effects are policy-checked immediately before execution.
-3. Task restart/retry tests prove no duplicate irreversible side effects.
-4. Secrets are absent from source, logs, prompts, and artifacts.
-5. Cost caps and paid-usage deny-by-default behavior are verified.
-6. Device revocation is effective.
-7. Backup restore has been tested for the release scope.
-8. Required platform, accessibility, privacy, and security checks pass.
-9. All known limitations and unsupported device capabilities are documented.
-
-## 6. Open deployment parameters
-
-These are operational inputs, not missing architecture: cloud provider/region, production budget amounts, model-provider accounts, data residency requirements, exact retention and RPO/RTO values, initial integration inventory, and enrolled device inventory. The system must remain safe when any of these values is unset.
+All requirements map to owners, contracts, policy rules, phases, and acceptance evidence in [TRACEABILITY.md](TRACEABILITY.md). A requirement is design-covered only when those links exist; it is implementation-verified only when test evidence is attached.

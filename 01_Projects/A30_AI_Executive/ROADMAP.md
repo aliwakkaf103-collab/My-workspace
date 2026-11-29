@@ -1,60 +1,64 @@
 # A30 AI Executive — Delivery Roadmap
 
-- **Status:** Design baseline complete; delivery not started
+- **Status:** Phase 0 design documentation consolidated; implementation not started
 - **Planning principle:** prove a safe vertical slice before expanding the system
+- **Date:** 2026-11-29
 
-## Phase 0 — Design and delivery readiness
+## Phase 0 — Engineering foundation and design consolidation
 
-**Status: Completed in this documentation change**
+**Status: Documentation baseline complete**
+
+Completed design deliverables in this repository:
+- Recovered user-confirmed decisions and project chronology from A30 project conversations.
+- Consolidated 25-engine master architecture and cross-cutting control layers.
+- System architecture and deployment baseline.
+- Functional/non-functional requirements and ten-domain traceability matrix.
+- Agent registry, security team, Skill Foundry, and Self-Development Lab specification.
+- Memory, data, API, and event contracts.
+- Command Center, invocation, communication, and digital identity specification.
+- Business/resource self-sufficiency and financial governance.
+- Security/trust model, delegated ADR baseline, validation strategy, and phased delivery plan.
+
+Phase 0 exit means the design package is coherent and traceable. It does **not** mean any software has been built or tested.
+
+## Phase 1 — Infrastructure and security foundation
 
 Deliverables:
-- System architecture and component boundaries.
-- Functional and non-functional requirements.
-- Security/trust model and approval rules.
-- Architecture decisions ADR-025 through ADR-036.
-- Phased delivery plan and validation gates.
-
-Exit criteria: design documents agree on authority boundaries, source-of-truth ownership, workflow semantics, device role, cost controls, and acceptance evidence.
-
-## Phase 1 — Infrastructure foundation
-
-Deliverables:
-- Selected cloud region/provider and approved budget.
-- Secure deployment environment, private networking, TLS, secret management.
-- PostgreSQL, object storage, Temporal, NATS JetStream, identity provider.
-- Central logs, metrics, traces, alerting, backup and restore automation.
-- Infrastructure-as-code and repeatable deployment pipeline.
+- Select cloud vendor/region and approve a numeric budget.
+- Provision private network, TLS, secret management, deployment pipeline, and monitoring.
+- Deploy PostgreSQL, object storage, Temporal, NATS JetStream, and OIDC identity provider.
+- Establish backup encryption, versioning, retention, and restore automation.
+- Implement audit, cost guard, policy, and emergency stop before enabling paid model usage.
 
 Exit criteria:
-- Clean deployment from version-controlled configuration.
-- Secrets are not stored in Git or images.
-- Authentication, authorization, audit, monitoring, and restore drill pass.
-- Hard financial controls are active before any paid model route is enabled.
+- Repeatable deployment from version-controlled configuration.
+- No secrets in Git/images/logs.
+- Identity, authorization, audit, monitoring, budget caps, and restore drill pass.
 
 ## Phase 2 — Executive core vertical slice
 
 Deliverables:
-- Authenticated Command Center.
-- API gateway and policy/approval service.
-- Durable task orchestration with Temporal.
-- One agent runtime and one model provider adapter (only after provider and budget approval).
-- PostgreSQL-backed task records, audit trail, and cost accounting.
-- One read-only integration or controlled test tool.
+- Authenticated Command Center and Executive Console.
+- API gateway, identity integration, policy/approval service.
+- Durable task orchestration and one agent runtime.
+- One model provider adapter only after provider and budget approval.
+- PostgreSQL task records, audit trail, and cost accounting.
+- One read-only or controlled test integration.
 
 Exit criteria:
 - A task can be created, authorized, executed, observed, cancelled, and recovered.
 - Disallowed actions are denied server-side.
-- Retry/restart does not duplicate side effects.
+- Retries/restarts do not duplicate side effects.
 - Model usage is attributable and capped.
 
-## Phase 3 — Memory and specialist agents
+## Phase 3 — Memory, knowledge, and agent foundations
 
 Deliverables:
-- User/project memory with provenance, correction, export, deletion, and retention.
-- Agent registry and manifests.
-- Isolated agent workers and tool-scoped identities.
+- Six memory classes with provenance, correction, export, deletion, and retention.
+- Knowledge research and source verification.
+- Agent registry, manifests, isolated workers, and scoped identities.
 - Retrieval with classification and access filtering.
-- Cross-agent handoff and structured result validation.
+- Evaluation and regression test framework.
 
 Exit criteria:
 - Memory lifecycle tests pass.
@@ -64,46 +68,48 @@ Exit criteria:
 ## Phase 4 — Device execution and Android companion
 
 Deliverables:
-- Device enrollment, capability registry, secure messaging, revocation.
-- Android companion baseline for Galaxy A30 / Android 11 / 4 GB.
-- Task envelopes, acknowledgements, local execution, offline queue and reconciliation.
+- Device enrollment, capability registry, secure messaging, revocation, and migration.
+- Android companion for Galaxy A30 / Android 11 / 4 GB.
+- Task envelopes, acknowledgements, local execution, offline queue, and reconciliation.
 - Supported Android API-based capabilities.
 - Optional Shizuku and VirtualDisplay adapters only after device-specific proof.
 
 Exit criteria:
-- Enrollment and revocation tests pass.
-- App restart, network loss, reboot, expired task, and permission-denial cases behave safely.
+- Enrollment/revocation tests pass.
+- Process kill, reboot, network loss, expiry, and permission denial behave safely.
 - Unsupported tasks fail closed and explain why.
-- No assumption of unrestricted background UI control.
+- No claim of unrestricted background UI control.
 
-## Phase 5 — Integrations, Skill Foundry, and proactive intelligence
+## Phase 5 — Integrations, communication, Skill Foundry, and proactive intelligence
 
 Deliverables:
 - Per-integration OAuth scopes and revocation.
+- Communication channels and combined user-selected message policy.
 - Skill packaging, scanning, sandbox, evaluation, approval, signing, and rollback.
 - Proactive monitoring of explicitly authorized sources.
 - Recommendation tiers, rate limits, quiet periods, and notification controls.
 
 Exit criteria:
 - Unapproved skills cannot run in production.
-- External writes require the correct authorization.
+- External writes require correct authorization.
 - Proactive alerts are measured for relevance and false positives.
-- New capabilities cannot self-authorize.
+- AI identity disclosure and anti-spam/platform controls are enforced.
 
-## Phase 6 — Cyber Defense / SOC
+## Phase 6 — Business/resource intelligence and Cyber Defense / SOC
 
 Deliverables:
-- Explicit asset inventory and authorization records.
-- Defensive telemetry ingestion, alert triage, evidence preservation.
-- Isolated lab for safe validation and regression testing.
+- Resource needs discovery, cost attribution, budgets, and forecasts.
+- Opportunity scoring and approved business project workflows.
+- Explicit SOC asset inventory and authorization records.
+- Defensive telemetry, alert triage, evidence preservation, isolated test lab.
+- Independent Security Auditor and Incident Response workflows.
 - Approval workflow for intrusive tests and production remediation.
-- Continuous monitoring with documented coverage and blind spots.
 
 Exit criteria:
+- Paid actions are denied without exact approval and configured budget.
 - Out-of-scope assets are blocked.
 - Findings are evidence-backed and traceable.
-- Production changes and intrusive/external tests require approval.
-- SOC agent cannot alter its own scope or permissions.
+- SOC cannot alter its own scope or permissions.
 
 ## Phase 7 — Hardening and controlled production
 
@@ -115,17 +121,17 @@ Deliverables:
 - Release checklist and user-facing limitations.
 
 Exit criteria:
-- All global acceptance gates in REQUIREMENTS.md pass.
+- All global acceptance gates in REQUIREMENTS.md and TRACEABILITY.md pass.
 - No unresolved critical/high security issue.
 - Backup restoration and incident response are rehearsed.
-- User has reviewed the production scope, provider choices, and financial limits.
+- Provider choices, data residency, production scope, and financial limits are configured.
 
 ## Critical path
 
-Infrastructure/security foundation → executive core vertical slice → memory and agent isolation → device enrollment/Android companion → integrations and skills → SOC → production hardening.
+Infrastructure/security foundation → executive core vertical slice → memory and agent isolation → device enrollment/Android companion → integrations/communication/skills → business and SOC → production hardening.
 
-The Android companion must not be built as the first or only control plane. It depends on the identity, policy, task, and device contracts established in the cloud core.
+The Android companion must not be the only control plane. It depends on cloud identity, policy, task, memory, and device contracts.
 
 ## Scope control
 
-Do not implement every proposed agent or integration at once. Add capabilities only when they have a clear user outcome, owner, data classification, tool boundary, cost model, acceptance tests, and rollback path.
+Do not implement all 25 engines as separate services at once. Add capabilities only when they have a user outcome, owner, data classification, tool boundary, cost model, acceptance tests, and rollback path.

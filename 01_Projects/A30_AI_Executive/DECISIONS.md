@@ -1,107 +1,137 @@
-# A30 AI Executive — Architecture Decision Records
+# A30 AI Executive — Decision Register and Architecture Decision Records
 
-- **Status:** Accepted design baseline under delegated project authority
+- **Status:** Consolidated under the user's delegated engineering authority
 - **Date:** 2026-11-29
-- **Scope:** Reversible architecture decisions; deployment-specific values remain open where noted
 
-These decisions establish a coherent implementation baseline. They do not authorize purchases, subscriptions, external account connections, or production deployment. Revisit a decision when evidence, scale, platform constraints, or costs materially change.
+This register distinguishes historical user-confirmed product decisions from engineering choices made under the user's current explicit delegation. Delegation authorizes selecting and documenting a technical baseline; it does not authorize purchases, subscriptions, production account connections, or external commitments.
 
-## ADR-025 — Start with Docker Compose; preserve a Kubernetes migration path
+## 1. User-confirmed product decisions
 
-- **Status:** Accepted
-- **Decision:** Use Docker Compose for the first controlled cloud deployment. Keep services containerized, configuration externalized, health-checked, and independently deployable. Move to Kubernetes only when measured scaling, availability, isolation, or operations requirements justify it.
-- **Rationale:** Lower operational complexity for the initial system while preserving container portability.
-- **Trade-offs:** Compose is not a multi-node orchestration replacement and requires deliberate backup, monitoring, restart, and host recovery practices.
-- **Revisit when:** Multi-host scheduling, high availability, autoscaling, or organizational operations exceed the single-host model.
+The decisions below were explicitly selected or accepted in the recovered A30 project conversations. See [PROJECT_HISTORY.md](PROJECT_HISTORY.md) for provenance.
 
-## ADR-026 — Use Temporal for durable long-running workflows
+| ID | Decision | Operative interpretation |
+|---|---|---|
+| U-001 | A30 AI Executive | Persistent executive AI system, not merely a chatbot |
+| U-002 | Initial device profile | Galaxy A30, Android 11, 4 GB RAM, no Root |
+| U-003 | Hybrid intelligence | Cloud-first heavy reasoning plus local execution and offline-safe capability |
+| U-004 | All invocation methods | Floating bubble, notification shortcut, voice, wake word when feasible |
+| U-005 | Background-first execution | Preserve foreground screen; prefer direct APIs before UI automation |
+| U-006 | Shizuku + virtual execution | Combine available methods and route automatically; test compatibility |
+| U-007 | High autonomy | Execute routine delegated tasks; seek approval for important/sensitive actions |
+| U-008 | Combined communication policy | Clear ordinary commands may send directly; preview when requested/ambiguous/sensitive; contact trust settings apply |
+| U-009 | Automatic user-controlled memory | Learn/save useful context; user can inspect, edit, and delete |
+| U-010 | Executive core + specialists | One central coordinator with bounded specialist agents |
+| U-011 | Proactive operation | Monitor authorized work, detect issues/opportunities, and perform safe delegated actions |
+| U-012 | Continuous monitoring | Configurable, useful alerts, no unnecessary notification noise |
+| U-013 | Broad practical permissions | Use available lawful/platform capabilities; protected actions require approval |
+| U-014 | File and project management | Manage authorized files/projects; protect important deletion/overwrite |
+| U-015 | Internet and integrations | Use external services within authorized scopes; paid/data-sensitive actions need approval |
+| U-016 | 24/7 operation | Durable cloud workflows continue independently; Android background remains platform-limited |
+| U-017 | Encrypted automatic backup | Versioned, verified, restorable backups; never replace good copies with corrupt ones |
+| U-018 | Multi-device continuity | Add/replace/revoke phones, tablets, computers, and cloud nodes without losing identity/memory |
+| U-019 | Persistent digital identity | Identity survives model/device replacement; no human impersonation |
+| U-020 | Long-term goals | Self-directed subordinate goals within owner-defined top-level goals and governance |
+| U-021 | Resource and financial intelligence | Discover needs, forecast resources, compare alternatives; no spending without approval |
+| U-022 | Proactive digital relationships | Discover and manage collaboration opportunities with AI disclosure and platform compliance |
+| U-023 | Dynamic agent team | Create, evaluate, stop, and isolate subordinate agents under scoped permissions |
+| U-024 | Self-Development Lab | Experiment in isolation; production promotion requires review/approval and rollback |
+| U-025 | Model-agnostic operation | Route among multiple providers/models; preserve A30 identity and memory |
+| U-026 | Persistent Knowledge Core | Source-backed knowledge, freshness, contradiction checks, fact/inference distinction |
+| U-027 | Physical-world extensibility | Future authorized smart-home, sensor, computer, network, and robot adapters |
+| U-028 | Defensive security team | Continuous Cyber Defense, independent Security Auditor, Incident Response Agent, and SOC |
+| U-029 | Unified Command Center | One main control surface for the whole system |
+| U-030 | Device-independent future | Architecture must scale beyond the current A30 phone |
 
-- **Status:** Accepted
-- **Decision:** Use Temporal for workflows requiring durable state, timers, retries, pause/resume, and recovery. Keep workflow definitions deterministic and move side effects into activities with idempotency and reconciliation.
-- **Rationale:** Durable orchestration is central to multi-step executive tasks and device-disconnected operation.
-- **Trade-offs:** Adds a workflow service and operational learning curve. Do not use it for every trivial synchronous request.
-- **Revisit when:** Pilot workflows show a materially simpler engine can meet recovery and audit requirements.
+## 2. Delegated engineering decisions
 
-## ADR-027 — Use NATS JetStream for internal event distribution
+The historical conversations compared these technologies but did not record the user's explicit selection. The user has since delegated technical choices. The following choices are therefore **assistant engineering decisions made under current delegation**, not historical user selections.
 
-- **Status:** Accepted
-- **Decision:** Use NATS JetStream for durable internal event streams, replay, and service decoupling. Use transactional outbox/inbox patterns and idempotent consumers. Treat delivery as at-least-once unless a narrower guarantee is proven for a specific path.
-- **Rationale:** Lightweight event transport with persistence and replay suitable for modular services.
-- **Trade-offs:** Requires careful stream retention, consumer acknowledgements, deduplication, and monitoring. It is not the business database or workflow engine.
-- **Revisit when:** Measured throughput, retention, multi-region, or ecosystem requirements favor another broker.
+### ADR-025 — Docker Compose first; Kubernetes only when justified
+- **Status:** Accepted under delegation.
+- **Decision:** Start with Docker Compose for the first controlled deployment; keep modules containerized and boundaries explicit. Move to Kubernetes only when measured multi-node availability, scaling, or operational requirements justify it.
+- **Reason:** Minimize initial operations burden without sacrificing portability.
+- **Revisit:** When the workload or availability target exceeds the Compose operating model.
 
-## ADR-028 — Standardize on OIDC; use Keycloak as the initial self-hosted candidate
+### ADR-026 — Temporal for durable workflows
+- **Status:** Accepted under delegation.
+- **Decision:** Use Temporal for long-running workflows, timers, retries, pause/resume, and recovery. Keep side effects in activities with idempotency and reconciliation.
+- **Reason:** Durable task execution is a core requirement; a custom workflow engine would duplicate complex reliability behavior.
+- **Revisit:** If pilot workflows prove a simpler solution meets the same durability and audit needs.
 
-- **Status:** Accepted with deployment selection deferred
-- **Decision:** Application services use OIDC/OAuth-compatible interfaces. Keycloak is the reference self-hosted implementation for the initial design; a managed provider may replace it without changing application authorization contracts.
-- **Rationale:** Avoid vendor-specific identity coupling and preserve portability.
-- **Trade-offs:** Self-hosting adds patching, availability, backup, and key-management responsibilities. A managed provider adds vendor and cost dependencies.
-- **Revisit when:** Cloud provider, region, operational ownership, MFA needs, and cost are selected.
+### ADR-027 — NATS JetStream for internal events
+- **Status:** Accepted under delegation.
+- **Decision:** Use NATS JetStream for durable internal event streams and replay. Use outbox/inbox patterns and idempotent consumers; treat delivery as at-least-once.
+- **Reason:** Lightweight durable event transport that complements rather than replaces Temporal/PostgreSQL.
+- **Revisit:** If measured throughput, retention, or multi-region needs favor another broker.
 
-## ADR-029 — PostgreSQL is the transactional source of truth; object storage holds encrypted blobs/backups
+### ADR-028 — OIDC/OAuth standards; Keycloak reference implementation
+- **Status:** Accepted with deployment selection deferred.
+- **Decision:** Application code depends on OIDC/OAuth-compatible interfaces. Keycloak is the reference self-hosted candidate; a managed identity provider may be selected later without changing application authorization contracts.
+- **Reason:** Avoid building a custom identity system or coupling the application to one vendor.
+- **Revisit:** When cloud vendor, region, ownership, MFA, and cost are known.
 
-- **Status:** Accepted
-- **Decision:** Use PostgreSQL for structured application state and indexes. Use encrypted, versioned S3-compatible object storage for attachments, exports, and backup artifacts. Keep vector search indexes derived and rebuildable.
-- **Rationale:** Clear separation between transactional records and binary objects; portable storage interface.
-- **Trade-offs:** Backup consistency across database and object references must be designed and restore-tested. Vendor, region, retention, and key custody remain deployment parameters.
-- **Revisit when:** Data volume, residency, recovery objectives, or managed database features require a different storage topology.
+### ADR-029 — PostgreSQL + pgvector, object storage, SQLite local; Redis optional
+- **Status:** Accepted under delegation.
+- **Decision:** PostgreSQL is the transactional source of truth; pgvector is a derived semantic index; encrypted S3-compatible object storage holds artifacts/backups; SQLite holds bounded encrypted Android cache/offline work. Redis is optional ephemeral cache/rate limiting only if justified by measurement.
+- **Reason:** Clear source-of-truth boundaries and portable storage.
+- **Revisit:** If data volume, residency, or measured performance requires another topology.
 
-## ADR-030 — Enforce deny-by-default paid usage and hard financial controls
+### ADR-030 — Deny-by-default paid usage and hard financial governance
+- **Status:** Accepted under delegation.
+- **Decision:** Paid usage is blocked until provider and budget policy are configured. Enforce hard caps, quotas, task estimates, alerts, and kill switches. Every purchase, payment, subscription, transfer, and commitment requires explicit approval.
+- **Reason:** Prevent unbounded agent spend and surprise commitments.
+- **Revisit:** Only when the owner explicitly configures providers, budget values, and billing policies.
 
-- **Status:** Accepted
-- **Decision:** Paid model usage, subscriptions, purchases, and financial commitments are blocked unless a user-approved budget and provider policy exist. Enforce hard caps, quotas, per-task estimates, alerts, and emergency kill switches.
-- **Rationale:** Prevent surprise spending and uncontrolled agent cost escalation.
-- **Trade-offs:** Tasks may pause when cost cannot be estimated or limits are reached; this is an intentional safe failure.
-- **Revisit when:** The user explicitly configures provider accounts, budget amounts, billing limits, and approval rules.
+### ADR-031 — Cloud is durable control plane; devices are capability-based executors
+- **Status:** Accepted under delegation, consistent with user-confirmed multi-device intent.
+- **Decision:** Cloud owns durable tasks, schedules, policy, audit, and synchronized memory. Devices enroll with unique identities and signed capability profiles.
+- **Reason:** Preserve continuity across device replacement and disconnection.
+- **Revisit:** If data residency or platform constraints require a different boundary.
 
-## ADR-031 — Cloud is the durable control plane; devices are capability-based executors
+### ADR-032 — Shizuku and VirtualDisplay remain optional
+- **Status:** Accepted under delegation, consistent with the user's selected combined approach.
+- **Decision:** Use supported Android APIs first; Shizuku and VirtualDisplay are optional adapters, runtime-checked and tested per app/API/OEM. Neither is a hard dependency.
+- **Reason:** Android/OEM restrictions prevent universal background UI automation.
+- **Revisit:** When actual Galaxy A30 tests prove a reliable supported capability.
 
-- **Status:** Accepted
-- **Decision:** Cloud services own task scheduling, durable state, policy, audit, and synchronized memory. Devices enroll with unique identities and capability profiles and execute only signed, scoped tasks.
-- **Rationale:** Enables device replacement, cross-platform expansion, and execution while the initial phone is offline.
-- **Trade-offs:** Requires secure connectivity and reconciliation; local actions are limited by OS policies and device availability.
-- **Revisit when:** A platform's capabilities or data-residency requirements require a different execution boundary.
+### ADR-033 — Separate planning from authorization and execution
+- **Status:** Accepted under delegation, consistent with high autonomy and protected approvals.
+- **Decision:** A30 may research, plan, draft, and perform low-risk delegated tasks. High-impact external actions, destructive operations, production changes, intrusive security tests, and all financial commitments require exact approval immediately before execution.
+- **Reason:** High autonomy must not become uncontrolled authority.
+- **Revisit:** Narrow low-risk standing authorizations may be configured explicitly; financial/high-impact actions remain action-specific.
 
-## ADR-032 — Shizuku and VirtualDisplay are optional Android capabilities
+### ADR-034 — Compact modular deployment first
+- **Status:** Accepted under delegation.
+- **Decision:** Preserve logical module boundaries but deploy a small number of processes first: gateway/API, core/policy, workflow workers, agent workers, device gateway, and data infrastructure.
+- **Reason:** Avoid premature microservice complexity.
+- **Revisit:** When independent scaling, isolation, or ownership requires service extraction.
 
-- **Status:** Accepted
-- **Decision:** Neither Shizuku nor VirtualDisplay is a hard dependency. Use supported Android APIs and background scheduling first; expose optional capabilities only after explicit setup, runtime checks, and device/API validation.
-- **Rationale:** Android background limits and OEM differences make universal unattended UI control unreliable.
-- **Trade-offs:** Some UI automation tasks may be unavailable or require foreground user interaction.
-- **Revisit when:** Device-matrix testing proves a reliable supported path for a specific Android/API/OEM profile.
+### ADR-035 — Proactive intelligence is recommendation-first and risk-tiered
+- **Status:** Accepted under delegation, consistent with the user's proactive intent.
+- **Decision:** Classify alerts as critical/immediate, important/near-term, normal/periodic, or informational. Default proactive behavior is notify/recommend; execute only safe actions already delegated.
+- **Reason:** Prevent noise and unintended side effects.
+- **Revisit:** Tune thresholds using pilot precision, false-positive rate, and user feedback.
 
-## ADR-033 — Require approval for high-impact actions; separate planning from execution
+### ADR-036 — Encrypted, versioned, restore-tested backups
+- **Status:** Accepted under delegation, consistent with the user's explicit backup decision.
+- **Decision:** Use a 3-2-1-inspired backup plan: encrypted primary backups, versioning, separate credentials, at least one logically/administratively separate copy, and scheduled restore drills. Exact providers, retention, RPO, and RTO remain deployment parameters.
+- **Reason:** Backup success is proven by restoration, not by upload status.
+- **Revisit:** When deployment region, data classification, cost, and recovery objectives are set.
 
-- **Status:** Accepted
-- **Decision:** Agents may autonomously research, plan, draft, and perform authorized low-risk tasks. External consequential actions, production changes, destructive operations, intrusive security tests, and all financial commitments require action-specific approval immediately before execution.
-- **Rationale:** Preserves useful autonomy without giving models unrestricted authority.
-- **Trade-offs:** Some workflows pause for approval and cannot be fully unattended.
-- **Revisit when:** The user defines a narrowly scoped standing authorization for a specific low-risk operation; R3 financial and high-impact operations remain individually approved.
+## 3. Deferred deployment parameters
 
-## ADR-034 — Use a modular monolith/compact service topology first
+These are intentionally not invented:
+- Cloud provider and region.
+- Model provider accounts and allowed model list.
+- Numeric operating budget, quotas, and alert thresholds.
+- Managed vs self-hosted identity deployment.
+- Data residency, legal jurisdiction, retention periods, RPO/RTO.
+- Backup destination and key custody.
+- Actual devices, integration accounts, communication channels, and trusted-contact list.
+- Explicit Cyber Defense asset allowlist and permitted test windows.
 
-- **Status:** Accepted
-- **Decision:** Preserve logical module boundaries but deploy a small number of processes initially: gateway/API, core application and policy, Temporal workers, agent workers, device gateway, and data infrastructure. Split modules into separate services only when isolation, scaling, or ownership requires it.
-- **Rationale:** Avoid premature microservice overhead while retaining clear contracts.
-- **Trade-offs:** Requires disciplined module boundaries and tests to avoid tight coupling.
-- **Revisit when:** Independent scaling, fault isolation, deployment cadence, or team ownership justifies extraction.
+Unknown values fail closed when they affect cost, privacy, authorization, or external side effects.
 
-## ADR-035 — Proactive intelligence is recommendation-first and risk-tiered
+## 4. Decision maintenance
 
-- **Status:** Accepted
-- **Decision:** Proactive outputs are prioritized into critical/immediate, important/near-term, normal/periodic, and informational/dashboard tiers. Default behavior is notify or recommend, not execute. Rate limits, quiet periods, source authorization, and escalation thresholds are configurable.
-- **Rationale:** Delivers proactive value without notification spam or unauthorized side effects.
-- **Trade-offs:** Exact thresholds and notification channels are tuned during pilot usage.
-- **Revisit when:** Measured alert quality, false-positive rates, and user feedback justify new thresholds.
-
-## ADR-036 — Backups must be encrypted, versioned, and restore-tested
-
-- **Status:** Accepted
-- **Decision:** Back up PostgreSQL and object data with consistent snapshots, encryption, versioning, separation of backup credentials, and scheduled restore drills. Define RPO/RTO before production.
-- **Rationale:** Backup success is not proven until restoration and integrity are verified.
-- **Trade-offs:** Retention and multi-region copies have storage and operational costs; those costs must be included in approved budgets.
-- **Revisit when:** Deployment region, data classification, legal retention, and recovery objectives are known.
-
-## Deferred operational parameters
-
-These do not block the design baseline but must be configured before production: cloud vendor/region, identity hosting, model provider allowlist, numeric budget and quotas, data residency, backup destination/retention, RPO/RTO, monitoring destination, integration scopes, device inventory, and SOC asset allowlist. Unknown values must fail closed where they affect cost, authorization, privacy, or external side effects.
+A future change must record the decision ID, prior state, new state, rationale, affected documents, migration impact, tests, and date. Historical user decisions must not be silently rewritten.

@@ -1,0 +1,119 @@
+# A30 AI Executive — Project History and Decision Provenance
+
+- **Status:** Consolidated project record
+- **Source reviewed:** User-provided ChatGPT Library export ZIP, created 2026-11-23, 81,347,330 bytes
+- **Review date:** 2026-11-29
+- **Scope:** A30 AI Executive project conversations only; unrelated chats were excluded
+
+## 1. Source review scope
+
+The supplied archive contains 32 conversations. The A30 project search identified 14 project-titled conversation records named around “شرح قسم Plugins” (the initial conversation, numbered continuations, a link-only project pointer, and a later summary request). Thirteen records contain project discussion or summaries; one is only a project link pointer. The review also used the project summaries and technical design messages contained in those A30 threads.
+
+Conversations about unrelated laptop access, unrelated security exercises, and non-project prompt instructions were excluded. The archive itself contains more than A30 project data; only the A30-related material was used for this project record.
+
+This is a decision synthesis, not a verbatim transcript. Where a response merely suggested an option and the user did not accept it, it is not recorded as a user decision.
+
+## 2. Project chronology recovered
+
+| Date/time (UTC, 2026-11-18 to 2026-11-19) | Project progression |
+|---|---|
+| 2026-11-18 20:23 | Initial vision: a personal executive AI able to plan and execute varied digital tasks, not merely chat |
+| 2026-11-18 20:30–21:08 | Device constraints, hybrid intelligence, background-first execution, invocation methods, Shizuku/virtual-display exploration, Skill Foundry, high autonomy |
+| 2026-11-18 21:36 onward | Communication policy, memory, specialist agents, proactive operation, broad delegated permissions with protected actions |
+| 2026-11-18 21:44–22:06 | 24/7 cloud operation, encrypted backup/recovery, multi-device portability, persistent AI identity, long-term goals, resource governance, digital relationships, agent teams, self-development, multi-model routing, knowledge core, physical-world integrations, security team and command center |
+| 2026-11-18 22:03 onward | Master architecture, orchestration, memory/data, cloud infrastructure, security/trust, device execution, integrations, deployment lifecycle |
+| 2026-11-18 22:28–23:32 | Technical blueprint, architecture gap analysis, decision register, ADR-025 through ADR-030 comparisons, final architecture review, master implementation roadmap, Phase 0 engineering foundation |
+| 2026-11-19 00:02–13:33 | Detailed engine specifications, 25-engine master tree, self-sufficiency architecture, performance principles, device independence, requirements traceability groups 1–3 |
+| 2026-11-19 19:36 | Later concise summaries of the first two project conversations; no new implementation evidence |
+
+## 3. Confirmed user decisions
+
+The following were explicitly selected or accepted by the user in the project conversations.
+
+### Product identity and operating model
+
+- Product name: **A30 AI Executive**.
+- Goal: a persistent personal digital executive with a central intelligence core, memory, specialized agents, tools, and execution capability.
+- The system is not limited to a chat interface or a fixed list of preprogrammed tasks.
+- Initial device profile: Samsung Galaxy A30, Android 11, 4 GB RAM, no Root.
+- Intelligence model: hybrid local + cloud, with cloud-first responsibility for heavy reasoning and durable coordination.
+- The design must not become permanently tied to the Galaxy A30; device replacement and future expansion are required.
+- A30 must retain its identity, memory, projects, and task continuity when the model provider, phone, or computer changes.
+
+### Invocation and execution
+
+- All discussed invocation methods are wanted: floating bubble, notification shortcut, voice interaction, and wake-word activation where platform and battery constraints permit.
+- Background-first execution is a core preference. Preserve the user's foreground application and screen whenever possible.
+- Prefer direct APIs, intents, supported background interfaces, or other non-UI methods before UI automation.
+- If UI interaction is unavoidable, use a separate/virtual execution path only when the exact app/device combination supports it.
+- Shizuku and virtual-display execution are to be combined with automatic routing; neither is assumed universally available.
+- Termux is not the everyday product interface. It may be a development aid; the intended product is a native Android application.
+- Offline operation is required for tasks that can safely run locally, with queued results synchronized after reconnection.
+
+### Autonomy, communication, and governance
+
+- High autonomy: the user gives an outcome; A30 plans, executes permitted work, monitors progress, retries safe failures, and reports meaningful blockers rather than asking about every minor step.
+- The user selected “all options” for communication. The combined policy is:
+  - send an ordinary message directly when the user gives a clear, explicit instruction;
+  - show a preview when requested and require review for ambiguous or sensitive content;
+  - use per-contact/per-entity trust settings to tune review, without allowing trust to override protected-action rules.
+- One executive core coordinates specialist agents rather than using unrelated personas with no central control.
+- Proactive operation is wanted: monitor authorized projects/tasks, discover issues and opportunities, suggest improvements, and perform safe delegated actions.
+- Continuous monitoring is wanted but must be configurable and avoid unnecessary notification noise.
+- Broad practical permissions are desired within platform and legal limits; important, sensitive, destructive, external, financial, and security-changing actions require approval.
+- A30 may adjust plans, methods, priorities, and subordinate goals; it may not rewrite the user's top-level goals, safety/privacy rules, or its own permission boundaries.
+- Internet and external services may be used autonomously within authorized scopes. Paid subscriptions, purchases, payments, sensitive-data sharing, and financial/legal commitments require explicit approval.
+- A30 may create and manage digital presence and accounts only under the user's ownership/authorization, with AI identity disclosure and without impersonating a human or misleading people.
+- Proactive digital relationships and collaboration are desired, subject to platform rules, privacy, anti-spam limits, disclosure, and approval for material commitments.
+
+### Memory, learning, and self-development
+
+- Automatic learning from useful interactions, corrections, failures, and outcomes is wanted.
+- Memory must be reviewable, editable, and deletable by the user.
+- Memory must preserve project state, decisions, preferences, task progress, and lessons learned.
+- Secrets such as passwords, API keys, and authentication tokens must not enter ordinary memory.
+- A30 should maintain a persistent knowledge base with source provenance, dates, confidence, fact/inference distinction, contradiction detection, and freshness checks.
+- Skill Foundry is approved: A30 may discover a missing skill, design/build/test it in isolation, review its security and permissions, then request approval before activation.
+- A separate Self-Development Lab is wanted for experiments, model/tool comparisons, code improvements, and regression testing. Production changes require the applicable approval and rollback controls.
+- A30 may create subordinate agents, assign tasks, evaluate them, stop or isolate them, and expand the team. New agents receive only scoped permissions; privilege expansion is not self-authorized.
+
+### Continuity, resources, devices, and security
+
+- Continuous cloud operation is required so long-running work can continue while the phone is asleep, closed, or unavailable. Android local background operation remains best-effort within OS/OEM restrictions.
+- Automatic encrypted backups are approved, with multiple dated versions, integrity checks, restoration to a prior version, corruption detection, and protection against replacing a good backup with a corrupt one.
+- Multi-device operation is approved: phones, tablets, computers, and cloud workers share identity, memory, projects, and tasks; devices can be added, replaced, migrated, or revoked.
+- Long-term autonomous goals are approved, bounded by the user's top-level objectives and governance rules.
+- A resource/needs manager is wanted to discover missing compute, storage, tools, skills, integrations, and budget capacity, compare alternatives, and prepare requests. It cannot create money, accounts, compute, or permissions from nothing.
+- Financial intelligence and revenue/project capabilities are wanted, but A30 cannot spend, subscribe, purchase, transfer funds, or create commitments without approval.
+- A future Physical World Interface is approved for authorized smart-home devices, sensors, computers, network equipment, and robots; safety- or security-impacting actions require dedicated controls.
+- A cloud-based defensive Cyber Defense agent operating continuously is approved for the user's owned or explicitly authorized assets.
+- The security team is explicitly three agents: Cyber Defense Agent, independent Security Auditor, and Incident Response Agent.
+- A Security Operations Center is approved as the security command surface.
+- A unified Executive Command Center is approved as the main control interface.
+
+## 4. Technical proposals that were not originally user-approved
+
+The earlier project discussions compared the following choices but did not record explicit user acceptance at that time:
+
+- ADR-025: Docker Compose vs Kubernetes.
+- ADR-026: Temporal vs a custom workflow engine.
+- ADR-027: RabbitMQ vs NATS vs Kafka.
+- ADR-028: Keycloak vs managed identity vs a custom identity service.
+- ADR-029: recovery objectives and backup topology.
+- ADR-030: financial governance and cost controls.
+
+The user has now explicitly delegated engineering choices and instructed that suitable recommendations be implemented without returning for routine approval. The current DECISIONS.md records the selected engineering baseline as delegated decisions, not as historical user selections.
+
+## 5. Exact historical stopping point
+
+The last detailed project work in the supplied export was the **Requirements Traceability Matrix v1.0**:
+- Group 1: Central Intelligence Core and autonomy — started.
+- Group 2: device-independent devices and execution — documented.
+- Group 3: agents, skills, and self-development — documented.
+- The next planned group was Group 4: Memory / Knowledge / Learning.
+
+The earlier conversations had produced many detailed engine specifications and an initial master architecture, but the traceability matrix had not yet been completed across all ten domains. No A30 source code, deployed infrastructure, Android build, device enrollment, or end-to-end test was evidenced in the project conversations.
+
+## 6. Consolidation rule
+
+This file is the historical provenance record. Current operative design lives in ARCHITECTURE.md, MASTER_ARCHITECTURE.md, AGENTS_AND_SKILLS.md, DATA_AND_API_CONTRACTS.md, UX_AND_COMMUNICATION.md, BUSINESS_AND_RESOURCE_GOVERNANCE.md, REQUIREMENTS.md, TRACEABILITY.md, SECURITY.md, DECISIONS.md, ROADMAP.md, and VALIDATION.md. If a later explicit user decision changes this baseline, update the operative document and append the change here; do not silently rewrite historical facts.
