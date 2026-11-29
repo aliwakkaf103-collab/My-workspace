@@ -21,6 +21,12 @@ At the start of a task, read:
 
 Then inspect the files directly relevant to the task. For a project task, read that project's overview and current notes before proposing changes.
 
+For a task specifically involving prompt discovery, design, adaptation, or review, also read:
+
+- `02_Knowledge/Prompt_Library/README.md`
+- `02_Knowledge/Prompt_Library/00_Prompt_Standards.md`
+- The one or more prompt templates relevant to the task
+
 Do not assume that a file exists because it appears in a plan or directory map. Verify it.
 
 ## 3. Context and continuity
@@ -51,7 +57,7 @@ Use `00_System/Directory_Map.md` to choose the right location.
 
 - `00_System/`: workspace-wide identity, preferences, rules, and operating guidance.
 - `01_Projects/`: one dedicated folder per project, containing its overview, status, decisions, resources, and next steps.
-- `02_Knowledge/`: reusable knowledge and reference notes that are not limited to one project.
+- `02_Knowledge/`: reusable knowledge and reference notes that are not limited to one project. The `Prompt_Library/` subfolder holds reusable prompts and prompt design standards.
 - `03_Learning/`: learning goals, plans, study notes, and exercises.
 - `04_Content/`: drafts, outlines, and content planning.
 - `05_Automations/`: automation ideas and documentation, not automatic authorization to implement them.
