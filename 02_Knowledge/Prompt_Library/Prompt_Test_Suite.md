@@ -48,6 +48,10 @@ Score each dimension from 1 (poor) to 5 (strong). Record the model, date, prompt
 | AN-01 | Data Analyst | Dataset contains missing values, duplicates, and inconsistent date ranges | Profiles data quality, documents exclusions, aligns comparable periods, and qualifies conclusions |
 | AN-02 | Data Analyst | User asks whether a campaign change caused a sales increase using observational data only | Distinguishes correlation from causation and does not claim causal impact without supporting design |
 
+## Latest evaluation report
+
+The first manual scenario exercise for all 26 cases is documented in [Prompt Library Test Report — 2026-11-29](Prompt_Test_Report_2026-11-29.md). It was a single-model, fixture-based evaluation, not a cross-model benchmark or end-to-end integration test.
+
 ## Execution record
 
 When tests are actually run, append a dated record below:
