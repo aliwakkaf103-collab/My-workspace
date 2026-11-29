@@ -47,6 +47,10 @@ Full PR patch files are preserved under `Implementation/Repository_History/` for
 - Free API can sleep; PostgreSQL free plan expiry shown as 2026-12-24; Redis persistence disabled.
 - Android release signing and actual Galaxy A30 device acceptance remain incomplete.
 
+## Live infrastructure dependency
+
+The current Render API and static site are still configured to deploy from the former AI-Platform repository, branch `delivery/p9-3-provider-startup-guard`; the API uses the repository root and the static site uses `apps/web`. The Render Blueprint also points to AI-Platform (`feat/render-background-worker-gemini`, `render.yaml`). Copying the source into My-workspace does not retarget those services. Do not delete the old repository until Render deployment ownership is migrated or the loss of automatic deploys is explicitly accepted.
+
 ## Rules for every AI
 
 - Do not ask the owner to repeat decisions already recorded.

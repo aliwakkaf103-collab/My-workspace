@@ -107,3 +107,22 @@ A root-level workflow, `.github/workflows/a30-source-validation.yml`, was added 
 - This does not demonstrate a source-code test failure, but it also does not validate a clean build from the new repository. The original AI-Platform PR #10 CI results remain successful for the exact same application source snapshot.
 
 The workspace CI workflow is retained for future runs. Re-run it once GitHub Actions can start runner steps. Until then, clean-checkout validation remains an open deletion gate.
+
+
+## Live Render resources and deletion dependency (read-only inspection, 2026-11-30)
+
+The Render workspace was inspected without changing any service:
+
+| Resource | ID | Current source/configuration | State |
+|---|---|---|---|
+| API web service | `srv-dc2ppf5g1s2s739igqd0` | Repo AI-Platform, branch `delivery/p9-3-provider-startup-guard`, rootDir empty, autoDeploy checksPass | Free, active |
+| Static web site | `srv-dc2lik49v7es73d0oi8g` | Repo AI-Platform, branch `delivery/p9-3-provider-startup-guard`, rootDir `apps/web`, autoDeploy checksPass | Active |
+| PostgreSQL 16 | `dpg-dc2po5jm8hqs73881lvg-a` | Render-managed | Free, available, expires 2026-12-24; IP allowlist is empty |
+| Redis Key Value | `red-dc2po7ks728c73ba3leg` | Render-managed | Free, available, persistence mode off |
+| Render Blueprint | `exs-dc694nm1egvs73ec2mp0` | Repo AI-Platform, branch `feat/render-background-worker-gemini`, path `render.yaml`, autoSync false | Created, no approved sync |
+
+The API and static-site services are still bound to the old repository. Deleting AI-Platform will prevent future source-based deployments from retrieving that repository unless the services are retargeted to My-workspace. The copied `render.yaml` is not itself enough to migrate live service settings or credentials.
+
+No PostgreSQL dump, production backup, Redis export, or secrets export was performed. The database is on a free plan with a stated expiry and an empty IP allowlist; Redis persistence is disabled. Git source does not contain Render environment secrets, provider credentials, OAuth tokens, live database contents, or billing settings. Do not claim those assets were migrated. A separate database backup and a deliberate Render source retarget/redeployment plan are mandatory before old-repository deletion if live operation/data must be preserved.
+
+The independent worker remains undeployed. The earlier Blueprint plan failed with `need_payment_info`; no paid worker or infrastructure change was created in this migration.
