@@ -31,6 +31,8 @@ Included areas:
 - `docs/`: API, deployment, recovery, security, traceability and ADR docs.
 - `render.yaml`, OpenAPI, environment template and GitHub workflows.
 
+A root-level CI workflow, `.github/workflows/a30-source-validation.yml`, is configured to run the source tests from this nested path when A30 files change. Its first run (46313844381) and retry failed before any steps executed; GitHub returned no step logs. Do not treat the copied source as newly build-verified until that workflow can execute successfully. The original source commit's CI evidence remains valid for the matching code snapshot.
+
 ## Historical changes
 
 Full PR patch files are preserved under `Implementation/Repository_History/` for PRs #7–#10. Branch heads and PR states are documented in `IMPLEMENTATION_MIGRATION.md`. The current P9.3 + PR #10 snapshot is the active source; the old `main` branch is only the V5 delivery baseline.
