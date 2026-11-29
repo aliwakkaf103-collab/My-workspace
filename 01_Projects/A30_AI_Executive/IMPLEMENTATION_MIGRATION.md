@@ -81,3 +81,18 @@ Do not delete AI-Platform until:
 6. An independent backup of My-workspace exists outside this repository and has been restore-tested.
 
 Deleting AI-Platform does not back up or transfer Render services, PostgreSQL/Redis data, provider credentials, GitHub Actions secrets, or billing configuration. Those require separate migration/recovery actions.
+
+## CI artifacts recorded at capture
+
+The successful CI runs also produced build/report artifacts in the old repository:
+
+| Run | Artifact | Artifact ID | Size |
+|---|---|---:|---:|
+| PR #10 run 46309571719 | Android debug APK bundle | 15329587071 | 13,618,572 bytes |
+| PR #10 run 46309571719 | Web dist | 15329526374 | 60,766 bytes |
+| PR #10 run 46309571719 | Gitleaks SARIF | 15329103514 | 6,776 bytes |
+| Push run 46309566915 | Android debug APK bundle | 15329209465 | 13,618,571 bytes |
+| Push run 46309566915 | Web dist | 15328399994 | 60,766 bytes |
+| Push run 46309566915 | Gitleaks SARIF | 15329103898 | 6,776 bytes |
+
+These are GitHub Actions artifacts, not source files. They were not copied into the Git tree. The Android build is reproducible from the migrated source and workflow; if a prebuilt APK or exact SARIF/web bundle must be retained, download and archive it separately before deleting AI-Platform. The GitHub artifact links are subject to retention and repository deletion.

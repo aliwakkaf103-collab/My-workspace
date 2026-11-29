@@ -21,6 +21,8 @@ At the start of a task, read:
 
 Then inspect the files directly relevant to the task. For a project task, read that project's overview and current notes before proposing changes.
 
+For **A30 AI Executive** work, also read `01_Projects/A30_AI_Executive/AI_HANDOFF.md` and `IMPLEMENTATION_MIGRATION.md` before planning or editing. The executable source snapshot is in `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`; continue from that copy. Treat the former AI-Platform repository links as historical provenance or deployment references, not as the only location of source code. Do not recreate the project from scratch.
+
 For a task specifically involving prompt discovery, design, adaptation, or review, also read:
 
 - `02_Knowledge/Prompt_Library/README.md`
