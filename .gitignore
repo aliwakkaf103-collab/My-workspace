@@ -26,3 +26,24 @@ id_rsa
 id_rsa.*
 id_ed25519
 id_ed25519.*
+
+# Additional local credential stores and secret files
+.envrc
+.direnv/
+.aws/credentials
+.ssh/
+.config/gcloud/application_default_credentials.json
+credentials.json
+secrets.json
+secrets/
+*.p8
+*.jks
+*.keystore
+*.mobileprovision
+
+# Local logs and common caches
+*.log
+__pycache__/
+.venv/
+venv/
+node_modules/
