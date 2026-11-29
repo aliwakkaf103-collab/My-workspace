@@ -121,8 +121,8 @@ The historical conversations compared these technologies but did not record the 
 ## 3. Deferred deployment parameters
 
 These are intentionally not invented:
-- Cloud provider and region.
-- Model provider accounts and allowed model list.
+- Final production cloud provider and region. **Current prototype deployment:** Render, Virginia; this does not yet settle the long-term production hosting decision.
+- Final model-provider allowlist and routing policy. **Current prototype configuration:** Gemini is configured and its live smoke test has passed; final provider choices, data policy, and spend caps remain open.
 - Numeric operating budget, quotas, and alert thresholds.
 - Managed vs self-hosted identity deployment.
 - Data residency, legal jurisdiction, retention periods, RPO/RTO.
