@@ -17,13 +17,20 @@ A curated set of reusable, model-independent prompts for work in My-workspace. T
 | [Workspace Assistant](Workspace_Assistant.md) | General work across the repository and continuity between sessions |
 | [Research Analyst](Research_Analyst.md) | External research, source verification, and evidence-based summaries |
 | [Knowledge Curator](Knowledge_Curator.md) | Turning useful information into organized, reusable knowledge |
-| [Document Reviewer](Document_Reviewer.md) | Auditing existing workspace documents for quality and consistency |
+| [Document Reviewer](Document_Reviewer.md) | Auditing workspace documents for quality and consistency |
 | [Prompt Engineer](Prompt_Engineer.md) | Designing, adapting, testing, and improving prompts |
+| [Project Planner](Project_Planner.md) | Defining project scope, deliverables, milestones, and risks |
+| [Decision Analyst](Decision_Analyst.md) | Comparing options and documenting decision rationale |
+| [Learning Tutor](Learning_Tutor.md) | Building learning paths, lessons, practice, and progress checks |
+| [Content Strategist](Content_Strategist.md) | Planning, drafting, and reviewing content |
+| [Automation Designer](Automation_Designer.md) | Specifying workflows, integrations, failure handling, and tests |
+| [Information Extractor](Information_Extractor.md) | Extracting traceable structured information from source material |
 
 ## Design principles
 
 - **Model-independent:** avoid provider-specific syntax unless a task explicitly requires it.
 - **Repository-aware:** use existing canonical files and follow the directory map.
+- **Outcome-first:** define success and constraints, then let the assistant choose an efficient path.
 - **Evidence-first:** distinguish facts, decisions, proposals, assumptions, and unknowns.
 - **Minimal changes:** prefer the smallest coherent edit and avoid duplication.
 - **Human ownership:** the user remains the decision-maker; tool access is not blanket authorization for unrelated actions.
@@ -32,20 +39,20 @@ A curated set of reusable, model-independent prompts for work in My-workspace. T
 
 ## Source foundations
 
-The prompts were designed after reviewing these resources on 2026-11-29:
+Reviewed on 2026-11-29:
 
-- [prompts.chat (formerly Awesome ChatGPT Prompts)](https://github.com/f/prompts.chat) — broad community prompt collection; useful for discovering task patterns. Community submissions vary in quality and should be reviewed before use.
-- [LangChain Prompt Hub / LangSmith](https://smith.langchain.com/hub) — public prompts, prompt playground, version history, and evaluation workflows. Public prompts are user-generated and are not verified or endorsed by LangChain.
-- [Prompt Engineering Guide](https://www.promptingguide.ai/) — techniques including zero-shot and few-shot prompting, prompt chaining, RAG, ReAct, and evaluation.
-- [OpenAI Prompting Guide](https://developers.openai.com/api/docs/guides/prompting) and [Prompt Engineering Guide](https://developers.openai.com/api/docs/guides/prompt-engineering) — clear instruction hierarchy, context boundaries, reusable versioned prompts, and testing.
+- [prompts.chat (formerly Awesome ChatGPT Prompts)](https://github.com/f/prompts.chat) — a broad, community-maintained prompt library with a model-independent orientation. Use it for discovery and inspiration; inspect individual prompts before relying on them.
+- [LangSmith Prompt Hub](https://smith.langchain.com/hub) — a public prompt hub with prompt examples, playgrounds, and commit history. Public prompts are user-generated and unverified; LangChain does not review or endorse them. Treat them as candidates, not trusted instructions.
+- [Prompt Engineering Guide](https://www.promptingguide.ai/) — practical techniques and learning material, including few-shot prompting, prompt chaining, ReAct, RAG, context engineering, and a prompt hub.
+- [OpenAI Prompting Guide](https://developers.openai.com/api/docs/guides/prompting), [Prompt Engineering Guide](https://developers.openai.com/api/docs/guides/prompt-engineering), and [OpenAI Help Center prompt guidance](https://help.openai.com/en/articles/4936848-how-do-i-create-a-good-prompt-for-an-ai-model) — clear instructions, relevant context, role separation, iterative refinement, evaluation, and version-controlled prompt management.
 
-The templates in this folder are original summaries and adaptations of general techniques. They do not reproduce source prompt collections.
+OpenAI's current API documentation recommends managing production prompts in version-controlled code with representative tests and evaluations rather than creating new reusable prompt objects in the API. This workspace therefore stores prompts as Markdown files under Git version control. The templates here are original summaries and adaptations of general techniques; they do not reproduce source prompt collections.
 
 ## Maintenance
 
 - Add a prompt only when it solves a distinct, recurring task.
 - Keep each prompt focused; split it when it develops unrelated responsibilities.
-- Record its purpose, inputs, expected output, limitations, and a small set of test cases.
+- Record its purpose, inputs, expected output, limitations, and test criteria.
 - Review source links and guidance when materially updating a prompt.
 - Prefer editing the existing canonical prompt over creating near-duplicates.
 - Remove or archive a prompt only when it is obsolete or replaced, preserving useful history where appropriate.
