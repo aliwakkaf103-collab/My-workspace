@@ -96,3 +96,14 @@ The successful CI runs also produced build/report artifacts in the old repositor
 | Push run 46309566915 | Gitleaks SARIF | 15329103898 | 6,776 bytes |
 
 These are GitHub Actions artifacts, not source files. They were not copied into the Git tree. The Android build is reproducible from the migrated source and workflow; if a prebuilt APK or exact SARIF/web bundle must be retained, download and archive it separately before deleting AI-Platform. The GitHub artifact links are subject to retention and repository deletion.
+
+
+## Validation from the new canonical workspace
+
+A root-level workflow, `.github/workflows/a30-source-validation.yml`, was added so changes under the nested A30 source path can run Python, security, web/E2E, Android, and PostgreSQL/RLS validation directly from My-workspace.
+
+- First run: [46313844381](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46313844381) — all five jobs failed before any steps started; GitHub returned no step summaries or job logs.
+- A rerun of failed jobs was attempted; the jobs again failed before any steps and the validation gate was skipped.
+- This does not demonstrate a source-code test failure, but it also does not validate a clean build from the new repository. The original AI-Platform PR #10 CI results remain successful for the exact same application source snapshot.
+
+The workspace CI workflow is retained for future runs. Re-run it once GitHub Actions can start runner steps. Until then, clean-checkout validation remains an open deletion gate.
