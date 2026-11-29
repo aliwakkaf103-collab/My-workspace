@@ -1,0 +1,83 @@
+# A30 AI Executive — Implementation Migration Record
+
+- Destination repository: `aliwakkaf103-collab/My-workspace`
+- Destination source path: `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`
+- Source repository: private `aliwakkaf103-collab/AI-Platform`
+- Captured branch: `fix/p9-3-bandit-render-bind`
+- Captured commit: `45021654a09f3b23c3fd619234d4585a2730a95d`
+- Deployed P9.3 base: `29a8f9637c3b6927c2b1cb8d27fe870738339de4`
+- PR #10 application-code commit: `45021654a09f3b23c3fd619234d4585a2730a95d`
+
+## Transfer inventory
+
+- Source tree entries: 217
+- Source files: 147
+- Text/source files: 141
+- Binary ZIP archives: 6
+- Files copied: 144
+- Files still missing: 3
+- All copied files retain original source paths and Git blob SHA; binary files that were copied were transferred as base64 and verified by matching the original Git blob SHA.
+
+## Historical branch inventory
+
+| Branch | Head SHA |
+|---|---|
+| `main` | `24adcb3a6bc134babd325cc8ee74c900b18e114d` |
+| `aliwakkaf103-collab-patch-1` | `692be8a2023c16b2282f9e3506c08008fc3a80a8` |
+| `delivery/p9-2-source-candidate` | `b33b8f8886cb43b95fa22e465a790bee81de8f33` |
+| `delivery/p9-3-provider-startup-guard` | `29a8f9637c3b6927c2b1cb8d27fe870738339de4` |
+| `feat/render-background-worker-gemini` | `a99d5514d846058c15c986bdb58a9f8658ce77e0` |
+| `fix/p9-3-bandit-render-bind` | `45021654a09f3b23c3fd619234d4585a2730a95d` |
+| `p9-1-live-deployment-validation` | `16e3d059deaa78b71cc4380a484c98eb75b82197` |
+| `audit/v5-baseline` | `56c63f6eb4b56c097104bde40a3e17879bb93409` |
+| `audit/zip-extraction-runner` | `c2ec0b37b55a2d6843a776f9108a973e01614f0d` |
+| `fix/p9-2-production-hardening` | `5d0136b026e1a760bedba187f4a1d555613fcc35` |
+| `fix/p9-2-production-hardening-v2` | `ef1d881eb8432886aafa39c9e5577e8adc193f75` |
+| `ops/production-gemini-smoke` | `29a8f9637c3b6927c2b1cb8d27fe870738339de4` |
+
+The destination holds the current advanced implementation snapshot and all PR #7–#10 patch files. Branch tips are preserved as provenance; the complete historical Git commit graph is not recreated as destination branch refs.
+
+## Pull request state at capture
+
+| PR | Purpose | State |
+|---|---|---|
+| #7 | P9.2 source delivery | Open, Draft, not merged |
+| #8 | P9.3 provider startup guard/RLS hardening | Open, Draft, not merged |
+| #9 | Independent Render background worker | Open, Draft, not merged; Render plan blocked by `need_payment_info`; no worker deployed |
+| #10 | Bandit line exception and real Android release API URL | Open, not merged; CI succeeded on captured application commit |
+
+Patch archive paths:
+- `Implementation/Repository_History/PR_7.patch`
+- `Implementation/Repository_History/PR_8.patch`
+- `Implementation/Repository_History/PR_9.patch`
+- `Implementation/Repository_History/PR_10.patch`
+
+## CI evidence
+
+- PR run [46309571719](https://github.com/aliwakkaf103-collab/AI-Platform/actions/runs/46309571719): Python, PostgreSQL/RLS, web/Playwright, Android, dependency audit, Bandit, Gitleaks and Trivy succeeded; Production Release Gate skipped for the PR event.
+- Push run [46309566915](https://github.com/aliwakkaf103-collab/AI-Platform/actions/runs/46309566915): Android, PostgreSQL/RLS, web/Playwright, Python, security scans, Gemini live smoke and Production Release Gate succeeded.
+- These successful runs correspond to the captured code commit.
+
+## Binary files still missing
+
+The following three ZIP files exceed the GitHub Contents API's base64 response limit. Their source blob SHAs and exact byte sizes are recorded below. The V5 package, 7x7.zip and 7x8.zip have already been transferred and their destination blob SHAs match the source.
+
+| File | Size (bytes) | Source blob SHA |
+|---|---:|---|
+| `7x10.zip` | 1159710 | `f3a2eb44eb84d6c29c8907e3eb4517e193923066` |
+| `7x1last.zip` | 1163406 | `0034d5ac97d43e9f3cd89fc968020f6504ae122f` |
+| `7x9.zip` | 1148664 | `3c9f05a1a436866d9d8a06403cd782fd46b2867f` |
+
+These are historical delivery bundles, not source files required to continue from the current P9.3 source tree. Nevertheless, the strict all-artifacts archival requirement remains incomplete until they are transferred.
+
+## Deletion checklist — NOT PASSED
+
+Do not delete AI-Platform until:
+1. The three remaining ZIP archives are copied and verified (or explicitly excluded by the owner).
+2. The destination source tree is compared path-by-path, mode-by-mode and blob-SHA-by-blob-SHA against the captured source tree.
+3. A clean checkout of My-workspace installs dependencies and passes required tests/builds.
+4. Required CI APK/web artifacts are downloaded and preserved if desired.
+5. Render service/deployment dependencies are reviewed; deleting GitHub source may break automatic deploys even if live services continue temporarily.
+6. An independent backup of My-workspace exists outside this repository and has been restore-tested.
+
+Deleting AI-Platform does not back up or transfer Render services, PostgreSQL/Redis data, provider credentials, GitHub Actions secrets, or billing configuration. Those require separate migration/recovery actions.

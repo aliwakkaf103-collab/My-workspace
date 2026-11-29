@@ -1,0 +1,259 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { apiFetch, ApiList } from "./api/client";
+import { Button, StateBanner } from "./components/ui";
+import { I18nProvider, useI18n } from "./i18n/I18nContext";
+import { AuthScreen } from "./screens/AuthScreen";
+import { AgentsScreen, ConversationsScreen, DashboardScreen, TasksScreen } from "./screens/CoreScreens";
+import {
+  AuditAndAdminScreens,
+  BudgetsUsageScreen,
+  KnowledgeScreen,
+  MemoryScreen,
+  ToolsAndApprovalsScreen,
+} from "./screens/KnowledgeAndGovernanceScreens";
+import { SocSecurityScreen } from "./screens/SocSecurityScreen";
+import { TranslationKey } from "./i18n/translations";
+
+type ScreenId =
+  | "dashboard"
+  | "conversations"
+  | "tasks"
+  | "agents"
+  | "memory"
+  | "knowledge"
+  | "toolsApprovals"
+  | "budgets"
+  | "audit"
+  | "notifications"
+  | "admin"
+  | "account"
+  | "soc"
+  | "preferences";
+
+function DashboardApp() {
+  const { t, lang, setLang } = useI18n();
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [screen, setScreen] = useState<ScreenId>("dashboard");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [me, setMe] = useState<Record<string, unknown> | null>(null);
+  const [projects, setProjects] = useState<Record<string, unknown>[]>([]);
+  const [conversations, setConversations] = useState<Record<string, unknown>[]>([]);
+  const [tasks, setTasks] = useState<Record<string, unknown>[]>([]);
+  const [agentCatalog, setAgentCatalog] = useState<Record<string, unknown>[]>([]);
+  const [agentInstances, setAgentInstances] = useState<Record<string, unknown>[]>([]);
+  const [memories, setMemories] = useState<Record<string, unknown>[]>([]);
+  const [documents, setDocuments] = useState<Record<string, unknown>[]>([]);
+  const [tools, setTools] = useState<Record<string, unknown>[]>([]);
+  const [approvals, setApprovals] = useState<Record<string, unknown>[]>([]);
+  const [budget, setBudget] = useState<Record<string, unknown> | null>(null);
+  const [usage, setUsage] = useState<Record<string, unknown>[]>([]);
+  const [audits, setAudits] = useState<Record<string, unknown>[]>([]);
+  const [notifications, setNotifications] = useState<Record<string, unknown>[]>([]);
+  const [devices, setDevices] = useState<Record<string, unknown>[]>([]);
+  const [integrations, setIntegrations] = useState<Record<string, unknown>[]>([]);
+  const [skills, setSkills] = useState<Record<string, unknown>[]>([]);
+  const [socAssets, setSocAssets] = useState<Record<string, unknown>[]>([]);
+  const [socEvents, setSocEvents] = useState<Record<string, unknown>[]>([]);
+  const [socRules, setSocRules] = useState<Record<string, unknown>[]>([]);
+  const [socIncidents, setSocIncidents] = useState<Record<string, unknown>[]>([]);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [meRes, p, c, tk, cat, inst, mem, doc, tl, ap, bdg, usg, au, ntf, dev, intg, sk, sAs, sEv, sRu, sIn] = await Promise.all([
+        apiFetch<Record<string, unknown>>("/me"),
+        apiFetch<ApiList>("/projects"),
+        apiFetch<ApiList>("/conversations"),
+        apiFetch<ApiList>("/tasks"),
+        apiFetch<ApiList>("/agents/catalog"),
+        apiFetch<ApiList>("/agents/instances"),
+        apiFetch<ApiList>("/memory/search"),
+        apiFetch<ApiList>("/documents"),
+        apiFetch<ApiList>("/tools"),
+        apiFetch<ApiList>("/approvals"),
+        apiFetch<Record<string, unknown>>("/budgets"),
+        apiFetch<ApiList>("/usage"),
+        apiFetch<ApiList>("/audit/events").catch(() => ({ items: [] })),
+        apiFetch<ApiList>("/notifications"),
+        apiFetch<ApiList>("/devices"),
+        apiFetch<ApiList>("/integrations").catch(() => ({ items: [] })),
+        apiFetch<ApiList>("/skills"),
+        apiFetch<ApiList>("/soc/assets").catch(() => ({ items: [] })),
+        apiFetch<ApiList>("/soc/events").catch(() => ({ items: [] })),
+        apiFetch<ApiList>("/soc/rules").catch(() => ({ items: [] })),
+        apiFetch<ApiList>("/soc/incidents").catch(() => ({ items: [] })),
+      ]);
+      setMe(meRes);
+      setProjects(p.items);
+      setConversations(c.items);
+      setTasks(tk.items);
+      setAgentCatalog(cat.items);
+      setAgentInstances(inst.items);
+      setMemories(mem.items);
+      setDocuments(doc.items);
+      setTools(tl.items);
+      setApprovals(ap.items);
+      setBudget(bdg);
+      setUsage(usg.items);
+      setAudits(au.items);
+      setNotifications(ntf.items);
+      setDevices(dev.items);
+      setIntegrations(intg.items);
+      setSkills(sk.items);
+      setSocAssets(sAs.items);
+      setSocEvents(sEv.items);
+      setSocRules(sRu.items);
+      setSocIncidents(sIn.items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("offlineRetry"));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        await apiFetch("/me");
+        setAuthenticated(true);
+      } catch {
+        setAuthenticated(false);
+      } finally {
+        setCheckingSession(false);
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (authenticated) {
+      loadAll();
+    }
+  }, [authenticated, loadAll]);
+
+  async function handleLogout() {
+    try {
+      await apiFetch("/auth/logout", { method: "POST" });
+    } finally {
+      setAuthenticated(false);
+    }
+  }
+
+  if (checkingSession) {
+    return (
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <p style={{ color: "var(--text-secondary)" }}>{t("loadingSession")}</p>
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return <AuthScreen onAuthenticated={() => setAuthenticated(true)} />;
+  }
+
+  const navItems: { id: ScreenId; labelKey: TranslationKey }[] = [
+    { id: "dashboard", labelKey: "navDashboard" },
+    { id: "conversations", labelKey: "navConversations" },
+    { id: "tasks", labelKey: "navTasks" },
+    { id: "agents", labelKey: "navAgents" },
+    { id: "memory", labelKey: "navMemory" },
+    { id: "knowledge", labelKey: "navKnowledge" },
+    { id: "toolsApprovals", labelKey: "navToolsApprovals" },
+    { id: "budgets", labelKey: "navBudgets" },
+    { id: "soc", labelKey: "navSoc" },
+    { id: "audit", labelKey: "navAudit" },
+    { id: "notifications", labelKey: "navNotifications" },
+    { id: "admin", labelKey: "navAdmin" },
+    { id: "account", labelKey: "navAccount" },
+    { id: "preferences", labelKey: "navPreferences" },
+  ];
+
+  const activeProjectId = projects.length > 0 ? String(projects[0].id) : "";
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <Button variant="secondary" className="btn btn-secondary mobile-menu-btn" onClick={() => setMobileMenuOpen((v) => !v)} aria-label="Menu">
+            ☰
+          </Button>
+          <Button variant="secondary" onClick={() => setSidebarCollapsed((v) => !v)} aria-label={t("collapseSidebar")}>
+            ⇄
+          </Button>
+          <strong>{t("appTitle")}</strong>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Button variant="secondary" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
+            {lang === "ar" ? "EN" : "عربي"}
+          </Button>
+          <Button variant="secondary" onClick={loadAll}>{t("refresh")}</Button>
+          <Button variant="danger" onClick={handleLogout}>{t("logout")}</Button>
+        </div>
+      </header>
+
+      <div className="workspace-body">
+        <aside className={`sidebar ${sidebarCollapsed ? "collapsed" : ""} ${mobileMenuOpen ? "" : "mobile-closed"}`} aria-label="Primary Navigation">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`nav-item ${screen === item.id ? "active" : ""}`}
+              onClick={() => {
+                setScreen(item.id);
+                setMobileMenuOpen(false);
+              }}
+            >
+              <span>{sidebarCollapsed ? t(item.labelKey).slice(0, 2) : t(item.labelKey)}</span>
+            </button>
+          ))}
+        </aside>
+
+        <main className="main-content">
+          {error && <StateBanner tone="error" message={error} onRetry={loadAll} retryLabel={t("retry")} />}
+          {loading && <StateBanner tone="info" message={t("loadingData")} />}
+
+          {screen === "dashboard" && (
+            <DashboardScreen projects={projects} agents={agentInstances} tasks={tasks} approvals={approvals} budget={budget} />
+          )}
+          {screen === "conversations" && (
+            <ConversationsScreen projectId={activeProjectId} conversations={conversations} onReload={loadAll} />
+          )}
+          {screen === "tasks" && <TasksScreen projectId={activeProjectId} tasks={tasks} onReload={loadAll} />}
+          {screen === "agents" && <AgentsScreen catalog={agentCatalog} instances={agentInstances} />}
+          {screen === "memory" && <MemoryScreen memories={memories} onReload={loadAll} />}
+          {screen === "knowledge" && <KnowledgeScreen documents={documents} onReload={loadAll} />}
+          {screen === "toolsApprovals" && <ToolsAndApprovalsScreen tools={tools} approvals={approvals} onReload={loadAll} />}
+          {screen === "budgets" && <BudgetsUsageScreen budget={budget} usage={usage} onReload={loadAll} />}
+          {screen === "soc" && (
+            <SocSecurityScreen assets={socAssets} events={socEvents} rules={socRules} incidents={socIncidents} onReload={loadAll} />
+          )}
+          {(screen === "audit" || screen === "notifications" || screen === "admin" || screen === "account" || screen === "preferences") && (
+            <AuditAndAdminScreens
+              mode={screen}
+              audits={audits}
+              notifications={notifications}
+              devices={devices}
+              integrations={integrations}
+              skills={skills}
+              me={me}
+              onReload={loadAll}
+            />
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <DashboardApp />
+    </I18nProvider>
+  );
+}

@@ -1,0 +1,19 @@
+@@ -126,7 +126,7 @@ jobs:
+         working-directory: apps/android
+         run: |
+           chmod +x gradlew || true
+-          A30_API_BASE_URL=https://api.example.test/api/v1/ gradle --no-daemon testDebugUnitTest assembleDebug assembleRelease
++          A30_API_BASE_URL=https://a30-ai-platform-api.onrender.com/api/v1/ gradle --no-daemon testDebugUnitTest assembleDebug assembleRelease
+       - name: Upload Android APK artifact
+         uses: actions/upload-artifact@v4
+         with:
+@@ -66,7 +66,8 @@ def main() -> None:
+             "uvicorn",
+             "app.main:app",
+             "--host",
+-            "0.0.0.0",
++            # Render routes ingress to the container; loopback would make the API unreachable.
++            "0.0.0.0",  # nosec B104 - intentional container bind behind Render ingress.
+             "--port",
+             os.environ.get("PORT", "10000"),
+         ],

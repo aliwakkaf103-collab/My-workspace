@@ -1,0 +1,80 @@
+services:
+  - type: web
+    name: AI-Platform
+    runtime: static
+    repo: https://github.com/aliwakkaf103-collab/AI-Platform
+    branch: delivery/p9-3-provider-startup-guard
+    rootDir: apps/web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: checksPass
+
+  - type: web
+    name: a30-ai-platform-api
+    runtime: docker
+    repo: https://github.com/aliwakkaf103-collab/AI-Platform
+    branch: delivery/p9-3-provider-startup-guard
+    dockerContext: .
+    dockerfilePath: infra/containers/Dockerfile.api
+    dockerCommand: python /app/apps/api/render_entrypoint.py
+    region: virginia
+    plan: free
+    healthCheckPath: /api/v1/readyz
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: OAUTH_TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      - key: POSTGRES_APP_PASSWORD
+        generateValue: true
+      - key: MODEL_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://ai-platform-0f4e.onrender.com
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: POSTGRES_ENFORCE_APP_ROLE
+        value: "true"
+      - key: MIGRATION_DATABASE_URL
+        fromDatabase:
+          name: a30-ai-platform-db
+          property: connectionString
+      - key: DB_HOST
+        fromDatabase:
+          name: a30-ai-platform-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: a30-ai-platform-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: a30-ai-platform-db
+          property: database
+      - key: REDIS_URL
+        fromService:
+          name: a30-ai-platform-redis
+          type: keyvalue
+          property: connectionString
+
+  - type: keyvalue
+    name: a30-ai-platform-redis
+    region: virginia
+    plan: free
+    maxmemoryPolicy: noeviction
+    persistenceMode: off
+    ipAllowList: []
+
+databases:
+  - name: a30-ai-platform-db
+    region: virginia
+    plan: free
+    postgresMajorVersion: 16
+    databaseName: a30_ai_platform_db
+    user: a30_ai_platform_db_user
+    ipAllowList: []
