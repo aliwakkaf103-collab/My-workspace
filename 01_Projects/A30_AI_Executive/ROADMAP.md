@@ -1,6 +1,6 @@
 # A30 AI Executive — Delivery Roadmap
 
-- **Status:** Phase 0 design documentation consolidated; backend/worker/web MVP prototype exists in AI-Platform V5; production implementation remains incomplete
+- **Status:** Phase 0 design documentation consolidated; advanced P9.3 API/web/Android implementation is deployed on Render as a live prototype; production acceptance remains incomplete
 - **Planning principle:** prove a safe vertical slice before expanding the system
 - **Date:** 2026-11-29
 
@@ -23,17 +23,19 @@ Phase 0 exit means the design package is coherent and traceable. A separate V5 p
 
 ## Phase 1 — Prototype hardening, infrastructure, and security foundation
 
+**Current implementation evidence (2026-11-29):** P9.3 source is present on the `delivery/p9-3-provider-startup-guard` branch and is deployed to Render. The web interface and API health endpoints were live during the latest check. CI has demonstrated Python tests, PostgreSQL/RLS and backup/restore integration, web production build and Playwright E2E, and dependency/Bandit/Gitleaks/Trivy scans. A narrow Bandit exception and the real Android release API URL are under validation in [PR #10](https://github.com/aliwakkaf103-collab/AI-Platform/pull/10). The API and queue worker currently share one Render service; a separate worker is specified in [PR #9](https://github.com/aliwakkaf103-collab/AI-Platform/pull/9), but Render planning is blocked because payment information is not configured.
+
 Deliverables:
-- Treat the existing AI-Platform V5 source as the baseline; preserve useful code and avoid rebuilding it from scratch.
-- Close the V5 release blockers: mandatory production secret configuration, exact CORS allowlist, modern password hashing, safe browser session handling, removal of default UI credentials, private/authenticated Redis, and non-default secret injection.
-- Unify the production database path on PostgreSQL/SQLAlchemy or an equivalent supported driver; prove migrations and RLS rather than relying on the SQLite test path.
-- Replace Mock model/tool providers with at least one authorized real provider adapter, with cost/data controls and contract tests.
-- Select cloud vendor/region and approve a numeric budget.
-- Provision private network, TLS, secret management, deployment pipeline, and monitoring.
-- Deploy PostgreSQL, object storage, Temporal, NATS JetStream, and OIDC identity provider using the delegated architecture baseline.
+- Treat the advanced `delivery/p9-3-provider-startup-guard` source in AI-Platform as the current implementation baseline; preserve useful code and avoid rebuilding from V5 or from scratch.
+- Maintain P9.3's fail-closed provider startup, scoped application database role, tenant RLS, refresh-token concurrency protections, and secure session behavior; complete the remaining production security and operational gates.
+- Keep PostgreSQL as the production data path. CI has demonstrated migrations, tenant RLS integration, managed-role migration, and backup/restore tests; complete a live production restore drill and verify deployed schema state.
+- Preserve the working Gemini provider integration and successful live smoke-test evidence; complete provider cost controls, data classification enforcement, and production secret/budget governance before expanding provider access.
+- Render/Virginia is the current deployment target. Establish a numeric operating budget and approve the required paid infrastructure before enabling always-on worker and durable storage.
+- Harden the existing Render deployment, verify private service-to-service networking and TLS, complete secret lifecycle controls, make Blueprint deployment reproducible, and add production monitoring/alerting.
+- Reconcile the deployed PostgreSQL/Redis footprint with the delegated architecture; add object storage, durable workflow orchestration, event transport, and OIDC identity only when their requirements and cost are justified.
 - Establish backup encryption, versioning, retention, and restore automation.
 - Implement/verify audit, cost guard, policy, and emergency stop before enabling paid model usage.
-- Create a native Android/Kotlin client as a separate workstream, then build and test it on the Galaxy A30; the V5 package contains no Android module.
+- Complete the existing Android/Kotlin client: production signing, correct API endpoint in release builds, automated tests, and real Galaxy A30 / Android 11 device acceptance.
 
 Exit criteria:
 - Repeatable deployment from version-controlled configuration.
