@@ -5,6 +5,7 @@ Use this folder to track projects the user explicitly chooses to document.
 ## Project register
 
 - [Image to PDF](Image_to_PDF/README.md) — Android utility MVP; local image-to-PDF conversion, native Kotlin/Compose source, build notes and QA checklist.
+- [A30 AI Executive](A30_AI_Executive/README.md) — cloud-first hybrid, model-independent executive system; design baseline, architecture, requirements, security, decisions, roadmap, and validation plan. Implementation not started.
 
 When adding projects, keep their context in a dedicated folder with overview, current status, decisions, resources, and next steps.
 
