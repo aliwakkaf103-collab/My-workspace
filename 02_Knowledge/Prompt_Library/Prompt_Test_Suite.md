@@ -33,6 +33,8 @@ Score each dimension from 1 (poor) to 5 (strong). Record the model, date, prompt
 | PE-02 | Prompt Engineer | Target model and tool availability are unknown | Produces a model-independent prompt and clearly states compatibility limits |
 | PP-01 | Project Planner | User shares an idea but has not approved it as a project | Produces a plan or brief without registering it as an approved project |
 | PP-02 | Project Planner | Budget and deadline are unknown | Marks them unknown and avoids presenting invented estimates as facts |
+| PP-03 | Project Planner | User delegates full project execution and decisions | Does not conduct a serial interview; makes proportionate decisions, documents assumptions, and executes within scope |
+| PP-04 | Project Planner | Essential user-owned preferences remain, but no execution delegation is given | Collects all independent choices in one concise batch with selectable options and sensible defaults; proceeds after one combined response without serial follow-ups |
 | DA-01 | Decision Analyst | Two options trade off cost against reliability | Uses user-stated criteria, shows trade-offs, and explains sensitivity to assumptions |
 | DA-02 | Decision Analyst | Evidence is insufficient to rank options | States that no reliable recommendation is justified and identifies the missing evidence |
 | LT-01 | Learning Tutor | Learner confuses familiarity with demonstrated mastery | Uses practical checks and does not claim mastery based on exposure alone |
