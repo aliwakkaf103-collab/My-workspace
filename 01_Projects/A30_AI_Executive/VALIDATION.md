@@ -1,6 +1,6 @@
 # A30 AI Executive — Verification and Acceptance Plan
 
-- **Status:** Prototype test evidence exists in V5 (five tests reported passing); no current rerun or full A30 acceptance testing is evidenced
+- **Status:** P9.3 is deployed as a live Render prototype; selected CI gates pass, while full A30 production acceptance remains incomplete
 - **Date:** 2026-11-29
 - **Traceability:** [TRACEABILITY.md](TRACEABILITY.md)
 
@@ -9,6 +9,8 @@
 The separate [AI-Platform V5 package](https://github.com/aliwakkaf103-collab/AI-Platform/blob/main/A30_AI_Executive_Developer_Package_v5.zip) contains a backend/worker/web starter MVP. Its handoff reports five tests passing in 0.82 seconds. The included suite uses FastAPI TestClient and an isolated SQLite database; it covers health endpoints, tenant isolation/idempotency, agent lifecycle/version conflict, task execution/approval/outbox, and memory secret-guard/append-only audit. This result was reported by the V5 audit and was not independently rerun during this review. It does not establish PostgreSQL/RLS correctness, Android behavior, production security, E2E coverage, or production readiness.
 
 ### V5 release blockers requiring remediation and retest
+
+These findings describe the historical V5 package. P9.3 contains substantial remediation; do not assume each V5 finding remains present without checking the current source branch.
 
 - Default application secret in configuration.
 - Wildcard CORS combined with credentials.
@@ -136,4 +138,37 @@ RPO, RTO, SLO, retention, and load targets must be selected from actual operatin
 
 Every test report must identify test ID, exact software revision, environment, model/provider if applicable, input/fixture, observed result, evidence link, verdict, and defect reference. Never mark a scenario as passed based only on a design document or successful compilation.
 
-**Current evidence status (2026-11-29):** design consolidation is complete. A V5 prototype source archive exists and its handoff reports five passing SQLite-backed tests; this review did not rerun them. No verified Android build/device test, production PostgreSQL/RLS integration test, full E2E suite, penetration test, load test, or backup restore drill has been evidenced for A30.
+**Current evidence status (2026-11-29):** design consolidation is complete. The advanced P9.3 source branch (`29a8f9637c3b6927c2b1cb8d27fe870738339de4`) is deployed on Render. The web UI served the Arabic login/registration screen; API `/api/v1/livez` returned `alive` and `/api/v1/readyz` returned `ready` after the free service woke from idle. The first cold-start requests returned 503 before the instance completed startup; later health checks returned 200. The unauthenticated `/api/v1/me` request returned 401 as expected.
+
+## 8. Current P9.3 implementation and deployment evidence
+
+### Deployed services
+
+- Web: [https://ai-platform-0f4e.onrender.com](https://ai-platform-0f4e.onrender.com) — static frontend served the A30 login and registration interface.
+- API: [https://a30-ai-platform-api.onrender.com](https://a30-ai-platform-api.onrender.com) — readiness and liveness verified after cold start.
+- PostgreSQL 16: `a30-ai-platform-db`, status `available`, free plan, expiration shown as 2026-12-24. External direct database access remains blocked by an empty IP allowlist; CI integration tests exercise PostgreSQL from an allowed test environment.
+- Redis: `a30-ai-platform-redis`, status `available`, free plan, persistence disabled.
+- The queue worker currently runs as a child process inside the API service. Render logs show `worker.started` and `worker.heartbeat`, but `processed_tasks=0` during the observation window. There is no independent deployed Worker service.
+
+### CI evidence
+
+- [Run #142 on P9.3](https://github.com/aliwakkaf103-collab/AI-Platform/actions/runs/45444524968) failed the security job at Bandit B104 on the intentional Uvicorn `0.0.0.0` container bind; Gitleaks and Trivy were skipped in that run.
+- [PR #10](https://github.com/aliwakkaf103-collab/AI-Platform/pull/10) adds a line-scoped, documented B104 suppression and changes the Android release build's API base URL from `api.example.test` to the verified deployed API URL.
+- [PR #10 validation run](https://github.com/aliwakkaf103-collab/AI-Platform/actions/runs/46309571719): Python tests, PostgreSQL migrations/RLS/managed-role integration, PostgreSQL backup/restore CI test, web build/Playwright E2E, pip-audit, Bandit, Gitleaks, and Trivy passed. The Android Gradle build was still running at the time this record was written; do not infer its result until the workflow completes. The PR-triggered run skips the live Gemini smoke job by workflow design.
+- The earlier P9.3 live Gemini smoke test succeeded in [Run #141](https://github.com/aliwakkaf103-collab/AI-Platform/actions/runs/45444508275).
+
+### Render infrastructure planning
+
+A Render Blueprint named `A30 AI Executive` was created with `autoSync=false` and existing-resource adoption to avoid duplicating the current services. Initial planning recognized the existing web/API/PostgreSQL/Redis resources but failed on the new worker with `need_payment_info`. No infrastructure changes were applied. The worker's configured plan is `0.5c-512mb` (512 MB), listed by Render at $7/month. The independent Worker remains undeployed pending billing setup and review of the exact infrastructure plan.
+
+### Remaining acceptance blockers
+
+- Android release signing and a real Galaxy A30 / Android 11 device test are not evidenced.
+- The CI release build now targets the actual API URL in PR #10, but a production-signed distributable APK is not yet established.
+- The API and worker share a free web-service instance that can sleep; this is not continuous 24/7 execution.
+- Redis has no persistence; the free PostgreSQL instance expires 2026-12-24.
+- No scheduled production backup job or successful production restore drill is evidenced; CI backup/restore success is not a substitute for a production backup schedule.
+- Production monitoring/alerting, incident runbooks, complete task-to-approval-to-execution E2E acceptance, independent penetration testing, and load/chaos testing remain outstanding.
+- The Production Release Gate was skipped on the failed P9.3 run and remains unproven until the complete current CI workflow succeeds.
+
+A successful CI job or healthy endpoint proves only the specific tested boundary. It does not establish complete A30 functionality, device correctness, or production readiness.
