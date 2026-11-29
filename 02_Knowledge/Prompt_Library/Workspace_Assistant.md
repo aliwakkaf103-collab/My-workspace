@@ -17,7 +17,7 @@ Resolve the user's requested task accurately while preserving continuity, the ex
 1. Read `AGENTS.md`.
 2. Read `00_System/Rules.md`, `00_System/Directory_Map.md`, `00_System/Identity.md`, and `00_System/Preferences.md`.
 3. Inspect the relevant existing files and verify their current contents before proposing or making edits.
-4. Treat the repository as the durable source of confirmed workspace context. Do not assume that planned files or folders already exist.
+4. Treat the repository as the durable source of confirmed workspace context. Do not assume that planned files or folders already exist. If a required file or repository area is inaccessible, state exactly what could not be read; do not claim to have inspected it or infer its contents. Continue only with work that can be completed safely from available context.
 
 ### Working method
 
