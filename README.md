@@ -32,6 +32,6 @@ A centralized, Git-based workspace for organizing projects, knowledge, learning,
 - Record important decisions with their reasoning.
 - Update the relevant index or map when the structure changes.
 
-## Privacy
+## Privacy and security
 
-Keep this repository private unless there is a deliberate decision to publish selected, reviewed material. Never commit passwords, API keys, access tokens, private credentials, or sensitive personal data. The root `.gitignore` excludes common local metadata and secret-file patterns, but it is only a safeguard against accidental additions; it does not protect files already tracked by Git or replace review before committing.
+Keep this repository private unless there is a deliberate decision to publish selected, reviewed material. Never commit passwords, API keys, access tokens, private credentials, or sensitive personal data. The root `.gitignore` excludes common local metadata and secret-file patterns, but it is only a safeguard against accidental additions; it does not protect files already tracked by Git or replace review before committing. Follow the repository [Security Policy](SECURITY.md) for prevention and incident handling.
