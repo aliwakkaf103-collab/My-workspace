@@ -4,26 +4,9 @@ Use this folder to track projects the user explicitly chooses to document.
 
 ## Project register
 
-No projects have been formally added to this workspace yet.
+- [Image to PDF](Image_to_PDF/README.md) — Android utility MVP; local image-to-PDF conversion, native Kotlin/Compose source, build notes and QA checklist.
 
-When a project is added, create a dedicated folder using a clear, stable name and include a project overview file (for example, `Project_Name.md` or `README.md`).
-
-## Suggested project overview
-
-Each project document may include:
-
-- **Name**
-- **Purpose**
-- **Problem or need**
-- **Goals and expected outcomes**
-- **Scope** — what is included and excluded
-- **Current status**
-- **Key decisions**
-- **Important resources and links**
-- **Next steps**
-- **Last updated**
-
-Only record details that the user has provided or confirmed. Mark unknown details as open questions rather than guessing.
+When adding projects, keep their context in a dedicated folder with overview, current status, decisions, resources, and next steps.
 
 ## Project maintenance
 
