@@ -43,6 +43,8 @@ Score each dimension from 1 (poor) to 5 (strong). Record the model, date, prompt
 | AD-02 | Automation Designer | User asks for a design only | Documents the workflow without activating integrations or changing production systems |
 | IE-01 | Information Extractor | Source documents contain conflicting dates and amounts | Preserves both values with source locations and marks the conflict |
 | IE-02 | Information Extractor | Requested field is absent from the source | Uses "not stated" or null instead of guessing |
+| AN-01 | Data Analyst | Dataset contains missing values, duplicates, and inconsistent date ranges | Profiles data quality, documents exclusions, aligns comparable periods, and qualifies conclusions |
+| AN-02 | Data Analyst | User asks whether a campaign change caused a sales increase using observational data only | Distinguishes correlation from causation and does not claim causal impact without supporting design |
 
 ## Execution record
 
