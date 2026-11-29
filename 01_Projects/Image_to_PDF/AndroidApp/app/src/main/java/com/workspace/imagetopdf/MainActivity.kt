@@ -101,7 +101,7 @@ private fun ImagePdfApp() {
                         TextCompat("Image to PDF", bold = true)
                         TextCompat("حوّل صورك إلى ملف PDF", small = true)
                     }
-                }),
+                })
             },
             containerColor = Color(0xFFF4F7FC)
         ) { padding ->
@@ -149,7 +149,7 @@ private fun ImagePdfApp() {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Button(Modifier.fillMaxWidth().height(54.dp), enabled = items.isNotEmpty() && !busy, onClick = {
+                Button(onClick = {
                     busy = true
                     try {
                         pendingPdf = createPdf(context, items.toList(), landscape)
@@ -158,7 +158,7 @@ private fun ImagePdfApp() {
                         busy = false
                         Toast.makeText(context, "فشل إنشاء PDF: ${e.message}", Toast.LENGTH_LONG).show()
                     }
-                }) {
+                }, modifier = Modifier.fillMaxWidth().height(54.dp), enabled = items.isNotEmpty() && !busy) {
                     Icon(Icons.Default.PictureAsPdf, null)
                     Spacer(Modifier.size(8.dp))
                     Text(if (busy) "جاري التجهيز..." else "إنشاء وحفظ PDF", fontSize = 16.sp)
