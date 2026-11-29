@@ -50,7 +50,7 @@ Reviewed on 2026-11-29:
 
   **Current API note (checked 2026-11-29):** OpenAI documents that reusable prompt objects in the API are being deprecated: creation is de-emphasized from June 3, 2026, and the `v1/prompts` endpoint is scheduled to shut down on November 30, 2026. For new API work, the official guidance is to keep production prompts in version-controlled application code, pass constructed messages through the Responses API, and use representative tests and evaluations. This repository's Markdown prompt library is a portable knowledge and reuse layer; it is not itself an API integration or a substitute for application-specific prompt builders and runtime evaluations. Check the migration guide for timeline changes before making API migration decisions.
 
-OpenAI's current API documentation recommends managing production prompts in version-controlled code with representative tests and evaluations rather than creating new reusable prompt objects in the API. This workspace therefore stores prompts as Markdown files under Git version control. The templates here are original summaries and adaptations of general techniques; they do not reproduce source prompt collections.
+This workspace stores prompts as Markdown files under Git version control so they remain portable and reviewable independently of a specific API or application. The templates are original summaries and adaptations of general techniques; they do not reproduce source prompt collections.
 
 ## Maintenance
 
