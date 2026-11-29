@@ -37,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.lightColorScheme
@@ -173,7 +174,11 @@ private fun TextCompat(text: String, bold: Boolean = false, white: Boolean = fal
         text = text,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
         color = if (white) Color.White else Color.Unspecified,
-        fontSize = when { large -> 21.sp; small -> 12.sp; else -> 14.sp },
+        fontSize = when {
+            large -> 21.sp
+            small -> 12.sp
+            else -> 14.sp
+        },
         textAlign = if (centered) TextAlign.Center else TextAlign.Start
     )
 }
