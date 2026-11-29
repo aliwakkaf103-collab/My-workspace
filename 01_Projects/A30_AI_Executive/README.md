@@ -2,13 +2,13 @@
 
 ## Current status
 
-**Design consolidation complete.** Phase 0 documentation baseline is consolidated. **Implementation has not started.** The project conversations have been reviewed, historical user decisions recovered, the 25-engine master architecture documented, and the ten-domain requirements traceability matrix completed as a design artifact.
+**Design consolidation complete; a limited MVP prototype exists.** Phase 0 documentation baseline is consolidated. A separate [AI-Platform repository](https://github.com/aliwakkaf103-collab/AI-Platform) contains the A30_AI_Executive_Developer_Package_v5.zip handoff package (uploaded 2026-11-23), including a nested backend/worker/web source archive. The V5 audit reports five tests passing in 0.82 seconds in its review environment. This is prototype evidence only: the tests have not been independently rerun in this review, and the package is explicitly not production-ready. The project conversations have been reviewed, historical user decisions recovered, the 25-engine master architecture documented, and the ten-domain requirements traceability matrix completed.
 
 A30 AI Executive is a persistent, model-independent personal executive system. It coordinates a central intelligence core, specialist agents, long-running workflows, memory and knowledge, authorized integrations, communication, business/resource intelligence, defensive security, and enrolled execution devices.
 
 The first device profile is Samsung Galaxy A30 / Android 11 / 4 GB RAM / no Root. The architecture is not tied to that phone and supports future Android, iOS where permitted, Windows, Linux, macOS, cloud workers, and authorized physical-world adapters.
 
-This repository contains a design and developer handoff package. It is not an application, deployed cloud service, enrolled device, or proof of runtime readiness.
+This My-workspace folder is the canonical design and project-record location, not the executable application. The executable prototype is packaged in the separate AI-Platform repository; neither repository proves a deployed cloud service, enrolled device, production readiness, or a completed native Android client.
 
 ## Canonical project documents
 
@@ -47,7 +47,9 @@ This repository contains a design and developer handoff package. It is not an ap
 
 **Completed in the repository:** recovered project decision history, 25-engine master architecture, logical architecture, requirements and ten-domain traceability, agent/skill specification, data/API contracts, UX/communication specification, business/resource governance, security model, delegated ADR baseline, roadmap, and validation plan.
 
-**Not completed:** application source code, cloud provisioning, account connections, secrets provisioning, provider selection/activation, Android build, device enrollment, integrations, runtime tests, penetration testing, backup restore drills, or production deployment.
+**Existing prototype evidence:** Python FastAPI API, Python worker, React/TypeScript web console, domain/contracts/policies/providers packages, SQLite runtime persistence, PostgreSQL schema/Alembic artifacts, Docker Compose files, and a five-test suite are present inside the V5 package's nested source archive.
+
+**Not completed or not verified:** native Android/Kotlin client and A30 device build, real model/tool integrations (the package includes Mock providers), production PostgreSQL/RLS runtime, hardened secrets/CORS/session handling, cloud provisioning, production account connections, device enrollment, full integration/E2E/security testing, penetration testing, backup restore drills, and production deployment.
 
 ## Deployment inputs still required
 
@@ -55,4 +57,4 @@ Cloud vendor/region, model provider accounts, actual budget amounts and quotas, 
 
 ## Implementation entry gate
 
-The first implementation must be a minimal safe vertical slice proving identity, policy enforcement, one durable workflow, model routing, audit, and one enrolled executor. Do not build all 25 engines as separate microservices at once. Every phase must satisfy its mapped acceptance tests before expansion.
+Treat the V5 source as an existing prototype to audit and harden, not as a blank-slate build. Close its documented release blockers, establish a real provider and production database path, and add the missing native Android client/device validation before expanding the system. Preserve the modular-monolith approach; do not build all 25 engines as separate microservices at once. Every phase must satisfy its mapped acceptance tests before expansion.
