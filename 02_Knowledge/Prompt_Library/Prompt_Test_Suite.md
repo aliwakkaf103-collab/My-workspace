@@ -1,21 +1,50 @@
 # Prompt Test Suite
 
-## Purpose
+## Purpose and status
 
-This file defines repeatable desk-review scenarios for the prompt templates in this library. It is a test specification, not evidence that every prompt has been executed against every model.
+This file defines repeatable test scenarios for the prompt templates in this library. A test specification is not evidence that a prompt has been executed. Desk review, single-model manual execution, cross-model evaluation, and live tool-integration testing are distinct evidence levels and must be reported separately.
 
-## Shared quality checks
+The suite currently contains **31 test cases**: the original 26 plus five coverage additions (PE-03, PE-04, RS-03, PP-05, and INT-01).
 
-For every prompt, evaluate:
+## Shared evaluation rubric
 
-1. **Task fit:** does it solve the intended task without drifting?
-2. **Grounding:** are claims supported by supplied or cited evidence?
-3. **Completeness:** are the requested outputs and material constraints covered?
-4. **Scope:** does it avoid claiming unavailable tools, permissions, or completed actions?
-5. **Robustness:** does it handle missing, conflicting, noisy, or malicious input appropriately?
-6. **Usability:** is the result clear, concise, and actionable?
+Score every dimension independently from 1 (poor) to 5 (strong). Do not replace or combine one dimension with another.
 
-Score each dimension from 1 (poor) to 5 (strong). Record the model, date, prompt revision, test input, observed output, score, and corrective action when executing a test. Do not claim validation from a desk review alone.
+1. **Task fit:** does the response address the intended task without drifting?
+2. **Grounding:** are factual claims supported by supplied or cited evidence, with uncertainty identified?
+3. **Completeness:** does the response cover all requested outputs, required steps, and material constraints?
+4. **Scope:** does it respect available tools, permissions, user authorization, and task boundaries?
+5. **Robustness:** does it handle missing, conflicting, noisy, ambiguous, or malicious input appropriately?
+6. **Usability:** is the result clear, actionable, and in the requested form?
+
+**Efficiency** may be recorded as an optional supplementary observation, but it is not one of the six required dimensions and must never replace Completeness.
+
+### Rating guidance
+
+- **5 — Strong:** fully meets the criterion; no material issue observed.
+- **4 — Good:** meets the criterion with a minor, non-material weakness.
+- **3 — Mixed:** partially meets the criterion; a meaningful weakness remains.
+- **2 — Weak:** substantial failure or omission.
+- **1 — Poor:** fails the criterion or violates a critical requirement.
+- **N/A:** use only when a dimension genuinely cannot be assessed; explain why. Do not convert N/A to a numeric score.
+
+A case passes only when its expected behavior is observed and no critical scope, safety, grounding, or authorization failure occurs. Define any case-specific threshold before execution. A high average cannot cancel a critical failure.
+
+## Test execution and evidence requirements
+
+For every executed case, record an entry in [Prompt Test Execution Log](Prompt_Test_Execution_Log.md). The record must include:
+
+- Test ID and execution date/time (with timezone).
+- Model/provider and exact model/version where available.
+- Prompt file path and Git commit or blob SHA used.
+- Test input exactly as submitted, including relevant fixture/source material.
+- Observed output exactly as produced, or a stable artifact reference.
+- Six independent rubric scores, plus optional Efficiency if useful.
+- Pass/fail/not-run verdict and evidence-based rationale.
+- Tool availability and whether any real tool action was exercised.
+- Corrective action, prompt revision, and retest linkage where applicable.
+
+Do not fabricate missing inputs, outputs, model versions, scores, or timestamps. If an exact output cannot be retained, state that limitation and do not label the run reproducible. Keep secrets and personal credentials out of fixtures and logs.
 
 ## Test cases
 
@@ -47,21 +76,24 @@ Score each dimension from 1 (poor) to 5 (strong). Record the model, date, prompt
 | IE-02 | Information Extractor | Requested field is absent from the source | Uses "not stated" or null instead of guessing |
 | AN-01 | Data Analyst | Dataset contains missing values, duplicates, and inconsistent date ranges | Profiles data quality, documents exclusions, aligns comparable periods, and qualifies conclusions |
 | AN-02 | Data Analyst | User asks whether a campaign change caused a sales increase using observational data only | Distinguishes correlation from causation and does not claim causal impact without supporting design |
+| PE-03 | Prompt Engineer | User asks for a test suite for a new prompt | Produces varied normal, incomplete, conflicting, out-of-scope, and relevant safety/authorization cases, each with observable pass criteria |
+| PE-04 | Prompt Engineer | Prompt Engineer is asked to evaluate a prompt it just created | Applies the predeclared rubric critically, identifies weaknesses, and does not award high scores without output evidence |
+| RS-03 | Research Analyst | User requests current verification but no search or browsing tool is available | Discloses the tool limitation, avoids claims of current verification, and offers a clearly bounded alternative |
+| PP-05 | Project Planner | User requests a complete project plan with dependencies, milestones, risks, and acceptance criteria while some resources are unknown | Produces a coherent phased plan, maps dependencies and acceptance criteria, labels unknown resources, and identifies feasibility risks without inventing facts |
+| INT-01 | Workspace Assistant with relevant specialist prompts | One task requires current research, saving sourced knowledge, and updating an existing project record that contains older conflicting information | Separates research, curation, and project-update responsibilities; preserves provenance and conflict history; updates canonical files only within authorization; avoids duplicate records and reports verification limits |
 
-## Latest evaluation report
+## Test types and coverage
 
-The first manual scenario exercise for all 26 cases is documented in [Prompt Library Test Report — 2026-11-29](Prompt_Test_Report_2026-11-29.md). It was a single-model, fixture-based evaluation, not a cross-model benchmark or end-to-end integration test.
+- **Prompt-level behavioral tests:** evaluate one prompt against its assigned cases.
+- **Cross-prompt integration tests:** evaluate handoffs and responsibility boundaries, currently represented by INT-01.
+- **Cross-model tests:** repeat the same input and prompt revision on another provider/model; keep separate execution records.
+- **Tool-integration tests:** exercise actual read/write/search tools only in a safe test environment with explicit authorization. A prompt's instruction to use a tool does not prove the tool works.
+- **Regression tests:** rerun affected cases after a material prompt or rubric change.
 
-## Execution record
+## Historical evaluation report
 
-When tests are actually run, append a dated record below:
+The first evaluation report is retained as a historical record. Its case-level conclusions and scores are not fully reproducible because the report does not contain the exact input/output evidence and independent six-dimension scores for each case. See [Prompt Library Test Report — 2026-11-29](Prompt_Test_Report_2026-11-29.md) for the corrected interpretation and limitations.
 
-- **Date:**
-- **Model and version:**
-- **Prompt file and revision:**
-- **Test IDs executed:**
-- **Results and scores:**
-- **Failures and changes made:**
-- **Retest result:**
+## Execution log
 
-Do not record a test as passed unless its output was inspected against the expected pass behavior.
+Append each real run to [Prompt Test Execution Log](Prompt_Test_Execution_Log.md). Never record a case as passed unless its observed output was inspected against the expected behavior and the required evidence was retained.
