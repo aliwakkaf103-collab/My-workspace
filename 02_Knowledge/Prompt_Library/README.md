@@ -52,6 +52,10 @@ Reviewed on 2026-11-29:
 
 This workspace stores prompts as Markdown files under Git version control so they remain portable and reviewable independently of a specific API or application. The templates are original summaries and adaptations of general techniques; they do not reproduce source prompt collections.
 
+## Test reports
+
+- [Prompt Library Test Report — 2026-11-29](Prompt_Test_Report_2026-11-29.md) — first manual scenario exercise covering all 26 defined test cases, with scope and limitations.
+
 ## Maintenance
 
 - Add a prompt only when it solves a distinct, recurring task.
