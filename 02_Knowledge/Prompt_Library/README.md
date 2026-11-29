@@ -25,6 +25,7 @@ A curated set of reusable, model-independent prompts for work in My-workspace. T
 | [Content Strategist](Content_Strategist.md) | Planning, drafting, and reviewing content |
 | [Automation Designer](Automation_Designer.md) | Specifying workflows, integrations, failure handling, and tests |
 | [Information Extractor](Information_Extractor.md) | Extracting traceable structured information from source material |
+| [Prompt Test Suite](Prompt_Test_Suite.md) | Repeatable test scenarios and evaluation criteria for the prompt collection |
 
 ## Design principles
 
