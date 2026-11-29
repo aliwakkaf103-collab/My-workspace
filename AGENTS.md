@@ -26,6 +26,7 @@ For a task specifically involving prompt discovery, design, adaptation, or revie
 - `02_Knowledge/Prompt_Library/README.md`
 - `02_Knowledge/Prompt_Library/00_Prompt_Standards.md`
 - The one or more prompt templates relevant to the task
+- `02_Knowledge/Prompt_Library/Prompt_Test_Suite.md` when creating, materially revising, or evaluating prompts
 
 Do not assume that a file exists because it appears in a plan or directory map. Verify it.
 
