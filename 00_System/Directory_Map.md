@@ -7,6 +7,7 @@ This file describes the intended purpose of each top-level folder. Create folder
 | `00_System/` | Workspace-wide instructions and structure | Rules, directory map, operating context |
 | `01_Projects/` | Active and completed projects | Project briefs, plans, progress notes |
 | `02_Knowledge/` | Reusable reference knowledge | Research notes, concepts, guides |
+| `02_Knowledge/Prompt_Library/` | Reusable prompts and prompt design standards | Workspace assistant, research analyst, knowledge curator, document reviewer |
 | `03_Learning/` | Learning and skill development | Study plans, lesson notes, exercises |
 | `04_Content/` | Content creation and editorial work | Drafts, outlines, publishing plans |
 | `05_Automations/` | Automation documentation | Ideas, workflows, specifications |
@@ -17,6 +18,7 @@ This file describes the intended purpose of each top-level folder. Create folder
 
 - If a document belongs to one specific project, place it under that project in `01_Projects/`.
 - If information is useful across multiple projects, place it in `02_Knowledge/`.
+- Reusable AI prompts and prompt design standards belong in `02_Knowledge/Prompt_Library/`.
 - If it describes a decision that should remain traceable, record it in `06_Decisions/`.
 - If it is no longer active but should be retained, move it to `07_Archive/`.
 
