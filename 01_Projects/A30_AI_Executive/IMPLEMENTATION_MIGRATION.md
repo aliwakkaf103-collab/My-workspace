@@ -16,7 +16,7 @@
 - Binary ZIP archives: 6
 - Files copied: 144
 - Files still missing: 3
-- All copied files retain original source paths and Git blob SHA; binary files that were copied were transferred as base64 and verified by matching the original Git blob SHA.
+- All copied files retain original source paths and Git blob SHA. Binary files that were copied were transferred as base64 and verified by matching the original Git blob SHA. A recursive comparison of the captured source tree against My-workspace found 144 exact path/mode/blob-SHA matches, zero mismatches, and only the three listed missing archives.
 
 ## Historical branch inventory
 
@@ -74,7 +74,7 @@ These are historical delivery bundles, not source files required to continue fro
 
 Do not delete AI-Platform until:
 1. The three remaining ZIP archives are copied and verified (or explicitly excluded by the owner).
-2. The destination source tree is compared path-by-path, mode-by-mode and blob-SHA-by-blob-SHA against the captured source tree.
+2. The source-tree comparison is complete for all transferred files (144 exact matches, zero mismatches); the three untransferred archives must still be copied for a complete 147/147 comparison.
 3. A clean checkout of My-workspace installs dependencies and passes required tests/builds.
 4. Required CI APK/web artifacts are downloaded and preserved if desired.
 5. Render service/deployment dependencies are reviewed; deleting GitHub source may break automatic deploys even if live services continue temporarily.

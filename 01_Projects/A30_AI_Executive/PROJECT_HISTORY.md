@@ -155,9 +155,25 @@ A later technical review of the full AI-Platform repository and linked Render wo
 - The advanced [P9.3 source branch](https://github.com/aliwakkaf103-collab/AI-Platform/tree/delivery/p9-3-provider-startup-guard) contains the Python API and worker, React/TypeScript web console, PostgreSQL migrations and tenant RLS controls, Redis queue integration, Gemini provider path, and a native Android/Kotlin client.
 - Render hosts the static web interface, API, PostgreSQL 16, and Redis-compatible Key Value. The frontend and API health endpoints were verified live on 2026-11-29. The worker is currently a child process inside the API service; no independent worker service is deployed.
 - CI on P9.3 has demonstrated Python tests, PostgreSQL/RLS integration, web build and Playwright E2E, Android build, and a successful Gemini live smoke test on earlier runs. The new PR #10 validation additionally passed dependency audit, Bandit, Gitleaks, Trivy, Python, PostgreSQL/RLS, backup/restore CI, and web/E2E checks; its Android build was still running at the time of the latest evidence update.
-- PR #10 contains a narrow Bandit B104 exception for the Render container bind and changes the Android release build to the verified deployed API URL. It remains unmerged pending the complete current CI run.
+- PR #10 contains a narrow Bandit B104 exception for the Render container bind and changes the Android release build to the verified deployed API URL. It remains open and unmerged despite successful CI; the change is not deployed to Render.
 - A Render Blueprint was created with automatic sync disabled and existing-resource adoption. Its initial plan stopped at `need_payment_info` for the independent worker; no infrastructure changes were applied. The worker plan is a paid 0.5 CPU / 512 MB service.
 
 ### Operative status after reconciliation
 
 A30 has progressed beyond the V5 starter prototype and beyond design-only: P9.3 is a live, deployed prototype with web, API, PostgreSQL, Redis, Gemini provider integration, and an Android/Kotlin codebase. It is **not production-complete**. The worker is not independent or continuously running, the free API can sleep, free PostgreSQL expires on 2026-12-24, Redis persistence is disabled, no scheduled production backup process is evidenced, and the Android APK is not production-signed or device-validated on the Galaxy A30. Full task/approval/execution acceptance, monitoring/incident operations, independent security/load testing, and the broader A30 engine/integration scope remain outstanding.
+
+
+## 8. Migration into the canonical My-workspace repository (2026-11-30)
+
+The user clarified that My-workspace must contain the A30 implementation itself, not only its design and progress notes, because AI-Platform is intended to be retired after the current month. The advanced source snapshot at `fix/p9-3-bandit-render-bind`, commit `45021654a09f3b23c3fd619234d4585a2730a95d`, was copied into `Implementation/AI-Platform/` in My-workspace.
+
+- 144 of 147 source files were copied with exact Git blob SHA and file mode matches.
+- The 141 text/source files and three ZIP archives (V5 package, 7x7, 7x8) are present.
+- Three historical ZIP archives larger than the available base64 transfer limit remain missing: 7x10.zip, 7x1last.zip, and 7x9.zip. Their source blob SHAs and sizes are recorded in IMPLEMENTATION_MIGRATION.md.
+- Full PR #7, #8, #9 and #10 patch files were preserved under `Implementation/Repository_History/`.
+- The source branch head was restored to the validated PR #10 code commit after a temporary archive-export workflow failed immediately and produced no artifact. No application source changes were made by that temporary attempt.
+- A cross-repository tree comparison confirmed 144 exact file-path/mode/blob-SHA matches and no mismatches; the three missing archives account for the entire difference.
+
+`AI_HANDOFF.md` is the mandatory cross-model entry guide. New work must continue from the copied implementation under My-workspace, not from a fresh scaffold. The old repository is not yet safe to delete: the three historical archives, clean checkout/build/test, external backup/restore, and Render deployment dependency review remain deletion gates.
+
+This migration preserves Git-tracked source and PR patch history, not live Render services, PostgreSQL/Redis data, GitHub secrets, provider credentials, or the full original commit graph. Those are separate operational assets and require their own backup or migration.

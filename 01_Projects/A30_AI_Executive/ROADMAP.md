@@ -2,7 +2,7 @@
 
 - **Status:** Phase 0 design documentation consolidated; advanced P9.3 API/web/Android implementation is deployed on Render as a live prototype; production acceptance remains incomplete
 - **Planning principle:** prove a safe vertical slice before expanding the system
-- **Date:** 2026-11-29
+- **Date:** 2026-11-30
 
 ## Phase 0 — Engineering foundation and design consolidation
 
@@ -23,10 +23,10 @@ Phase 0 exit means the design package is coherent and traceable. A separate V5 p
 
 ## Phase 1 — Prototype hardening, infrastructure, and security foundation
 
-**Current implementation evidence (2026-11-29):** P9.3 source is present on the `delivery/p9-3-provider-startup-guard` branch and is deployed to Render. The web interface and API health endpoints were live during the latest check. CI has demonstrated Python tests, PostgreSQL/RLS and backup/restore integration, web production build and Playwright E2E, and dependency/Bandit/Gitleaks/Trivy scans. A narrow Bandit exception and the real Android release API URL are under validation in [PR #10](https://github.com/aliwakkaf103-collab/AI-Platform/pull/10). The API and queue worker currently share one Render service; a separate worker is specified in [PR #9](https://github.com/aliwakkaf103-collab/AI-Platform/pull/9), but Render planning is blocked because payment information is not configured.
+**Current implementation evidence (2026-11-30):** The advanced P9.3 + PR #10 source snapshot is copied into `Implementation/AI-Platform/` in this workspace. The source commit `45021654a09f3b23c3fd619234d4585a2730a95d` passed the PR and push CI gates: Python, PostgreSQL/RLS, web/Playwright E2E, Android build, dependency audit, Bandit, Gitleaks, Trivy, Gemini live smoke, and push Production Release Gate. PR #10 remains open and unmerged. The web interface and API health endpoints were live during the latest check. The API and queue worker currently share one Render service; a separate worker is specified in [PR #9](https://github.com/aliwakkaf103-collab/AI-Platform/pull/9), but Render planning is blocked because payment information is not configured.
 
 Deliverables:
-- Treat the advanced `delivery/p9-3-provider-startup-guard` source in AI-Platform as the current implementation baseline; preserve useful code and avoid rebuilding from V5 or from scratch.
+- Treat `Implementation/AI-Platform/` in this workspace as the current implementation baseline; preserve useful code and avoid rebuilding from V5 or from scratch.
 - Maintain P9.3's fail-closed provider startup, scoped application database role, tenant RLS, refresh-token concurrency protections, and secure session behavior; complete the remaining production security and operational gates.
 - Keep PostgreSQL as the production data path. CI has demonstrated migrations, tenant RLS integration, managed-role migration, and backup/restore tests; complete a live production restore drill and verify deployed schema state.
 - Preserve the working Gemini provider integration and successful live smoke-test evidence; complete provider cost controls, data classification enforcement, and production secret/budget governance before expanding provider access.
