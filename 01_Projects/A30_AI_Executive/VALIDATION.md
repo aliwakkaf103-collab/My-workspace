@@ -155,7 +155,7 @@ Every test report must identify test ID, exact software revision, environment, m
 - [Run #142 on P9.3](https://github.com/aliwakkaf103-collab/AI-Platform/actions/runs/45444524968) failed the security job at Bandit B104 on the intentional Uvicorn `0.0.0.0` container bind; Gitleaks and Trivy were skipped in that run.
 - [PR #10](https://github.com/aliwakkaf103-collab/AI-Platform/pull/10) adds a line-scoped, documented B104 suppression and changes the Android release build's API base URL from `api.example.test` to the verified deployed API URL.
 - [PR #10 validation run](https://github.com/aliwakkaf103-collab/AI-Platform/actions/runs/46309571719): Python tests, PostgreSQL migrations/RLS/managed-role integration, PostgreSQL backup/restore CI test, web build/Playwright E2E, pip-audit, Bandit, Gitleaks, and Trivy passed. The Android Gradle build was still running at the time this record was written; do not infer its result until the workflow completes. The PR-triggered run skips the live Gemini smoke job by workflow design.
-- The earlier P9.3 live Gemini smoke test succeeded in [Run #141](https://github.com/aliwakkaf103-collab/AI-Platform/actions/runs/45444508275).
+- The live Gemini smoke test also succeeded on the updated PR #10 head in [Run #144](https://github.com/aliwakkaf103-collab/AI-Platform/actions/runs/46309566915); Android build and PostgreSQL jobs were still running in that push-triggered workflow at the time of this update. The earlier P9.3 live Gemini smoke test also succeeded in [Run #141](https://github.com/aliwakkaf103-collab/AI-Platform/actions/runs/45444508275).
 
 ### Render infrastructure planning
 
