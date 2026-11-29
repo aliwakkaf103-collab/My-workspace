@@ -3,7 +3,7 @@
 - **Status:** Consolidated design traceability baseline
 - **Date:** 2026-11-29
 - **Coverage:** Ten requirement groups, linked to engines, artifacts, and acceptance evidence
-- **Important:** These are design requirements and planned tests; none are evidence of an implemented or passing system test.
+- **Important:** These are design requirements and planned tests. A limited backend/worker/web prototype exists in the separate AI-Platform V5 package, with five tests reported passing; this partial evidence does not satisfy the full acceptance matrix.
 
 ## 1. Traceability rules
 
@@ -147,6 +147,8 @@ A requirement is not “done” because a document mentions it. It is design-cov
 
 ## 12. Coverage and status
 
-The ten groups are now represented in the design baseline. This closes the documentation gap left by the historical Group 1–3 work. It does **not** mean implementation, integration, device testing, security testing, or production acceptance has occurred.
+The ten groups are now represented in the design baseline. This closes the documentation gap left by the historical Group 1–3 work.
 
-Implementation status remains **not started**. All acceptance rows are planned evidence requirements until a software revision and test report prove otherwise.
+A limited implementation prototype exists in AI-Platform V5. Its source and reported tests provide partial evidence for API health, tenant isolation/idempotency, agent lifecycle, task/approval/outbox behavior, and memory secret-guard/audit behavior. The evidence is SQLite-backed and limited to five tests; it does not prove the remaining requirements or production behavior. No requirement should be marked fully implemented/verified until its own acceptance evidence is linked to an exact revision and reproducible test result.
+
+Implementation status is therefore **partially prototyped, not complete**. Native Android/device execution, production PostgreSQL/RLS, real provider integrations, broad connector coverage, durable production workflows, full security testing, operations/backup drills, and end-to-end acceptance remain unverified or outstanding.
