@@ -1,0 +1,73 @@
+# Build Lessons Log
+
+## Purpose
+
+Preserve build and packaging failures, their verified causes, fixes, and prevention steps so future projects can reuse the knowledge instead of repeating the same debugging work.
+
+This log records evidence from actual builds. Do not label a suspected cause as confirmed until a fix or reproduction supports it.
+
+## How to record an issue
+
+For each distinct failure, add an entry with:
+
+- **Date / project:** When and where it happened.
+- **Stage:** Configuration, dependency resolution, compilation, tests, packaging, artifact upload, or release.
+- **Symptom:** The exact error message or a concise description.
+- **Verified cause:** The cause established from logs or reproduction. Use “unknown” if not established.
+- **Fix:** The change that resolved it.
+- **Validation:** The successful build, test, or device check that confirmed the fix.
+- **Prevention:** A concrete check or reusable rule for future projects.
+
+Keep the original error text or a short log excerpt when available. Link the relevant commit and CI run. Record failed attempts only when they teach a distinct lesson; avoid duplicating the same root cause across multiple entries.
+
+## Lessons learned
+
+### 2026-11-29 — Image to PDF Android app
+
+**Project:** `01_Projects/Image_to_PDF/AndroidApp`  
+**Build workflow:** `.github/workflows/image-to-pdf-android.yml`  
+**CI run:** [Run #46294594585](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46294594585)  
+**Final build status:** Successful; debug APK artifact uploaded. The user also installed and tested the app on a phone and reported that it worked fully.
+
+#### 1. Jetpack Compose API / parameter syntax
+
+- **Stage:** Kotlin compilation.
+- **Symptom:** Early CI runs failed on the Compose top app bar and button declarations.
+- **Verified cause:** Invalid or incompatible Compose API/parameter syntax in those declarations.
+- **Fix:** Corrected the top app bar and button parameter syntax.
+- **Validation:** A subsequent CI run completed the debug APK build successfully.
+- **Prevention:**
+  - Check the exact Compose and Material 3 dependency versions before using component APIs.
+  - Verify required and named parameters against the API version in the project.
+  - Compile after UI component changes instead of accumulating many unverified changes.
+
+#### 2. APK artifact upload path
+
+- **Stage:** CI artifact upload.
+- **Symptom:** The build workflow did not successfully upload the APK artifact in an earlier run.
+- **Verified cause:** The artifact upload step referenced an incorrect APK path.
+- **Fix:** Corrected the APK artifact path in `.github/workflows/image-to-pdf-android.yml`.
+- **Validation:** Final run #46294594585 completed the build and artifact upload steps successfully.
+- **Prevention:**
+  - Confirm the APK output path from the Gradle build configuration and actual build output.
+  - Keep the artifact upload path aligned with the generated APK location.
+  - Verify the uploaded artifact exists and has a plausible file size after each workflow change.
+
+## Reusable pre-build checklist
+
+- [ ] Confirm the language, framework, SDK, and dependency versions.
+- [ ] Check framework APIs and parameter names against those versions.
+- [ ] Run a clean build after project configuration changes.
+- [ ] Confirm the expected APK/AAB or other package is actually generated.
+- [ ] Confirm CI artifact paths match the generated output paths.
+- [ ] Verify the artifact was uploaded and can be retrieved.
+- [ ] Run the app or package in its target environment; a successful CI build alone does not prove runtime correctness.
+- [ ] Add every distinct build failure and its verified fix to this log.
+
+## Evidence quality
+
+- **Confirmed:** Supported by logs, reproduction, or a successful validation after the fix.
+- **Likely:** Strong indication, but not yet independently verified.
+- **Unknown:** Insufficient evidence to identify the cause.
+
+Update this file whenever a future project encounters a meaningful build, test, packaging, or deployment failure.
