@@ -4,7 +4,7 @@ This file describes the intended purpose of each top-level folder. Create folder
 
 | Path | Purpose | Examples |
 |---|---|---|
-| `00_System/` | Workspace-wide instructions and structure | Rules, directory map, operating context |
+| `00_System/` | Workspace-wide instructions and structure | Rules, directory map, operating context, build lessons |
 | `01_Projects/` | Active and completed projects | Project briefs, plans, progress notes |
 | `02_Knowledge/` | Reusable reference material | Research notes, concepts, guides |
 | `02_Knowledge/Prompt_Library/` | Reusable prompts and prompt design standards | Workspace, research, knowledge, projects, decisions, learning, content, automation, document review, data analysis, information extraction, prompt engineering |
