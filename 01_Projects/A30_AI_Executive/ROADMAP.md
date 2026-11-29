@@ -1,6 +1,6 @@
 # A30 AI Executive — Delivery Roadmap
 
-- **Status:** Phase 0 design documentation consolidated; implementation not started
+- **Status:** Phase 0 design documentation consolidated; backend/worker/web MVP prototype exists in AI-Platform V5; production implementation remains incomplete
 - **Planning principle:** prove a safe vertical slice before expanding the system
 - **Date:** 2026-11-29
 
@@ -19,16 +19,21 @@ Completed design deliverables in this repository:
 - Business/resource self-sufficiency and financial governance.
 - Security/trust model, delegated ADR baseline, validation strategy, and phased delivery plan.
 
-Phase 0 exit means the design package is coherent and traceable. It does **not** mean any software has been built or tested.
+Phase 0 exit means the design package is coherent and traceable. A separate V5 prototype now exists, with five tests reported passing in its historical audit; that evidence does not mean the full product has been implemented, device-tested, or production-accepted.
 
-## Phase 1 — Infrastructure and security foundation
+## Phase 1 — Prototype hardening, infrastructure, and security foundation
 
 Deliverables:
+- Treat the existing AI-Platform V5 source as the baseline; preserve useful code and avoid rebuilding it from scratch.
+- Close the V5 release blockers: mandatory production secret configuration, exact CORS allowlist, modern password hashing, safe browser session handling, removal of default UI credentials, private/authenticated Redis, and non-default secret injection.
+- Unify the production database path on PostgreSQL/SQLAlchemy or an equivalent supported driver; prove migrations and RLS rather than relying on the SQLite test path.
+- Replace Mock model/tool providers with at least one authorized real provider adapter, with cost/data controls and contract tests.
 - Select cloud vendor/region and approve a numeric budget.
 - Provision private network, TLS, secret management, deployment pipeline, and monitoring.
-- Deploy PostgreSQL, object storage, Temporal, NATS JetStream, and OIDC identity provider.
+- Deploy PostgreSQL, object storage, Temporal, NATS JetStream, and OIDC identity provider using the delegated architecture baseline.
 - Establish backup encryption, versioning, retention, and restore automation.
-- Implement audit, cost guard, policy, and emergency stop before enabling paid model usage.
+- Implement/verify audit, cost guard, policy, and emergency stop before enabling paid model usage.
+- Create a native Android/Kotlin client as a separate workstream, then build and test it on the Galaxy A30; the V5 package contains no Android module.
 
 Exit criteria:
 - Repeatable deployment from version-controlled configuration.
