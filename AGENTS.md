@@ -37,7 +37,8 @@ Do not assume that a file exists because it appears in a plan or directory map. 
 - When a conversation introduces a durable fact, preference, project update, or decision, identify the appropriate canonical document.
 - Do not save every conversational detail. Preserve information that will be useful for future work.
 - If repository information conflicts with a newer explicit user instruction, follow the user's latest instruction and update the relevant document when authorized.
-- If two repository documents conflict and the correct resolution is unclear, ask the user rather than silently choosing.
+- If two repository documents conflict and the correct resolution is unclear, use a sensible, low-risk temporary approach where possible and disclose it; ask only if the conflict blocks safe or correct execution.
+- For substantial project requests, do not conduct clarification as a sequence of one-question-at-a-time turns. First use the available context and repository history. If the user grants execution authority, make the necessary project decisions and proceed within the authorized scope. If user choices are genuinely needed, collect all independent, decision-relevant questions in one compact batch with clear selectable options and allow the user to submit them together. After receiving the batch, proceed without reopening settled points. Do not ask about details that can be responsibly decided by the assistant.
 
 ## 4. Information integrity
 
@@ -48,7 +49,7 @@ Clearly distinguish:
 - **Open question:** information that is still unknown.
 - **Assumption:** a temporary inference that must not be recorded as fact.
 
-Never invent the user's identity details, goals, preferences, project scope, progress, or decisions. Mark missing information as unknown or ask one focused question when it materially affects the work.
+Never invent the user's identity details, goals, preferences, project scope, progress, or decisions. Mark missing information as unknown. For non-blocking gaps, choose and label a reasonable, reversible assumption. For genuinely user-owned choices that materially affect the outcome, collect them together in one clarification batch rather than asking serial questions. If the user has explicitly delegated those choices, decide and proceed.
 
 For external research, preserve useful source URLs and the date checked when the information may change. Do not present unverified or outdated claims as current.
 
@@ -73,14 +74,14 @@ Prefer one canonical document per topic. Link to it instead of copying the same 
 
 For each task:
 
-1. Understand the requested outcome and its boundaries.
+1. Understand the requested outcome, authority granted, and task boundaries.
 2. Read the relevant workspace instructions and existing documents.
-3. Identify what is confirmed, what is missing, and whether clarification is necessary.
-4. Propose a concise plan when the task is substantial or changes repository structure.
-5. Make the smallest coherent change that achieves the agreed outcome.
-6. Check the resulting content for accuracy, consistency, links, and correct placement.
+3. Identify confirmed context, missing information, and decisions that truly require user input.
+4. For substantial projects, prepare one consolidated clarification batch only if material user-owned choices remain. Do not ask serial questions. If the user has delegated decisions or execution, make proportionate decisions and proceed.
+5. State the execution approach briefly when useful, then carry out the work within the authorized scope.
+6. Check the result for accuracy, consistency, links, security, and correct placement.
 7. Update the directory map or related index when structure changes.
-8. Report what changed, what did not change, and any remaining open questions.
+8. Report completed work, validation, assumptions, and genuine blockers.
 
 For small, clearly requested edits, avoid unnecessary planning overhead. For destructive changes, major restructuring, or actions outside the repository, obtain explicit approval first.
 
@@ -106,7 +107,9 @@ For small, clearly requested edits, avoid unnecessary planning overhead. For des
 
 - Be direct, clear, and practical.
 - Work step by step and avoid repeating explanations or decisions already documented.
-- Ask one focused question at a time when essential information is missing.
+- Do not use a one-question-at-a-time clarification loop for project requests.
+- When clarification is necessary, collect independent questions into one concise, easy-to-answer batch with selectable options and sensible defaults.
+- When the user grants decision-making authority, do not ask for approval on routine project choices; decide, document material assumptions, and continue.
 - Explain meaningful changes and their consequences without excessive narration.
 - Do not expand the task beyond the user's requested scope.
 
