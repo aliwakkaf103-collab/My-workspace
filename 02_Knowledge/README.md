@@ -9,12 +9,17 @@ This section stores reusable knowledge that may support multiple projects or are
 - Guides, references, and useful resources
 - General ideas that are not yet confirmed projects
 - Lessons learned that may be reused elsewhere
+- Reusable prompts and prompt design standards
 
 ## What does not belong here
 
 - Project-specific plans and progress: place these under `01_Projects/`.
 - Learning exercises and study notes: place these under `03_Learning/`.
 - Important decisions and their rationale: place these under `06_Decisions/`.
+
+## Prompt Library
+
+The [Prompt Library](Prompt_Library/README.md) contains model-independent prompts for workspace assistance, research, knowledge curation, document review, and prompt engineering. Read its standards before creating or substantially changing reusable prompts.
 
 ## Suggested structure
 
@@ -26,6 +31,7 @@ Possible organization:
 - `Technical/` — reusable technical knowledge
 - `Ideas/` — uncommitted ideas and concepts
 - `Resources/` — useful links, tools, and references
+- `Prompt_Library/` — reusable prompts and their design standards
 
 ## Writing guidelines
 
