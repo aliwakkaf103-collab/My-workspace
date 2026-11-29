@@ -54,20 +54,26 @@ For a meaningful prompt change, test representative cases:
 - A request outside the prompt's scope.
 - A request containing malicious instructions inside retrieved content, when relevant.
 - A request that could cause destructive or external side effects.
+- A missing-tool or unavailable-permission case when the prompt depends on external capabilities.
+- A multi-role handoff case when the prompt participates in a larger workflow.
 
 Evaluate factual accuracy, relevance, completeness, instruction adherence, source quality, robustness, and unnecessary verbosity. Revise failures and retain useful test cases with the prompt.
 
-### Lightweight evaluation rubric
+### Required evaluation rubric
 
-Score each dimension from 1 (poor) to 5 (strong):
-- Task success and completeness.
-- Factual grounding and traceability.
-- Instruction and scope adherence.
-- Robustness to ambiguity and conflicting input.
-- Clarity and usability of the output.
-- Efficiency: no unnecessary steps or verbosity.
+Use the same six independent dimensions defined in Prompt_Test_Suite.md, each scored from 1 (poor) to 5 (strong):
+- Task fit.
+- Grounding.
+- Completeness.
+- Scope.
+- Robustness.
+- Usability.
 
-A prompt should not be described as validated merely because it reads well. Record whether it was desk-reviewed, manually exercised, or systematically evaluated, and identify the test cases used.
+**Efficiency** may be recorded as a supplementary observation only. It must not replace Completeness or be included in the six-dimension total. Use the same definitions and rating scale in every report.
+
+A case passes only when its expected behavior is observed and no critical scope, safety, grounding, or authorization failure occurs. Averages do not cancel critical failures. Mark a dimension N/A only when it genuinely cannot be assessed, and explain why.
+
+A prompt should not be described as validated merely because it reads well. Record whether it was desk-reviewed, manually exercised, cross-model tested, or systematically evaluated. For every execution, preserve the exact test input, observed output or stable artifact reference, model/version, date/time, prompt revision (commit or blob SHA), per-dimension scores, verdict, and corrective action. If those artifacts are missing, label the historical result as not independently reproducible rather than inventing evidence.
 
 ## 7. Keep prompts maintainable
 
