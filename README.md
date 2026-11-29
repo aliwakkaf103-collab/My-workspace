@@ -8,7 +8,8 @@ A centralized, Git-based workspace for organizing projects, knowledge, learning,
 2. Use the [Directory Map](00_System/Directory_Map.md) to find where information belongs.
 3. Follow the workspace [Rules](00_System/Rules.md).
 4. Check [Identity](00_System/Identity.md) and [Preferences](00_System/Preferences.md) for confirmed context and working preferences.
-5. Keep information in its most relevant canonical file instead of duplicating it.
+5. Use the [Prompt Library](02_Knowledge/Prompt_Library/README.md) for reusable prompts and prompt design standards.
+6. Keep information in its most relevant canonical file instead of duplicating it.
 
 ## Workspace sections
 
