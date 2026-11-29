@@ -1,8 +1,26 @@
 # A30 AI Executive — Verification and Acceptance Plan
 
-- **Status:** Test plan only; no A30 implementation tests have been run
+- **Status:** Prototype test evidence exists in V5 (five tests reported passing); no current rerun or full A30 acceptance testing is evidenced
 - **Date:** 2026-11-29
 - **Traceability:** [TRACEABILITY.md](TRACEABILITY.md)
+
+## Existing prototype evidence (V5, 2026-11-23)
+
+The separate [AI-Platform V5 package](https://github.com/aliwakkaf103-collab/AI-Platform/blob/main/A30_AI_Executive_Developer_Package_v5.zip) contains a backend/worker/web starter MVP. Its handoff reports five tests passing in 0.82 seconds. The included suite uses FastAPI TestClient and an isolated SQLite database; it covers health endpoints, tenant isolation/idempotency, agent lifecycle/version conflict, task execution/approval/outbox, and memory secret-guard/append-only audit. This result was reported by the V5 audit and was not independently rerun during this review. It does not establish PostgreSQL/RLS correctness, Android behavior, production security, E2E coverage, or production readiness.
+
+### V5 release blockers requiring remediation and retest
+
+- Default application secret in configuration.
+- Wildcard CORS combined with credentials.
+- SQLite runtime persistence while PostgreSQL schema/Compose artifacts are separate; production PostgreSQL/RLS path is unproven.
+- PBKDF2-HMAC-SHA256 configured for 100,000 iterations.
+- Browser access token stored in localStorage.
+- Default owner email/password values in the web UI and development seed credentials.
+- Redis exposed without visible authentication in the Compose file.
+- Compose uses .env.example and default database credentials.
+- Mock model/tool providers; real integrations are not established.
+- No Android/Kotlin application module.
+- Only five tests; no demonstrated Android, E2E, DAST, or load suite.
 
 ## 1. Evidence levels
 
@@ -118,4 +136,4 @@ RPO, RTO, SLO, retention, and load targets must be selected from actual operatin
 
 Every test report must identify test ID, exact software revision, environment, model/provider if applicable, input/fixture, observed result, evidence link, verdict, and defect reference. Never mark a scenario as passed based only on a design document or successful compilation.
 
-**Current evidence status:** document consolidation has been performed. No A30 source-code tests, device tests, end-to-end tests, penetration tests, or restore drills have been run.
+**Current evidence status (2026-11-29):** design consolidation is complete. A V5 prototype source archive exists and its handoff reports five passing SQLite-backed tests; this review did not rerun them. No verified Android build/device test, production PostgreSQL/RLS integration test, full E2E suite, penetration test, load test, or backup restore drill has been evidenced for A30.
