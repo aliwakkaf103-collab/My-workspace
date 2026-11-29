@@ -112,8 +112,42 @@ The last detailed project work in the supplied export was the **Requirements Tra
 - Group 3: agents, skills, and self-development — documented.
 - The next planned group was Group 4: Memory / Knowledge / Learning.
 
-The earlier conversations had produced many detailed engine specifications and an initial master architecture, but the traceability matrix had not yet been completed across all ten domains. No A30 source code, deployed infrastructure, Android build, device enrollment, or end-to-end test was evidenced in the project conversations.
+The earlier conversations had produced many detailed engine specifications and an initial master architecture, but the traceability matrix had not yet been completed across all ten domains. At that historical stopping point, no A30 source code, deployed infrastructure, Android build, device enrollment, or end-to-end test was evidenced in those conversations. Later source-package evidence is recorded in Section 7.
 
 ## 6. Consolidation rule
 
 This file is the historical provenance record. Current operative design lives in ARCHITECTURE.md, MASTER_ARCHITECTURE.md, AGENTS_AND_SKILLS.md, DATA_AND_API_CONTRACTS.md, UX_AND_COMMUNICATION.md, BUSINESS_AND_RESOURCE_GOVERNANCE.md, REQUIREMENTS.md, TRACEABILITY.md, SECURITY.md, DECISIONS.md, ROADMAP.md, and VALIDATION.md. If a later explicit user decision changes this baseline, update the operative document and append the change here; do not silently rewrite historical facts.
+
+
+## 7. Post-export source package and later repository evidence (reviewed 2026-11-29)
+
+The historical conversation export is not the only source of project state. A later handoff package and its repository were inspected separately.
+
+### AI-Platform repository
+
+- Repository: [aliwakkaf103-collab/AI-Platform](https://github.com/aliwakkaf103-collab/AI-Platform).
+- The current main branch contains the V5 developer package and a minimal root README.
+- The V5 package was uploaded in commit [fafcb4a](https://github.com/aliwakkaf103-collab/AI-Platform/commit/fafcb4acf3651fe55dce2adaa698fd5bf0df8a82) on 2026-11-23 15:14 UTC.
+- The package contains three files: a nested ai-platform.zip source archive (95,085 uncompressed bytes), A30_AI_Executive_Developer_Handoff_v5_AR.docx, and V5_AUDIT_AND_HANDOFF_README.txt.
+- The nested source archive contains 46 ZIP entries, including FastAPI API code, a Python worker, a React/TypeScript web UI, domain/contracts/policies/providers packages, SQLite database code, PostgreSQL SQL schema and Alembic migration artifacts, Docker Compose files, and a five-test suite.
+- The V5 handoff explicitly characterizes the source as a **starter MVP, not production-ready**.
+
+### Test evidence and limits
+
+The V5 handoff reports pytest: 5 passed (0.82s) in its review environment. The five test scenarios in the source suite cover health endpoints; tenant isolation and idempotency; agent lifecycle/version conflict; task execution, approval and outbox behavior; and memory secret-guard plus append-only audit behavior. This report is historical evidence from the V5 handoff, not a test rerun performed during the 2026-11-29 repository review.
+
+### Release blockers recorded by V5
+
+The V5 audit identifies: a default application signing secret; wildcard CORS with credentials; SQLite runtime code despite separate PostgreSQL schema/Compose artifacts; PBKDF2-HMAC-SHA256 at 100,000 iterations; access-token storage in browser localStorage; default owner credentials in the web UI; Redis exposed without visible authentication; Compose defaults and use of .env.example as an environment file; Mock model/tool providers rather than verified real integrations; no Android/Kotlin application module; and only five tests with no demonstrated Android, E2E, DAST, or load suite.
+
+These are release blockers, not proof that the system has been exploited. They must be resolved and retested before real accounts, production data, or public deployment are connected.
+
+### Later repository activity and project separation
+
+- The latest meaningful source-package state visible in AI-Platform is V5. A later upload commit [6f15ab4](https://github.com/aliwakkaf103-collab/AI-Platform/commit/6f15ab448e50739a64fd17e653841e5b3619978c) added 7x.zip at 2026-11-23 22:49 UTC; the retrieved historical blob is zero bytes. It was deleted three minutes later in [08081d9](https://github.com/aliwakkaf103-collab/AI-Platform/commit/08081d9d89bcf5f60506ce3d592c90c292d07aac). It is not evidence of a newer V7 code release.
+- The 2026-11-29 Android/Kotlin/APK commits in My-workspace belong to the separate 01_Projects/Image_to_PDF project and must not be attributed to A30 AI Executive.
+- The 2026-11-29 A30 documentation commits consolidate design and history; they do not add A30 runtime source code.
+
+### Operative status after reconciliation
+
+A30 has progressed beyond design-only: a backend/worker/web MVP source prototype exists in the V5 package, and its handoff reports five passing tests. However, it remains materially short of the full A30 scope. No native Android module, production deployment, real provider integration, production database/RLS proof, device enrollment, or full acceptance/security test evidence was found in the inspected repositories as of 2026-11-29.
