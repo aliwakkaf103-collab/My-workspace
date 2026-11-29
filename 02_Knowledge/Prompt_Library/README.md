@@ -26,7 +26,8 @@ A curated set of reusable, model-independent prompts for work in My-workspace. T
 | [Automation Designer](Automation_Designer.md) | Specifying workflows, integrations, failure handling, and tests |
 | [Information Extractor](Information_Extractor.md) | Extracting traceable structured information from source material |
 | [Data Analyst](Data_Analyst.md) | Data quality checks, metric analysis, comparisons, and evidence-based reporting |
-| [Prompt Test Suite](Prompt_Test_Suite.md) | Repeatable test scenarios and evaluation criteria for the prompt collection |
+| [Prompt Test Suite](Prompt_Test_Suite.md) | 31 repeatable test scenarios, required rubric, and test-type definitions |
+| [Prompt Test Execution Log](Prompt_Test_Execution_Log.md) | Reproducible per-run inputs, outputs, model/revision metadata, scores, and verdicts |
 
 ## Design principles
 
@@ -54,7 +55,7 @@ This workspace stores prompts as Markdown files under Git version control so the
 
 ## Test reports
 
-- [Prompt Library Test Report — 2026-11-29](Prompt_Test_Report_2026-11-29.md) — first manual scenario exercise covering all 26 defined test cases, with scope and limitations.
+- [Prompt Library Test Report — 2026-11-29](Prompt_Test_Report_2026-11-29.md) — corrected historical report: the earlier 26-case exercise was recorded, but per-case evidence is insufficient for independent reproduction; five additional cases are specified but not yet run.
 
 ## Maintenance
 
