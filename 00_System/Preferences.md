@@ -11,6 +11,7 @@ This document records working preferences the user has explicitly expressed or c
 - Treat GitHub as the central place for durable workspace documents and context.
 - Keep the workspace broad and extensible, not limited to programming or technology.
 - Do not invent personal details, goals, or preferences.
+- Use Syrian Arabic for conversational communication unless another language is requested.
 
 ## Default collaboration approach
 
@@ -24,7 +25,6 @@ This document records working preferences the user has explicitly expressed or c
 
 Add or revise these only after the user provides direction:
 
-- Preferred response language and dialect.
 - Preferred level of detail for technical explanations.
 - Preferred research and citation style.
 - Preferred task tracking and progress reporting format.
