@@ -1,0 +1,2756 @@
+from __future__ import annotations
+
+import json
+import sys
+from datetime import datetime, timezone
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from fastapi import Body, Depends, FastAPI, Header, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+# Ensure workspace packages are importable regardless of working directory
+ROOT_DIR = Path(__file__).resolve().parents[3]
+for pkg in ("apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
+    pkg_path = str(ROOT_DIR / pkg)
+    if pkg_path not in sys.path:
+        sys.path.insert(0, pkg_path)
+
+from app.config import settings, validate_security_config
+from app.db import db_session, init_db
+from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
+from app.envelope import build_openapi_schema, error_response, ok_response
+from app.helpers import (
+    dump_model,
+    enqueue_outbox_event,
+    get_idempotency_record,
+    hash_payload,
+    record_audit_event,
+    save_idempotency_record,
+    utc_after,
+    utc_now,
+)
+from app.security import (
+    create_access_token,
+    decode_refresh_token,
+    generate_csrf_token,
+    generate_refresh_token,
+    hash_password,
+    hash_token,
+    needs_rehash,
+    verify_password,
+)
+from contracts import (
+    AgentDefinitionApproveRequest,
+    AgentDefinitionCreateRequest,
+    AgentInstanceCreateRequest,
+    AgentInstanceStopRequest,
+    ApprovalDecisionRequest,
+    AuthorizedAssetCreateRequest,
+    BudgetUpdateRequest,
+    DetectionRuleCreateRequest,
+    IncidentCorrelateRequest,
+    IncidentResponseProposeRequest,
+    IncidentStatusUpdateRequest,
+    SecurityEventIngestRequest,
+    ConversationCreateRequest,
+    DeviceEnrollRequest,
+    DocumentCreateRequest,
+    DocumentUploadRequest,
+    IntegrationCreateRequest,
+    LogoutRequest,
+    OAuthCallbackRequest,
+    OAuthConnectRequest,
+    MemoryApproveRequest,
+    MemoryItemCreateRequest,
+    MemoryItemUpdateRequest,
+    MessageCreateRequest,
+    PlanExecuteRequest,
+    ProjectCreateRequest,
+    ProjectUpdateRequest,
+    RefreshTokenRequest,
+    RegisterRequest,
+    SessionCreateRequest,
+    SkillCreateRequest,
+    SkillExecuteRequest,
+    SkillUpdateRequest,
+    TaskCancelRequest,
+    TaskCreateRequest,
+)
+from app.observability import extract_trace_id, log_event, metrics
+from app.rate_limit import api_rate_limiter, auth_rate_limiter
+from app.services.budget import check_budget_before_execution, get_or_create_budget, get_spend_summary
+from app.services.crypto_vault import decrypt_secret, encrypt_secret
+from app.services.knowledge import hybrid_knowledge_search
+from providers.oauth import OAUTH_PROVIDERS, generate_pkce_pair, get_oauth_adapter
+from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest_security_event
+from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
+from providers.tool_gateway import ProductionToolGateway
+from worker.agents import AGENT_CATALOG
+from app.services.planner import build_execution_plan
+from providers.embeddings import get_embedding_provider
+from worker.documents import DocumentSecurityError, process_document_bytes, validate_uploaded_bytes
+from domain import AgentState, AutonomyLevel, TaskStatus, TenantContext, validate_agent_transition, validate_task_transition
+from domain.intent import parse_intent
+from policies import contains_secret
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    validate_security_config()
+    init_db()
+    yield
+
+
+from fastapi.responses import PlainTextResponse
+
+app = FastAPI(
+    title="A30 AI Executive API",
+    version="2.0.0",
+    openapi_url="/api/v1/openapi.json",
+    docs_url="/api/v1/docs",
+    lifespan=lifespan,
+)
+app.openapi = lambda: build_openapi_schema(app)  # type: ignore[method-assign]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-CSRF-Token",
+        "X-Request-ID",
+        "X-Correlation-ID",
+        "X-Trace-ID",
+        "Idempotency-Key",
+    ],
+)
+
+
+@app.middleware("http")
+async def request_context_middleware(request: Request, call_next):
+    request_id = request.headers.get("X-Request-ID") or str(uuid4())
+    request.state.request_id = request_id
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    return response
+
+
+@app.exception_handler(ApiError)
+async def api_error_handler(request: Request, exc: ApiError):
+    return error_response(request, status_code=exc.status_code, code=exc.code, message=exc.message, details=exc.details)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    safe_errors = [{"loc": e.get("loc"), "msg": e.get("msg"), "type": e.get("type")} for e in exc.errors()]
+    return error_response(
+        request,
+        status_code=422,
+        code="VALIDATION_ERROR",
+        message="Invalid request payload or parameters",
+        details=safe_errors,
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    code_map = {401: "UNAUTHENTICATED", 403: "POLICY_DENIED", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 409: "CONFLICT"}
+    return error_response(
+        request,
+        status_code=exc.status_code,
+        code=code_map.get(exc.status_code, "HTTP_ERROR"),
+        message=str(exc.detail) if isinstance(exc.detail, str) else "Request error",
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(request: Request, _: Exception):
+    return error_response(request, status_code=500, code="INTERNAL_ERROR", message="An unexpected error occurred")
+
+
+
+@app.middleware("http")
+async def rate_limit_and_trace_middleware(request: Request, call_next):
+    trace_id = extract_trace_id(request.headers.get("traceparent"))
+    metrics.inc("http_requests_total")
+    client_ip = request.client.host if request.client else "unknown"
+
+    if request.url.path in ("/api/v1/auth/session", "/api/v1/auth/register") and request.method == "POST":
+        allowed, retry_after = auth_rate_limiter.allow(f"auth:{client_ip}")
+        if not allowed:
+            metrics.inc("auth_rate_limited_total")
+            resp = error_response(request, status_code=429, code="RATE_LIMITED", message="Too many authentication attempts")
+            resp.headers["Retry-After"] = str(retry_after)
+            return resp
+    elif settings.app_env in ("staging", "production") and not request.url.path.startswith(("/livez", "/readyz", "/api/v1/health")):
+        allowed, retry_after = api_rate_limiter.allow(f"api:{client_ip}")
+        if not allowed:
+            metrics.inc("api_rate_limited_total")
+            resp = error_response(request, status_code=429, code="RATE_LIMITED", message="Rate limit exceeded")
+            resp.headers["Retry-After"] = str(retry_after)
+            return resp
+
+    response = await call_next(request)
+    if response.status_code >= 500:
+        metrics.inc("http_5xx_total")
+    response.headers["X-Trace-Id"] = trace_id
+    return response
+
+# ============================================================
+# Health Checks (Unauthenticated)
+# ============================================================
+@app.get("/api/v1/livez", summary="Kubernetes/Docker liveness probe", tags=["Health"])
+@app.get("/api/v1/health/live", summary="Liveness check", tags=["Health"])
+def health_live(request: Request):
+    return ok_response(request, {"status": "alive"})
+
+
+@app.get("/api/v1/readyz", summary="Kubernetes/Docker readiness probe", tags=["Health"])
+@app.get("/api/v1/health/ready", summary="Readiness check", tags=["Health"])
+def health_ready(request: Request):
+    try:
+        with db_session() as conn:
+            conn.execute("SELECT 1").fetchone()
+        return ok_response(request, {"status": "ready"})
+    except Exception:
+        return error_response(request, status_code=503, code="SERVICE_UNAVAILABLE", message="Database is not ready")
+
+
+# ============================================================
+# Auth & Identity
+# ============================================================
+def _set_auth_cookies(response: Response, *, access_token: str, refresh_token: str, csrf_token: str) -> None:
+    secure = settings.effective_cookie_secure
+    samesite = settings.cookie_samesite
+    response.set_cookie(
+        key="ai_access_token",
+        value=access_token,
+        httponly=True,
+        secure=secure,
+        samesite=samesite,
+        max_age=settings.access_token_ttl_seconds,
+        path="/",
+    )
+    response.set_cookie(
+        key="ai_refresh_token",
+        value=refresh_token,
+        httponly=True,
+        secure=secure,
+        samesite=samesite,
+        max_age=settings.refresh_token_ttl_seconds,
+        path="/api/v1/auth",
+    )
+    response.set_cookie(
+        key="ai_csrf_token",
+        value=csrf_token,
+        httponly=False,
+        secure=secure,
+        samesite=samesite,
+        max_age=settings.refresh_token_ttl_seconds,
+        path="/",
+    )
+
+
+def _clear_auth_cookies(response: Response) -> None:
+    response.delete_cookie(key="ai_access_token", path="/")
+    response.delete_cookie(key="ai_refresh_token", path="/api/v1/auth")
+    response.delete_cookie(key="ai_csrf_token", path="/")
+
+
+@app.post("/api/v1/auth/register", status_code=201, summary="Register user and workspace", tags=["Auth"])
+def register_account(request: Request, body: RegisterRequest):
+    email = body.email.strip().lower()
+    now = utc_now()
+    user_id = str(uuid4())
+    tenant_id = str(uuid4())
+    with db_session() as conn:
+        if conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone():
+            raise ApiError(409, "CONFLICT", "Email is already registered")
+        if conn.execute("SELECT id FROM tenants WHERE slug = ?", (body.tenant_slug,)).fetchone():
+            raise ApiError(409, "CONFLICT", "Tenant slug is already taken")
+
+        conn.execute(
+            "INSERT INTO tenants (id, slug, name, plan, status, created_at, updated_at) VALUES (?, ?, ?, 'standard', 'active', ?, ?)",
+            (tenant_id, body.tenant_slug, body.tenant_name, now, now),
+        )
+        conn.execute(
+            "INSERT INTO users (id, email, display_name, password_hash, mfa_enabled, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'active', ?, ?)",
+            (user_id, email, body.display_name, hash_password(body.password), False if conn.dialect == "postgresql" else 0, now, now),
+        )
+        conn.set_tenant_context(tenant_id)
+        conn.execute(
+            "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (?, ?, ?, 'owner', 'active', ?)",
+            (str(uuid4()), tenant_id, user_id, now),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=tenant_id,
+            actor_type="user",
+            actor_id=user_id,
+            action="auth.registered",
+            resource_type="user",
+            resource_id=user_id,
+            outcome="success",
+        )
+    return ok_response(
+        request,
+        {"user_id": user_id, "tenant_id": tenant_id, "tenant_slug": body.tenant_slug, "role": "owner"},
+        status_code=201,
+    )
+
+
+@app.post("/api/v1/auth/session", summary="Login and create session", tags=["Auth"])
+def create_session(request: Request, body: SessionCreateRequest):
+    with db_session() as conn:
+        user = conn.execute("SELECT * FROM users WHERE email = ?", (body.email.strip().lower(),)).fetchone()
+        if not user or user["status"] != "active" or not verify_password(body.password, user["password_hash"]):
+            raise ApiError(401, "UNAUTHENTICATED", "Invalid credentials")
+
+        if needs_rehash(user["password_hash"]):
+            conn.execute(
+                "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
+                (hash_password(body.password), utc_now(), user["id"]),
+            )
+
+        conn.set_user_context(str(user["id"]))
+
+        if body.tenant_slug:
+            membership = conn.execute(
+                """
+                SELECT tm.tenant_id, tm.role
+                FROM tenant_memberships tm
+                JOIN tenants t ON t.id = tm.tenant_id
+                WHERE tm.user_id = ? AND t.slug = ? AND tm.status = 'active' AND t.status = 'active'
+                """,
+                (user["id"], body.tenant_slug),
+            ).fetchone()
+        else:
+            membership = conn.execute(
+                """
+                SELECT tm.tenant_id, tm.role
+                FROM tenant_memberships tm
+                JOIN tenants t ON t.id = tm.tenant_id
+                WHERE tm.user_id = ? AND tm.status = 'active' AND t.status = 'active'
+                ORDER BY tm.created_at ASC LIMIT 1
+                """,
+                (user["id"],),
+            ).fetchone()
+
+        if not membership:
+            raise ApiError(403, "POLICY_DENIED", "No active tenant membership found")
+
+        tenant_id = str(membership["tenant_id"])
+        user_id = str(user["id"])
+        role = str(membership["role"])
+        conn.set_tenant_context(tenant_id)
+
+        access_token = create_access_token({"sub": user_id, "tenant_id": tenant_id, "role": role})
+        raw_refresh = generate_refresh_token(user_id=user_id, tenant_id=tenant_id, ttl_seconds=settings.refresh_token_ttl_seconds)
+        csrf_token = generate_csrf_token()
+        now = utc_now()
+        refresh_exp = utc_after(hours=max(1, settings.refresh_token_ttl_seconds // 3600))
+        conn.execute(
+            """
+            INSERT INTO refresh_tokens (id, tenant_id, user_id, token_hash, family_id, device_id, expires_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (str(uuid4()), tenant_id, user_id, hash_token(raw_refresh), str(uuid4()), body.device_id, refresh_exp, now),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=tenant_id,
+            actor_type="user",
+            actor_id=user_id,
+            action="auth.session.created",
+            resource_type="session",
+            resource_id=user_id,
+            outcome="success",
+        )
+
+    resp = ok_response(
+        request,
+        {
+            "access_token": access_token,
+            "refresh_token": raw_refresh,
+            "csrf_token": csrf_token,
+            "token_type": "bearer",
+            "expires_in": settings.access_token_ttl_seconds,
+            "tenant_id": tenant_id,
+            "user_id": user_id,
+            "role": role,
+        },
+    )
+    _set_auth_cookies(resp, access_token=access_token, refresh_token=raw_refresh, csrf_token=csrf_token)
+    return resp
+
+
+def _lock_refresh_token_family(conn, token_digest: str, tenant_id: str, user_id: str) -> str | None:
+    """Serialize all refresh/logout operations for a token family across API workers.
+
+    The initial lookup is deliberately unlocked: every operation then takes the
+    same transaction-scoped advisory lock before locking an individual token row.
+    This prevents stale-token replay or logout from missing a concurrently-created
+    descendant because of PostgreSQL READ COMMITTED statement snapshots.
+    """
+    family = conn.execute(
+        "SELECT family_id FROM refresh_tokens WHERE token_hash = ? AND tenant_id = ? AND user_id = ?",
+        (token_digest, tenant_id, user_id),
+    ).fetchone()
+    if not family:
+        return None
+
+    family_id = str(family["family_id"])
+    if conn.dialect == "postgresql":
+        conn.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+            (family_id,),
+        )
+    return family_id
+
+
+@app.post("/api/v1/auth/refresh", summary="Rotate refresh token", tags=["Auth"])
+def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(default=None)):
+    cookie_refresh = request.cookies.get("ai_refresh_token")
+    used_cookie = cookie_refresh is not None and (body is None or not body.refresh_token)
+    verify_csrf_if_cookie_auth(request, used_cookie)
+
+    raw_refresh = (body.refresh_token if body and body.refresh_token else None) or cookie_refresh
+    if not raw_refresh:
+        raise ApiError(401, "UNAUTHENTICATED", "Missing refresh token")
+
+    # Verify the signed tenant claim first. The tenant context must be set before
+    # querying refresh_tokens because that table is protected by FORCE RLS.
+    claims = decode_refresh_token(raw_refresh)
+    if not claims:
+        raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired refresh token")
+    tenant_id = str(claims["tenant_id"])
+    user_id = str(claims["sub"])
+    token_digest = hash_token(raw_refresh)
+
+    with db_session(tenant_id=tenant_id) as conn:
+        # Lock the family before any token row. Locking only the supplied row is
+        # insufficient: replay/logout on an older token can race a rotation on
+        # its descendant and miss that newly inserted row under READ COMMITTED.
+        family_id = _lock_refresh_token_family(conn, token_digest, tenant_id, user_id)
+        if family_id is None:
+            raise ApiError(401, "UNAUTHENTICATED", "Invalid refresh token")
+
+        refresh_query = "SELECT * FROM refresh_tokens WHERE token_hash = ?"
+        if conn.dialect == "postgresql":
+            refresh_query += " FOR UPDATE"
+        row = conn.execute(refresh_query, (token_digest,)).fetchone()
+        if (
+            not row
+            or str(row["tenant_id"]) != tenant_id
+            or str(row["user_id"]) != user_id
+            or str(row["family_id"]) != family_id
+        ):
+            raise ApiError(401, "UNAUTHENTICATED", "Invalid refresh token")
+
+        if row["revoked_at"] is not None:
+            conn.execute(
+                "UPDATE refresh_tokens SET revoked_at = ? WHERE family_id = ? AND revoked_at IS NULL",
+                (utc_now(), row["family_id"]),
+            )
+            record_audit_event(
+                conn,
+                tenant_id=tenant_id,
+                actor_type="user",
+                actor_id=user_id,
+                action="auth.refresh_reuse_detected",
+                resource_type="session",
+                resource_id=str(row["family_id"]),
+                outcome="denied",
+            )
+            conn.commit()
+            raise ApiError(401, "UNAUTHENTICATED", "Refresh token reuse detected; session family revoked")
+
+        expires_at = row["expires_at"]
+        if isinstance(expires_at, datetime):
+            expiry = expires_at if expires_at.tzinfo else expires_at.replace(tzinfo=timezone.utc)
+        else:
+            expiry = datetime.fromisoformat(str(expires_at).replace("Z", "+00:00"))
+            if expiry.tzinfo is None:
+                expiry = expiry.replace(tzinfo=timezone.utc)
+        if expiry <= datetime.now(timezone.utc):
+            raise ApiError(401, "UNAUTHENTICATED", "Refresh token expired")
+
+        membership = conn.execute(
+            """
+            SELECT tm.role, u.status AS user_status, t.status AS tenant_status
+            FROM tenant_memberships tm
+            JOIN users u ON u.id = tm.user_id
+            JOIN tenants t ON t.id = tm.tenant_id
+            WHERE tm.tenant_id = ? AND tm.user_id = ? AND tm.status = 'active'
+            """,
+            (tenant_id, user_id),
+        ).fetchone()
+        if not membership or membership["user_status"] != "active" or membership["tenant_status"] != "active":
+            raise ApiError(403, "POLICY_DENIED", "Active tenant membership required")
+
+        role = str(membership["role"])
+        new_id = str(uuid4())
+        new_raw_refresh = generate_refresh_token(
+            user_id=user_id,
+            tenant_id=tenant_id,
+            ttl_seconds=settings.refresh_token_ttl_seconds,
+        )
+        new_access = create_access_token({"sub": user_id, "tenant_id": tenant_id, "role": role})
+        new_csrf = generate_csrf_token()
+        refresh_exp = utc_after(hours=max(1, settings.refresh_token_ttl_seconds // 3600))
+
+        conn.execute(
+            """
+            INSERT INTO refresh_tokens (id, tenant_id, user_id, token_hash, family_id, device_id, expires_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (new_id, tenant_id, user_id, hash_token(new_raw_refresh), row["family_id"], row["device_id"], refresh_exp, utc_now()),
+        )
+        conn.execute(
+            "UPDATE refresh_tokens SET revoked_at = ?, replaced_by_id = ? WHERE id = ?",
+            (utc_now(), new_id, row["id"]),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=tenant_id,
+            actor_type="user",
+            actor_id=user_id,
+            action="auth.session.refreshed",
+            resource_type="session",
+            resource_id=new_id,
+            outcome="success",
+        )
+
+    resp = ok_response(
+        request,
+        {
+            "access_token": new_access,
+            "refresh_token": new_raw_refresh,
+            "csrf_token": new_csrf,
+            "token_type": "bearer",
+            "expires_in": settings.access_token_ttl_seconds,
+            "tenant_id": tenant_id,
+            "user_id": user_id,
+            "role": role,
+        },
+    )
+    _set_auth_cookies(resp, access_token=new_access, refresh_token=new_raw_refresh, csrf_token=new_csrf)
+    return resp
+
+
+@app.post("/api/v1/auth/logout", summary="Revoke session and clear cookies", tags=["Auth"])
+def logout_session(request: Request, body: LogoutRequest | None = Body(default=None)):
+    cookie_refresh = request.cookies.get("ai_refresh_token")
+    used_cookie = bool(request.cookies.get("ai_access_token") or cookie_refresh) and (body is None or not body.refresh_token)
+    verify_csrf_if_cookie_auth(request, used_cookie)
+
+    raw_refresh = (body.refresh_token if body and body.refresh_token else None) or cookie_refresh
+    claims = decode_refresh_token(raw_refresh) if raw_refresh else None
+    if claims:
+        tenant_id = str(claims["tenant_id"])
+        user_id = str(claims["sub"])
+        token_digest = hash_token(raw_refresh)
+        with db_session(tenant_id=tenant_id) as conn:
+            family_id = _lock_refresh_token_family(conn, token_digest, tenant_id, user_id)
+            if family_id is not None:
+                logout_query = "SELECT tenant_id, user_id, family_id FROM refresh_tokens WHERE token_hash = ?"
+                if conn.dialect == "postgresql":
+                    logout_query += " FOR UPDATE"
+                row = conn.execute(logout_query, (token_digest,)).fetchone()
+            else:
+                row = None
+            if (
+                row
+                and str(row["tenant_id"]) == tenant_id
+                and str(row["user_id"]) == user_id
+                and str(row["family_id"]) == family_id
+            ):
+                now = utc_now()
+                conn.execute(
+                    "UPDATE refresh_tokens SET revoked_at = ? WHERE family_id = ? AND revoked_at IS NULL",
+                    (now, row["family_id"]),
+                )
+                record_audit_event(
+                    conn,
+                    tenant_id=tenant_id,
+                    actor_type="user",
+                    actor_id=user_id,
+                    action="auth.logout",
+                    resource_type="session",
+                    resource_id=str(row["family_id"]),
+                    outcome="success",
+                )
+
+    resp = ok_response(request, {"status": "logged_out"})
+    _clear_auth_cookies(resp)
+    return resp
+
+
+@app.get("/api/v1/me", summary="Current user profile and memberships", tags=["Auth"])
+def get_me(request: Request, ctx: TenantContext = Depends(get_current_context)):
+    with db_session() as conn:
+        conn.set_user_context(ctx.user_id)
+        user = conn.execute(
+            "SELECT id, email, display_name, mfa_enabled, status, created_at FROM users WHERE id = ?",
+            (ctx.user_id,),
+        ).fetchone()
+        memberships = conn.execute(
+            """
+            SELECT tm.tenant_id, t.slug, t.name, tm.role, tm.status
+            FROM tenant_memberships tm
+            JOIN tenants t ON t.id = tm.tenant_id
+            WHERE tm.user_id = ?
+            """,
+            (ctx.user_id,),
+        ).fetchall()
+    return ok_response(
+        request,
+        {
+            "user": dict(user) if user else None,
+            "active_tenant_id": ctx.tenant_id,
+            "memberships": [dict(m) for m in memberships],
+        },
+    )
+
+
+# ============================================================
+# Projects
+# ============================================================
+@app.get("/api/v1/projects", summary="List projects", tags=["Projects"])
+def list_projects(
+    request: Request,
+    cursor: str | None = None,
+    limit: int = Query(default=25, ge=1, le=100),
+    status: str | None = None,
+    sort_order: str = Query(default="desc", pattern=r"^(asc|desc)$"),
+    ctx: TenantContext = Depends(require_perm("project:read")),
+):
+    op = "<" if sort_order == "desc" else ">"
+    order = "DESC" if sort_order == "desc" else "ASC"
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        query = "SELECT * FROM projects WHERE tenant_id = ? AND status != 'deleted'"
+        params: list[Any] = [ctx.tenant_id]
+        if status:
+            query += " AND status = ?"
+            params.append(status)
+        if cursor:
+            query += f" AND created_at {op} ?"
+            params.append(cursor)
+        query += f" ORDER BY created_at {order} LIMIT ?"
+        params.append(limit + 1)
+        rows = [dict(r) for r in conn.execute(query, params).fetchall()]
+
+    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
+
+
+@app.post("/api/v1/projects", status_code=201, summary="Create project", tags=["Projects"])
+def create_project(
+    request: Request,
+    body: ProjectCreateRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    ctx: TenantContext = Depends(require_perm("project:write")),
+):
+    req_hash = hash_payload(dump_model(body))
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        if idempotency_key:
+            existing_idem = get_idempotency_record(conn, tenant_id=ctx.tenant_id, idempotency_key=idempotency_key)
+            if existing_idem:
+                if existing_idem["request_hash"] != req_hash:
+                    raise ApiError(409, "CONFLICT", "Idempotency-Key reused with different payload")
+                cached = existing_idem["response_body"]
+                return ok_response(
+                    request,
+                    cached if isinstance(cached, dict) else json.loads(cached),
+                    status_code=existing_idem["response_status"],
+                )
+
+        dup = conn.execute("SELECT id FROM projects WHERE tenant_id = ? AND key = ?", (ctx.tenant_id, body.key)).fetchone()
+        if dup:
+            raise ApiError(409, "CONFLICT", "Project key already exists")
+
+        project_id = str(uuid4())
+        now = utc_now()
+        conn.execute(
+            """
+            INSERT INTO projects (id, tenant_id, owner_id, key, name, description, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)
+            """,
+            (project_id, ctx.tenant_id, ctx.user_id, body.key, body.name, body.description, now, now),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="project.created",
+            resource_type="project",
+            resource_id=project_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+        result = {
+            "id": project_id,
+            "tenant_id": ctx.tenant_id,
+            "owner_id": ctx.user_id,
+            "key": body.key,
+            "name": body.name,
+            "description": body.description,
+            "status": "active",
+            "created_at": now,
+        }
+        if idempotency_key:
+            save_idempotency_record(
+                conn,
+                tenant_id=ctx.tenant_id,
+                idempotency_key=idempotency_key,
+                method="POST",
+                path="/api/v1/projects",
+                request_hash=req_hash,
+                response_status=201,
+                response_body=result,
+            )
+    return ok_response(request, result, status_code=201)
+
+
+@app.get("/api/v1/projects/{project_id}", summary="Get project", tags=["Projects"])
+def get_project(request: Request, project_id: str, ctx: TenantContext = Depends(require_perm("project:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute(
+            "SELECT * FROM projects WHERE id = ? AND tenant_id = ? AND status != 'deleted'",
+            (project_id, ctx.tenant_id),
+        ).fetchone()
+    if not row:
+        raise ApiError(404, "NOT_FOUND", "Project not found")
+    return ok_response(request, dict(row))
+
+
+@app.patch("/api/v1/projects/{project_id}", summary="Update project", tags=["Projects"])
+def update_project(
+    request: Request,
+    project_id: str,
+    body: ProjectUpdateRequest,
+    ctx: TenantContext = Depends(require_perm("project:write")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute(
+            "SELECT * FROM projects WHERE id = ? AND tenant_id = ? AND status != 'deleted'",
+            (project_id, ctx.tenant_id),
+        ).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Project not found")
+        now = utc_now()
+        name = body.name if body.name is not None else row["name"]
+        desc = body.description if body.description is not None else row["description"]
+        status = body.status if body.status is not None else row["status"]
+        conn.execute(
+            "UPDATE projects SET name = ?, description = ?, status = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (name, desc, status, now, project_id, ctx.tenant_id),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="project.updated",
+            resource_type="project",
+            resource_id=project_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": project_id, "name": name, "description": desc, "status": status, "updated_at": now})
+
+
+@app.delete("/api/v1/projects/{project_id}", summary="Soft-delete project", tags=["Projects"])
+def delete_project(request: Request, project_id: str, ctx: TenantContext = Depends(require_perm("project:write"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute(
+            "SELECT id FROM projects WHERE id = ? AND tenant_id = ? AND status != 'deleted'",
+            (project_id, ctx.tenant_id),
+        ).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Project not found")
+        now = utc_now()
+        conn.execute(
+            "UPDATE projects SET status = 'deleted', updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (now, project_id, ctx.tenant_id),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="project.deleted",
+            resource_type="project",
+            resource_id=project_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": project_id, "status": "deleted"})
+
+
+# ============================================================
+# Agents (Definitions & Instances)
+# ============================================================
+@app.get("/api/v1/agents/definitions", summary="List agent definitions", tags=["Agents"])
+def list_agent_definitions(
+    request: Request,
+    project_id: str | None = None,
+    status: str | None = None,
+    cursor: str | None = None,
+    limit: int = Query(default=25, ge=1, le=100),
+    ctx: TenantContext = Depends(require_perm("agent:read")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        query = "SELECT * FROM agent_definitions WHERE tenant_id = ?"
+        params: list[Any] = [ctx.tenant_id]
+        if project_id:
+            query += " AND project_id = ?"
+            params.append(project_id)
+        if status:
+            query += " AND status = ?"
+            params.append(status)
+        if cursor:
+            query += " AND created_at < ?"
+            params.append(cursor)
+        query += " ORDER BY created_at DESC LIMIT ?"
+        params.append(limit + 1)
+        rows = [dict(r) for r in conn.execute(query, params).fetchall()]
+    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
+
+
+@app.post("/api/v1/agents/definitions", status_code=201, summary="Create agent definition", tags=["Agents"])
+def create_agent_definition(
+    request: Request,
+    body: AgentDefinitionCreateRequest,
+    ctx: TenantContext = Depends(require_perm("agent:write")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone()
+        if not proj:
+            raise ApiError(404, "NOT_FOUND", "Project not found")
+
+        max_ver_row = conn.execute(
+            "SELECT COALESCE(MAX(version), 0) AS max_ver FROM agent_definitions WHERE tenant_id = ? AND project_id = ? AND key = ?",
+            (ctx.tenant_id, body.project_id, body.key),
+        ).fetchone()
+        version = int(max_ver_row["max_ver"]) + 1
+        def_id = str(uuid4())
+        now = utc_now()
+        conn.execute(
+            """
+            INSERT INTO agent_definitions
+                (id, tenant_id, project_id, key, name, version, status, profile, capabilities, policies, max_autonomy_level, created_by, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                def_id,
+                ctx.tenant_id,
+                body.project_id,
+                body.key,
+                body.name,
+                version,
+                json.dumps(body.profile, ensure_ascii=False),
+                json.dumps(body.capabilities, ensure_ascii=False),
+                json.dumps(body.policies, ensure_ascii=False),
+                body.max_autonomy_level,
+                ctx.user_id,
+                now,
+                now,
+            ),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="agent_definition.created",
+            resource_type="agent_definition",
+            resource_id=def_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(
+        request,
+        {
+            "id": def_id,
+            "project_id": body.project_id,
+            "key": body.key,
+            "name": body.name,
+            "version": version,
+            "status": "draft",
+            "max_autonomy_level": body.max_autonomy_level,
+            "created_at": now,
+        },
+        status_code=201,
+    )
+
+
+@app.post("/api/v1/agents/definitions/{definition_id}/approve", summary="Approve agent definition", tags=["Agents"])
+def approve_agent_definition(
+    request: Request,
+    definition_id: str,
+    body: AgentDefinitionApproveRequest,
+    if_match: str | None = Header(default=None, alias="If-Match"),
+    ctx: TenantContext = Depends(require_perm("agent:approve")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        defn = conn.execute(
+            "SELECT * FROM agent_definitions WHERE id = ? AND tenant_id = ?",
+            (definition_id, ctx.tenant_id),
+        ).fetchone()
+        if not defn:
+            raise ApiError(404, "NOT_FOUND", "Agent definition not found")
+
+        expected_version = int(if_match.strip('"')) if if_match and if_match.strip('"').isdigit() else body.version
+        if defn["version"] != expected_version or defn["version"] != body.version:
+            raise ApiError(409, "CONFLICT", "Agent definition version conflict")
+
+        now = utc_now()
+        conn.execute(
+            """
+            UPDATE agent_definitions
+            SET status = 'approved', approved_by = ?, approved_at = ?, review_note = ?, updated_at = ?
+            WHERE id = ? AND tenant_id = ?
+            """,
+            (ctx.user_id, now, body.review_note, now, definition_id, ctx.tenant_id),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="agent_definition.approved",
+            resource_type="agent_definition",
+            resource_id=definition_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": definition_id, "status": "approved", "version": defn["version"], "approved_at": now})
+
+
+@app.post("/api/v1/agents/instances", status_code=202, summary="Launch agent instance", tags=["Agents"])
+def create_agent_instance(
+    request: Request,
+    body: AgentInstanceCreateRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    ctx: TenantContext = Depends(require_perm("agent:write")),
+):
+    req_hash = hash_payload(dump_model(body))
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        if idempotency_key:
+            existing_idem = get_idempotency_record(conn, tenant_id=ctx.tenant_id, idempotency_key=idempotency_key)
+            if existing_idem:
+                if existing_idem["request_hash"] != req_hash:
+                    raise ApiError(409, "CONFLICT", "Idempotency-Key reused with different payload")
+                cached = existing_idem["response_body"]
+                return ok_response(
+                    request,
+                    cached if isinstance(cached, dict) else json.loads(cached),
+                    status_code=existing_idem["response_status"],
+                )
+
+        defn = conn.execute(
+            "SELECT * FROM agent_definitions WHERE id = ? AND tenant_id = ?",
+            (body.definition_id, ctx.tenant_id),
+        ).fetchone()
+        if not defn:
+            raise ApiError(404, "NOT_FOUND", "Agent definition not found")
+        if defn["status"] != "approved":
+            raise ApiError(409, "CONFLICT", "Agent definition must be approved before launching an instance")
+        if body.autonomy_level > defn["max_autonomy_level"]:
+            raise ApiError(403, "POLICY_DENIED", "Instance autonomy_level cannot exceed definition max_autonomy_level")
+
+        instance_id = str(uuid4())
+        operation_id = str(uuid4())
+        now = utc_now()
+        conn.execute(
+            """
+            INSERT INTO agent_instances
+                (id, tenant_id, project_id, definition_id, definition_version, state, autonomy_level, config, last_heartbeat_at, operation_id, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                instance_id,
+                ctx.tenant_id,
+                defn["project_id"],
+                defn["id"],
+                defn["version"],
+                body.autonomy_level,
+                json.dumps(body.config, ensure_ascii=False),
+                now,
+                operation_id,
+                now,
+                now,
+            ),
+        )
+        enqueue_outbox_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            source="ai.agents",
+            event_type="agent.state_changed.v1",
+            aggregate_type="agent_instance",
+            aggregate_id=instance_id,
+            correlation_id=ctx.correlation_id,
+            data={"instance_id": instance_id, "from": "created", "to": "queued"},
+        )
+        result = {"id": instance_id, "state": "queued", "operation_id": operation_id, "created_at": now}
+        if idempotency_key:
+            save_idempotency_record(
+                conn,
+                tenant_id=ctx.tenant_id,
+                idempotency_key=idempotency_key,
+                method="POST",
+                path="/api/v1/agents/instances",
+                request_hash=req_hash,
+                response_status=202,
+                response_body=result,
+            )
+    return ok_response(request, result, status_code=202)
+
+
+@app.post("/api/v1/agents/instances/{instance_id}/stop", status_code=202, summary="Stop agent instance", tags=["Agents"])
+def stop_agent_instance(
+    request: Request,
+    instance_id: str,
+    body: AgentInstanceStopRequest,
+    ctx: TenantContext = Depends(require_perm("agent:write")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        inst = conn.execute(
+            "SELECT * FROM agent_instances WHERE id = ? AND tenant_id = ?",
+            (instance_id, ctx.tenant_id),
+        ).fetchone()
+        if not inst:
+            raise ApiError(404, "NOT_FOUND", "Agent instance not found")
+
+        current_state = AgentState(inst["state"])
+        target_state = AgentState.STOPPING if current_state in {AgentState.RUNNING, AgentState.WAITING, AgentState.DEGRADED} else AgentState.STOPPED
+        if current_state != target_state and not validate_agent_transition(current_state, target_state):
+            raise ApiError(409, "CONFLICT", f"Cannot transition agent from {current_state.value} to {target_state.value}")
+
+        now = utc_now()
+        op_id = str(uuid4())
+        conn.execute(
+            "UPDATE agent_instances SET state = ?, operation_id = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (target_state.value, op_id, now, instance_id, ctx.tenant_id),
+        )
+        enqueue_outbox_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            source="ai.agents",
+            event_type="agent.state_changed.v1",
+            aggregate_type="agent_instance",
+            aggregate_id=instance_id,
+            correlation_id=ctx.correlation_id,
+            data={"instance_id": instance_id, "from": current_state.value, "to": target_state.value, "graceful": body.graceful},
+        )
+    return ok_response(request, {"id": instance_id, "state": target_state.value, "operation_id": op_id}, status_code=202)
+
+
+@app.get("/api/v1/agents/instances", summary="List agent instances", tags=["Agents"])
+def list_agent_instances(
+    request: Request,
+    project_id: str | None = None,
+    state: str | None = None,
+    cursor: str | None = None,
+    limit: int = Query(default=25, ge=1, le=100),
+    ctx: TenantContext = Depends(require_perm("agent:read")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        query = "SELECT * FROM agent_instances WHERE tenant_id = ?"
+        params: list[Any] = [ctx.tenant_id]
+        if project_id:
+            query += " AND project_id = ?"
+            params.append(project_id)
+        if state:
+            query += " AND state = ?"
+            params.append(state)
+        if cursor:
+            query += " AND created_at < ?"
+            params.append(cursor)
+        query += " ORDER BY created_at DESC LIMIT ?"
+        params.append(limit + 1)
+        rows = [dict(r) for r in conn.execute(query, params).fetchall()]
+    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
+
+
+# ============================================================
+# Tasks
+# ============================================================
+@app.post("/api/v1/tasks", status_code=202, summary="Create task", tags=["Tasks"])
+def create_task(
+    request: Request,
+    body: TaskCreateRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    ctx: TenantContext = Depends(require_perm("task:write")),
+):
+    req_hash = hash_payload(dump_model(body))
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        if idempotency_key:
+            existing_idem = get_idempotency_record(conn, tenant_id=ctx.tenant_id, idempotency_key=idempotency_key)
+            if existing_idem:
+                if existing_idem["request_hash"] != req_hash:
+                    raise ApiError(409, "CONFLICT", "Idempotency-Key reused with different payload")
+                cached = existing_idem["response_body"]
+                return ok_response(
+                    request,
+                    cached if isinstance(cached, dict) else json.loads(cached),
+                    status_code=existing_idem["response_status"],
+                )
+
+        proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone()
+        if not proj:
+            raise ApiError(404, "NOT_FOUND", "Project not found")
+
+        for dep_id in body.dependencies:
+            dep = conn.execute("SELECT id FROM tasks WHERE id = ? AND tenant_id = ?", (dep_id, ctx.tenant_id)).fetchone()
+            if not dep:
+                raise ApiError(404, "NOT_FOUND", f"Dependency task {dep_id} not found")
+
+        task_id = str(uuid4())
+        operation_id = str(uuid4())
+        now = utc_now()
+        initial_status = TaskStatus.BLOCKED.value if body.dependencies else TaskStatus.PENDING.value
+
+        conn.execute(
+            """
+            INSERT INTO tasks
+                (id, tenant_id, project_id, created_by, title, task_type, priority, status, input, budget_max_usd, operation_id, deadline_at, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                task_id,
+                ctx.tenant_id,
+                body.project_id,
+                ctx.user_id,
+                body.title,
+                body.task_type,
+                body.priority,
+                initial_status,
+                json.dumps(body.input, ensure_ascii=False),
+                body.budget_max_usd,
+                operation_id,
+                body.deadline_at,
+                now,
+                now,
+            ),
+        )
+        for dep_id in body.dependencies:
+            conn.execute(
+                "INSERT INTO task_dependencies (tenant_id, task_id, depends_on_task_id, created_at) VALUES (?, ?, ?, ?)",
+                (ctx.tenant_id, task_id, dep_id, now),
+            )
+
+        enqueue_outbox_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            source="ai.tasks",
+            event_type="task.created.v1",
+            aggregate_type="task",
+            aggregate_id=task_id,
+            correlation_id=ctx.correlation_id,
+            data={"task_id": task_id, "project_id": body.project_id, "priority": body.priority},
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="task.created",
+            resource_type="task",
+            resource_id=task_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+        result = {"id": task_id, "status": initial_status, "operation_id": operation_id, "created_at": now}
+        if idempotency_key:
+            save_idempotency_record(
+                conn,
+                tenant_id=ctx.tenant_id,
+                idempotency_key=idempotency_key,
+                method="POST",
+                path="/api/v1/tasks",
+                request_hash=req_hash,
+                response_status=202,
+                response_body=result,
+            )
+    return ok_response(request, result, status_code=202)
+
+
+@app.get("/api/v1/tasks", summary="List tasks", tags=["Tasks"])
+def list_tasks(
+    request: Request,
+    project_id: str | None = None,
+    status: str | None = None,
+    task_type: str | None = None,
+    sort_order: str = Query(default="desc", pattern=r"^(asc|desc)$"),
+    cursor: str | None = None,
+    limit: int = Query(default=25, ge=1, le=100),
+    ctx: TenantContext = Depends(require_perm("task:read")),
+):
+    op = "<" if sort_order == "desc" else ">"
+    order = "DESC" if sort_order == "desc" else "ASC"
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        query = "SELECT * FROM tasks WHERE tenant_id = ?"
+        params: list[Any] = [ctx.tenant_id]
+        if project_id:
+            query += " AND project_id = ?"
+            params.append(project_id)
+        if status:
+            query += " AND status = ?"
+            params.append(status)
+        if task_type:
+            query += " AND task_type = ?"
+            params.append(task_type)
+        if cursor:
+            query += f" AND created_at {op} ?"
+            params.append(cursor)
+        query += f" ORDER BY created_at {order} LIMIT ?"
+        params.append(limit + 1)
+        rows = [dict(r) for r in conn.execute(query, params).fetchall()]
+    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
+
+
+@app.get("/api/v1/tasks/{task_id}", summary="Get task details", tags=["Tasks"])
+def get_task(request: Request, task_id: str, ctx: TenantContext = Depends(require_perm("task:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT * FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id)).fetchone()
+    if not row:
+        raise ApiError(404, "NOT_FOUND", "Task not found")
+    return ok_response(request, dict(row))
+
+
+@app.post("/api/v1/tasks/{task_id}/cancel", status_code=202, summary="Cancel task", tags=["Tasks"])
+def cancel_task(
+    request: Request,
+    task_id: str,
+    body: TaskCancelRequest,
+    ctx: TenantContext = Depends(require_perm("task:write")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT * FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Task not found")
+        current = TaskStatus(row["status"])
+        if not validate_task_transition(current, TaskStatus.CANCELLED):
+            raise ApiError(409, "CONFLICT", f"Cannot cancel task in status {current.value}")
+        now = utc_now()
+        if row["locked_by"] and current in {TaskStatus.RUNNING, TaskStatus.RETRYING}:
+            conn.execute(
+                "UPDATE tasks SET cancel_requested_at = ?, error_detail = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+                (now, json.dumps({"reason": body.reason}), now, task_id, ctx.tenant_id),
+            )
+            final_status = current.value
+        else:
+            conn.execute(
+                "UPDATE tasks SET status = 'cancelled', cancel_requested_at = ?, error_detail = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+                (now, json.dumps({"reason": body.reason}), now, task_id, ctx.tenant_id),
+            )
+            final_status = "cancelled"
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="task.cancelled",
+            resource_type="task",
+            resource_id=task_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+            metadata={"reason": body.reason},
+        )
+    return ok_response(request, {"id": task_id, "status": final_status, "cancel_requested_at": now}, status_code=202)
+
+
+# ============================================================
+# Conversations & Messages
+# ============================================================
+@app.get("/api/v1/conversations", summary="List conversations", tags=["Conversations"])
+def list_conversations(
+    request: Request,
+    project_id: str | None = None,
+    cursor: str | None = None,
+    limit: int = Query(default=25, ge=1, le=100),
+    ctx: TenantContext = Depends(require_perm("conversation:read")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        query = "SELECT * FROM conversations WHERE tenant_id = ?"
+        params: list[Any] = [ctx.tenant_id]
+        if project_id:
+            query += " AND project_id = ?"
+            params.append(project_id)
+        if cursor:
+            query += " AND created_at < ?"
+            params.append(cursor)
+        query += " ORDER BY created_at DESC LIMIT ?"
+        params.append(limit + 1)
+        rows = [dict(r) for r in conn.execute(query, params).fetchall()]
+    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
+
+
+@app.post("/api/v1/conversations", status_code=201, summary="Create conversation", tags=["Conversations"])
+def create_conversation(
+    request: Request,
+    body: ConversationCreateRequest,
+    ctx: TenantContext = Depends(require_perm("conversation:write")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone()
+        if not proj:
+            raise ApiError(404, "NOT_FOUND", "Project not found")
+        conv_id = str(uuid4())
+        now = utc_now()
+        conn.execute(
+            "INSERT INTO conversations (id, tenant_id, project_id, title, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (conv_id, ctx.tenant_id, body.project_id, body.title, ctx.user_id, now, now),
+        )
+    return ok_response(request, {"id": conv_id, "project_id": body.project_id, "title": body.title, "created_at": now}, status_code=201)
+
+
+@app.get("/api/v1/conversations/{conversation_id}/messages", summary="List conversation messages", tags=["Conversations"])
+def list_messages(
+    request: Request,
+    conversation_id: str,
+    cursor: int | None = None,
+    limit: int = Query(default=25, ge=1, le=100),
+    ctx: TenantContext = Depends(require_perm("conversation:read")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
+        if not conv:
+            raise ApiError(404, "NOT_FOUND", "Conversation not found")
+
+        query = "SELECT * FROM messages WHERE tenant_id = ? AND conversation_id = ?"
+        params: list[Any] = [ctx.tenant_id, conversation_id]
+        if cursor is not None:
+            query += " AND sequence_no > ?"
+            params.append(cursor)
+        query += " ORDER BY sequence_no ASC LIMIT ?"
+        params.append(limit + 1)
+        rows = [dict(r) for r in conn.execute(query, params).fetchall()]
+    next_cursor = str(rows[limit - 1]["sequence_no"]) if len(rows) > limit else None
+    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
+
+
+@app.post("/api/v1/conversations/{conversation_id}/messages", status_code=202, summary="Post message", tags=["Conversations"])
+def post_message(
+    request: Request,
+    conversation_id: str,
+    body: MessageCreateRequest,
+    ctx: TenantContext = Depends(require_perm("conversation:write")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
+        if not conv:
+            raise ApiError(404, "NOT_FOUND", "Conversation not found")
+
+        seq_row = conn.execute(
+            "SELECT COALESCE(MAX(sequence_no), 0) AS max_seq FROM messages WHERE tenant_id = ? AND conversation_id = ?",
+            (ctx.tenant_id, conversation_id),
+        ).fetchone()
+        seq = int(seq_row["max_seq"]) + 1
+        msg_id = str(uuid4())
+        now = utc_now()
+        conn.execute(
+            """
+            INSERT INTO messages (id, tenant_id, conversation_id, sequence_no, sender_type, sender_id, content, attachments, created_at)
+            VALUES (?, ?, ?, ?, 'user', ?, ?, ?, ?)
+            """,
+            (msg_id, ctx.tenant_id, conversation_id, seq, ctx.user_id, body.content, json.dumps(body.attachments), now),
+        )
+    return ok_response(request, {"message_id": msg_id, "sequence_no": seq, "status": "accepted"}, status_code=202)
+
+
+# ============================================================
+# Memory
+# ============================================================
+@app.get("/api/v1/memory/search", summary="Search memory items", tags=["Memory"])
+def search_memory(
+    request: Request,
+    subject: str | None = None,
+    query: str | None = None,
+    types: str | None = None,
+    limit: int = Query(default=25, ge=1, le=100),
+    ctx: TenantContext = Depends(require_perm("memory:read")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        sql = "SELECT * FROM memory_items WHERE tenant_id = ? AND status IN ('active', 'candidate')"
+        params: list[Any] = [ctx.tenant_id]
+        if subject:
+            sql += " AND subject = ?"
+            params.append(subject)
+        if types:
+            type_list = [t.strip() for t in types.split(",") if t.strip()]
+            if type_list:
+                placeholders = ",".join("?" for _ in type_list)
+                sql += f" AND memory_type IN ({placeholders})"
+                params.extend(type_list)
+        if query:
+            sql += " AND content LIKE ?"
+            params.append(f"%{query}%")
+        sql += " ORDER BY confidence DESC, created_at DESC LIMIT ?"
+        params.append(limit)
+        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+    return ok_response(request, {"items": rows, "next_cursor": None})
+
+
+@app.post("/api/v1/memory/items", status_code=201, summary="Create memory item", tags=["Memory"])
+def create_memory_item(
+    request: Request,
+    body: MemoryItemCreateRequest,
+    ctx: TenantContext = Depends(require_perm("memory:write")),
+):
+    if contains_secret(body.content):
+        raise ApiError(400, "VALIDATION_ERROR", "Secrets, passwords, or API keys cannot be stored in memory")
+
+    item_id = str(uuid4())
+    now = utc_now()
+    provenance = {"extracted_at": now, "actor_id": ctx.user_id, "policy_version": "v2.0"}
+    emb = get_embedding_provider().embed_text(f"{body.subject}: {body.content}")
+    conflict_id = None
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        existing_active = conn.execute(
+            """
+            SELECT id, content FROM memory_items
+            WHERE tenant_id = ? AND subject = ? AND category = ? AND status = 'active'
+            ORDER BY updated_at DESC LIMIT 1
+            """,
+            (ctx.tenant_id, body.subject, body.category),
+        ).fetchone()
+        if existing_active and existing_active["content"] != body.content:
+            conflict_id = str(existing_active["id"])
+
+        conn.execute(
+            """
+            INSERT INTO memory_items
+                (id, tenant_id, project_id, owner_user_id, subject, memory_type, category, status, content, sensitivity, confidence, source, provenance, embedding, embedding_model, conflict_with_id, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'candidate', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                item_id,
+                ctx.tenant_id,
+                body.project_id,
+                ctx.user_id,
+                body.subject,
+                body.memory_type,
+                body.category,
+                body.content,
+                body.sensitivity,
+                body.confidence,
+                body.source,
+                json.dumps(provenance, ensure_ascii=False),
+                json.dumps(emb.vector),
+                emb.model,
+                conflict_id,
+                now,
+                now,
+            ),
+        )
+        enqueue_outbox_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            source="ai.memory",
+            event_type="memory.candidate_created.v1",
+            aggregate_type="memory_item",
+            aggregate_id=item_id,
+            correlation_id=ctx.correlation_id,
+            data={"memory_item_id": item_id, "subject": body.subject, "category": body.category, "conflict_with_id": conflict_id},
+        )
+    return ok_response(request, {"id": item_id, "status": "candidate", "conflict_with_id": conflict_id, "created_at": now}, status_code=201)
+
+
+@app.post("/api/v1/memory/items/{item_id}/approve", summary="Approve or reject memory item", tags=["Memory"])
+def approve_memory_item(
+    request: Request,
+    item_id: str,
+    body: MemoryApproveRequest,
+    ctx: TenantContext = Depends(require_perm("memory:approve")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        item = conn.execute("SELECT * FROM memory_items WHERE id = ? AND tenant_id = ?", (item_id, ctx.tenant_id)).fetchone()
+        if not item:
+            raise ApiError(404, "NOT_FOUND", "Memory item not found")
+
+        now = utc_now()
+        conn.execute(
+            """
+            UPDATE memory_items
+            SET status = ?, supersedes_id = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ?
+            WHERE id = ? AND tenant_id = ?
+            """,
+            (body.decision, body.supersedes_id, ctx.user_id, now, now, item_id, ctx.tenant_id),
+        )
+        if body.supersedes_id:
+            conn.execute(
+                "UPDATE memory_items SET status = 'superseded', updated_at = ? WHERE id = ? AND tenant_id = ?",
+                (now, body.supersedes_id, ctx.tenant_id),
+            )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action=f"memory.{body.decision}",
+            resource_type="memory_item",
+            resource_id=item_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": item_id, "status": body.decision, "reviewed_at": now})
+
+
+@app.delete("/api/v1/memory/items/{item_id}", summary="Delete memory item", tags=["Memory"])
+def delete_memory_item(request: Request, item_id: str, ctx: TenantContext = Depends(require_perm("memory:delete"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        item = conn.execute("SELECT id FROM memory_items WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (item_id, ctx.tenant_id)).fetchone()
+        if not item:
+            raise ApiError(404, "NOT_FOUND", "Memory item not found")
+        now = utc_now()
+        conn.execute("UPDATE memory_items SET status = 'deleted', content = '', embedding = NULL, updated_at = ? WHERE id = ? AND tenant_id = ?", (now, item_id, ctx.tenant_id))
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="memory.deleted",
+            resource_type="memory_item",
+            resource_id=item_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": item_id, "status": "deleted"})
+
+
+# ============================================================
+# Approvals
+# ============================================================
+@app.get("/api/v1/approvals", summary="List approval requests", tags=["Approvals"])
+def list_approvals(
+    request: Request,
+    status: str | None = None,
+    cursor: str | None = None,
+    limit: int = Query(default=25, ge=1, le=100),
+    ctx: TenantContext = Depends(require_perm("task:read")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        sql = "SELECT * FROM approval_requests WHERE tenant_id = ?"
+        params: list[Any] = [ctx.tenant_id]
+        if status:
+            sql += " AND status = ?"
+            params.append(status)
+        if cursor:
+            sql += " AND created_at < ?"
+            params.append(cursor)
+        sql += " ORDER BY created_at DESC LIMIT ?"
+        params.append(limit + 1)
+        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
+
+
+@app.post("/api/v1/approvals/{approval_id}/decision", summary="Approve or reject request", tags=["Approvals"])
+def decide_approval(
+    request: Request,
+    approval_id: str,
+    body: ApprovalDecisionRequest,
+    ctx: TenantContext = Depends(require_perm("approval:decide")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        req = conn.execute("SELECT * FROM approval_requests WHERE id = ? AND tenant_id = ?", (approval_id, ctx.tenant_id)).fetchone()
+        if not req:
+            raise ApiError(404, "NOT_FOUND", "Approval request not found")
+        if req["status"] != "pending":
+            raise ApiError(409, "CONFLICT", f"Approval already {req['status']}")
+
+        now = utc_now()
+        if str(req["expires_at"]) < now:
+            conn.execute("UPDATE approval_requests SET status = 'expired' WHERE id = ? AND tenant_id = ?", (approval_id, ctx.tenant_id))
+            conn.commit()
+            raise ApiError(409, "CONFLICT", "Approval request has expired")
+
+        conn.execute(
+            """
+            UPDATE approval_requests
+            SET status = ?, decision_reason = ?, decided_by = ?, decided_at = ?
+            WHERE id = ? AND tenant_id = ?
+            """,
+            (body.decision, body.reason, ctx.user_id, now, approval_id, ctx.tenant_id),
+        )
+        if req["task_id"]:
+            new_task_status = TaskStatus.RUNNING.value if body.decision == "approved" else TaskStatus.FAILED.value
+            conn.execute(
+                "UPDATE tasks SET status = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+                (new_task_status, now, req["task_id"], ctx.tenant_id),
+            )
+        audit_id = record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action=f"approval.{body.decision}",
+            resource_type="approval_request",
+            resource_id=approval_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+            metadata={"reason": body.reason, "payload_hash": req["payload_hash"]},
+        )
+        enqueue_outbox_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            source="ai.approvals",
+            event_type="approval.decided.v1",
+            aggregate_type="approval_request",
+            aggregate_id=approval_id,
+            correlation_id=ctx.correlation_id,
+            data={"approval_id": approval_id, "decision": body.decision, "task_id": req["task_id"]},
+        )
+    return ok_response(request, {"id": approval_id, "status": body.decision, "audit_event_id": audit_id, "decided_at": now})
+
+
+# ============================================================
+# Devices, Documents, Skills, Integrations, Usage, Notifications
+# ============================================================
+@app.get("/api/v1/devices", summary="List enrolled devices", tags=["Devices"])
+def list_devices(request: Request, ctx: TenantContext = Depends(require_perm("device:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM devices WHERE tenant_id = ? ORDER BY created_at DESC", (ctx.tenant_id,)).fetchall()]
+    return ok_response(request, {"items": rows, "next_cursor": None})
+
+
+@app.post("/api/v1/devices/enroll", status_code=201, summary="Enroll device", tags=["Devices"])
+def enroll_device(request: Request, body: DeviceEnrollRequest, ctx: TenantContext = Depends(require_perm("device:write"))):
+    device_id = str(uuid4())
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        shizuku_val = body.shizuku_available if conn.dialect == "postgresql" else int(body.shizuku_available)
+        conn.execute(
+            """
+            INSERT INTO devices (id, tenant_id, user_id, platform, device_name, model, os_version, capabilities, shizuku_available, status, last_seen_at, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)
+            """,
+            (device_id, ctx.tenant_id, ctx.user_id, body.platform, body.device_name, body.model, body.os_version, json.dumps(body.capabilities), shizuku_val, now, now, now),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="device.enrolled",
+            resource_type="device",
+            resource_id=device_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": device_id, "platform": body.platform, "device_name": body.device_name, "status": "active"}, status_code=201)
+
+
+@app.get("/api/v1/documents", summary="List documents", tags=["Documents"])
+def list_documents(request: Request, limit: int = Query(default=25, ge=1, le=100), ctx: TenantContext = Depends(require_perm("document:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM documents WHERE tenant_id = ? AND status != 'deleted' ORDER BY created_at DESC LIMIT ?", (ctx.tenant_id, limit)).fetchall()]
+    return ok_response(request, {"items": rows, "next_cursor": None})
+
+
+@app.post("/api/v1/documents", status_code=201, summary="Register document", tags=["Documents"])
+def create_document(request: Request, body: DocumentCreateRequest, ctx: TenantContext = Depends(require_perm("document:write"))):
+    doc_id = str(uuid4())
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conn.execute(
+            """
+            INSERT INTO documents (id, tenant_id, project_id, owner_id, filename, storage_key, mime_type, size_bytes, checksum, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+            """,
+            (doc_id, ctx.tenant_id, body.project_id, ctx.user_id, body.filename, body.storage_key, body.mime_type, body.size_bytes, body.checksum, now, now),
+        )
+    return ok_response(request, {"id": doc_id, "filename": body.filename, "status": "pending", "created_at": now}, status_code=201)
+
+
+@app.get("/api/v1/documents/{document_id}", summary="Get document status", tags=["Documents"])
+def get_document(request: Request, document_id: str, ctx: TenantContext = Depends(require_perm("document:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT * FROM documents WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (document_id, ctx.tenant_id)).fetchone()
+    if not row:
+        raise ApiError(404, "NOT_FOUND", "Document not found")
+    return ok_response(request, dict(row))
+
+
+@app.get("/api/v1/skills", summary="List skills", tags=["Skills"])
+def list_skills(request: Request, ctx: TenantContext = Depends(require_perm("skill:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM skills WHERE tenant_id = ? ORDER BY created_at DESC", (ctx.tenant_id,)).fetchall()]
+    return ok_response(request, {"items": rows, "next_cursor": None})
+
+
+@app.post("/api/v1/skills", status_code=201, summary="Propose skill", tags=["Skills"])
+def create_skill(request: Request, body: SkillCreateRequest, ctx: TenantContext = Depends(require_perm("skill:write"))):
+    skill_id = str(uuid4())
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conn.execute(
+            """
+            INSERT INTO skills (id, tenant_id, name, version, description, manifest, checksum, risk_level, approval_status, created_by, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)
+            """,
+            (skill_id, ctx.tenant_id, body.name, body.version, body.description, json.dumps(body.manifest), body.checksum, body.risk_level, ctx.user_id, now, now),
+        )
+    return ok_response(request, {"id": skill_id, "name": body.name, "version": body.version, "approval_status": "draft"}, status_code=201)
+
+
+@app.post("/api/v1/skills/{skill_id}/activate", summary="Approve and activate skill", tags=["Skills"])
+def activate_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:approve"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Skill not found")
+        now = utc_now()
+        conn.execute(
+            "UPDATE skills SET approval_status = 'approved', approved_by = ?, approved_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (ctx.user_id, now, now, skill_id, ctx.tenant_id),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="skill.activated",
+            resource_type="skill",
+            resource_id=skill_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": skill_id, "approval_status": "approved", "approved_at": now})
+
+
+@app.get("/api/v1/integrations", summary="List integrations", tags=["Integrations"])
+def list_integrations(request: Request, ctx: TenantContext = Depends(require_perm("integration:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT id, tenant_id, project_id, provider, name, scopes, status, created_at, updated_at FROM tool_connections WHERE tenant_id = ? AND status != 'revoked'",
+                (ctx.tenant_id,),
+            ).fetchall()
+        ]
+    return ok_response(request, {"items": rows, "next_cursor": None})
+
+
+@app.post("/api/v1/integrations", status_code=201, summary="Connect integration", tags=["Integrations"])
+def create_integration(request: Request, body: IntegrationCreateRequest, ctx: TenantContext = Depends(require_perm("integration:write"))):
+    conn_id = str(uuid4())
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conn.execute(
+            """
+            INSERT INTO tool_connections (id, tenant_id, project_id, provider, name, credential_ref, scopes, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
+            """,
+            (conn_id, ctx.tenant_id, body.project_id, body.provider, body.name, body.credential_ref, json.dumps(body.scopes), now, now),
+        )
+    return ok_response(request, {"id": conn_id, "provider": body.provider, "name": body.name, "status": "active"}, status_code=201)
+
+
+@app.delete("/api/v1/integrations/{integration_id}", summary="Revoke integration", tags=["Integrations"])
+def revoke_integration(request: Request, integration_id: str, ctx: TenantContext = Depends(require_perm("integration:write"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT id FROM tool_connections WHERE id = ? AND tenant_id = ?", (integration_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Integration not found")
+        now = utc_now()
+        conn.execute("UPDATE tool_connections SET status = 'revoked', updated_at = ? WHERE id = ? AND tenant_id = ?", (now, integration_id, ctx.tenant_id))
+    return ok_response(request, {"id": integration_id, "status": "revoked"})
+
+
+@app.get("/api/v1/usage", summary="Get usage and cost records", tags=["Usage"])
+def list_usage(request: Request, limit: int = Query(default=25, ge=1, le=100), ctx: TenantContext = Depends(require_perm("usage:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM usage_records WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?", (ctx.tenant_id, limit)).fetchall()]
+    return ok_response(request, {"items": rows, "next_cursor": None})
+
+
+@app.get("/api/v1/notifications", summary="List notifications", tags=["Notifications"])
+def list_notifications(request: Request, ctx: TenantContext = Depends(require_perm("notification:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM notifications WHERE tenant_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 50",
+                (ctx.tenant_id, ctx.user_id),
+            ).fetchall()
+        ]
+    return ok_response(request, {"items": rows, "next_cursor": None})
+
+
+@app.post("/api/v1/notifications/{notification_id}/read", summary="Mark notification read", tags=["Notifications"])
+def mark_notification_read(request: Request, notification_id: str, ctx: TenantContext = Depends(require_perm("notification:write"))):
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute(
+            "SELECT id FROM notifications WHERE id = ? AND tenant_id = ? AND user_id = ?",
+            (notification_id, ctx.tenant_id, ctx.user_id),
+        ).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Notification not found")
+        conn.execute("UPDATE notifications SET read_at = ? WHERE id = ? AND tenant_id = ?", (now, notification_id, ctx.tenant_id))
+    return ok_response(request, {"id": notification_id, "read_at": now})
+
+
+# ============================================================
+# Audit Events (Restricted Roles)
+# ============================================================
+@app.get("/api/v1/audit/events", summary="List audit events", tags=["Audit"])
+def list_audit_events(
+    request: Request,
+    action: str | None = None,
+    resource_type: str | None = None,
+    sort_order: str = Query(default="desc", pattern=r"^(asc|desc)$"),
+    cursor: str | None = None,
+    limit: int = Query(default=25, ge=1, le=100),
+    ctx: TenantContext = Depends(require_perm("audit:read")),
+):
+    op = "<" if sort_order == "desc" else ">"
+    order = "DESC" if sort_order == "desc" else "ASC"
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        sql = "SELECT * FROM audit_events WHERE tenant_id = ?"
+        params: list[Any] = [ctx.tenant_id]
+        if action:
+            sql += " AND action = ?"
+            params.append(action)
+        if resource_type:
+            sql += " AND resource_type = ?"
+            params.append(resource_type)
+        if cursor:
+            sql += f" AND occurred_at {op} ?"
+            params.append(cursor)
+        sql += f" ORDER BY occurred_at {order} LIMIT ?"
+        params.append(limit + 1)
+        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+    next_cursor = str(rows[limit]["occurred_at"]) if len(rows) > limit else None
+    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
+
+
+@app.post("/api/v1/tasks/plan", summary="Parse natural-language intent and generate execution plan", tags=["Tasks"])
+def plan_from_prompt(
+    request: Request,
+    body: PlanExecuteRequest,
+    ctx: TenantContext = Depends(require_perm("task:write")),
+):
+    parsed = parse_intent(body.prompt)
+    plan = build_execution_plan(
+        parsed,
+        scope=body.project_id,
+        autonomy_level=AutonomyLevel(body.autonomy_level),
+        remaining_budget=body.budget_max_usd,
+    )
+    if plan.blocked:
+        raise ApiError(403, "POLICY_DENIED", plan.block_reason or "Action is prohibited")
+
+    if plan.is_ambiguous:
+        return ok_response(request, {"intent": parsed.to_dict(), "plan": plan.to_dict(), "task": None})
+
+    created_task = None
+    if body.auto_create_task:
+        task_id = str(uuid4())
+        op_id = str(uuid4())
+        now = utc_now()
+        with db_session(tenant_id=ctx.tenant_id) as conn:
+            proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone()
+            if not proj:
+                raise ApiError(404, "NOT_FOUND", "Project not found")
+            conn.execute(
+                """
+                INSERT INTO tasks
+                    (id, tenant_id, project_id, created_by, title, task_type, priority, status, input, plan_json, budget_max_usd, operation_id, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, 2, 'pending', ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    task_id,
+                    ctx.tenant_id,
+                    body.project_id,
+                    ctx.user_id,
+                    parsed.goal[:280],
+                    parsed.intent_type,
+                    json.dumps({"risk_level": parsed.risk_level, "autonomy_level": body.autonomy_level}, ensure_ascii=False),
+                    json.dumps(plan.to_dict(), ensure_ascii=False),
+                    body.budget_max_usd,
+                    op_id,
+                    now,
+                    now,
+                ),
+            )
+            enqueue_outbox_event(
+                conn,
+                tenant_id=ctx.tenant_id,
+                source="ai.tasks",
+                event_type="task.planned.v1",
+                aggregate_type="task",
+                aggregate_id=task_id,
+                correlation_id=ctx.correlation_id,
+                data={"task_id": task_id, "intent_type": parsed.intent_type, "risk_level": parsed.risk_level},
+            )
+            log_event("task.planned", tenant_id=ctx.tenant_id, task_id=task_id, intent_type=parsed.intent_type)
+            metrics.inc("tasks.planned")
+        created_task = {"id": task_id, "status": "pending", "operation_id": op_id, "created_at": now}
+
+    return ok_response(request, {"intent": parsed.to_dict(), "plan": plan.to_dict(), "task": created_task})
+
+
+@app.get("/api/v1/metrics", summary="Get runtime orchestration metrics", tags=["Observability"])
+def get_runtime_metrics(request: Request, ctx: TenantContext = Depends(require_perm("usage:read"))):
+    return ok_response(request, {"counters": metrics.snapshot()})
+
+
+@app.get("/api/v1/metrics/prometheus", summary="Prometheus text exposition metrics", tags=["Observability"])
+def get_prometheus_metrics():
+    return PlainTextResponse(metrics.to_prometheus_text(), media_type="text/plain; version=0.0.4")
+
+
+@app.patch("/api/v1/memory/items/{item_id}", summary="Update or merge memory item", tags=["Memory"])
+def update_memory_item(
+    request: Request,
+    item_id: str,
+    body: MemoryItemUpdateRequest,
+    ctx: TenantContext = Depends(require_perm("memory:write")),
+):
+    if body.content and contains_secret(body.content):
+        raise ApiError(400, "VALIDATION_ERROR", "Secrets, passwords, or API keys cannot be stored in memory")
+
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        item = conn.execute(
+            "SELECT * FROM memory_items WHERE id = ? AND tenant_id = ? AND status != 'deleted'",
+            (item_id, ctx.tenant_id),
+        ).fetchone()
+        if not item:
+            raise ApiError(404, "NOT_FOUND", "Memory item not found")
+        if item["owner_user_id"] and str(item["owner_user_id"]) != ctx.user_id and ctx.role.value not in {"owner", "admin"}:
+            raise ApiError(403, "POLICY_DENIED", "Cannot modify another user's private memory")
+
+        new_content = body.content if body.content is not None else item["content"]
+        new_cat = body.category if body.category is not None else item["category"]
+        new_conf = body.confidence if body.confidence is not None else float(item["confidence"])
+        emb = get_embedding_provider().embed_text(f"{item['subject']}: {new_content}")
+        now = utc_now()
+        conflict_id = None if body.resolve_conflict else item["conflict_with_id"]
+
+        conn.execute(
+            """
+            UPDATE memory_items
+            SET content = ?, category = ?, confidence = ?, embedding = ?, embedding_model = ?, conflict_with_id = ?, updated_at = ?
+            WHERE id = ? AND tenant_id = ?
+            """,
+            (new_content, new_cat, new_conf, json.dumps(emb.vector), emb.model, conflict_id, now, item_id, ctx.tenant_id),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="memory.updated",
+            resource_type="memory_item",
+            resource_id=item_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": item_id, "category": new_cat, "confidence": new_conf, "updated_at": now})
+
+
+@app.post("/api/v1/documents/upload", status_code=201, summary="Upload, validate, and index document", tags=["Documents"])
+def upload_document(
+    request: Request,
+    body: DocumentUploadRequest,
+    ctx: TenantContext = Depends(require_perm("document:write")),
+):
+    import base64
+    import hashlib
+
+    try:
+        raw_bytes = base64.b64decode(body.content_base64, validate=True)
+    except Exception:
+        raise ApiError(400, "VALIDATION_ERROR", "Invalid base64 document payload")
+
+    try:
+        validate_uploaded_bytes(raw_bytes, mime_type=body.mime_type, filename=body.filename)
+    except DocumentSecurityError as exc:
+        raise ApiError(400, "VALIDATION_ERROR", str(exc))
+
+    doc_id = str(uuid4())
+    now = utc_now()
+    checksum = hashlib.sha256(raw_bytes).hexdigest()
+    storage_key = f"tenants/{ctx.tenant_id}/documents/{doc_id}/{body.filename}"
+
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conn.execute(
+            """
+            INSERT INTO documents
+                (id, tenant_id, project_id, owner_id, filename, storage_key, mime_type, size_bytes, checksum, status, progress_pct, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?)
+            """,
+            (doc_id, ctx.tenant_id, body.project_id, ctx.user_id, body.filename, storage_key, body.mime_type, len(raw_bytes), checksum, now, now),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="document.uploaded",
+            resource_type="document",
+            resource_id=doc_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+
+    try:
+        proc = process_document_bytes(
+            tenant_id=ctx.tenant_id,
+            document_id=doc_id,
+            raw_bytes=raw_bytes,
+            mime_type=body.mime_type,
+            filename=body.filename,
+            chunk_size=body.chunk_size,
+            chunk_overlap=body.chunk_overlap,
+        )
+    except DocumentSecurityError as exc:
+        raise ApiError(400, "VALIDATION_ERROR", str(exc))
+
+    return ok_response(request, proc, status_code=201)
+
+
+@app.delete("/api/v1/documents/{document_id}", summary="Delete document and all derived chunks/embeddings", tags=["Documents"])
+def delete_document(
+    request: Request,
+    document_id: str,
+    ctx: TenantContext = Depends(require_perm("document:write")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute(
+            "SELECT id FROM documents WHERE id = ? AND tenant_id = ? AND status != 'deleted'",
+            (document_id, ctx.tenant_id),
+        ).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Document not found")
+
+        conn.execute("DELETE FROM document_chunks WHERE tenant_id = ? AND document_id = ?", (ctx.tenant_id, document_id))
+        conn.execute(
+            "UPDATE documents SET status = 'deleted', progress_pct = 0, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (utc_now(), document_id, ctx.tenant_id),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="document.deleted",
+            resource_type="document",
+            resource_id=document_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": document_id, "status": "deleted"})
+
+
+@app.get("/api/v1/knowledge/search", summary="Hybrid semantic and keyword search across documents and memory", tags=["Knowledge"])
+def search_knowledge(
+    request: Request,
+    query: str = Query(default=""),
+    project_id: str | None = None,
+    document_id: str | None = None,
+    category: str | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    ctx: TenantContext = Depends(require_perm("memory:read")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        items = hybrid_knowledge_search(
+            conn,
+            tenant_id=ctx.tenant_id,
+            query=query,
+            project_id=project_id,
+            document_id=document_id,
+            category=category,
+            limit=limit,
+        )
+    return ok_response(request, {"items": items, "next_cursor": None})
+
+
+@app.get("/api/v1/budgets", summary="Get tenant budget limits and current actual spend", tags=["Usage"])
+def get_tenant_budget(request: Request, ctx: TenantContext = Depends(require_perm("usage:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        budget = get_or_create_budget(conn, ctx.tenant_id)
+        spend = get_spend_summary(conn, ctx.tenant_id)
+    return ok_response(request, {**budget, **spend})
+
+
+@app.put("/api/v1/budgets", summary="Update tenant daily and monthly budget limits", tags=["Usage"])
+def update_tenant_budget(
+    request: Request,
+    body: BudgetUpdateRequest,
+    ctx: TenantContext = Depends(require_perm("project:write")),
+):
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        get_or_create_budget(conn, ctx.tenant_id)
+        conn.execute(
+            """
+            UPDATE tenant_budgets
+            SET daily_limit_usd = ?, monthly_limit_usd = ?, warn_threshold_pct = ?, critical_threshold_pct = ?, updated_at = ?
+            WHERE tenant_id = ?
+            """,
+            (body.daily_limit_usd, body.monthly_limit_usd, body.warn_threshold_pct, body.critical_threshold_pct, now, ctx.tenant_id),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="budget.updated",
+            resource_type="tenant_budget",
+            resource_id=ctx.tenant_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+        budget = get_or_create_budget(conn, ctx.tenant_id)
+    return ok_response(request, budget)
+
+
+@app.get("/api/v1/tools", summary="List registered tools and JSON schemas", tags=["Tools"])
+def list_registered_tools(request: Request, ctx: TenantContext = Depends(require_perm("agent:read"))):
+    return ok_response(request, {"items": ProductionToolGateway().list_tools()})
+
+
+@app.get("/api/v1/agents/catalog", summary="List specialized agents catalog", tags=["Agents"])
+def list_specialized_agents(request: Request, ctx: TenantContext = Depends(require_perm("agent:read"))):
+    return ok_response(request, {"items": [spec.to_dict() for spec in AGENT_CATALOG.values()]})
+
+
+# ============================================================
+# P7: Skill Builder, Sandbox Lifecycle & Official OAuth Integrations
+# ============================================================
+@app.get("/api/v1/skills/{skill_id}", summary="Get skill details and manifest", tags=["Skills"])
+def get_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
+    if not row:
+        raise ApiError(404, "NOT_FOUND", "Skill not found")
+    return ok_response(request, dict(row))
+
+
+@app.patch("/api/v1/skills/{skill_id}", summary="Update skill manifest or disable skill", tags=["Skills"])
+def update_skill(
+    request: Request,
+    skill_id: str,
+    body: SkillUpdateRequest,
+    ctx: TenantContext = Depends(require_perm("skill:write")),
+):
+    if body.manifest is not None:
+        errs = validate_skill_manifest(body.manifest)
+        if errs:
+            raise ApiError(400, "VALIDATION_ERROR", "; ".join(errs))
+
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Skill not found")
+        desc = body.description if body.description is not None else row["description"]
+        manifest_val = json.dumps(body.manifest, ensure_ascii=False) if body.manifest is not None else row["manifest"]
+        status = body.approval_status if body.approval_status is not None else row["approval_status"]
+        conn.execute(
+            "UPDATE skills SET description = ?, manifest = ?, changelog = ?, approval_status = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (desc, manifest_val, body.changelog, status, now, skill_id, ctx.tenant_id),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="skill.updated",
+            resource_type="skill",
+            resource_id=skill_id,
+            outcome="success",
+        )
+    return ok_response(request, {"id": skill_id, "approval_status": status, "updated_at": now})
+
+
+@app.delete("/api/v1/skills/{skill_id}", summary="Disable/delete skill", tags=["Skills"])
+def delete_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:write"))):
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT id FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Skill not found")
+        conn.execute("UPDATE skills SET approval_status = 'disabled', updated_at = ? WHERE id = ? AND tenant_id = ?", (now, skill_id, ctx.tenant_id))
+    return ok_response(request, {"id": skill_id, "approval_status": "disabled"})
+
+
+@app.get("/api/v1/skills/{skill_id}/versions", summary="List versions for skill name", tags=["Skills"])
+def list_skill_versions(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT name FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Skill not found")
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT id, name, version, approval_status, created_at, updated_at FROM skills WHERE tenant_id = ? AND name = ? ORDER BY created_at DESC",
+                (ctx.tenant_id, row["name"]),
+            ).fetchall()
+        ]
+    return ok_response(request, {"items": rows})
+
+
+@app.post("/api/v1/skills/{skill_id}/test", summary="Run static security check and sandbox test on skill", tags=["Skills"])
+def test_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:write"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Skill not found")
+        manifest = row["manifest"] if isinstance(row["manifest"], dict) else json.loads(row["manifest"] or "{}")
+        runner = SkillSandboxRunner()
+        report = runner.run_static_security_checks(manifest)
+        new_status = "tested" if report["passed"] else "rejected"
+        conn.execute(
+            "UPDATE skills SET approval_status = ?, last_test_report = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (new_status, json.dumps(report, ensure_ascii=False), utc_now(), skill_id, ctx.tenant_id),
+        )
+    if not report["passed"]:
+        raise ApiError(400, "VALIDATION_ERROR", "; ".join(report["errors"]))
+    return ok_response(request, {"id": skill_id, "approval_status": new_status, "report": report})
+
+
+@app.post("/api/v1/skills/{skill_id}/publish", summary="Publish tested/approved skill", tags=["Skills"])
+def publish_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:approve"))):
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Skill not found")
+        if row["approval_status"] not in {"tested", "approved"}:
+            raise ApiError(409, "CONFLICT", "Skill must pass sandbox testing before publishing")
+        conn.execute(
+            "UPDATE skills SET approval_status = 'published', approved_by = ?, approved_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (ctx.user_id, now, now, skill_id, ctx.tenant_id),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="skill.published",
+            resource_type="skill",
+            resource_id=skill_id,
+            outcome="success",
+        )
+    return ok_response(request, {"id": skill_id, "approval_status": "published", "approved_at": now})
+
+
+@app.post("/api/v1/skills/{skill_id}/execute", summary="Execute published skill inside isolated sandbox", tags=["Skills"])
+def execute_skill(
+    request: Request,
+    skill_id: str,
+    body: SkillExecuteRequest,
+    ctx: TenantContext = Depends(require_perm("skill:read")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Skill not found")
+        if row["approval_status"] not in {"published", "approved"}:
+            raise ApiError(403, "POLICY_DENIED", "Only published/approved skills can be executed")
+        manifest = row["manifest"] if isinstance(row["manifest"], dict) else json.loads(row["manifest"] or "{}")
+
+    runner = SkillSandboxRunner()
+    try:
+        res = runner.execute_skill(
+            tenant_id=ctx.tenant_id,
+            manifest=manifest,
+            inputs=body.inputs,
+            approval_valid=body.approval_valid,
+        )
+    except SkillSandboxUnavailableError as exc:
+        raise ApiError(503, "SERVICE_UNAVAILABLE", str(exc))
+    except SkillSandboxViolation as exc:
+        raise ApiError(403, "POLICY_DENIED", str(exc))
+
+    run_id = str(uuid4())
+    now = utc_now()
+    run_status = "completed" if res.ok else "failed"
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conn.execute(
+            """
+            INSERT INTO skill_runs (id, tenant_id, skill_id, version, triggered_by, status, input_json, output_json, error_detail, duration_ms, sandbox_runtime, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                run_id,
+                ctx.tenant_id,
+                skill_id,
+                row["version"],
+                ctx.user_id,
+                run_status,
+                json.dumps(body.inputs, ensure_ascii=False),
+                json.dumps(res.output, ensure_ascii=False),
+                res.error,
+                res.duration_ms,
+                res.sandbox_runtime,
+                now,
+            ),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="skill.executed",
+            resource_type="skill_run",
+            resource_id=run_id,
+            outcome="success" if res.ok else "failed",
+        )
+    return ok_response(request, {"run_id": run_id, "status": run_status, "output": res.output, "error": res.error, "duration_ms": res.duration_ms})
+
+
+@app.get("/api/v1/skills/{skill_id}/runs", summary="List skill execution history", tags=["Skills"])
+def list_skill_runs(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM skill_runs WHERE tenant_id = ? AND skill_id = ? ORDER BY created_at DESC LIMIT 50",
+                (ctx.tenant_id, skill_id),
+            ).fetchall()
+        ]
+    return ok_response(request, {"items": rows})
+
+
+@app.get("/api/v1/integrations/providers", summary="List supported OAuth 2.0 providers and allowed scopes", tags=["Integrations"])
+def list_oauth_providers(request: Request, ctx: TenantContext = Depends(require_perm("integration:read"))):
+    items = [
+        {"provider": cfg.provider, "display_name": cfg.display_name, "allowed_scopes": sorted(cfg.allowed_scopes)}
+        for cfg in OAUTH_PROVIDERS.values()
+    ]
+    return ok_response(request, {"items": items})
+
+
+@app.post("/api/v1/integrations/connect", summary="Start OAuth 2.0 + PKCE authorization flow", tags=["Integrations"])
+def start_oauth_connect(
+    request: Request,
+    body: OAuthConnectRequest,
+    ctx: TenantContext = Depends(require_perm("integration:write")),
+):
+    import os
+    import secrets
+
+    adapter = get_oauth_adapter(body.provider)
+    try:
+        adapter.validate_request(redirect_uri=body.redirect_uri, scopes=body.scopes)
+    except ValueError as exc:
+        raise ApiError(400, "VALIDATION_ERROR", str(exc))
+
+    client_id = os.getenv(f"{body.provider.upper()}_OAUTH_CLIENT_ID", "")
+    if not client_id and settings.is_staging_or_prod:
+        raise ApiError(503, "SERVICE_UNAVAILABLE", f"{body.provider} OAuth client_id is not configured")
+    effective_client_id = client_id or f"dev-{body.provider}-client-id"
+
+    state = secrets.token_urlsafe(32)
+    nonce = secrets.token_urlsafe(24)
+    code_verifier, code_challenge = generate_pkce_pair()
+    auth_url = adapter.build_authorization_url(
+        client_id=effective_client_id,
+        redirect_uri=body.redirect_uri,
+        scopes=body.scopes,
+        state=state,
+        nonce=nonce,
+        code_challenge=code_challenge,
+    )
+
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conn.execute(
+            """
+            INSERT INTO oauth_states (id, tenant_id, user_id, provider, state_hash, code_verifier_enc, nonce, redirect_uri, scopes, expires_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                str(uuid4()),
+                ctx.tenant_id,
+                ctx.user_id,
+                body.provider,
+                hash_token(state),
+                encrypt_secret(code_verifier),
+                nonce,
+                body.redirect_uri,
+                json.dumps(body.scopes),
+                utc_after(hours=1),
+                utc_now(),
+            ),
+        )
+    return ok_response(request, {"authorization_url": auth_url, "state": state, "provider": body.provider})
+
+
+@app.post("/api/v1/integrations/callback", summary="Complete OAuth 2.0 callback and store encrypted tokens", tags=["Integrations"])
+def finish_oauth_callback(
+    request: Request,
+    body: OAuthCallbackRequest,
+    ctx: TenantContext = Depends(require_perm("integration:write")),
+):
+    import os
+
+    state_digest = hash_token(body.state)
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        st = conn.execute(
+            "SELECT * FROM oauth_states WHERE tenant_id = ? AND user_id = ? AND state_hash = ?",
+            (ctx.tenant_id, ctx.user_id, state_digest),
+        ).fetchone()
+        if not st or st["used_at"] is not None or str(st["expires_at"]) < now:
+            raise ApiError(401, "UNAUTHENTICATED", "Invalid, reused, or expired OAuth state")
+        if st["redirect_uri"] != body.redirect_uri or st["provider"] != body.provider:
+            raise ApiError(400, "VALIDATION_ERROR", "OAuth callback redirect_uri or provider mismatch")
+
+        code_verifier = decrypt_secret(st["code_verifier_enc"])
+        client_id = os.getenv(f"{body.provider.upper()}_OAUTH_CLIENT_ID", "")
+        client_secret = os.getenv(f"{body.provider.upper()}_OAUTH_CLIENT_SECRET", "")
+        if not client_id or not client_secret:
+            raise ApiError(503, "SERVICE_UNAVAILABLE", f"{body.provider} OAuth credentials are not configured on server")
+
+        adapter = get_oauth_adapter(body.provider)
+        token_res = adapter.exchange_code(
+            client_id=client_id,
+            client_secret=client_secret,
+            code=body.code,
+            redirect_uri=body.redirect_uri,
+            code_verifier=code_verifier,
+        )
+
+        conn.execute("UPDATE oauth_states SET used_at = ? WHERE id = ?", (now, st["id"]))
+        conn_id = str(uuid4())
+        conn.execute(
+            """
+            INSERT INTO tool_connections (id, tenant_id, provider, name, credential_ref, scopes, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)
+            """,
+            (conn_id, ctx.tenant_id, body.provider, f"{body.provider.title()} Account", f"oauth_vault://{conn_id}", st["scopes"], now, now),
+        )
+        conn.execute(
+            """
+            INSERT INTO oauth_tokens (id, tenant_id, user_id, connection_id, provider, access_token_enc, refresh_token_enc, scopes, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                str(uuid4()),
+                ctx.tenant_id,
+                ctx.user_id,
+                conn_id,
+                body.provider,
+                encrypt_secret(token_res["access_token"]),
+                encrypt_secret(token_res["refresh_token"]) if token_res.get("refresh_token") else None,
+                st["scopes"],
+                now,
+            ),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="integration.oauth_connected",
+            resource_type="tool_connection",
+            resource_id=conn_id,
+            outcome="success",
+        )
+    return ok_response(request, {"connection_id": conn_id, "provider": body.provider, "status": "active"})
+
+
+@app.post("/api/v1/integrations/{integration_id}/revoke", summary="Revoke OAuth tokens and disconnect integration", tags=["Integrations"])
+def revoke_oauth_integration(
+    request: Request,
+    integration_id: str,
+    ctx: TenantContext = Depends(require_perm("integration:write")),
+):
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        tc = conn.execute(
+            "SELECT * FROM tool_connections WHERE id = ? AND tenant_id = ?",
+            (integration_id, ctx.tenant_id),
+        ).fetchone()
+        if not tc:
+            raise ApiError(404, "NOT_FOUND", "Integration not found")
+        tok = conn.execute(
+            "SELECT * FROM oauth_tokens WHERE connection_id = ? AND tenant_id = ? AND revoked_at IS NULL",
+            (integration_id, ctx.tenant_id),
+        ).fetchone()
+        if tok:
+            try:
+                adapter = get_oauth_adapter(tc["provider"])
+                adapter.revoke_token(token=decrypt_secret(tok["access_token_enc"]))
+            except Exception:
+                pass
+            conn.execute("UPDATE oauth_tokens SET revoked_at = ? WHERE id = ?", (now, tok["id"]))
+        conn.execute("UPDATE tool_connections SET status = 'revoked', updated_at = ? WHERE id = ?", (now, integration_id))
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="integration.revoked",
+            resource_type="tool_connection",
+            resource_id=integration_id,
+            outcome="success",
+        )
+    return ok_response(request, {"id": integration_id, "status": "revoked"})
+
+
+# ============================================================
+# P8: Defensive Security & SOC Agent (Authorized Assets Only)
+# ============================================================
+@app.get("/api/v1/soc/assets", summary="List authorized security monitoring assets", tags=["SOC"])
+def list_soc_assets(request: Request, ctx: TenantContext = Depends(require_perm("soc:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM authorized_assets WHERE tenant_id = ? ORDER BY created_at DESC", (ctx.tenant_id,)).fetchall()]
+    return ok_response(request, {"items": rows})
+
+
+@app.post("/api/v1/soc/assets", status_code=201, summary="Register authorized asset with ownership/authorization proof", tags=["SOC"])
+def register_soc_asset(request: Request, body: AuthorizedAssetCreateRequest, ctx: TenantContext = Depends(require_perm("soc:write"))):
+    asset_id = str(uuid4())
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        dup = conn.execute(
+            "SELECT id FROM authorized_assets WHERE tenant_id = ? AND asset_type = ? AND identifier = ?",
+            (ctx.tenant_id, body.asset_type, body.identifier),
+        ).fetchone()
+        if dup:
+            raise ApiError(409, "CONFLICT", "Asset is already registered")
+        conn.execute(
+            """
+            INSERT INTO authorized_assets
+                (id, tenant_id, asset_type, identifier, display_name, owner_id, authorization_proof, scope_notes, status, authorized_until, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)
+            """,
+            (asset_id, ctx.tenant_id, body.asset_type, body.identifier, body.display_name, ctx.user_id, body.authorization_proof, body.scope_notes, body.authorized_until, now, now),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="soc.asset_registered",
+            resource_type="authorized_asset",
+            resource_id=asset_id,
+            outcome="success",
+        )
+    return ok_response(request, {"id": asset_id, "identifier": body.identifier, "status": "active", "authorized_until": body.authorized_until}, status_code=201)
+
+
+@app.delete("/api/v1/soc/assets/{asset_id}", summary="Revoke asset monitoring authorization", tags=["SOC"])
+def revoke_soc_asset(request: Request, asset_id: str, ctx: TenantContext = Depends(require_perm("soc:write"))):
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT id FROM authorized_assets WHERE id = ? AND tenant_id = ?", (asset_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Asset not found")
+        conn.execute("UPDATE authorized_assets SET status = 'revoked', updated_at = ? WHERE id = ? AND tenant_id = ?", (now, asset_id, ctx.tenant_id))
+    return ok_response(request, {"id": asset_id, "status": "revoked"})
+
+
+@app.get("/api/v1/soc/events", summary="List normalized security events", tags=["SOC"])
+def list_soc_events(request: Request, asset_id: str | None = None, ctx: TenantContext = Depends(require_perm("soc:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        sql = "SELECT * FROM security_events WHERE tenant_id = ?"
+        params: list[Any] = [ctx.tenant_id]
+        if asset_id:
+            sql += " AND asset_id = ?"
+            params.append(asset_id)
+        sql += " ORDER BY occurred_at DESC LIMIT 100"
+        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+    return ok_response(request, {"items": rows})
+
+
+@app.post("/api/v1/soc/events", status_code=201, summary="Ingest and normalize security event for authorized asset", tags=["SOC"])
+def post_soc_event(request: Request, body: SecurityEventIngestRequest, ctx: TenantContext = Depends(require_perm("soc:write"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        try:
+            ev = ingest_security_event(
+                conn,
+                tenant_id=ctx.tenant_id,
+                asset_id=body.asset_id,
+                source=body.source,
+                event_type=body.event_type,
+                raw_summary=body.raw_summary,
+                occurred_at=body.occurred_at,
+                user_id=ctx.user_id,
+                session_id=body.session_id,
+            )
+        except AssetAuthorizationError as exc:
+            raise ApiError(403, "POLICY_DENIED", str(exc))
+    metrics.inc("soc_events_ingested_total")
+    return ok_response(request, ev, status_code=201)
+
+
+@app.get("/api/v1/soc/rules", summary="List defensive detection rules", tags=["SOC"])
+def list_soc_rules(request: Request, ctx: TenantContext = Depends(require_perm("soc:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM detection_rules WHERE tenant_id = ? ORDER BY created_at DESC", (ctx.tenant_id,)).fetchall()]
+    return ok_response(request, {"items": rows})
+
+
+@app.post("/api/v1/soc/rules", status_code=201, summary="Create versioned detection rule", tags=["SOC"])
+def create_soc_rule(request: Request, body: DetectionRuleCreateRequest, ctx: TenantContext = Depends(require_perm("soc:write"))):
+    rule_id = str(uuid4())
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        ver_row = conn.execute(
+            "SELECT COALESCE(MAX(version), 0) AS max_v FROM detection_rules WHERE tenant_id = ? AND rule_key = ?",
+            (ctx.tenant_id, body.rule_key),
+        ).fetchone()
+        version = int(ver_row["max_v"]) + 1
+        conn.execute(
+            """
+            INSERT INTO detection_rules (id, tenant_id, rule_key, name, version, severity, mitre_tactic, mitre_technique, condition_json, enabled, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (rule_id, ctx.tenant_id, body.rule_key, body.name, version, body.severity, body.mitre_tactic, body.mitre_technique, json.dumps(body.condition_json), True if conn.dialect == "postgresql" else 1, now),
+        )
+    return ok_response(request, {"id": rule_id, "rule_key": body.rule_key, "version": version}, status_code=201)
+
+
+@app.get("/api/v1/soc/incidents", summary="List correlated security incidents", tags=["SOC"])
+def list_soc_incidents(request: Request, ctx: TenantContext = Depends(require_perm("soc:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM security_incidents WHERE tenant_id = ? ORDER BY created_at DESC", (ctx.tenant_id,)).fetchall()]
+    return ok_response(request, {"items": rows})
+
+
+@app.post("/api/v1/soc/incidents", status_code=201, summary="Run SOC Agent correlation on verified asset events", tags=["SOC"])
+def create_soc_incident(request: Request, body: IncidentCorrelateRequest, ctx: TenantContext = Depends(require_perm("soc:write"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        try:
+            inc = correlate_incident(conn, tenant_id=ctx.tenant_id, asset_id=body.asset_id, title=body.title)
+        except AssetAuthorizationError as exc:
+            raise ApiError(403, "POLICY_DENIED", str(exc))
+        except ValueError as exc:
+            raise ApiError(400, "VALIDATION_ERROR", str(exc))
+    metrics.inc("soc_incidents_created_total")
+    return ok_response(request, inc, status_code=201)
+
+
+@app.patch("/api/v1/soc/incidents/{incident_id}/status", summary="Update security incident lifecycle status", tags=["SOC"])
+def update_soc_incident_status(
+    request: Request,
+    incident_id: str,
+    body: IncidentStatusUpdateRequest,
+    ctx: TenantContext = Depends(require_perm("soc:write")),
+):
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT id FROM security_incidents WHERE id = ? AND tenant_id = ?", (incident_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Incident not found")
+        conn.execute("UPDATE security_incidents SET status = ?, updated_at = ? WHERE id = ? AND tenant_id = ?", (body.status, now, incident_id, ctx.tenant_id))
+    return ok_response(request, {"id": incident_id, "status": body.status, "updated_at": now})
+
+
+@app.post("/api/v1/soc/incidents/{incident_id}/propose-response", status_code=201, summary="Propose incident response action gated by human approval", tags=["SOC"])
+def propose_soc_response(
+    request: Request,
+    incident_id: str,
+    body: IncidentResponseProposeRequest,
+    ctx: TenantContext = Depends(require_perm("soc:respond")),
+):
+    now = utc_now()
+    resp_id = str(uuid4())
+    app_id = str(uuid4())
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        inc = conn.execute("SELECT * FROM security_incidents WHERE id = ? AND tenant_id = ?", (incident_id, ctx.tenant_id)).fetchone()
+        if not inc:
+            raise ApiError(404, "NOT_FOUND", "Incident not found")
+        proj = conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (ctx.tenant_id,)).fetchone()
+        if not proj:
+            raise ApiError(400, "VALIDATION_ERROR", "Tenant requires at least one project for approval tracking")
+
+        payload = {"incident_id": incident_id, "action_type": body.action_type, "target_ref": body.target_ref}
+        conn.execute(
+            """
+            INSERT INTO approval_requests
+                (id, tenant_id, project_id, action_type, risk_level, payload, payload_hash, reason, status, expires_at, created_at)
+            VALUES (?, ?, ?, ?, 'high', ?, ?, ?, 'pending', ?, ?)
+            """,
+            (app_id, ctx.tenant_id, proj["id"], f"soc.{body.action_type}", json.dumps(payload), hash_payload(payload), body.reason, utc_after(24), now),
+        )
+        conn.execute(
+            """
+            INSERT INTO incident_responses (id, tenant_id, incident_id, action_type, target_ref, status, approval_id, created_at)
+            VALUES (?, ?, ?, ?, ?, 'pending_approval', ?, ?)
+            """,
+            (resp_id, ctx.tenant_id, incident_id, body.action_type, body.target_ref, app_id, now),
+        )
+    return ok_response(request, {"response_id": resp_id, "approval_id": app_id, "status": "pending_approval"}, status_code=201)
+
+
+@app.post("/api/v1/soc/responses/{response_id}/execute", summary="Execute human-approved incident response action", tags=["SOC"])
+def execute_soc_response(
+    request: Request,
+    response_id: str,
+    ctx: TenantContext = Depends(require_perm("soc:respond")),
+):
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        resp_row = conn.execute("SELECT * FROM incident_responses WHERE id = ? AND tenant_id = ?", (response_id, ctx.tenant_id)).fetchone()
+        if not resp_row:
+            raise ApiError(404, "NOT_FOUND", "Incident response not found")
+        if resp_row["status"] == "executed":
+            raise ApiError(409, "CONFLICT", "Response already executed")
+
+        app_row = conn.execute(
+            "SELECT status FROM approval_requests WHERE id = ? AND tenant_id = ?",
+            (resp_row["approval_id"], ctx.tenant_id),
+        ).fetchone()
+        if not app_row or app_row["status"] != "approved":
+            raise ApiError(403, "POLICY_DENIED", "Explicit human approval is required before executing incident response")
+
+        result_payload = {"executed": True, "action_type": resp_row["action_type"], "target_ref": resp_row["target_ref"]}
+        conn.execute(
+            "UPDATE incident_responses SET status = 'executed', executed_by = ?, executed_at = ?, result_json = ? WHERE id = ? AND tenant_id = ?",
+            (ctx.user_id, now, json.dumps(result_payload), response_id, ctx.tenant_id),
+        )
+        conn.execute(
+            "UPDATE security_incidents SET status = 'contained', updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (now, resp_row["incident_id"], ctx.tenant_id),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action=f"soc.response_{resp_row['action_type']}",
+            resource_type="incident_response",
+            resource_id=response_id,
+            outcome="success",
+        )
+    return ok_response(request, {"id": response_id, "status": "executed", "executed_at": now})

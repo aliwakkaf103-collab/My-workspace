@@ -1,0 +1,98 @@
+from __future__ import annotations
+
+import hmac
+from typing import Any
+from uuid import uuid4
+
+from fastapi import Depends, Header, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from app.db import db_session
+from app.security import decode_access_token
+from domain import Role, TenantContext
+from policies import has_permission
+
+bearer_scheme = HTTPBearer(auto_error=False)
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+class ApiError(Exception):
+    def __init__(self, status_code: int, code: str, message: str, details: dict[str, Any] | None = None) -> None:
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+        self.details = details or {}
+        super().__init__(message)
+
+
+def verify_csrf_if_cookie_auth(request: Request, used_cookie: bool) -> None:
+    if not used_cookie or request.method.upper() in SAFE_METHODS:
+        return
+    csrf_cookie = request.cookies.get("ai_csrf_token")
+    csrf_header = request.headers.get("X-CSRF-Token")
+    if not csrf_cookie or not csrf_header or not hmac.compare_digest(csrf_cookie, csrf_header):
+        raise ApiError(403, "CSRF_FAILED", "Missing or invalid CSRF token")
+
+
+def get_current_context(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    x_correlation_id: str | None = Header(default=None),
+    x_trace_id: str | None = Header(default=None),
+) -> TenantContext:
+    token: str | None = None
+    used_cookie = False
+
+    if credentials is not None and credentials.credentials:
+        token = credentials.credentials
+    elif request.cookies.get("ai_access_token"):
+        token = request.cookies.get("ai_access_token")
+        used_cookie = True
+
+    if not token:
+        raise ApiError(401, "UNAUTHENTICATED", "Missing authentication token")
+
+    verify_csrf_if_cookie_auth(request, used_cookie)
+
+    claims = decode_access_token(token)
+    if not claims:
+        raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired token")
+
+    user_id = claims.get("sub")
+    tenant_id = claims.get("tenant_id")
+    if not user_id or not tenant_id:
+        raise ApiError(401, "UNAUTHENTICATED", "Malformed token claims")
+
+    with db_session() as conn:
+        row = conn.execute(
+            """
+            SELECT tm.role, u.status AS user_status, t.status AS tenant_status
+            FROM tenant_memberships tm
+            JOIN users u ON u.id = tm.user_id
+            JOIN tenants t ON t.id = tm.tenant_id
+            WHERE tm.tenant_id = ? AND tm.user_id = ? AND tm.status = 'active'
+            """,
+            (tenant_id, user_id),
+        ).fetchone()
+
+    if not row or row["user_status"] != "active" or row["tenant_status"] != "active":
+        raise ApiError(403, "POLICY_DENIED", "Active tenant membership required")
+
+    correlation_id = x_correlation_id or getattr(request.state, "request_id", str(uuid4()))
+    trace_id = x_trace_id or str(uuid4())
+    return TenantContext(
+        tenant_id=str(tenant_id),
+        user_id=str(user_id),
+        role=Role(row["role"]),
+        correlation_id=correlation_id,
+        trace_id=trace_id,
+    )
+
+
+def require_perm(permission: str):
+    def _checker(ctx: TenantContext = Depends(get_current_context)) -> TenantContext:
+        if not has_permission(ctx.role, permission):
+            raise ApiError(403, "POLICY_DENIED", f"Missing required permission: {permission}")
+        return ctx
+
+    return _checker

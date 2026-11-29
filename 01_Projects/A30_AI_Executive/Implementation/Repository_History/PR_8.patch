@@ -1,0 +1,1394 @@
+@@ -8,6 +8,7 @@ on:
+       - "feat/**"
+       - "fix/**"
+       - "release/**"
++      - "delivery/**"
+       - aliwakkaf103-collab-patch-1
+   pull_request:
+     branches:
+@@ -65,9 +66,9 @@ jobs:
+         uses: gitleaks/gitleaks-action@v2
+         env:
+           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+-      - name: Container vulnerability scan (Trivy)
++      - name: Container configuration security scan (Trivy)
+         run: |
+-          docker run --rm -v "$PWD:/work" aquasec/trivy:0.57.1 config --severity CRITICAL,HIGH --exit-code 1 /work/infra/containers
++          docker run --rm -v "$PWD:/work" aquasec/trivy:0.76.2 config --severity CRITICAL,HIGH --exit-code 1 /work/infra/containers
+ 
+   web-build-and-e2e:
+     name: Web Production Build & Playwright E2E
+@@ -91,7 +92,7 @@ jobs:
+           npx playwright install --with-deps chromium
+           npm run dev -- --host 127.0.0.1 > /tmp/a30-web.log 2>&1 &
+           for i in $(seq 1 30); do
+-            if curl -fsS http://127.0.0.1:5173/ >/dev/null; then break; fi
++            if curl -fsS http://127.0.0.1:5173/ >/dev/null 2>&1; then break; fi
+             sleep 1
+           done
+           curl -fsS http://127.0.0.1:5173/ >/dev/null
+@@ -132,9 +133,106 @@ jobs:
+           name: a30-android-debug-apk
+           path: apps/android/app/build/outputs/apk/**/*.apk
+ 
++  postgres-rls-integration:
++    name: PostgreSQL Migrations & Tenant RLS Integration
++    runs-on: ubuntu-latest
++    services:
++      postgres:
++        image: pgvector/pgvector:pg16
++        env:
++          POSTGRES_USER: postgres
++          POSTGRES_PASSWORD: postgres-test-password
++          POSTGRES_DB: a30_test
++        ports:
++          - 5432:5432
++        options: >-
++          --health-cmd "pg_isready -U postgres -d a30_test"
++          --health-interval 10s
++          --health-timeout 5s
++          --health-retries 10
++    env:
++      APP_ENV: production
++      CORS_ALLOWED_ORIGINS: https://console.example.test
++      MODEL_PROVIDER: auto
++      DATABASE_URL: postgresql://ai_app_user:ci-runtime-role-password-not-a-production-secret@localhost:5432/a30_test
++      TEST_POSTGRES_URL: postgresql://postgres:postgres-test-password@localhost:5432/a30_test
++      TEST_POSTGRES_APP_URL: postgresql://ai_app_user:ci-runtime-role-password-not-a-production-secret@localhost:5432/a30_test
++      POSTGRES_APP_PASSWORD: ci-runtime-role-password-not-a-production-secret
++      POSTGRES_ENFORCE_APP_ROLE: "true"
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-python@v5
++        with:
++          python-version: "3.11"
++      - name: Install database test dependencies
++        run: |
++          python -m pip install --upgrade pip
++          pip install -r requirements.txt
++      - name: Create and mask ephemeral API signing key
++        run: |
++          APP_SECRET_KEY="$(python -c "import secrets; print(secrets.token_urlsafe(48))")"
++          echo "::add-mask::$APP_SECRET_KEY"
++          echo "APP_SECRET_KEY=$APP_SECRET_KEY" >> "$GITHUB_ENV"
++      - name: Apply all PostgreSQL migrations as database administrator
++        run: DATABASE_URL=postgresql://postgres:postgres-test-password@localhost:5432/a30_test alembic -c migrations/alembic.ini upgrade head
++      - name: Verify runtime role and tenant isolation
++        run: python -m unittest discover -s tests/integration -p 'test_*.py' -v
++      - name: Verify migration under managed PostgreSQL privileges
++        run: |
++          psql "$TEST_POSTGRES_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE render_migrator LOGIN CREATEROLE PASSWORD 'ci-render-migrator-password';"
++          psql "$TEST_POSTGRES_URL" -v ON_ERROR_STOP=1 -c "GRANT USAGE, CREATE ON SCHEMA public TO render_migrator WITH GRANT OPTION; GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO render_migrator WITH GRANT OPTION; GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO render_migrator WITH GRANT OPTION;"
++          DATABASE_URL="$TEST_POSTGRES_URL" alembic -c migrations/alembic.ini downgrade 0007_p8_defensive_soc
++          psql "$TEST_POSTGRES_URL" -v ON_ERROR_STOP=1 -c "DROP OWNED BY ai_app_user; DROP ROLE ai_app_user;"
++          DATABASE_URL="postgresql://render_migrator:ci-render-migrator-password@localhost:5432/a30_test" POSTGRES_APP_PASSWORD="$POSTGRES_APP_PASSWORD" alembic -c migrations/alembic.ini upgrade 0008_runtime_role_login
++      - name: Verify PostgreSQL backup and restore
++        run: |
++          mkdir -p /tmp/a30-backups
++          docker run --rm --network host \
++            -v "$PWD/infra/backup:/backup:ro" \
++            -v /tmp/a30-backups:/backups \
++            -e BACKUP_DIR=/backups \
++            -e POSTGRES_DB=a30_test \
++            -e DATABASE_URL="$TEST_POSTGRES_URL" \
++            postgres:16 bash /backup/backup_postgres.sh
++          BACKUP_FILE="$(find /tmp/a30-backups -maxdepth 1 -name '*.dump' -type f | head -n 1)"
++          test -n "$BACKUP_FILE"
++          BACKUP_NAME="$(basename "$BACKUP_FILE")"
++          docker run --rm --network host \
++            -v "$PWD/infra/backup:/backup:ro" \
++            -v /tmp/a30-backups:/backups \
++            -e ADMIN_DATABASE_URL="$TEST_POSTGRES_URL" \
++            -e VERIFY_DB=a30_restore_verify \
++            postgres:16 bash /backup/restore_postgres.sh "/backups/$BACKUP_NAME"
++          VERIFY_URL="${TEST_POSTGRES_URL%/*}/a30_restore_verify"
++          RLS_COUNT="$(docker run --rm --network host postgres:16 psql "$VERIFY_URL" -Atqc "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relforcerowsecurity = true;")"
++          test "$RLS_COUNT" -gt 0
++
++  real-llm-smoke:
++    if: github.event_name != 'pull_request'
++    name: Gemini Free-Tier Live Smoke Test
++    runs-on: ubuntu-latest
++    env:
++      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
++      PROVIDER_TEST_MODE: gemini_free
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-python@v5
++        with:
++          python-version: "3.11"
++      - name: Require real provider credentials
++        run: |
++          test -n "$GEMINI_API_KEY" || { echo "GEMINI_API_KEY repository secret is required for the free-tier live test."; exit 1; }
++      - name: Install provider dependencies
++        run: |
++          python -m pip install --upgrade pip
++          pip install -r requirements.txt
++      - name: Run Gemini free-tier live completion test
++        run: python -m unittest tests.integration.test_real_llm_smoke_p4 -v
++
+   production-gate:
++    if: github.event_name != 'pull_request'
+     name: Production Release Gate
+-    needs: [python-tests, security-scans, web-build-and-e2e, android-build]
++    needs: [python-tests, security-scans, web-build-and-e2e, android-build, postgres-rls-integration, real-llm-smoke]
+     runs-on: ubuntu-latest
+     steps:
+       - name: Verify all security & build gates passed
+@@ -24,7 +24,7 @@ class Settings:
+     cors_allowed_origins: str = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+     cookie_secure: bool = os.getenv("COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
+     cookie_samesite: str = os.getenv("COOKIE_SAMESITE", "lax")
+-    model_provider: str = os.getenv("MODEL_PROVIDER", "mock")
++    model_provider: str = os.getenv("MODEL_PROVIDER", "auto").lower()
+     worker_poll_interval: float = float(os.getenv("WORKER_POLL_INTERVAL_SECONDS", "2"))
+     heartbeat_stale_seconds: int = int(os.getenv("AGENT_HEARTBEAT_STALE_SECONDS", "90"))
+ 
+@@ -50,7 +50,7 @@ def effective_cookie_secure(self) -> bool:
+ 
+ 
+ def validate_security_config(cfg: Settings | None = None) -> None:
+-    """Fail-closed validation for secrets, CORS, and database in staging/production."""
++    """Fail-closed validation for production secrets, CORS, database, and real model providers."""
+     s = cfg or settings
+     app_env = os.getenv("APP_ENV", s.app_env).lower()
+     secret_key = os.getenv("APP_SECRET_KEY", s.secret_key)
+@@ -71,5 +71,20 @@ def validate_security_config(cfg: Settings | None = None) -> None:
+         if not db_url.startswith(("postgresql://", "postgres://")):
+             raise RuntimeError("PostgreSQL DATABASE_URL is mandatory in staging/production.")
+ 
++        # API startup must not succeed with a model configuration that can only
++        # return deterministic mock output. The worker has the same provider
++        # requirement; enforcing it here prevents a partially healthy deployment.
++        provider = os.getenv("MODEL_PROVIDER", s.model_provider or "auto").strip().lower()
++        provider_keys = {
++            "openai": bool(os.getenv("OPENAI_API_KEY", "").strip()),
++            "gemini": bool(os.getenv("GEMINI_API_KEY", "").strip()),
++        }
++        if provider not in {"auto", "openai", "gemini"}:
++            raise RuntimeError("MODEL_PROVIDER must be 'auto', 'openai', or 'gemini' in staging/production.")
++        if provider == "auto" and not any(provider_keys.values()):
++            raise RuntimeError("At least one real model provider key (OPENAI_API_KEY or GEMINI_API_KEY) is required.")
++        if provider in provider_keys and not provider_keys[provider]:
++            raise RuntimeError(f"MODEL_PROVIDER='{provider}' requires its matching API key.")
++
+ 
+ settings = Settings()
+@@ -510,6 +510,13 @@ def executescript(self, sql: str) -> None:
+         else:
+             self._conn.executescript(sql)
+ 
++    def set_user_context(self, user_id: str) -> None:
++        """Restrict pre-tenant membership discovery to the authenticated user."""
++        if self.dialect == "postgresql":
++            if os.getenv("POSTGRES_ENFORCE_APP_ROLE", "true").lower() == "true":
++                self._conn.execute("SET LOCAL ROLE ai_app_user")
++            self._conn.execute("SELECT set_config('app.user_id', %s, true)", (str(user_id),))
++
+     def set_tenant_context(self, tenant_id: str) -> None:
+         if self.dialect == "postgresql":
+             if os.getenv("POSTGRES_ENFORCE_APP_ROLE", "true").lower() == "true":
+@@ -2,6 +2,7 @@
+ 
+ import json
+ import sys
++from datetime import datetime, timezone
+ from contextlib import asynccontextmanager
+ from pathlib import Path
+ from typing import Any
+@@ -35,6 +36,7 @@
+ )
+ from app.security import (
+     create_access_token,
++    decode_refresh_token,
+     generate_csrf_token,
+     generate_refresh_token,
+     hash_password,
+@@ -283,11 +285,11 @@ def register_account(request: Request, body: RegisterRequest):
+             "INSERT INTO users (id, email, display_name, password_hash, mfa_enabled, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'active', ?, ?)",
+             (user_id, email, body.display_name, hash_password(body.password), False if conn.dialect == "postgresql" else 0, now, now),
+         )
++        conn.set_tenant_context(tenant_id)
+         conn.execute(
+             "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (?, ?, ?, 'owner', 'active', ?)",
+             (str(uuid4()), tenant_id, user_id, now),
+         )
+-        conn.set_tenant_context(tenant_id)
+         record_audit_event(
+             conn,
+             tenant_id=tenant_id,
+@@ -318,6 +320,8 @@ def create_session(request: Request, body: SessionCreateRequest):
+                 (hash_password(body.password), utc_now(), user["id"]),
+             )
+ 
++        conn.set_user_context(str(user["id"]))
++
+         if body.tenant_slug:
+             membership = conn.execute(
+                 """
+@@ -349,7 +353,7 @@ def create_session(request: Request, body: SessionCreateRequest):
+         conn.set_tenant_context(tenant_id)
+ 
+         access_token = create_access_token({"sub": user_id, "tenant_id": tenant_id, "role": role})
+-        raw_refresh = generate_refresh_token()
++        raw_refresh = generate_refresh_token(user_id=user_id, tenant_id=tenant_id, ttl_seconds=settings.refresh_token_ttl_seconds)
+         csrf_token = generate_csrf_token()
+         now = utc_now()
+         refresh_exp = utc_after(hours=max(1, settings.refresh_token_ttl_seconds // 3600))
+@@ -388,6 +392,30 @@ def create_session(request: Request, body: SessionCreateRequest):
+     return resp
+ 
+ 
++def _lock_refresh_token_family(conn, token_digest: str, tenant_id: str, user_id: str) -> str | None:
++    """Serialize all refresh/logout operations for a token family across API workers.
++
++    The initial lookup is deliberately unlocked: every operation then takes the
++    same transaction-scoped advisory lock before locking an individual token row.
++    This prevents stale-token replay or logout from missing a concurrently-created
++    descendant because of PostgreSQL READ COMMITTED statement snapshots.
++    """
++    family = conn.execute(
++        "SELECT family_id FROM refresh_tokens WHERE token_hash = ? AND tenant_id = ? AND user_id = ?",
++        (token_digest, tenant_id, user_id),
++    ).fetchone()
++    if not family:
++        return None
++
++    family_id = str(family["family_id"])
++    if conn.dialect == "postgresql":
++        conn.execute(
++            "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
++            (family_id,),
++        )
++    return family_id
++
++
+ @app.post("/api/v1/auth/refresh", summary="Rotate refresh token", tags=["Auth"])
+ def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(default=None)):
+     cookie_refresh = request.cookies.get("ai_refresh_token")
+@@ -398,21 +426,39 @@ def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(de
+     if not raw_refresh:
+         raise ApiError(401, "UNAUTHENTICATED", "Missing refresh token")
+ 
++    # Verify the signed tenant claim first. The tenant context must be set before
++    # querying refresh_tokens because that table is protected by FORCE RLS.
++    claims = decode_refresh_token(raw_refresh)
++    if not claims:
++        raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired refresh token")
++    tenant_id = str(claims["tenant_id"])
++    user_id = str(claims["sub"])
+     token_digest = hash_token(raw_refresh)
+-    with db_session() as conn:
+-        row = conn.execute("SELECT * FROM refresh_tokens WHERE token_hash = ?", (token_digest,)).fetchone()
+-        if not row:
++
++    with db_session(tenant_id=tenant_id) as conn:
++        # Lock the family before any token row. Locking only the supplied row is
++        # insufficient: replay/logout on an older token can race a rotation on
++        # its descendant and miss that newly inserted row under READ COMMITTED.
++        family_id = _lock_refresh_token_family(conn, token_digest, tenant_id, user_id)
++        if family_id is None:
+             raise ApiError(401, "UNAUTHENTICATED", "Invalid refresh token")
+ 
+-        tenant_id = str(row["tenant_id"])
+-        user_id = str(row["user_id"])
+-        conn.set_tenant_context(tenant_id)
+-        now = utc_now()
++        refresh_query = "SELECT * FROM refresh_tokens WHERE token_hash = ?"
++        if conn.dialect == "postgresql":
++            refresh_query += " FOR UPDATE"
++        row = conn.execute(refresh_query, (token_digest,)).fetchone()
++        if (
++            not row
++            or str(row["tenant_id"]) != tenant_id
++            or str(row["user_id"]) != user_id
++            or str(row["family_id"]) != family_id
++        ):
++            raise ApiError(401, "UNAUTHENTICATED", "Invalid refresh token")
+ 
+         if row["revoked_at"] is not None:
+             conn.execute(
+                 "UPDATE refresh_tokens SET revoked_at = ? WHERE family_id = ? AND revoked_at IS NULL",
+-                (now, row["family_id"]),
++                (utc_now(), row["family_id"]),
+             )
+             record_audit_event(
+                 conn,
+@@ -427,7 +473,14 @@ def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(de
+             conn.commit()
+             raise ApiError(401, "UNAUTHENTICATED", "Refresh token reuse detected; session family revoked")
+ 
+-        if str(row["expires_at"]) < now:
++        expires_at = row["expires_at"]
++        if isinstance(expires_at, datetime):
++            expiry = expires_at if expires_at.tzinfo else expires_at.replace(tzinfo=timezone.utc)
++        else:
++            expiry = datetime.fromisoformat(str(expires_at).replace("Z", "+00:00"))
++            if expiry.tzinfo is None:
++                expiry = expiry.replace(tzinfo=timezone.utc)
++        if expiry <= datetime.now(timezone.utc):
+             raise ApiError(401, "UNAUTHENTICATED", "Refresh token expired")
+ 
+         membership = conn.execute(
+@@ -445,7 +498,11 @@ def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(de
+ 
+         role = str(membership["role"])
+         new_id = str(uuid4())
+-        new_raw_refresh = generate_refresh_token()
++        new_raw_refresh = generate_refresh_token(
++            user_id=user_id,
++            tenant_id=tenant_id,
++            ttl_seconds=settings.refresh_token_ttl_seconds,
++        )
+         new_access = create_access_token({"sub": user_id, "tenant_id": tenant_id, "role": role})
+         new_csrf = generate_csrf_token()
+         refresh_exp = utc_after(hours=max(1, settings.refresh_token_ttl_seconds // 3600))
+@@ -455,9 +512,12 @@ def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(de
+             INSERT INTO refresh_tokens (id, tenant_id, user_id, token_hash, family_id, device_id, expires_at, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+             """,
+-            (new_id, tenant_id, user_id, hash_token(new_raw_refresh), row["family_id"], row["device_id"], refresh_exp, now),
++            (new_id, tenant_id, user_id, hash_token(new_raw_refresh), row["family_id"], row["device_id"], refresh_exp, utc_now()),
++        )
++        conn.execute(
++            "UPDATE refresh_tokens SET revoked_at = ?, replaced_by_id = ? WHERE id = ?",
++            (utc_now(), new_id, row["id"]),
+         )
+-        conn.execute("UPDATE refresh_tokens SET revoked_at = ?, replaced_by_id = ? WHERE id = ?", (now, new_id, row["id"]))
+         record_audit_event(
+             conn,
+             tenant_id=tenant_id,
+@@ -493,13 +553,26 @@ def logout_session(request: Request, body: LogoutRequest | None = Body(default=N
+     verify_csrf_if_cookie_auth(request, used_cookie)
+ 
+     raw_refresh = (body.refresh_token if body and body.refresh_token else None) or cookie_refresh
+-    if raw_refresh:
++    claims = decode_refresh_token(raw_refresh) if raw_refresh else None
++    if claims:
++        tenant_id = str(claims["tenant_id"])
++        user_id = str(claims["sub"])
+         token_digest = hash_token(raw_refresh)
+-        with db_session() as conn:
+-            row = conn.execute("SELECT tenant_id, user_id, family_id FROM refresh_tokens WHERE token_hash = ?", (token_digest,)).fetchone()
+-            if row:
+-                tenant_id = str(row["tenant_id"])
+-                conn.set_tenant_context(tenant_id)
++        with db_session(tenant_id=tenant_id) as conn:
++            family_id = _lock_refresh_token_family(conn, token_digest, tenant_id, user_id)
++            if family_id is not None:
++                logout_query = "SELECT tenant_id, user_id, family_id FROM refresh_tokens WHERE token_hash = ?"
++                if conn.dialect == "postgresql":
++                    logout_query += " FOR UPDATE"
++                row = conn.execute(logout_query, (token_digest,)).fetchone()
++            else:
++                row = None
++            if (
++                row
++                and str(row["tenant_id"]) == tenant_id
++                and str(row["user_id"]) == user_id
++                and str(row["family_id"]) == family_id
++            ):
+                 now = utc_now()
+                 conn.execute(
+                     "UPDATE refresh_tokens SET revoked_at = ? WHERE family_id = ? AND revoked_at IS NULL",
+@@ -509,12 +582,13 @@ def logout_session(request: Request, body: LogoutRequest | None = Body(default=N
+                     conn,
+                     tenant_id=tenant_id,
+                     actor_type="user",
+-                    actor_id=str(row["user_id"]),
++                    actor_id=user_id,
+                     action="auth.logout",
+                     resource_type="session",
+                     resource_id=str(row["family_id"]),
+                     outcome="success",
+                 )
++
+     resp = ok_response(request, {"status": "logged_out"})
+     _clear_auth_cookies(resp)
+     return resp
+@@ -523,6 +597,7 @@ def logout_session(request: Request, body: LogoutRequest | None = Body(default=N
+ @app.get("/api/v1/me", summary="Current user profile and memberships", tags=["Auth"])
+ def get_me(request: Request, ctx: TenantContext = Depends(get_current_context)):
+     with db_session() as conn:
++        conn.set_user_context(ctx.user_id)
+         user = conn.execute(
+             "SELECT id, email, display_name, mfa_enabled, status, created_at FROM users WHERE id = ?",
+             (ctx.user_id,),
+@@ -69,8 +69,47 @@ def needs_rehash(stored_hash: str) -> bool:
+     return stored_hash.startswith("pbkdf2_sha256$")
+ 
+ 
+-def generate_refresh_token() -> str:
+-    return secrets.token_urlsafe(48)
++def generate_refresh_token(*, user_id: str, tenant_id: str, ttl_seconds: int | None = None) -> str:
++    """Create a signed, tenant-bound refresh token so RLS context is known before lookup."""
++    now = int(time.time())
++    ttl = ttl_seconds or settings.refresh_token_ttl_seconds
++    payload = {
++        "sub": str(user_id),
++        "tenant_id": str(tenant_id),
++        "jti": secrets.token_urlsafe(24),
++        "iat": now,
++        "exp": now + ttl,
++    }
++    body = _b64url_encode(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
++    signing_input = f"r1.{body}".encode("ascii")
++    secret = os.getenv("APP_SECRET_KEY", settings.secret_key)
++    signature = hmac.new(secret.encode("utf-8"), signing_input, hashlib.sha256).digest()
++    return f"r1.{body}.{_b64url_encode(signature)}"
++
++
++def decode_refresh_token(token: str) -> dict[str, Any] | None:
++    """Verify a refresh token and return its tenant identity before any RLS-protected query."""
++    try:
++        version, body, supplied_signature = token.split(".")
++        if version != "r1":
++            return None
++        signing_input = f"{version}.{body}".encode("ascii")
++        secret = os.getenv("APP_SECRET_KEY", settings.secret_key)
++        expected = hmac.new(secret.encode("utf-8"), signing_input, hashlib.sha256).digest()
++        if not hmac.compare_digest(_b64url_encode(expected), supplied_signature):
++            return None
++        payload = json.loads(_b64url_decode(body).decode("utf-8"))
++        if not isinstance(payload, dict):
++            return None
++        if int(payload.get("exp", 0)) <= int(time.time()):
++            return None
++        if not payload.get("sub") or not payload.get("tenant_id") or not payload.get("jti"):
++            return None
++        return payload
++    except (ValueError, TypeError, UnicodeError, json.JSONDecodeError):
++        return None
++    except Exception:
++        return None
+ 
+ 
+ def generate_csrf_token() -> str:
+@@ -0,0 +1,105 @@
++from __future__ import annotations
++
++import os
++import signal
++import subprocess
++import sys
++import time
++from urllib.parse import quote
++
++
++def _stop_process(process: subprocess.Popen[bytes] | None) -> None:
++    if process is None or process.poll() is not None:
++        return
++    process.terminate()
++    try:
++        process.wait(timeout=10)
++    except subprocess.TimeoutExpired:
++        process.kill()
++        process.wait(timeout=5)
++
++
++def main() -> None:
++    migration_url = os.environ.get("MIGRATION_DATABASE_URL", "").strip()
++    password = os.environ.get("POSTGRES_APP_PASSWORD", "")
++    host = os.environ.get("DB_HOST", "").strip()
++    port = os.environ.get("DB_PORT", "5432").strip()
++    database = os.environ.get("DB_NAME", "").strip()
++
++    if not migration_url.startswith(("postgres://", "postgresql://")):
++        raise SystemExit("MIGRATION_DATABASE_URL must be a Render PostgreSQL connection string")
++    if len(password) < 24 or not host or not database:
++        raise SystemExit("Database runtime credentials are incomplete")
++
++    app_url = (
++        "postgresql://ai_app_user:"
++        + quote(password, safe="")
++        + "@"
++        + host
++        + ":"
++        + port
++        + "/"
++        + quote(database, safe="")
++    )
++
++    # Apply schema changes with the managed database owner, then run both
++    # API and queue consumer with the restricted ai_app_user role.
++    os.environ["DATABASE_URL"] = migration_url
++    subprocess.run(
++        ["alembic", "-c", "migrations/alembic.ini", "upgrade", "head"],
++        cwd="/app",
++        env=os.environ.copy(),
++        check=True,
++    )
++    os.environ["DATABASE_URL"] = app_url
++    child_env = os.environ.copy()
++
++    worker = subprocess.Popen(
++        [sys.executable, "-m", "worker.main"],
++        cwd="/app",
++        env=child_env,
++    )
++    api = subprocess.Popen(
++        [
++            sys.executable,
++            "-m",
++            "uvicorn",
++            "app.main:app",
++            "--host",
++            "0.0.0.0",
++            "--port",
++            os.environ.get("PORT", "10000"),
++        ],
++        cwd="/app",
++        env=child_env,
++    )
++
++    stopping = False
++
++    def request_stop(_signum: int, _frame: object) -> None:
++        nonlocal stopping
++        stopping = True
++
++    signal.signal(signal.SIGTERM, request_stop)
++    signal.signal(signal.SIGINT, request_stop)
++
++    try:
++        while not stopping:
++            api_code = api.poll()
++            if api_code is not None:
++                raise SystemExit(api_code)
++            if worker.poll() is not None:
++                print("Background worker exited; restarting queue consumer", flush=True)
++                worker = subprocess.Popen(
++                    [sys.executable, "-m", "worker.main"],
++                    cwd="/app",
++                    env=child_env,
++                )
++            time.sleep(2)
++    finally:
++        _stop_process(api)
++        _stop_process(worker)
++
++
++if __name__ == "__main__":
++    main()
+@@ -15,7 +15,7 @@
+     if p not in sys.path:
+         sys.path.insert(0, p)
+ 
+-from app.config import settings
++from app.config import settings, validate_security_config
+ from app.db import DBConnection, db_session, init_db
+ from app.helpers import enqueue_outbox_event, hash_payload, parse_json_field, record_audit_event, utc_after, utc_now
+ from app.observability import log_event, metrics
+@@ -566,12 +566,39 @@ def check_stale_agent_heartbeats() -> int:
+ 
+ 
+ def run_forever() -> None:
++    validate_security_config()
+     init_db()
+     q = RedisTaskQueue()
++    provider_name = os.getenv("MODEL_PROVIDER", settings.model_provider).strip().lower()
++    log_event(
++        "worker.started",
++        worker_id=f"worker-{os.getpid()}",
++        provider=provider_name,
++        redis_configured=bool(os.getenv("REDIS_URL", "").strip()),
++        poll_interval_seconds=settings.worker_poll_interval,
++    )
++    last_heartbeat = 0.0
+     while True:
+-        process_pending_tasks(queue=q)
+-        dispatch_outbox_events(queue=q)
+-        check_stale_agent_heartbeats()
++        try:
++            processed = process_pending_tasks(queue=q)
++            dispatched = dispatch_outbox_events(queue=q)
++            stale_agents = check_stale_agent_heartbeats()
++            now = time.monotonic()
++            if processed or dispatched or stale_agents or now - last_heartbeat >= 60:
++                log_event(
++                    "worker.heartbeat",
++                    worker_id=f"worker-{os.getpid()}",
++                    processed_tasks=processed,
++                    dispatched_events=dispatched,
++                    stale_agents_marked=stale_agents,
++                )
++                last_heartbeat = now
++        except Exception as exc:
++            log_event(
++                "worker.loop_failed",
++                worker_id=f"worker-{os.getpid()}",
++                error_type=type(exc).__name__,
++            )
+         time.sleep(settings.worker_poll_interval)
+ 
+ 
+@@ -14,6 +14,7 @@
+ depends_on = None
+ 
+ TENANT_TABLES = [
++    "tenant_memberships",
+     "projects",
+     "agent_definitions",
+     "agent_instances",
+@@ -191,6 +192,17 @@ def upgrade() -> None:
+             """
+         )
+ 
++    # Users may discover only their own memberships before choosing a tenant.
++    # This SELECT-only policy avoids granting cross-tenant membership writes.
++    op.execute(
++        """
++        DROP POLICY IF EXISTS membership_self_read ON tenant_memberships;
++        CREATE POLICY membership_self_read ON tenant_memberships
++            FOR SELECT
++            USING (user_id = NULLIF(current_setting('app.user_id', true), '')::uuid);
++        """
++    )
++
+     # 8. Create a non-owner, least-privilege runtime role (NOBYPASSRLS).
+     app_password = os.environ.get("POSTGRES_APP_PASSWORD", "")
+     if len(app_password) < 24:
+@@ -205,12 +217,21 @@ def upgrade() -> None:
+         DO $a30_role$
+         BEGIN
+             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ai_app_user') THEN
+-                CREATE ROLE ai_app_user NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
++                -- Create once with PostgreSQL's secure defaults. Never ALTER ROLE:
++                -- managed database owners may not own pre-existing roles.
++                EXECUTE 'CREATE ROLE ai_app_user LOGIN PASSWORD '
++                    || quote_literal(current_setting('app.ai_app_user_password'));
++            ELSIF NOT EXISTS (
++                SELECT 1 FROM pg_roles
++                WHERE rolname = 'ai_app_user'
++                  AND rolcanlogin
++                  AND NOT rolsuper
++                  AND NOT rolcreatedb
++                  AND NOT rolcreaterole
++                  AND NOT rolbypassrls
++            ) THEN
++                RAISE EXCEPTION 'ai_app_user exists but is not a safe LOGIN role; repair role ownership/configuration before migration';
+             END IF;
+-            EXECUTE format(
+-                'ALTER ROLE ai_app_user WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS',
+-                current_setting('app.ai_app_user_password')
+-            );
+         END $a30_role$;
+         GRANT USAGE ON SCHEMA public TO ai_app_user;
+         GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ai_app_user;
+@@ -32,10 +32,21 @@ def upgrade() -> None:
+         """
+         DO $a30_role$
+         BEGIN
+-            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ai_app_user') THEN
+-                CREATE ROLE ai_app_user NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
++            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ai_app_user') THEN
++                IF EXISTS (
++                    SELECT 1
++                    FROM pg_roles
++                    WHERE rolname = 'ai_app_user'
++                      AND (NOT rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls)
++                ) THEN
++                    RAISE EXCEPTION 'ai_app_user already exists with an unsafe or non-login configuration';
++                END IF;
++            ELSE
++                -- New PostgreSQL roles default to least privilege. Do not explicitly
++                -- alter SUPERUSER or other role flags on managed database services.
++                EXECUTE 'CREATE ROLE ai_app_user LOGIN PASSWORD '
++                    || quote_literal(current_setting('app.ai_app_user_password'));
+             END IF;
+-            EXECUTE 'ALTER ROLE ai_app_user WITH LOGIN PASSWORD ' || quote_literal(current_setting('app.ai_app_user_password')) || ' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS';
+         END $a30_role$;
+         GRANT USAGE ON SCHEMA public TO ai_app_user;
+         GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ai_app_user;
+@@ -50,6 +61,6 @@ def upgrade() -> None:
+ 
+ 
+ def downgrade() -> None:
+-    # Do not drop the role during rollback; older application containers may
+-    # still need it. Revoke login only.
+-    op.execute("ALTER ROLE ai_app_user NOLOGIN;")
++    # Keep the runtime role intact; role ownership and lifecycle belong to
++    # database provisioning, not an application schema rollback.
++    pass
+@@ -0,0 +1,42 @@
++"""Enforce tenant isolation on tenant_memberships for existing installations.
++
++Revision ID: 0009_tenant_membership_rls
++Revises: 0008_runtime_role_login
++"""
++from __future__ import annotations
++
++from alembic import op
++
++revision = "0009_tenant_membership_rls"
++down_revision = "0008_runtime_role_login"
++branch_labels = None
++depends_on = None
++
++
++def upgrade() -> None:
++    op.execute("ALTER TABLE tenant_memberships ENABLE ROW LEVEL SECURITY;")
++    op.execute("ALTER TABLE tenant_memberships FORCE ROW LEVEL SECURITY;")
++    op.execute("DROP POLICY IF EXISTS tenant_isolation ON tenant_memberships;")
++    op.execute(
++        """
++        CREATE POLICY tenant_isolation ON tenant_memberships
++            USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
++            WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
++        """
++    )
++    op.execute("DROP POLICY IF EXISTS membership_self_read ON tenant_memberships;")
++    op.execute(
++        """
++        CREATE POLICY membership_self_read ON tenant_memberships
++            FOR SELECT
++            USING (user_id = NULLIF(current_setting('app.user_id', true), '')::uuid);
++        """
++    )
++    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON tenant_memberships TO ai_app_user;")
++
++
++def downgrade() -> None:
++    # Keep FORCE RLS and both policies in place during rollback. Disabling RLS here
++    # would silently expose membership rows across tenants after a downgrade.
++    op.execute("ALTER TABLE tenant_memberships ENABLE ROW LEVEL SECURITY;")
++    op.execute("ALTER TABLE tenant_memberships FORCE ROW LEVEL SECURITY;")
+@@ -2,6 +2,7 @@
+ 
+ import json
+ import os
++import re
+ import time
+ from dataclasses import dataclass, field
+ from typing import Any, Iterator, Protocol
+@@ -62,22 +63,54 @@ def _post_with_retry(
+     headers: dict[str, str],
+     json_body: dict[str, Any],
+     timeout_seconds: float,
+-    max_retries: int = 2,
++    max_retries: int = 5,
+ ) -> dict[str, Any]:
+     last_exc: Exception | None = None
+     for attempt in range(max_retries + 1):
+         try:
+             with httpx.Client(timeout=timeout_seconds) as client:
+                 resp = client.post(url, headers=headers, json=json_body)
+-                if resp.status_code in {429, 500, 502, 503, 504} and attempt < max_retries:
+-                    time.sleep(0.5 * (2**attempt))
+-                    continue
+                 resp.raise_for_status()
+                 return resp.json()
++        except httpx.HTTPStatusError as exc:
++            last_exc = exc
++            response = exc.response
++            try:
++                payload = response.json()
++            except ValueError:
++                payload = {}
++            error = payload.get("error", {}) if isinstance(payload, dict) else {}
++            error_code = str(error.get("code") or error.get("type") or "")
++            error_message = str(error.get("message") or response.text[:1200])
++
++            # A depleted OpenAI balance cannot be fixed by retrying; fail fast
++            # with the provider's actionable message and avoid wasting requests.
++            if error_code in {"insufficient_quota", "credit_balance_exhausted"}:
++                raise RuntimeError(f"LLM provider quota exhausted: {error_message}") from exc
++
++            if response.status_code in {429, 500, 502, 503, 504} and attempt < max_retries:
++                retry_after = response.headers.get("Retry-After", "")
++                delay: float | None = None
++                try:
++                    delay = float(retry_after)
++                except (TypeError, ValueError):
++                    delay = None
++                if delay is None:
++                    match = re.search(r"retry in ([0-9]+(?:\.[0-9]+)?)s", error_message, re.IGNORECASE)
++                    if match:
++                        delay = float(match.group(1))
++                if delay is None:
++                    delay = min(0.5 * (2**attempt), 60.0)
++                time.sleep(min(max(delay, 0.5), 90.0))
++                continue
++            detail = error_message[:1200].replace("\n", " ")
++            raise RuntimeError(
++                f"LLM provider HTTP {response.status_code} after retries: {detail}"
++            ) from exc
+         except Exception as exc:
+             last_exc = exc
+             if attempt < max_retries:
+-                time.sleep(0.5 * (2**attempt))
++                time.sleep(min(0.5 * (2**attempt), 30.0))
+                 continue
+             raise RuntimeError(f"LLM provider request failed after retries: {type(exc).__name__}") from exc
+     raise RuntimeError(f"LLM provider failed: {last_exc}")
+@@ -182,7 +215,7 @@ def generate(
+         self,
+         *,
+         messages: list[LLMMessage],
+-        model: str = "gemini-2.5-flash",
++        model: str = "gemini-flash-latest",
+         tools: list[ToolSpec] | None = None,
+         json_mode: bool = False,
+         timeout_seconds: float = 30.0,
+@@ -236,7 +269,7 @@ def stream(
+         self,
+         *,
+         messages: list[LLMMessage],
+-        model: str = "gemini-2.5-flash",
++        model: str = "gemini-flash-latest",
+         timeout_seconds: float = 30.0,
+     ) -> Iterator[str]:
+         contents = [{"role": "model" if m.role == "assistant" else "user", "parts": [{"text": m.content}]} for m in messages if m.role != "system"]
+@@ -60,11 +60,27 @@ def __init__(
+     @staticmethod
+     def _discover_configured_providers() -> dict[str, LLMProvider]:
+         app_env = os.getenv("APP_ENV", "development").lower()
++        requested = os.getenv("MODEL_PROVIDER", "auto").strip().lower()
++        if requested not in {"auto", "openai", "gemini", "mock"}:
++            raise RuntimeError("MODEL_PROVIDER must be 'auto', 'openai', or 'gemini'.")
++        if requested == "mock":
++            if app_env in {"production", "staging"}:
++                raise RuntimeError("Mock model provider is forbidden in staging/production.")
++            return {"mock": MockLLMProvider()}
++
++        keys = {
++            "openai": os.getenv("OPENAI_API_KEY", "").strip(),
++            "gemini": os.getenv("GEMINI_API_KEY", "").strip(),
++        }
++        selected = ("openai", "gemini") if requested == "auto" else (requested,)
+         out: dict[str, LLMProvider] = {}
+-        if os.getenv("OPENAI_API_KEY"):
+-            out["openai"] = OpenAILLMProvider(os.environ["OPENAI_API_KEY"])
+-        if os.getenv("GEMINI_API_KEY"):
+-            out["gemini"] = GeminiLLMProvider(os.environ["GEMINI_API_KEY"])
++        for name in selected:
++            key = keys.get(name, "")
++            if not key:
++                if requested != "auto":
++                    raise RuntimeError(f"MODEL_PROVIDER='{requested}' requires its matching API key.")
++                continue
++            out[name] = OpenAILLMProvider(key) if name == "openai" else GeminiLLMProvider(key)
+ 
+         if not out:
+             if app_env in {"production", "staging"}:
+@@ -0,0 +1,80 @@
++services:
++  - type: web
++    name: AI-Platform
++    runtime: static
++    repo: https://github.com/aliwakkaf103-collab/AI-Platform
++    branch: delivery/p9-3-provider-startup-guard
++    rootDir: apps/web
++    buildCommand: npm ci && npm run build
++    staticPublishPath: dist
++    autoDeployTrigger: checksPass
++
++  - type: web
++    name: a30-ai-platform-api
++    runtime: docker
++    repo: https://github.com/aliwakkaf103-collab/AI-Platform
++    branch: delivery/p9-3-provider-startup-guard
++    dockerContext: .
++    dockerfilePath: infra/containers/Dockerfile.api
++    dockerCommand: python /app/apps/api/render_entrypoint.py
++    region: virginia
++    plan: free
++    healthCheckPath: /api/v1/readyz
++    autoDeployTrigger: checksPass
++    envVars:
++      - key: APP_ENV
++        value: production
++      - key: APP_SECRET_KEY
++        generateValue: true
++      - key: OAUTH_TOKEN_ENCRYPTION_KEY
++        generateValue: true
++      - key: POSTGRES_APP_PASSWORD
++        generateValue: true
++      - key: MODEL_PROVIDER
++        value: gemini
++      - key: GEMINI_API_KEY
++        sync: false
++      - key: CORS_ALLOWED_ORIGINS
++        value: https://ai-platform-0f4e.onrender.com
++      - key: COOKIE_SECURE
++        value: "true"
++      - key: POSTGRES_ENFORCE_APP_ROLE
++        value: "true"
++      - key: MIGRATION_DATABASE_URL
++        fromDatabase:
++          name: a30-ai-platform-db
++          property: connectionString
++      - key: DB_HOST
++        fromDatabase:
++          name: a30-ai-platform-db
++          property: host
++      - key: DB_PORT
++        fromDatabase:
++          name: a30-ai-platform-db
++          property: port
++      - key: DB_NAME
++        fromDatabase:
++          name: a30-ai-platform-db
++          property: database
++      - key: REDIS_URL
++        fromService:
++          name: a30-ai-platform-redis
++          type: keyvalue
++          property: connectionString
++
++  - type: keyvalue
++    name: a30-ai-platform-redis
++    region: virginia
++    plan: free
++    maxmemoryPolicy: noeviction
++    persistenceMode: off
++    ipAllowList: []
++
++databases:
++  - name: a30-ai-platform-db
++    region: virginia
++    plan: free
++    postgresMajorVersion: 16
++    databaseName: a30_ai_platform_db
++    user: a30_ai_platform_db_user
++    ipAllowList: []
+@@ -25,6 +25,7 @@ def test_ai_app_user_and_force_rls_block_cross_tenant_reads_and_writes(self) ->
+         t1 = str(uuid4())
+         t2 = str(uuid4())
+         u1 = str(uuid4())
++        u2 = str(uuid4())
+         p1 = str(uuid4())
+ 
+         with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+@@ -40,11 +41,22 @@ def test_ai_app_user_and_force_rls_block_cross_tenant_reads_and_writes(self) ->
+                 (t1, f"t1-{t1[:8]}", "Tenant 1", t2, f"t2-{t2[:8]}", "Tenant 2"),
+             )
+             admin_conn.execute(
+-                "INSERT INTO users (id, email, display_name, password_hash) VALUES (%s, %s, %s, %s)",
+-                (u1, f"u-{u1[:8]}@test.local", "Test User", "hash"),
++                "INSERT INTO users (id, email, display_name, password_hash) VALUES (%s, %s, %s, %s), (%s, %s, %s, %s)",
++                (u1, f"u-{u1[:8]}@test.local", "Test User", "hash",
++                 u2, f"u-{u2[:8]}@test.local", "Other User", "hash"),
++            )
++            admin_conn.execute(
++                "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (%s, %s, %s, 'owner', 'active', now()), (%s, %s, %s, 'owner', 'active', now())",
++                (str(uuid4()), t1, u1, str(uuid4()), t2, u2),
+             )
+             admin_conn.commit()
+ 
++        # Before tenant selection, an authenticated user can discover only their own memberships.
++        with db_session(TEST_PG_URL) as conn:
++            conn.set_user_context(u1)
++            visible_memberships = conn.execute("SELECT tenant_id, user_id FROM tenant_memberships").fetchall()
++            self.assertEqual([(str(row["tenant_id"]), str(row["user_id"])) for row in visible_memberships], [(t1, u1)])
++
+         # Tenant 1 creates and reads its own project through db_session (which sets ROLE ai_app_user + app.tenant_id)
+         with db_session(TEST_PG_URL, tenant_id=t1) as conn:
+             conn.execute(
+@@ -68,5 +80,215 @@ def test_ai_app_user_and_force_rls_block_cross_tenant_reads_and_writes(self) ->
+                 )
+ 
+ 
++
++    def test_all_tenant_scoped_tables_enforce_force_rls(self) -> None:
++        import psycopg
++        from psycopg.rows import dict_row
++
++        tenant_tables = (
++            "tenant_memberships", "projects", "agent_definitions", "agent_instances", "tasks",
++            "task_dependencies", "conversations", "messages", "memory_items",
++            "tool_connections", "approval_requests", "audit_events",
++            "outbox_events", "idempotency_records", "refresh_tokens", "devices",
++            "documents", "document_chunks", "skills", "notifications",
++            "usage_records", "tenant_budgets", "skill_runs", "oauth_states",
++            "oauth_tokens", "authorized_assets", "detection_rules",
++            "security_events", "security_incidents", "incident_responses",
++        )
++        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as conn:
++            rows = conn.execute(
++                """
++                SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity,
++                       EXISTS (
++                           SELECT 1 FROM pg_policies p
++                           WHERE p.schemaname = 'public'
++                             AND p.tablename = c.relname
++                             AND p.policyname = 'tenant_isolation'
++                       ) AS has_tenant_policy
++                FROM pg_class c
++                JOIN pg_namespace n ON n.oid = c.relnamespace
++                JOIN pg_attribute a
++                  ON a.attrelid = c.oid
++                 AND a.attname = 'tenant_id'
++                 AND a.attnum > 0
++                 AND NOT a.attisdropped
++                WHERE n.nspname = 'public'
++                  AND c.relkind = 'r'
++                """,
++            ).fetchall()
++
++        by_name = {row["relname"]: row for row in rows}
++        self.assertEqual(set(by_name), set(tenant_tables), "A tenant-scoped table is missing from the migrated schema")
++        for table_name in tenant_tables:
++            with self.subTest(table=table_name):
++                row = by_name[table_name]
++                self.assertTrue(row["relrowsecurity"], f"{table_name} must have RLS enabled")
++                self.assertTrue(row["relforcerowsecurity"], f"{table_name} must FORCE RLS")
++                self.assertTrue(row["has_tenant_policy"], f"{table_name} must have tenant_isolation policy")
++
++
++    def test_cookie_session_refresh_works_with_postgres_rls_role(self) -> None:
++        app_db_url = os.getenv("TEST_POSTGRES_APP_URL")
++        if not app_db_url:
++            self.skipTest("TEST_POSTGRES_APP_URL not set")
++        os.environ.setdefault("OPENAI_API_KEY", "ci-integration-provider-key-not-used")
++        os.environ.setdefault("MODEL_PROVIDER", "auto")
++        from fastapi.testclient import TestClient
++        from app.main import app
++
++        os.environ["DATABASE_URL"] = app_db_url
++        client = TestClient(app, base_url="https://testserver")
++        tenant_slug = f"rls-auth-{uuid4().hex[:10]}"
++        credentials = {
++            "email": f"{tenant_slug}@example.test",
++            "password": "Strong-Integration-Password-2026!",
++            "display_name": "PostgreSQL Integration",
++            "tenant_name": "PostgreSQL Integration Workspace",
++            "tenant_slug": tenant_slug,
++        }
++
++        registered = client.post("/api/v1/auth/register", json=credentials)
++        self.assertEqual(registered.status_code, 201, registered.text)
++
++        login = client.post(
++            "/api/v1/auth/session",
++            json={"email": credentials["email"], "password": credentials["password"]},
++        )
++        self.assertEqual(login.status_code, 200, login.text)
++        first_refresh = login.json()["data"]["refresh_token"]
++        csrf = login.json()["data"]["csrf_token"]
++
++        refreshed = client.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": csrf})
++        self.assertEqual(refreshed.status_code, 200, refreshed.text)
++        second_refresh = refreshed.json()["data"]["refresh_token"]
++        self.assertNotEqual(first_refresh, second_refresh)
++
++        csrf_after_rotation = refreshed.json()["data"]["csrf_token"]
++        logged_out = client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": csrf_after_rotation})
++        self.assertEqual(logged_out.status_code, 200, logged_out.text)
++
++        revoked = client.post("/api/v1/auth/refresh", json={"refresh_token": second_refresh})
++        self.assertEqual(revoked.status_code, 401)
++
++        # Two concurrent requests using the same refresh token must serialize:
++        # exactly one rotates it, while the replay detector revokes that family.
++        race_login = client.post(
++            "/api/v1/auth/session",
++            json={"email": credentials["email"], "password": credentials["password"]},
++        )
++        self.assertEqual(race_login.status_code, 200, race_login.text)
++        race_refresh = race_login.json()["data"]["refresh_token"]
++
++        from concurrent.futures import ThreadPoolExecutor
++
++        def refresh_same_token(_: int):
++            with TestClient(app, base_url="https://testserver") as concurrent_client:
++                return concurrent_client.post(
++                    "/api/v1/auth/refresh",
++                    json={"refresh_token": race_refresh},
++                )
++
++        with ThreadPoolExecutor(max_workers=2) as executor:
++            race_responses = list(executor.map(refresh_same_token, (1, 2)))
++
++        self.assertEqual(sorted(response.status_code for response in race_responses), [200, 401])
++        rotated = next(response for response in race_responses if response.status_code == 200)
++        raced_descendant = rotated.json()["data"]["refresh_token"]
++        family_revoked = client.post(
++            "/api/v1/auth/refresh",
++            json={"refresh_token": raced_descendant},
++        )
++        self.assertEqual(family_revoked.status_code, 401)
++
++        # Logout and refresh on the same token must also serialize so logout
++        # cannot miss a descendant inserted by a concurrent rotation.
++        logout_login = client.post(
++            "/api/v1/auth/session",
++            json={"email": credentials["email"], "password": credentials["password"]},
++        )
++        self.assertEqual(logout_login.status_code, 200, logout_login.text)
++        logout_race_token = logout_login.json()["data"]["refresh_token"]
++
++        def refresh_or_logout(action: str):
++            with TestClient(app, base_url="https://testserver") as concurrent_client:
++                endpoint = "/api/v1/auth/refresh" if action == "refresh" else "/api/v1/auth/logout"
++                return concurrent_client.post(endpoint, json={"refresh_token": logout_race_token})
++
++        with ThreadPoolExecutor(max_workers=2) as executor:
++            refresh_response, logout_response = list(executor.map(refresh_or_logout, ("refresh", "logout")))
++
++        self.assertEqual(logout_response.status_code, 200, logout_response.text)
++        self.assertIn(refresh_response.status_code, (200, 401))
++        if refresh_response.status_code == 200:
++            descendant = refresh_response.json()["data"]["refresh_token"]
++            self.assertEqual(
++                client.post("/api/v1/auth/refresh", json={"refresh_token": descendant}).status_code,
++                401,
++            )
++
++        # An old token replay must revoke a concurrently rotated descendant in
++        # the same family, even though the requests lock different token rows.
++        replay_login = client.post(
++            "/api/v1/auth/session",
++            json={"email": credentials["email"], "password": credentials["password"]},
++        )
++        self.assertEqual(replay_login.status_code, 200, replay_login.text)
++        stale_refresh = replay_login.json()["data"]["refresh_token"]
++        current_response = client.post("/api/v1/auth/refresh", json={"refresh_token": stale_refresh})
++        self.assertEqual(current_response.status_code, 200, current_response.text)
++        current_refresh = current_response.json()["data"]["refresh_token"]
++
++        def refresh_or_replay(action: str):
++            with TestClient(app, base_url="https://testserver") as concurrent_client:
++                token = stale_refresh if action == "replay" else current_refresh
++                return concurrent_client.post("/api/v1/auth/refresh", json={"refresh_token": token})
++
++        with ThreadPoolExecutor(max_workers=2) as executor:
++            replay_response, current_rotation = list(executor.map(refresh_or_replay, ("replay", "refresh")))
++
++        self.assertEqual(replay_response.status_code, 401, replay_response.text)
++        self.assertIn(current_rotation.status_code, (200, 401), current_rotation.text)
++        if current_rotation.status_code == 200:
++            latest_descendant = current_rotation.json()["data"]["refresh_token"]
++            self.assertEqual(
++                client.post("/api/v1/auth/refresh", json={"refresh_token": latest_descendant}).status_code,
++                401,
++            )
++
++        # Logout with an older token must also serialize against rotation of
++        # the current descendant, not just against refresh of the same token.
++        logout_family_login = client.post(
++            "/api/v1/auth/session",
++            json={"email": credentials["email"], "password": credentials["password"]},
++        )
++        self.assertEqual(logout_family_login.status_code, 200, logout_family_login.text)
++        old_logout_token = logout_family_login.json()["data"]["refresh_token"]
++        current_login_refresh = client.post(
++            "/api/v1/auth/refresh",
++            json={"refresh_token": old_logout_token},
++        )
++        self.assertEqual(current_login_refresh.status_code, 200, current_login_refresh.text)
++        latest_refresh = current_login_refresh.json()["data"]["refresh_token"]
++
++        def refresh_or_stale_logout(action: str):
++            with TestClient(app, base_url="https://testserver") as concurrent_client:
++                if action == "logout":
++                    return concurrent_client.post("/api/v1/auth/logout", json={"refresh_token": old_logout_token})
++                return concurrent_client.post("/api/v1/auth/refresh", json={"refresh_token": latest_refresh})
++
++        with ThreadPoolExecutor(max_workers=2) as executor:
++            stale_logout, concurrent_rotation = list(
++                executor.map(refresh_or_stale_logout, ("logout", "refresh"))
++            )
++
++        self.assertEqual(stale_logout.status_code, 200, stale_logout.text)
++        self.assertIn(concurrent_rotation.status_code, (200, 401), concurrent_rotation.text)
++        if concurrent_rotation.status_code == 200:
++            final_descendant = concurrent_rotation.json()["data"]["refresh_token"]
++            self.assertEqual(
++                client.post("/api/v1/auth/refresh", json={"refresh_token": final_descendant}).status_code,
++                401,
++            )
++
+ if __name__ == "__main__":
+     unittest.main()
+@@ -15,10 +15,12 @@
+ 
+ OPENAI_KEY = os.getenv("OPENAI_API_KEY")
+ GEMINI_KEY = os.getenv("GEMINI_API_KEY")
++PROVIDER_TEST_MODE = os.getenv("PROVIDER_TEST_MODE", "all").strip().lower()
++GEMINI_FREE_MODE = PROVIDER_TEST_MODE == "gemini_free"
+ 
+ 
+ class TestRealLLMSmokeP4(unittest.TestCase):
+-    @unittest.skipUnless(OPENAI_KEY, "OPENAI_API_KEY not set; skipping real OpenAI smoke test")
++    @unittest.skipUnless(OPENAI_KEY and not GEMINI_FREE_MODE, "OpenAI live smoke test disabled in Gemini free-tier mode")
+     def test_real_openai_completion(self) -> None:
+         provider = OpenAILLMProvider(OPENAI_KEY)  # type: ignore[arg-type]
+         resp = provider.generate(messages=[LLMMessage(role="user", content="Reply with OK only.")], model="gpt-4o-mini")
+@@ -29,7 +31,7 @@ def test_real_openai_completion(self) -> None:
+     @unittest.skipUnless(GEMINI_KEY, "GEMINI_API_KEY not set; skipping real Gemini smoke test")
+     def test_real_gemini_completion(self) -> None:
+         provider = GeminiLLMProvider(GEMINI_KEY)  # type: ignore[arg-type]
+-        resp = provider.generate(messages=[LLMMessage(role="user", content="Reply with OK only.")], model="gemini-2.5-flash")
++        resp = provider.generate(messages=[LLMMessage(role="user", content="Reply with OK only.")], model="gemini-3.5-flash-lite")  # Free-tier model for the initial no-billing deployment.
+         self.assertTrue(resp.is_actual_usage)
+         self.assertGreater(resp.tokens_in, 0)
+         self.assertIn("OK", resp.content.upper())
+@@ -81,10 +81,15 @@ def test_03_ci_cd_compose_monitoring_and_backup_files_present_and_hardened(self)
+         ci = (ROOT_DIR / ".github" / "workflows" / "ci-cd.yml").read_text(encoding="utf-8")
+         self.assertIn("pip-audit", ci)
+         self.assertIn("gitleaks", ci)
+-        self.assertIn("aquasec/trivy:0.57.1", ci)
++        self.assertIn("aquasec/trivy:0.76.2", ci)
++        self.assertIn("Container configuration security scan (Trivy)", ci)
+         self.assertIn("docker run", ci)
+         self.assertIn("npm run build", ci)
+         self.assertIn("assembleDebug", ci)
++        key_step = ci.split("- name: Create and mask ephemeral API signing key", 1)[1].split("- name:", 1)[0]
++        self.assertIn("::add-mask::", key_step)
++        self.assertIn('echo "APP_SECRET_KEY=$APP_SECRET_KEY" >> "$GITHUB_ENV"', key_step)
++        self.assertNotIn("print('APP_SECRET_KEY='", key_step)
+ 
+         prod_compose = (ROOT_DIR / "infra" / "containers" / "docker-compose.prod.yml").read_text(encoding="utf-8")
+         self.assertIn("internal: true", prod_compose)
+@@ -111,6 +116,14 @@ def test_03_ci_cd_compose_monitoring_and_backup_files_present_and_hardened(self)
+         self.assertTrue((ROOT_DIR / "docs" / "PRODUCTION_DEPLOYMENT_GUIDE.md").exists())
+         self.assertTrue((ROOT_DIR / "docs" / "P9_VALIDATION_REPORT.md").exists())
+ 
++    def test_04_membership_rls_migration_downgrade_never_disables_isolation(self) -> None:
++        migration = (ROOT_DIR / "migrations" / "versions" / "0009_tenant_membership_rls.py").read_text(encoding="utf-8")
++        downgrade = migration.split("def downgrade() -> None:", 1)[1]
++        self.assertIn("ENABLE ROW LEVEL SECURITY", downgrade)
++        self.assertIn("FORCE ROW LEVEL SECURITY", downgrade)
++        self.assertNotIn("DISABLE ROW LEVEL SECURITY", downgrade)
++        self.assertNotIn("DROP POLICY", downgrade)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+@@ -0,0 +1,73 @@
++from __future__ import annotations
++
++import os
++import sys
++import unittest
++from pathlib import Path
++from unittest.mock import patch
++
++ROOT_DIR = Path(__file__).resolve().parents[2]
++for pkg in ("apps/api", "apps/worker", "packages/providers"):
++    path = str(ROOT_DIR / pkg)
++    if path not in sys.path:
++        sys.path.insert(0, path)
++
++from providers.router import ModelRouter
++from worker import main as worker_main
++
++
++class TestProviderSelectionAndWorkerPreflightP93(unittest.TestCase):
++    def test_auto_mode_discovers_all_configured_real_providers(self) -> None:
++        env = {
++            "APP_ENV": "production",
++            "MODEL_PROVIDER": "auto",
++            "OPENAI_API_KEY": "sk-" + "a" * 40,
++            "GEMINI_API_KEY": "gk-" + "b" * 40,
++        }
++        with patch.dict(os.environ, env, clear=True):
++            router = ModelRouter()
++        self.assertEqual(set(router.providers), {"openai", "gemini"})
++
++    def test_explicit_openai_mode_does_not_fallback_to_gemini(self) -> None:
++        env = {
++            "APP_ENV": "production",
++            "MODEL_PROVIDER": "openai",
++            "OPENAI_API_KEY": "sk-" + "a" * 40,
++            "GEMINI_API_KEY": "gk-" + "b" * 40,
++        }
++        with patch.dict(os.environ, env, clear=True):
++            router = ModelRouter()
++        self.assertEqual(set(router.providers), {"openai"})
++
++    def test_explicit_provider_without_matching_key_fails_closed(self) -> None:
++        env = {
++            "APP_ENV": "production",
++            "MODEL_PROVIDER": "openai",
++            "GEMINI_API_KEY": "gk-" + "b" * 40,
++        }
++        with patch.dict(os.environ, env, clear=True):
++            with self.assertRaisesRegex(RuntimeError, "requires its matching API key"):
++                ModelRouter()
++
++    def test_mock_provider_is_development_only(self) -> None:
++        with patch.dict(os.environ, {"APP_ENV": "production", "MODEL_PROVIDER": "mock"}, clear=True):
++            with self.assertRaisesRegex(RuntimeError, "forbidden"):
++                ModelRouter()
++        with patch.dict(os.environ, {"APP_ENV": "development", "MODEL_PROVIDER": "mock"}, clear=True):
++            self.assertEqual(set(ModelRouter().providers), {"mock"})
++
++    def test_worker_runs_security_preflight_before_processing(self) -> None:
++        with (
++            patch.object(worker_main, "validate_security_config") as validate,
++            patch.object(worker_main, "init_db") as init_db,
++            patch.object(worker_main, "RedisTaskQueue"),
++            patch.object(worker_main, "process_pending_tasks", side_effect=KeyboardInterrupt),
++        ):
++            with self.assertRaises(KeyboardInterrupt):
++                worker_main.run_forever()
++        validate.assert_called_once_with()
++        init_db.assert_called_once_with()
++
++
++if __name__ == "__main__":
++    unittest.main()
+@@ -0,0 +1,61 @@
++from __future__ import annotations
++
++import os
++import sys
++import unittest
++from pathlib import Path
++from unittest.mock import patch
++
++ROOT_DIR = Path(__file__).resolve().parents[2]
++API_DIR = ROOT_DIR / "apps" / "api"
++if str(API_DIR) not in sys.path:
++    sys.path.insert(0, str(API_DIR))
++
++from app.config import validate_security_config
++
++
++BASE_ENV = {
++    "APP_ENV": "production",
++    "APP_SECRET_KEY": "a" * 48,
++    "CORS_ALLOWED_ORIGINS": "https://console.example.com",
++    "DATABASE_URL": "postgresql://app:strong-password@db:5432/a30",
++    "MODEL_PROVIDER": "auto",
++}
++
++
++class TestProviderStartupGuardP93(unittest.TestCase):
++    def test_production_accepts_real_provider_with_auto_selection(self) -> None:
++        env = {**BASE_ENV, "OPENAI_API_KEY": "sk-" + "x" * 40}
++        with patch.dict(os.environ, env, clear=True):
++            validate_security_config()
++
++    def test_production_rejects_missing_real_provider_keys(self) -> None:
++        with patch.dict(os.environ, BASE_ENV, clear=True):
++            with self.assertRaisesRegex(RuntimeError, "At least one real model provider key"):
++                validate_security_config()
++
++    def test_production_rejects_mock_and_unknown_provider_modes(self) -> None:
++        for provider in ("mock", "stub", "unknown"):
++            with self.subTest(provider=provider), patch.dict(
++                os.environ,
++                {**BASE_ENV, "MODEL_PROVIDER": provider, "GEMINI_API_KEY": "gk-" + "x" * 40},
++                clear=True,
++            ):
++                with self.assertRaisesRegex(RuntimeError, "MODEL_PROVIDER"):
++                    validate_security_config()
++
++    def test_explicit_provider_requires_its_own_key(self) -> None:
++        env = {**BASE_ENV, "MODEL_PROVIDER": "gemini", "OPENAI_API_KEY": "sk-" + "x" * 40}
++        with patch.dict(os.environ, env, clear=True):
++            with self.assertRaisesRegex(RuntimeError, "requires its matching API key"):
++                validate_security_config()
++
++    def test_staging_has_the_same_real_provider_requirement(self) -> None:
++        env = {**BASE_ENV, "APP_ENV": "staging"}
++        with patch.dict(os.environ, env, clear=True):
++            with self.assertRaisesRegex(RuntimeError, "At least one real model provider key"):
++                validate_security_config()
++
++
++if __name__ == "__main__":
++    unittest.main()

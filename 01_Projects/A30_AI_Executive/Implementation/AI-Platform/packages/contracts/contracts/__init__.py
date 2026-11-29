@@ -1,0 +1,309 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any, Generic, TypeVar
+from uuid import uuid4
+
+from pydantic import BaseModel, Field
+
+T = TypeVar("T")
+
+
+class ResponseMeta(BaseModel):
+    request_id: str
+    schema_version: str = "1.0"
+
+
+class ApiEnvelope(BaseModel, Generic[T]):
+    data: T
+    meta: ResponseMeta
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    details: dict[str, Any] | list[Any] = Field(default_factory=dict)
+
+
+class ErrorEnvelope(BaseModel):
+    error: ErrorDetail
+    meta: ResponseMeta
+
+
+class CloudEvent(BaseModel):
+    specversion: str = "1.0"
+    id: str = Field(default_factory=lambda: str(uuid4()))
+    source: str
+    type: str
+    subject: str
+    time: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"))
+    tenantid: str
+    correlationid: str
+    datacontenttype: str = "application/json"
+    data: dict[str, Any] = Field(default_factory=dict)
+
+
+class RegisterRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=8, max_length=128)
+    display_name: str = Field(min_length=1, max_length=120)
+    tenant_name: str = Field(min_length=2, max_length=120)
+    tenant_slug: str = Field(min_length=2, max_length=64, pattern=r"^[a-z0-9-]+$")
+
+
+class SessionCreateRequest(BaseModel):
+    email: str
+    password: str
+    tenant_slug: str | None = None
+    device_id: str | None = None
+
+
+class SessionResponse(BaseModel):
+    access_token: str
+    refresh_token: str | None = None
+    csrf_token: str | None = None
+    token_type: str = "bearer"
+    expires_in: int
+    tenant_id: str
+    user_id: str
+    role: str
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str | None = None
+
+
+class LogoutRequest(BaseModel):
+    refresh_token: str | None = None
+
+
+class ProjectCreateRequest(BaseModel):
+    key: str = Field(min_length=2, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
+    name: str = Field(min_length=1, max_length=200)
+    description: str = ""
+
+
+class ProjectUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    status: str | None = Field(default=None, pattern=r"^(active|archived)$")
+
+
+class ProjectResponse(BaseModel):
+    id: str
+    tenant_id: str
+    owner_id: str
+    key: str
+    name: str
+    description: str
+    status: str
+    created_at: str
+
+
+class AgentDefinitionCreateRequest(BaseModel):
+    project_id: str
+    key: str = Field(min_length=2, max_length=64)
+    name: str = Field(min_length=1, max_length=200)
+    profile: dict[str, Any] = Field(default_factory=dict)
+    capabilities: list[str] = Field(default_factory=list)
+    policies: dict[str, Any] = Field(default_factory=dict)
+    max_autonomy_level: int = Field(default=2, ge=1, le=5)
+
+
+class AgentDefinitionApproveRequest(BaseModel):
+    version: int = Field(ge=1)
+    review_note: str = ""
+
+
+class AgentInstanceCreateRequest(BaseModel):
+    definition_id: str
+    autonomy_level: int = Field(default=2, ge=1, le=5)
+    config: dict[str, Any] = Field(default_factory=dict)
+
+
+class AgentInstanceStopRequest(BaseModel):
+    graceful: bool = True
+
+
+class TaskCreateRequest(BaseModel):
+    project_id: str
+    title: str = Field(min_length=1, max_length=300)
+    task_type: str = "general"
+    priority: int = Field(default=3, ge=1, le=5)
+    input: dict[str, Any] = Field(default_factory=dict)
+    deadline_at: str | None = None
+    dependencies: list[str] = Field(default_factory=list)
+    budget_max_usd: float = Field(default=5.0, gt=0)
+
+
+class TaskCancelRequest(BaseModel):
+    reason: str = "cancelled_by_user"
+
+
+class ConversationCreateRequest(BaseModel):
+    project_id: str
+    title: str = Field(default="محادثة جديدة", min_length=1, max_length=200)
+
+
+class MessageCreateRequest(BaseModel):
+    content: str = Field(min_length=1)
+    attachments: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class MemoryItemCreateRequest(BaseModel):
+    project_id: str | None = None
+    subject: str = Field(min_length=1, max_length=200)
+    memory_type: str = Field(pattern=r"^(working|episodic|semantic|procedural|profile)$")
+    category: str = Field(default="fact", pattern=r"^(preference|fact|project_context|instruction|reference)$")
+    content: str = Field(min_length=1)
+    source: str = Field(min_length=1)
+    sensitivity: str = Field(default="internal", pattern=r"^(public|internal|confidential|restricted)$")
+    confidence: float = Field(default=0.8, ge=0.0, le=1.0)
+
+
+class MemoryApproveRequest(BaseModel):
+    decision: str = Field(pattern=r"^(active|superseded|rejected)$")
+    supersedes_id: str | None = None
+
+
+class ApprovalDecisionRequest(BaseModel):
+    decision: str = Field(pattern=r"^(approved|rejected)$")
+    reason: str = Field(min_length=1)
+
+
+class DeviceEnrollRequest(BaseModel):
+    platform: str = Field(pattern=r"^(android|web|desktop)$")
+    device_name: str = Field(min_length=1, max_length=120)
+    model: str = ""
+    os_version: str = ""
+    capabilities: dict[str, Any] = Field(default_factory=dict)
+    shizuku_available: bool = False
+
+
+class DocumentCreateRequest(BaseModel):
+    project_id: str | None = None
+    filename: str = Field(min_length=1, max_length=255)
+    storage_key: str = Field(min_length=1, max_length=512)
+    mime_type: str = Field(min_length=1, max_length=128)
+    size_bytes: int = Field(ge=0)
+    checksum: str = Field(min_length=8, max_length=128)
+
+
+class SkillCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
+    version: str = Field(default="1.0.0", min_length=1, max_length=32)
+    description: str = ""
+    manifest: dict[str, Any] = Field(default_factory=dict)
+    checksum: str = Field(min_length=8, max_length=128)
+    risk_level: str = Field(default="medium", pattern=r"^(low|medium|high|critical)$")
+
+
+class IntegrationCreateRequest(BaseModel):
+    project_id: str | None = None
+    provider: str = Field(min_length=2, max_length=64)
+    name: str = Field(min_length=1, max_length=120)
+    credential_ref: str = Field(min_length=4, max_length=255)
+    scopes: list[str] = Field(default_factory=list)
+
+
+class PaginatedResponse(BaseModel):
+    items: list[dict[str, Any]]
+    next_cursor: str | None = None
+
+
+class PlanExecuteRequest(BaseModel):
+    project_id: str
+    prompt: str = Field(min_length=1, max_length=4000)
+    autonomy_level: int = Field(default=2, ge=1, le=5)
+    auto_create_task: bool = True
+    budget_max_usd: float = Field(default=5.0, gt=0)
+
+
+class MemoryItemUpdateRequest(BaseModel):
+    content: str | None = Field(default=None, min_length=1)
+    category: str | None = Field(default=None, pattern=r"^(preference|fact|project_context|instruction|reference)$")
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    resolve_conflict: bool = False
+
+
+class DocumentUploadRequest(BaseModel):
+    project_id: str | None = None
+    filename: str = Field(min_length=1, max_length=255)
+    mime_type: str = Field(min_length=1, max_length=128)
+    content_base64: str = Field(min_length=1)
+    chunk_size: int = Field(default=800, ge=100, le=4000)
+    chunk_overlap: int = Field(default=150, ge=0, le=1000)
+
+
+class BudgetUpdateRequest(BaseModel):
+    daily_limit_usd: float = Field(gt=0)
+    monthly_limit_usd: float = Field(gt=0)
+    warn_threshold_pct: int = Field(default=70, ge=1, le=99)
+    critical_threshold_pct: int = Field(default=90, ge=1, le=100)
+
+
+class SkillUpdateRequest(BaseModel):
+    description: str | None = None
+    manifest: dict[str, Any] | None = None
+    changelog: str = ""
+    approval_status: str | None = Field(default=None, pattern=r"^(draft|disabled)$")
+
+
+class SkillExecuteRequest(BaseModel):
+    inputs: dict[str, Any] = Field(default_factory=dict)
+    approval_valid: bool = False
+
+
+class OAuthConnectRequest(BaseModel):
+    provider: str = Field(pattern=r"^(google|microsoft)$")
+    redirect_uri: str = Field(min_length=5, max_length=512)
+    scopes: list[str] = Field(min_length=1)
+
+
+class OAuthCallbackRequest(BaseModel):
+    provider: str = Field(pattern=r"^(google|microsoft)$")
+    state: str = Field(min_length=10)
+    code: str = Field(min_length=4)
+    redirect_uri: str = Field(min_length=5, max_length=512)
+
+
+class AuthorizedAssetCreateRequest(BaseModel):
+    asset_type: str = Field(pattern=r"^(domain|ip|server|application|cloud_resource|endpoint)$")
+    identifier: str = Field(min_length=2, max_length=255)
+    display_name: str = Field(min_length=1, max_length=120)
+    authorization_proof: str = Field(min_length=5, max_length=1000)
+    scope_notes: str = ""
+    authorized_until: str = Field(min_length=10)
+
+
+class SecurityEventIngestRequest(BaseModel):
+    asset_id: str
+    source: str = Field(min_length=1, max_length=64)
+    event_type: str = Field(min_length=1, max_length=120)
+    raw_summary: str = Field(min_length=1, max_length=2000)
+    occurred_at: str | None = None
+    session_id: str | None = None
+
+
+class DetectionRuleCreateRequest(BaseModel):
+    rule_key: str = Field(min_length=2, max_length=64)
+    name: str = Field(min_length=2, max_length=160)
+    severity: str = Field(pattern=r"^(low|medium|high|critical)$")
+    mitre_tactic: str = ""
+    mitre_technique: str = ""
+    condition_json: dict[str, Any] = Field(default_factory=dict)
+
+
+class IncidentCorrelateRequest(BaseModel):
+    asset_id: str
+    title: str = Field(min_length=3, max_length=200)
+
+
+class IncidentStatusUpdateRequest(BaseModel):
+    status: str = Field(pattern=r"^(detected|triaged|investigating|contained|resolved|closed)$")
+
+
+class IncidentResponseProposeRequest(BaseModel):
+    action_type: str = Field(pattern=r"^(preserve_evidence|revoke_sessions|disable_account|isolate_device|rotate_secret)$")
+    target_ref: str = Field(min_length=1, max_length=255)
+    reason: str = Field(min_length=3, max_length=500)

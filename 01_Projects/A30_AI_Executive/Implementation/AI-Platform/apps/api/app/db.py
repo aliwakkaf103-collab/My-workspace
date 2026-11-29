@@ -1,0 +1,717 @@
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterator, Sequence
+from uuid import uuid4
+
+from app.config import settings
+from app.security import hash_password
+
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:  # pragma: no cover - optional in local SQLite-only dev/test
+    psycopg = None  # type: ignore[assignment]
+    dict_row = None  # type: ignore[assignment]
+
+
+SQLITE_DDL = """
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS tenants (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    plan TEXT NOT NULL DEFAULT 'standard',
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    display_name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    mfa_enabled INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tenant_memberships (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    role TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at TEXT NOT NULL,
+    UNIQUE (tenant_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    owner_id TEXT NOT NULL REFERENCES users(id),
+    key TEXT NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (tenant_id, key)
+);
+
+CREATE TABLE IF NOT EXISTS agent_definitions (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    project_id TEXT NOT NULL REFERENCES projects(id),
+    key TEXT NOT NULL,
+    name TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    status TEXT NOT NULL DEFAULT 'draft',
+    profile TEXT NOT NULL DEFAULT '{}',
+    capabilities TEXT NOT NULL DEFAULT '[]',
+    policies TEXT NOT NULL DEFAULT '{}',
+    max_autonomy_level INTEGER NOT NULL DEFAULT 2,
+    approved_by TEXT,
+    approved_at TEXT,
+    review_note TEXT,
+    created_by TEXT NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (tenant_id, project_id, key, version)
+);
+
+CREATE TABLE IF NOT EXISTS agent_instances (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    project_id TEXT NOT NULL REFERENCES projects(id),
+    definition_id TEXT NOT NULL REFERENCES agent_definitions(id),
+    definition_version INTEGER NOT NULL,
+    state TEXT NOT NULL DEFAULT 'created',
+    autonomy_level INTEGER NOT NULL DEFAULT 1,
+    config TEXT NOT NULL DEFAULT '{}',
+    last_heartbeat_at TEXT,
+    operation_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tasks (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    project_id TEXT NOT NULL REFERENCES projects(id),
+    parent_task_id TEXT,
+    assigned_instance_id TEXT,
+    created_by TEXT NOT NULL REFERENCES users(id),
+    title TEXT NOT NULL,
+    task_type TEXT NOT NULL DEFAULT 'general',
+    priority INTEGER NOT NULL DEFAULT 3,
+    status TEXT NOT NULL DEFAULT 'pending',
+    input TEXT NOT NULL DEFAULT '{}',
+    plan_json TEXT NOT NULL DEFAULT '{}',
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    result TEXT,
+    error_detail TEXT,
+    budget_max_usd REAL NOT NULL DEFAULT 5.0,
+    cost_usd REAL NOT NULL DEFAULT 0.0,
+    operation_id TEXT NOT NULL,
+    deadline_at TEXT,
+    locked_by TEXT,
+    locked_at TEXT,
+    lock_expires_at TEXT,
+    max_attempts INTEGER NOT NULL DEFAULT 3,
+    next_retry_at TEXT,
+    cancel_requested_at TEXT,
+    started_at TEXT,
+    completed_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS task_dependencies (
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    task_id TEXT NOT NULL REFERENCES tasks(id),
+    depends_on_task_id TEXT NOT NULL REFERENCES tasks(id),
+    dependency_type TEXT NOT NULL DEFAULT 'finish_to_start',
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (task_id, depends_on_task_id)
+);
+
+CREATE TABLE IF NOT EXISTS conversations (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    project_id TEXT NOT NULL REFERENCES projects(id),
+    title TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    conversation_id TEXT NOT NULL REFERENCES conversations(id),
+    sequence_no INTEGER NOT NULL,
+    sender_type TEXT NOT NULL,
+    sender_id TEXT,
+    content TEXT NOT NULL,
+    attachments TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL,
+    UNIQUE (tenant_id, conversation_id, sequence_no)
+);
+
+CREATE TABLE IF NOT EXISTS memory_items (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    project_id TEXT,
+    subject TEXT NOT NULL,
+    memory_type TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'candidate',
+    content TEXT NOT NULL,
+    sensitivity TEXT NOT NULL DEFAULT 'internal',
+    confidence REAL NOT NULL DEFAULT 0.7,
+    source TEXT NOT NULL,
+    provenance TEXT NOT NULL DEFAULT '{}',
+    owner_user_id TEXT,
+    category TEXT NOT NULL DEFAULT 'fact',
+    embedding TEXT,
+    embedding_model TEXT NOT NULL DEFAULT '',
+    conflict_with_id TEXT,
+    supersedes_id TEXT,
+    expires_at TEXT,
+    reviewed_by TEXT,
+    reviewed_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tool_connections (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    project_id TEXT,
+    provider TEXT NOT NULL,
+    name TEXT NOT NULL,
+    credential_ref TEXT NOT NULL,
+    scopes TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'active',
+    last_rotated_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS approval_requests (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    project_id TEXT NOT NULL REFERENCES projects(id),
+    task_id TEXT,
+    agent_instance_id TEXT,
+    action_type TEXT NOT NULL,
+    risk_level TEXT NOT NULL,
+    payload TEXT NOT NULL DEFAULT '{}',
+    payload_hash TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    decision_reason TEXT,
+    decided_by TEXT,
+    decided_at TEXT,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS audit_events (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    actor_type TEXT NOT NULL,
+    actor_id TEXT,
+    action TEXT NOT NULL,
+    resource_type TEXT NOT NULL,
+    resource_id TEXT,
+    outcome TEXT NOT NULL,
+    correlation_id TEXT,
+    trace_id TEXT,
+    metadata TEXT NOT NULL DEFAULT '{}',
+    occurred_at TEXT NOT NULL
+);
+
+CREATE TRIGGER IF NOT EXISTS trg_audit_no_update
+BEFORE UPDATE ON audit_events
+BEGIN
+    SELECT RAISE(ABORT, 'audit_events is append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_audit_no_delete
+BEFORE DELETE ON audit_events
+BEGIN
+    SELECT RAISE(ABORT, 'audit_events is append-only');
+END;
+
+CREATE TABLE IF NOT EXISTS outbox_events (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    event_type TEXT NOT NULL,
+    aggregate_type TEXT NOT NULL,
+    aggregate_id TEXT NOT NULL,
+    aggregate_version INTEGER NOT NULL DEFAULT 1,
+    correlation_id TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at TEXT NOT NULL,
+    published_at TEXT,
+    last_error TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS idempotency_records (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    idempotency_key TEXT NOT NULL,
+    method TEXT NOT NULL,
+    path TEXT NOT NULL,
+    request_hash TEXT NOT NULL,
+    response_status INTEGER NOT NULL,
+    response_body TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (tenant_id, idempotency_key)
+);
+
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    token_hash TEXT NOT NULL UNIQUE,
+    family_id TEXT NOT NULL,
+    device_id TEXT,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT,
+    replaced_by_id TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS devices (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    platform TEXT NOT NULL,
+    device_name TEXT NOT NULL,
+    model TEXT NOT NULL DEFAULT '',
+    os_version TEXT NOT NULL DEFAULT '',
+    capabilities TEXT NOT NULL DEFAULT '{}',
+    shizuku_available INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'active',
+    last_seen_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS documents (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    project_id TEXT,
+    owner_id TEXT NOT NULL REFERENCES users(id),
+    filename TEXT NOT NULL,
+    storage_key TEXT NOT NULL,
+    mime_type TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    checksum TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    progress_pct INTEGER NOT NULL DEFAULT 0,
+    page_count INTEGER NOT NULL DEFAULT 0,
+    error_detail TEXT,
+    retention_until TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS document_chunks (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    document_id TEXT NOT NULL REFERENCES documents(id),
+    chunk_index INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    embedding TEXT,
+    page_number INTEGER,
+    section_title TEXT,
+    embedding_model TEXT NOT NULL DEFAULT '',
+    embedding_dim INTEGER NOT NULL DEFAULT 1536,
+    metadata TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    UNIQUE (document_id, chunk_index)
+);
+
+CREATE TABLE IF NOT EXISTS skills (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    name TEXT NOT NULL,
+    version TEXT NOT NULL DEFAULT '1.0.0',
+    description TEXT NOT NULL DEFAULT '',
+    manifest TEXT NOT NULL DEFAULT '{}',
+    checksum TEXT NOT NULL,
+    risk_level TEXT NOT NULL DEFAULT 'medium',
+    approval_status TEXT NOT NULL DEFAULT 'draft',
+    approved_by TEXT,
+    approved_at TEXT,
+    owner_user_id TEXT,
+    category TEXT NOT NULL DEFAULT 'general',
+    visibility TEXT NOT NULL DEFAULT 'private',
+    changelog TEXT NOT NULL DEFAULT '',
+    last_test_report TEXT NOT NULL DEFAULT '{}',
+    created_by TEXT NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (tenant_id, name, version)
+);
+
+CREATE TABLE IF NOT EXISTS skill_runs (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    skill_id TEXT NOT NULL REFERENCES skills(id),
+    version TEXT NOT NULL,
+    triggered_by TEXT NOT NULL REFERENCES users(id),
+    status TEXT NOT NULL,
+    input_json TEXT NOT NULL DEFAULT '{}',
+    output_json TEXT NOT NULL DEFAULT '{}',
+    error_detail TEXT,
+    duration_ms INTEGER NOT NULL DEFAULT 0,
+    cost_usd REAL NOT NULL DEFAULT 0.0,
+    sandbox_runtime TEXT NOT NULL DEFAULT 'rootless-ephemeral',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS oauth_states (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    provider TEXT NOT NULL,
+    state_hash TEXT NOT NULL UNIQUE,
+    code_verifier_enc TEXT NOT NULL,
+    nonce TEXT NOT NULL,
+    redirect_uri TEXT NOT NULL,
+    scopes TEXT NOT NULL DEFAULT '[]',
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS oauth_tokens (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    connection_id TEXT NOT NULL REFERENCES tool_connections(id),
+    provider TEXT NOT NULL,
+    access_token_enc TEXT NOT NULL,
+    refresh_token_enc TEXT,
+    scopes TEXT NOT NULL DEFAULT '[]',
+    expires_at TEXT,
+    rotated_at TEXT,
+    revoked_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    notification_type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    payload TEXT NOT NULL DEFAULT '{}',
+    read_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS usage_records (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    user_id TEXT,
+    project_id TEXT,
+    task_id TEXT,
+    agent_key TEXT NOT NULL DEFAULT 'general',
+    provider TEXT NOT NULL,
+    model TEXT NOT NULL,
+    tokens_in INTEGER NOT NULL DEFAULT 0,
+    tokens_out INTEGER NOT NULL DEFAULT 0,
+    cost_usd REAL NOT NULL DEFAULT 0.0,
+    is_actual INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tenant_budgets (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL UNIQUE REFERENCES tenants(id),
+    daily_limit_usd REAL NOT NULL DEFAULT 10.0,
+    monthly_limit_usd REAL NOT NULL DEFAULT 200.0,
+    warn_threshold_pct INTEGER NOT NULL DEFAULT 70,
+    critical_threshold_pct INTEGER NOT NULL DEFAULT 90,
+    updated_at TEXT NOT NULL
+);
+"""
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _active_db_url(db_url: str | None = None) -> str:
+    return db_url or os.getenv("DATABASE_URL") or settings.database_url
+
+
+def _is_postgres_url(url: str) -> bool:
+    return url.startswith(("postgresql://", "postgres://"))
+
+
+def _sqlite_path(url: str) -> str:
+    if url.startswith("sqlite:///"):
+        return url.removeprefix("sqlite:///")
+    raise ValueError(f"Unsupported SQLite DATABASE_URL: {url}")
+
+
+def _translate_qmark_to_pyformat(sql: str) -> str:
+    """Convert SQLite '?' placeholders to PostgreSQL '%s' outside single-quoted literals."""
+    out: list[str] = []
+    in_quote = False
+    i = 0
+    while i < len(sql):
+        ch = sql[i]
+        if ch == "'":
+            in_quote = not in_quote
+            out.append(ch)
+        elif ch == "?" and not in_quote:
+            out.append("%s")
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+class DBConnection:
+    """Unified DB connection wrapper supporting PostgreSQL (with RLS) and SQLite."""
+
+    def __init__(self, raw_conn: Any, dialect: str) -> None:
+        self._conn = raw_conn
+        self.dialect = dialect
+
+    def execute(self, sql: str, params: Sequence[Any] | None = None) -> Any:
+        if self.dialect == "postgresql":
+            pg_sql = _translate_qmark_to_pyformat(sql)
+            return self._conn.execute(pg_sql, params or ())
+        return self._conn.execute(sql, params or ())
+
+    def executescript(self, sql: str) -> None:
+        if self.dialect == "postgresql":
+            self._conn.execute(sql)
+        else:
+            self._conn.executescript(sql)
+
+    def set_user_context(self, user_id: str) -> None:
+        """Restrict pre-tenant membership discovery to the authenticated user."""
+        if self.dialect == "postgresql":
+            if os.getenv("POSTGRES_ENFORCE_APP_ROLE", "true").lower() == "true":
+                self._conn.execute("SET LOCAL ROLE ai_app_user")
+            self._conn.execute("SELECT set_config('app.user_id', %s, true)", (str(user_id),))
+
+    def set_tenant_context(self, tenant_id: str) -> None:
+        if self.dialect == "postgresql":
+            if os.getenv("POSTGRES_ENFORCE_APP_ROLE", "true").lower() == "true":
+                self._conn.execute("SET LOCAL ROLE ai_app_user")
+            self._conn.execute("SELECT set_config('app.tenant_id', %s, true)", (str(tenant_id),))
+
+    def commit(self) -> None:
+        self._conn.commit()
+
+    def rollback(self) -> None:
+        self._conn.rollback()
+
+    def close(self) -> None:
+        self._conn.close()
+
+
+def get_connection(db_url: str | None = None) -> DBConnection:
+    url = _active_db_url(db_url)
+    app_env = os.getenv("APP_ENV", settings.app_env).lower()
+
+    if _is_postgres_url(url):
+        if psycopg is None:
+            raise RuntimeError("psycopg is required for PostgreSQL connections. Install psycopg[binary].")
+        raw = psycopg.connect(url, row_factory=dict_row)
+        return DBConnection(raw, dialect="postgresql")
+
+    if app_env == "production":
+        raise RuntimeError("SQLite is forbidden in production. Configure a PostgreSQL DATABASE_URL.")
+
+    path = _sqlite_path(url)
+    if path != ":memory:":
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    raw = sqlite3.connect(path, check_same_thread=False)
+    raw.row_factory = sqlite3.Row
+    raw.execute("PRAGMA foreign_keys = ON;")
+    return DBConnection(raw, dialect="sqlite")
+
+
+@contextmanager
+def db_session(db_url: str | None = None, *, tenant_id: str | None = None) -> Iterator[DBConnection]:
+    conn = get_connection(db_url)
+    try:
+        if tenant_id:
+            conn.set_tenant_context(tenant_id)
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def init_db(db_url: str | None = None) -> None:
+    url = _active_db_url(db_url)
+    if _is_postgres_url(url):
+        # PostgreSQL schema is managed by Alembic migrations; only verify connectivity & optional dev seed
+        with db_session(url) as conn:
+            conn.execute("SELECT 1").fetchone()
+            if os.getenv("APP_ENV", settings.app_env).lower() == "development":
+                _seed_defaults(conn)
+        return
+
+    with db_session(url) as conn:
+        conn.executescript(SQLITE_DDL)
+        if os.getenv("APP_ENV", settings.app_env).lower() in {"development", "test"}:
+            _seed_defaults(conn)
+
+
+def _seed_defaults(conn: DBConnection) -> None:
+    existing = conn.execute("SELECT COUNT(*) AS cnt FROM tenants").fetchone()["cnt"]
+    if existing > 0:
+        return
+    now = utc_now()
+    t1 = str(uuid4())
+    t2 = str(uuid4())
+    u1 = str(uuid4())
+    u2 = str(uuid4())
+    conn.execute(
+        "INSERT INTO tenants (id, slug, name, plan, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (t1, "default", "Default Workspace", "enterprise", "active", now, now),
+    )
+    conn.execute(
+        "INSERT INTO tenants (id, slug, name, plan, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (t2, "acme", "Acme Corp", "standard", "active", now, now),
+    )
+    conn.execute(
+        "INSERT INTO users (id, email, display_name, password_hash, mfa_enabled, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (u1, "owner@ai-platform.local", "Platform Owner", hash_password("Admin123!"), bool(1) if conn.dialect == "postgresql" else 1, "active", now, now),
+    )
+    conn.execute(
+        "INSERT INTO users (id, email, display_name, password_hash, mfa_enabled, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (u2, "user@acme.local", "Acme Admin", hash_password("Acme123!"), bool(0) if conn.dialect == "postgresql" else 0, "active", now, now),
+    )
+    conn.execute(
+        "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (str(uuid4()), t1, u1, "owner", "active", now),
+    )
+    conn.execute(
+        "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (str(uuid4()), t2, u2, "admin", "active", now),
+    )
+
+    # Set tenant context for RLS-protected tables before seeding default tenant resources
+    conn.set_tenant_context(t1)
+    p1 = str(uuid4())
+    conn.execute(
+        "INSERT INTO projects (id, tenant_id, owner_id, key, name, description, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (p1, t1, u1, "core-mvp", "المشروع التأسيسي", "مساحة العمل الافتراضية لمنصة الوكلاء", "active", now, now),
+    )
+    conn.execute(
+        "INSERT INTO conversations (id, tenant_id, project_id, title, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (str(uuid4()), t1, p1, "المحادثة الأولى", u1, now, now),
+    )
+    conn.execute(
+        "INSERT INTO tool_connections (id, tenant_id, project_id, provider, name, credential_ref, scopes, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (str(uuid4()), t1, p1, "openai", "Primary Model Gateway", "env://OPENAI_API_KEY", json.dumps(["generate", "embed"]), "active", now, now),
+    )
+
+SQLITE_DDL += """
+CREATE TABLE IF NOT EXISTS authorized_assets (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    asset_type TEXT NOT NULL,
+    identifier TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    owner_id TEXT NOT NULL REFERENCES users(id),
+    authorization_proof TEXT NOT NULL,
+    scope_notes TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    authorized_until TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (tenant_id, asset_type, identifier)
+);
+
+CREATE TABLE IF NOT EXISTS detection_rules (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    rule_key TEXT NOT NULL,
+    name TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    severity TEXT NOT NULL,
+    mitre_tactic TEXT NOT NULL DEFAULT '',
+    mitre_technique TEXT NOT NULL DEFAULT '',
+    condition_json TEXT NOT NULL DEFAULT '{}',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    UNIQUE (tenant_id, rule_key, version)
+);
+
+CREATE TABLE IF NOT EXISTS security_events (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    asset_id TEXT NOT NULL REFERENCES authorized_assets(id),
+    user_id TEXT,
+    session_id TEXT,
+    source TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    mitre_tactic TEXT NOT NULL DEFAULT '',
+    mitre_technique TEXT NOT NULL DEFAULT '',
+    raw_summary TEXT NOT NULL,
+    normalized_json TEXT NOT NULL DEFAULT '{}',
+    occurred_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS security_incidents (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    asset_id TEXT NOT NULL REFERENCES authorized_assets(id),
+    title TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'detected',
+    summary TEXT NOT NULL,
+    evidence_event_ids TEXT NOT NULL DEFAULT '[]',
+    timeline_json TEXT NOT NULL DEFAULT '[]',
+    response_plan_json TEXT NOT NULL DEFAULT '[]',
+    executive_brief TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS incident_responses (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    incident_id TEXT NOT NULL REFERENCES security_incidents(id),
+    action_type TEXT NOT NULL,
+    target_ref TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending_approval',
+    approval_id TEXT,
+    executed_by TEXT,
+    executed_at TEXT,
+    result_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
+"""

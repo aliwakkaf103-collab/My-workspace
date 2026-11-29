@@ -1,0 +1,161 @@
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass
+from typing import Any
+
+from providers.llm import GeminiLLMProvider, LLMMessage, LLMProvider, LLMResponse, MockLLMProvider, OpenAILLMProvider, ToolSpec
+
+
+@dataclass(frozen=True)
+class ModelProfile:
+    provider: str
+    model_id: str
+    quality_tier: int  # 1=fast/economy, 2=balanced, 3=frontier
+    cost_per_1k_in_usd: float
+    cost_per_1k_out_usd: float
+    avg_latency_ms: int
+    supports_tools: bool = True
+    supports_json: bool = True
+
+
+DEFAULT_MODEL_CATALOG: list[ModelProfile] = [
+    ModelProfile("gemini", "gemini-2.5-flash", quality_tier=2, cost_per_1k_in_usd=0.00015, cost_per_1k_out_usd=0.0006, avg_latency_ms=450),
+    ModelProfile("openai", "gpt-4o-mini", quality_tier=2, cost_per_1k_in_usd=0.00015, cost_per_1k_out_usd=0.0006, avg_latency_ms=500),
+    ModelProfile("gemini", "gemini-2.5-pro", quality_tier=3, cost_per_1k_in_usd=0.00125, cost_per_1k_out_usd=0.005, avg_latency_ms=1100),
+    ModelProfile("openai", "gpt-4o", quality_tier=3, cost_per_1k_in_usd=0.0025, cost_per_1k_out_usd=0.01, avg_latency_ms=1200),
+]
+
+
+def load_pricing_catalog() -> list[ModelProfile]:
+    raw = os.getenv("MODEL_PRICING_JSON")
+    if not raw:
+        return DEFAULT_MODEL_CATALOG
+    items = json.loads(raw)
+    return [ModelProfile(**item) for item in items]
+
+
+def calculate_cost_usd(profile: ModelProfile, tokens_in: int, tokens_out: int) -> float:
+    return round(
+        (tokens_in / 1000.0) * profile.cost_per_1k_in_usd + (tokens_out / 1000.0) * profile.cost_per_1k_out_usd,
+        6,
+    )
+
+
+class ModelRouter:
+    """Selects optimal LLM model by task type, complexity, budget, and availability with bounded fallback."""
+
+    def __init__(
+        self,
+        *,
+        providers: dict[str, LLMProvider] | None = None,
+        catalog: list[ModelProfile] | None = None,
+        preferred_by_task: dict[str, str] | None = None,
+    ) -> None:
+        self.catalog = catalog or load_pricing_catalog()
+        self.providers = providers if providers is not None else self._discover_configured_providers()
+        self.preferred_by_task = preferred_by_task or {}
+
+    @staticmethod
+    def _discover_configured_providers() -> dict[str, LLMProvider]:
+        app_env = os.getenv("APP_ENV", "development").lower()
+        requested = os.getenv("MODEL_PROVIDER", "auto").strip().lower()
+        if requested not in {"auto", "openai", "gemini", "mock"}:
+            raise RuntimeError("MODEL_PROVIDER must be 'auto', 'openai', or 'gemini'.")
+        if requested == "mock":
+            if app_env in {"production", "staging"}:
+                raise RuntimeError("Mock model provider is forbidden in staging/production.")
+            return {"mock": MockLLMProvider()}
+
+        keys = {
+            "openai": os.getenv("OPENAI_API_KEY", "").strip(),
+            "gemini": os.getenv("GEMINI_API_KEY", "").strip(),
+        }
+        selected = ("openai", "gemini") if requested == "auto" else (requested,)
+        out: dict[str, LLMProvider] = {}
+        for name in selected:
+            key = keys.get(name, "")
+            if not key:
+                if requested != "auto":
+                    raise RuntimeError(f"MODEL_PROVIDER='{requested}' requires its matching API key.")
+                continue
+            out[name] = OpenAILLMProvider(key) if name == "openai" else GeminiLLMProvider(key)
+
+        if not out:
+            if app_env in {"production", "staging"}:
+                raise RuntimeError("At least one real LLM provider key (OPENAI_API_KEY or GEMINI_API_KEY) is required in staging/production.")
+            out["mock"] = MockLLMProvider()
+        return out
+
+    def select_candidates(
+        self,
+        *,
+        task_type: str,
+        complexity: str = "medium",  # low | medium | high
+        remaining_budget_usd: float = 5.0,
+        require_tools: bool = False,
+        require_json: bool = False,
+    ) -> tuple[list[ModelProfile], str]:
+        if "mock" in self.providers and len(self.providers) == 1:
+            return [ModelProfile("mock", "mock-v1", quality_tier=1, cost_per_1k_in_usd=0.0001, cost_per_1k_out_usd=0.0002, avg_latency_ms=5)], "dev_mock_only"
+
+        min_tier = {"low": 1, "medium": 2, "high": 3}.get(complexity, 2)
+        preferred_model = self.preferred_by_task.get(task_type)
+
+        eligible = [
+            m
+            for m in self.catalog
+            if m.provider in self.providers
+            and (not require_tools or m.supports_tools)
+            and (not require_json or m.supports_json)
+            and (m.cost_per_1k_in_usd * 2 + m.cost_per_1k_out_usd * 1) <= remaining_budget_usd
+        ]
+        if not eligible:
+            raise RuntimeError("No eligible model fits remaining budget and configured providers.")
+
+        def rank_key(m: ModelProfile) -> tuple[int, int, float, int]:
+            is_preferred = 0 if preferred_model and m.model_id == preferred_model else 1
+            tier_gap = 0 if m.quality_tier >= min_tier else 1
+            est_cost = m.cost_per_1k_in_usd + m.cost_per_1k_out_usd
+            return (is_preferred, tier_gap, est_cost, m.avg_latency_ms)
+
+        ranked = sorted(eligible, key=rank_key)
+        reason = f"task={task_type},complexity={complexity},budget={remaining_budget_usd:.4f},selected={ranked[0].provider}:{ranked[0].model_id}"
+        return ranked, reason
+
+    def generate_with_fallback(
+        self,
+        *,
+        messages: list[LLMMessage],
+        task_type: str,
+        complexity: str = "medium",
+        remaining_budget_usd: float = 5.0,
+        tools: list[ToolSpec] | None = None,
+        json_mode: bool = False,
+        timeout_seconds: float = 30.0,
+    ) -> tuple[LLMResponse, ModelProfile, str]:
+        candidates, reason = self.select_candidates(
+            task_type=task_type,
+            complexity=complexity,
+            remaining_budget_usd=remaining_budget_usd,
+            require_tools=bool(tools),
+            require_json=json_mode,
+        )
+
+        errors: list[str] = []
+        for profile in candidates[:3]:  # Bounded fallback (max 3 candidates, no infinite loops)
+            provider = self.providers[profile.provider]
+            try:
+                resp = provider.generate(
+                    messages=messages,
+                    model=profile.model_id,
+                    tools=tools,
+                    json_mode=json_mode,
+                    timeout_seconds=timeout_seconds,
+                )
+                return resp, profile, reason
+            except Exception as exc:
+                errors.append(f"{profile.provider}:{profile.model_id}={type(exc).__name__}")
+                continue
+        raise RuntimeError(f"All model candidates failed: {', '.join(errors)}")

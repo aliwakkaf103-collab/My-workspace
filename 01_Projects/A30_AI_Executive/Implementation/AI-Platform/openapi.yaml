@@ -1,0 +1,5736 @@
+openapi: "3.1.0"
+info:
+  title: A30 AI Executive API
+  description: A30 AI Executive Platform API v1. All responses use a unified {data,
+    meta} or {error, meta} envelope.
+  version: 2.0.0
+paths:
+  /api/v1/health/live:
+    get:
+      tags:
+      - Health
+      summary: Liveness check
+      operationId: health_live_api_v1_health_live_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/livez:
+    get:
+      tags:
+      - Health
+      summary: Kubernetes/Docker liveness probe
+      operationId: health_live_api_v1_livez_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      - CookieAuth: []
+        CSRFHeader: []
+  /api/v1/health/ready:
+    get:
+      tags:
+      - Health
+      summary: Readiness check
+      operationId: health_ready_api_v1_health_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/readyz:
+    get:
+      tags:
+      - Health
+      summary: Kubernetes/Docker readiness probe
+      operationId: health_ready_api_v1_readyz_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      - CookieAuth: []
+        CSRFHeader: []
+  /api/v1/auth/register:
+    post:
+      tags:
+      - Auth
+      summary: Register user and workspace
+      operationId: register_account_api_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/session:
+    post:
+      tags:
+      - Auth
+      summary: Login and create session
+      operationId: create_session_api_v1_auth_session_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionCreateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/refresh:
+    post:
+      tags:
+      - Auth
+      summary: Rotate refresh token
+      operationId: refresh_session_api_v1_auth_refresh_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Revoke session and clear cookies
+      operationId: logout_session_api_v1_auth_logout_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/me:
+    get:
+      tags:
+      - Auth
+      summary: Current user profile and memberships
+      operationId: get_me_api_v1_me_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/projects:
+    get:
+      tags:
+      - Projects
+      summary: List projects
+      operationId: list_projects_api_v1_projects_get
+      parameters:
+      - required: false
+        schema:
+          title: Cursor
+          type: string
+        name: cursor
+        in: query
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 25
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: Status
+          type: string
+        name: status
+        in: query
+      - required: false
+        schema:
+          title: Sort Order
+          pattern: ^(asc|desc)$
+          type: string
+          default: desc
+        name: sort_order
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Projects
+      summary: Create project
+      operationId: create_project_api_v1_projects_post
+      parameters:
+      - required: false
+        schema:
+          title: Idempotency-Key
+          type: string
+        name: Idempotency-Key
+        in: header
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/projects/{project_id}:
+    get:
+      tags:
+      - Projects
+      summary: Get project
+      operationId: get_project_api_v1_projects__project_id__get
+      parameters:
+      - required: true
+        schema:
+          title: Project Id
+          type: string
+        name: project_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    delete:
+      tags:
+      - Projects
+      summary: Soft-delete project
+      operationId: delete_project_api_v1_projects__project_id__delete
+      parameters:
+      - required: true
+        schema:
+          title: Project Id
+          type: string
+        name: project_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    patch:
+      tags:
+      - Projects
+      summary: Update project
+      operationId: update_project_api_v1_projects__project_id__patch
+      parameters:
+      - required: true
+        schema:
+          title: Project Id
+          type: string
+        name: project_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectUpdateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/agents/definitions:
+    get:
+      tags:
+      - Agents
+      summary: List agent definitions
+      operationId: list_agent_definitions_api_v1_agents_definitions_get
+      parameters:
+      - required: false
+        schema:
+          title: Project Id
+          type: string
+        name: project_id
+        in: query
+      - required: false
+        schema:
+          title: Status
+          type: string
+        name: status
+        in: query
+      - required: false
+        schema:
+          title: Cursor
+          type: string
+        name: cursor
+        in: query
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 25
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Agents
+      summary: Create agent definition
+      operationId: create_agent_definition_api_v1_agents_definitions_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentDefinitionCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/agents/definitions/{definition_id}/approve:
+    post:
+      tags:
+      - Agents
+      summary: Approve agent definition
+      operationId: approve_agent_definition_api_v1_agents_definitions__definition_id__approve_post
+      parameters:
+      - required: true
+        schema:
+          title: Definition Id
+          type: string
+        name: definition_id
+        in: path
+      - required: false
+        schema:
+          title: If-Match
+          type: string
+        name: If-Match
+        in: header
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentDefinitionApproveRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/agents/instances:
+    get:
+      tags:
+      - Agents
+      summary: List agent instances
+      operationId: list_agent_instances_api_v1_agents_instances_get
+      parameters:
+      - required: false
+        schema:
+          title: Project Id
+          type: string
+        name: project_id
+        in: query
+      - required: false
+        schema:
+          title: State
+          type: string
+        name: state
+        in: query
+      - required: false
+        schema:
+          title: Cursor
+          type: string
+        name: cursor
+        in: query
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 25
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Agents
+      summary: Launch agent instance
+      operationId: create_agent_instance_api_v1_agents_instances_post
+      parameters:
+      - required: false
+        schema:
+          title: Idempotency-Key
+          type: string
+        name: Idempotency-Key
+        in: header
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentInstanceCreateRequest'
+        required: true
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/agents/instances/{instance_id}/stop:
+    post:
+      tags:
+      - Agents
+      summary: Stop agent instance
+      operationId: stop_agent_instance_api_v1_agents_instances__instance_id__stop_post
+      parameters:
+      - required: true
+        schema:
+          title: Instance Id
+          type: string
+        name: instance_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentInstanceStopRequest'
+        required: true
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/tasks:
+    get:
+      tags:
+      - Tasks
+      summary: List tasks
+      operationId: list_tasks_api_v1_tasks_get
+      parameters:
+      - required: false
+        schema:
+          title: Project Id
+          type: string
+        name: project_id
+        in: query
+      - required: false
+        schema:
+          title: Status
+          type: string
+        name: status
+        in: query
+      - required: false
+        schema:
+          title: Task Type
+          type: string
+        name: task_type
+        in: query
+      - required: false
+        schema:
+          title: Sort Order
+          pattern: ^(asc|desc)$
+          type: string
+          default: desc
+        name: sort_order
+        in: query
+      - required: false
+        schema:
+          title: Cursor
+          type: string
+        name: cursor
+        in: query
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 25
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Tasks
+      summary: Create task
+      operationId: create_task_api_v1_tasks_post
+      parameters:
+      - required: false
+        schema:
+          title: Idempotency-Key
+          type: string
+        name: Idempotency-Key
+        in: header
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreateRequest'
+        required: true
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/tasks/{task_id}:
+    get:
+      tags:
+      - Tasks
+      summary: Get task details
+      operationId: get_task_api_v1_tasks__task_id__get
+      parameters:
+      - required: true
+        schema:
+          title: Task Id
+          type: string
+        name: task_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/tasks/{task_id}/cancel:
+    post:
+      tags:
+      - Tasks
+      summary: Cancel task
+      operationId: cancel_task_api_v1_tasks__task_id__cancel_post
+      parameters:
+      - required: true
+        schema:
+          title: Task Id
+          type: string
+        name: task_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCancelRequest'
+        required: true
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/conversations:
+    get:
+      tags:
+      - Conversations
+      summary: List conversations
+      operationId: list_conversations_api_v1_conversations_get
+      parameters:
+      - required: false
+        schema:
+          title: Project Id
+          type: string
+        name: project_id
+        in: query
+      - required: false
+        schema:
+          title: Cursor
+          type: string
+        name: cursor
+        in: query
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 25
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Conversations
+      summary: Create conversation
+      operationId: create_conversation_api_v1_conversations_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversationCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/conversations/{conversation_id}/messages:
+    get:
+      tags:
+      - Conversations
+      summary: List conversation messages
+      operationId: list_messages_api_v1_conversations__conversation_id__messages_get
+      parameters:
+      - required: true
+        schema:
+          title: Conversation Id
+          type: string
+        name: conversation_id
+        in: path
+      - required: false
+        schema:
+          title: Cursor
+          type: integer
+        name: cursor
+        in: query
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 25
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Conversations
+      summary: Post message
+      operationId: post_message_api_v1_conversations__conversation_id__messages_post
+      parameters:
+      - required: true
+        schema:
+          title: Conversation Id
+          type: string
+        name: conversation_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreateRequest'
+        required: true
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/memory/search:
+    get:
+      tags:
+      - Memory
+      summary: Search memory items
+      operationId: search_memory_api_v1_memory_search_get
+      parameters:
+      - required: false
+        schema:
+          title: Subject
+          type: string
+        name: subject
+        in: query
+      - required: false
+        schema:
+          title: Query
+          type: string
+        name: query
+        in: query
+      - required: false
+        schema:
+          title: Types
+          type: string
+        name: types
+        in: query
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 25
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/memory/items:
+    post:
+      tags:
+      - Memory
+      summary: Create memory item
+      operationId: create_memory_item_api_v1_memory_items_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryItemCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/memory/items/{item_id}/approve:
+    post:
+      tags:
+      - Memory
+      summary: Approve or reject memory item
+      operationId: approve_memory_item_api_v1_memory_items__item_id__approve_post
+      parameters:
+      - required: true
+        schema:
+          title: Item Id
+          type: string
+        name: item_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryApproveRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/memory/items/{item_id}:
+    delete:
+      tags:
+      - Memory
+      summary: Delete memory item
+      operationId: delete_memory_item_api_v1_memory_items__item_id__delete
+      parameters:
+      - required: true
+        schema:
+          title: Item Id
+          type: string
+        name: item_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    patch:
+      tags:
+      - Memory
+      summary: Update or merge memory item
+      operationId: update_memory_item_api_v1_memory_items__item_id__patch
+      parameters:
+      - required: true
+        schema:
+          title: Item Id
+          type: string
+        name: item_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryItemUpdateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/approvals:
+    get:
+      tags:
+      - Approvals
+      summary: List approval requests
+      operationId: list_approvals_api_v1_approvals_get
+      parameters:
+      - required: false
+        schema:
+          title: Status
+          type: string
+        name: status
+        in: query
+      - required: false
+        schema:
+          title: Cursor
+          type: string
+        name: cursor
+        in: query
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 25
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/approvals/{approval_id}/decision:
+    post:
+      tags:
+      - Approvals
+      summary: Approve or reject request
+      operationId: decide_approval_api_v1_approvals__approval_id__decision_post
+      parameters:
+      - required: true
+        schema:
+          title: Approval Id
+          type: string
+        name: approval_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/devices:
+    get:
+      tags:
+      - Devices
+      summary: List enrolled devices
+      operationId: list_devices_api_v1_devices_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/devices/enroll:
+    post:
+      tags:
+      - Devices
+      summary: Enroll device
+      operationId: enroll_device_api_v1_devices_enroll_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceEnrollRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/documents:
+    get:
+      tags:
+      - Documents
+      summary: List documents
+      operationId: list_documents_api_v1_documents_get
+      parameters:
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 25
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Documents
+      summary: Register document
+      operationId: create_document_api_v1_documents_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/documents/{document_id}:
+    get:
+      tags:
+      - Documents
+      summary: Get document status
+      operationId: get_document_api_v1_documents__document_id__get
+      parameters:
+      - required: true
+        schema:
+          title: Document Id
+          type: string
+        name: document_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    delete:
+      tags:
+      - Documents
+      summary: Delete document and all derived chunks/embeddings
+      operationId: delete_document_api_v1_documents__document_id__delete
+      parameters:
+      - required: true
+        schema:
+          title: Document Id
+          type: string
+        name: document_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/skills:
+    get:
+      tags:
+      - Skills
+      summary: List skills
+      operationId: list_skills_api_v1_skills_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Skills
+      summary: Propose skill
+      operationId: create_skill_api_v1_skills_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/skills/{skill_id}/activate:
+    post:
+      tags:
+      - Skills
+      summary: Approve and activate skill
+      operationId: activate_skill_api_v1_skills__skill_id__activate_post
+      parameters:
+      - required: true
+        schema:
+          title: Skill Id
+          type: string
+        name: skill_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/integrations:
+    get:
+      tags:
+      - Integrations
+      summary: List integrations
+      operationId: list_integrations_api_v1_integrations_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Integrations
+      summary: Connect integration
+      operationId: create_integration_api_v1_integrations_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/integrations/{integration_id}:
+    delete:
+      tags:
+      - Integrations
+      summary: Revoke integration
+      operationId: revoke_integration_api_v1_integrations__integration_id__delete
+      parameters:
+      - required: true
+        schema:
+          title: Integration Id
+          type: string
+        name: integration_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/usage:
+    get:
+      tags:
+      - Usage
+      summary: Get usage and cost records
+      operationId: list_usage_api_v1_usage_get
+      parameters:
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 25
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/notifications:
+    get:
+      tags:
+      - Notifications
+      summary: List notifications
+      operationId: list_notifications_api_v1_notifications_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/notifications/{notification_id}/read:
+    post:
+      tags:
+      - Notifications
+      summary: Mark notification read
+      operationId: mark_notification_read_api_v1_notifications__notification_id__read_post
+      parameters:
+      - required: true
+        schema:
+          title: Notification Id
+          type: string
+        name: notification_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/audit/events:
+    get:
+      tags:
+      - Audit
+      summary: List audit events
+      operationId: list_audit_events_api_v1_audit_events_get
+      parameters:
+      - required: false
+        schema:
+          title: Action
+          type: string
+        name: action
+        in: query
+      - required: false
+        schema:
+          title: Resource Type
+          type: string
+        name: resource_type
+        in: query
+      - required: false
+        schema:
+          title: Sort Order
+          pattern: ^(asc|desc)$
+          type: string
+          default: desc
+        name: sort_order
+        in: query
+      - required: false
+        schema:
+          title: Cursor
+          type: string
+        name: cursor
+        in: query
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 25
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/tasks/plan:
+    post:
+      tags:
+      - Tasks
+      summary: Parse natural-language intent and generate execution plan
+      operationId: plan_from_prompt_api_v1_tasks_plan_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanExecuteRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/metrics:
+    get:
+      tags:
+      - Observability
+      summary: Get runtime orchestration metrics
+      operationId: get_runtime_metrics_api_v1_metrics_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/metrics/prometheus:
+    get:
+      tags:
+      - Observability
+      summary: Prometheus text exposition metrics
+      operationId: get_prometheus_metrics_api_v1_metrics_prometheus_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      - CookieAuth: []
+        CSRFHeader: []
+  /api/v1/documents/upload:
+    post:
+      tags:
+      - Documents
+      summary: Upload, validate, and index document
+      operationId: upload_document_api_v1_documents_upload_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentUploadRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/knowledge/search:
+    get:
+      tags:
+      - Knowledge
+      summary: Hybrid semantic and keyword search across documents and memory
+      operationId: search_knowledge_api_v1_knowledge_search_get
+      parameters:
+      - required: false
+        schema:
+          title: Query
+          type: string
+          default: ''
+        name: query
+        in: query
+      - required: false
+        schema:
+          title: Project Id
+          type: string
+        name: project_id
+        in: query
+      - required: false
+        schema:
+          title: Document Id
+          type: string
+        name: document_id
+        in: query
+      - required: false
+        schema:
+          title: Category
+          type: string
+        name: category
+        in: query
+      - required: false
+        schema:
+          title: Limit
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 20
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/budgets:
+    get:
+      tags:
+      - Usage
+      summary: Get tenant budget limits and current actual spend
+      operationId: get_tenant_budget_api_v1_budgets_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    put:
+      tags:
+      - Usage
+      summary: Update tenant daily and monthly budget limits
+      operationId: update_tenant_budget_api_v1_budgets_put
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetUpdateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/tools:
+    get:
+      tags:
+      - Tools
+      summary: List registered tools and JSON schemas
+      operationId: list_registered_tools_api_v1_tools_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/agents/catalog:
+    get:
+      tags:
+      - Agents
+      summary: List specialized agents catalog
+      operationId: list_specialized_agents_api_v1_agents_catalog_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/skills/{skill_id}:
+    get:
+      tags:
+      - Skills
+      summary: Get skill details and manifest
+      operationId: get_skill_api_v1_skills__skill_id__get
+      parameters:
+      - required: true
+        schema:
+          title: Skill Id
+          type: string
+        name: skill_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    delete:
+      tags:
+      - Skills
+      summary: Disable/delete skill
+      operationId: delete_skill_api_v1_skills__skill_id__delete
+      parameters:
+      - required: true
+        schema:
+          title: Skill Id
+          type: string
+        name: skill_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    patch:
+      tags:
+      - Skills
+      summary: Update skill manifest or disable skill
+      operationId: update_skill_api_v1_skills__skill_id__patch
+      parameters:
+      - required: true
+        schema:
+          title: Skill Id
+          type: string
+        name: skill_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillUpdateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/skills/{skill_id}/versions:
+    get:
+      tags:
+      - Skills
+      summary: List versions for skill name
+      operationId: list_skill_versions_api_v1_skills__skill_id__versions_get
+      parameters:
+      - required: true
+        schema:
+          title: Skill Id
+          type: string
+        name: skill_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/skills/{skill_id}/test:
+    post:
+      tags:
+      - Skills
+      summary: Run static security check and sandbox test on skill
+      operationId: test_skill_api_v1_skills__skill_id__test_post
+      parameters:
+      - required: true
+        schema:
+          title: Skill Id
+          type: string
+        name: skill_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/skills/{skill_id}/publish:
+    post:
+      tags:
+      - Skills
+      summary: Publish tested/approved skill
+      operationId: publish_skill_api_v1_skills__skill_id__publish_post
+      parameters:
+      - required: true
+        schema:
+          title: Skill Id
+          type: string
+        name: skill_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/skills/{skill_id}/execute:
+    post:
+      tags:
+      - Skills
+      summary: Execute published skill inside isolated sandbox
+      operationId: execute_skill_api_v1_skills__skill_id__execute_post
+      parameters:
+      - required: true
+        schema:
+          title: Skill Id
+          type: string
+        name: skill_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillExecuteRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/skills/{skill_id}/runs:
+    get:
+      tags:
+      - Skills
+      summary: List skill execution history
+      operationId: list_skill_runs_api_v1_skills__skill_id__runs_get
+      parameters:
+      - required: true
+        schema:
+          title: Skill Id
+          type: string
+        name: skill_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/integrations/providers:
+    get:
+      tags:
+      - Integrations
+      summary: List supported OAuth 2.0 providers and allowed scopes
+      operationId: list_oauth_providers_api_v1_integrations_providers_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/integrations/connect:
+    post:
+      tags:
+      - Integrations
+      summary: Start OAuth 2.0 + PKCE authorization flow
+      operationId: start_oauth_connect_api_v1_integrations_connect_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuthConnectRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/integrations/callback:
+    post:
+      tags:
+      - Integrations
+      summary: Complete OAuth 2.0 callback and store encrypted tokens
+      operationId: finish_oauth_callback_api_v1_integrations_callback_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuthCallbackRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/integrations/{integration_id}/revoke:
+    post:
+      tags:
+      - Integrations
+      summary: Revoke OAuth tokens and disconnect integration
+      operationId: revoke_oauth_integration_api_v1_integrations__integration_id__revoke_post
+      parameters:
+      - required: true
+        schema:
+          title: Integration Id
+          type: string
+        name: integration_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/soc/assets:
+    get:
+      tags:
+      - SOC
+      summary: List authorized security monitoring assets
+      operationId: list_soc_assets_api_v1_soc_assets_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - SOC
+      summary: Register authorized asset with ownership/authorization proof
+      operationId: register_soc_asset_api_v1_soc_assets_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizedAssetCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/soc/assets/{asset_id}:
+    delete:
+      tags:
+      - SOC
+      summary: Revoke asset monitoring authorization
+      operationId: revoke_soc_asset_api_v1_soc_assets__asset_id__delete
+      parameters:
+      - required: true
+        schema:
+          title: Asset Id
+          type: string
+        name: asset_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/soc/events:
+    get:
+      tags:
+      - SOC
+      summary: List normalized security events
+      operationId: list_soc_events_api_v1_soc_events_get
+      parameters:
+      - required: false
+        schema:
+          title: Asset Id
+          type: string
+        name: asset_id
+        in: query
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - SOC
+      summary: Ingest and normalize security event for authorized asset
+      operationId: post_soc_event_api_v1_soc_events_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecurityEventIngestRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/soc/rules:
+    get:
+      tags:
+      - SOC
+      summary: List defensive detection rules
+      operationId: list_soc_rules_api_v1_soc_rules_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - SOC
+      summary: Create versioned detection rule
+      operationId: create_soc_rule_api_v1_soc_rules_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DetectionRuleCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/soc/incidents:
+    get:
+      tags:
+      - SOC
+      summary: List correlated security incidents
+      operationId: list_soc_incidents_api_v1_soc_incidents_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - SOC
+      summary: Run SOC Agent correlation on verified asset events
+      operationId: create_soc_incident_api_v1_soc_incidents_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentCorrelateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/soc/incidents/{incident_id}/status:
+    patch:
+      tags:
+      - SOC
+      summary: Update security incident lifecycle status
+      operationId: update_soc_incident_status_api_v1_soc_incidents__incident_id__status_patch
+      parameters:
+      - required: true
+        schema:
+          title: Incident Id
+          type: string
+        name: incident_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentStatusUpdateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/soc/incidents/{incident_id}/propose-response:
+    post:
+      tags:
+      - SOC
+      summary: Propose incident response action gated by human approval
+      operationId: propose_soc_response_api_v1_soc_incidents__incident_id__propose_response_post
+      parameters:
+      - required: true
+        schema:
+          title: Incident Id
+          type: string
+        name: incident_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentResponseProposeRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/soc/responses/{response_id}/execute:
+    post:
+      tags:
+      - SOC
+      summary: Execute human-approved incident response action
+      operationId: execute_soc_response_api_v1_soc_responses__response_id__execute_post
+      parameters:
+      - required: true
+        schema:
+          title: Response Id
+          type: string
+        name: response_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+components:
+  schemas:
+    AgentDefinitionApproveRequest:
+      title: AgentDefinitionApproveRequest
+      required:
+      - version
+      type: object
+      properties:
+        version:
+          title: Version
+          minimum: 1.0
+          type: integer
+        review_note:
+          title: Review Note
+          type: string
+          default: ''
+    AgentDefinitionCreateRequest:
+      title: AgentDefinitionCreateRequest
+      required:
+      - project_id
+      - key
+      - name
+      type: object
+      properties:
+        project_id:
+          title: Project Id
+          type: string
+        key:
+          title: Key
+          maxLength: 64
+          minLength: 2
+          type: string
+        name:
+          title: Name
+          maxLength: 200
+          minLength: 1
+          type: string
+        profile:
+          title: Profile
+          type: object
+        capabilities:
+          title: Capabilities
+          type: array
+          items:
+            type: string
+        policies:
+          title: Policies
+          type: object
+        max_autonomy_level:
+          title: Max Autonomy Level
+          maximum: 5.0
+          minimum: 1.0
+          type: integer
+          default: 2
+    AgentInstanceCreateRequest:
+      title: AgentInstanceCreateRequest
+      required:
+      - definition_id
+      type: object
+      properties:
+        definition_id:
+          title: Definition Id
+          type: string
+        autonomy_level:
+          title: Autonomy Level
+          maximum: 5.0
+          minimum: 1.0
+          type: integer
+          default: 2
+        config:
+          title: Config
+          type: object
+    AgentInstanceStopRequest:
+      title: AgentInstanceStopRequest
+      type: object
+      properties:
+        graceful:
+          title: Graceful
+          type: boolean
+          default: true
+    ApprovalDecisionRequest:
+      title: ApprovalDecisionRequest
+      required:
+      - decision
+      - reason
+      type: object
+      properties:
+        decision:
+          title: Decision
+          pattern: ^(approved|rejected)$
+          type: string
+        reason:
+          title: Reason
+          minLength: 1
+          type: string
+    AuthorizedAssetCreateRequest:
+      title: AuthorizedAssetCreateRequest
+      required:
+      - asset_type
+      - identifier
+      - display_name
+      - authorization_proof
+      - authorized_until
+      type: object
+      properties:
+        asset_type:
+          title: Asset Type
+          pattern: ^(domain|ip|server|application|cloud_resource|endpoint)$
+          type: string
+        identifier:
+          title: Identifier
+          maxLength: 255
+          minLength: 2
+          type: string
+        display_name:
+          title: Display Name
+          maxLength: 120
+          minLength: 1
+          type: string
+        authorization_proof:
+          title: Authorization Proof
+          maxLength: 1000
+          minLength: 5
+          type: string
+        scope_notes:
+          title: Scope Notes
+          type: string
+          default: ''
+        authorized_until:
+          title: Authorized Until
+          minLength: 10
+          type: string
+    BudgetUpdateRequest:
+      title: BudgetUpdateRequest
+      required:
+      - daily_limit_usd
+      - monthly_limit_usd
+      type: object
+      properties:
+        daily_limit_usd:
+          title: Daily Limit Usd
+          exclusiveMinimum: 0.0
+          type: number
+        monthly_limit_usd:
+          title: Monthly Limit Usd
+          exclusiveMinimum: 0.0
+          type: number
+        warn_threshold_pct:
+          title: Warn Threshold Pct
+          maximum: 99.0
+          minimum: 1.0
+          type: integer
+          default: 70
+        critical_threshold_pct:
+          title: Critical Threshold Pct
+          maximum: 100.0
+          minimum: 1.0
+          type: integer
+          default: 90
+    ConversationCreateRequest:
+      title: ConversationCreateRequest
+      required:
+      - project_id
+      type: object
+      properties:
+        project_id:
+          title: Project Id
+          type: string
+        title:
+          title: Title
+          maxLength: 200
+          minLength: 1
+          type: string
+          default: محادثة جديدة
+    DetectionRuleCreateRequest:
+      title: DetectionRuleCreateRequest
+      required:
+      - rule_key
+      - name
+      - severity
+      type: object
+      properties:
+        rule_key:
+          title: Rule Key
+          maxLength: 64
+          minLength: 2
+          type: string
+        name:
+          title: Name
+          maxLength: 160
+          minLength: 2
+          type: string
+        severity:
+          title: Severity
+          pattern: ^(low|medium|high|critical)$
+          type: string
+        mitre_tactic:
+          title: Mitre Tactic
+          type: string
+          default: ''
+        mitre_technique:
+          title: Mitre Technique
+          type: string
+          default: ''
+        condition_json:
+          title: Condition Json
+          type: object
+    DeviceEnrollRequest:
+      title: DeviceEnrollRequest
+      required:
+      - platform
+      - device_name
+      type: object
+      properties:
+        platform:
+          title: Platform
+          pattern: ^(android|web|desktop)$
+          type: string
+        device_name:
+          title: Device Name
+          maxLength: 120
+          minLength: 1
+          type: string
+        model:
+          title: Model
+          type: string
+          default: ''
+        os_version:
+          title: Os Version
+          type: string
+          default: ''
+        capabilities:
+          title: Capabilities
+          type: object
+        shizuku_available:
+          title: Shizuku Available
+          type: boolean
+          default: false
+    DocumentCreateRequest:
+      title: DocumentCreateRequest
+      required:
+      - filename
+      - storage_key
+      - mime_type
+      - size_bytes
+      - checksum
+      type: object
+      properties:
+        project_id:
+          title: Project Id
+          type: string
+        filename:
+          title: Filename
+          maxLength: 255
+          minLength: 1
+          type: string
+        storage_key:
+          title: Storage Key
+          maxLength: 512
+          minLength: 1
+          type: string
+        mime_type:
+          title: Mime Type
+          maxLength: 128
+          minLength: 1
+          type: string
+        size_bytes:
+          title: Size Bytes
+          minimum: 0.0
+          type: integer
+        checksum:
+          title: Checksum
+          maxLength: 128
+          minLength: 8
+          type: string
+    DocumentUploadRequest:
+      title: DocumentUploadRequest
+      required:
+      - filename
+      - mime_type
+      - content_base64
+      type: object
+      properties:
+        project_id:
+          title: Project Id
+          type: string
+        filename:
+          title: Filename
+          maxLength: 255
+          minLength: 1
+          type: string
+        mime_type:
+          title: Mime Type
+          maxLength: 128
+          minLength: 1
+          type: string
+        content_base64:
+          title: Content Base64
+          minLength: 1
+          type: string
+        chunk_size:
+          title: Chunk Size
+          maximum: 4000.0
+          minimum: 100.0
+          type: integer
+          default: 800
+        chunk_overlap:
+          title: Chunk Overlap
+          maximum: 1000.0
+          minimum: 0.0
+          type: integer
+          default: 150
+    HTTPValidationError:
+      title: HTTPValidationError
+      type: object
+      properties:
+        detail:
+          title: Detail
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationError'
+    IncidentCorrelateRequest:
+      title: IncidentCorrelateRequest
+      required:
+      - asset_id
+      - title
+      type: object
+      properties:
+        asset_id:
+          title: Asset Id
+          type: string
+        title:
+          title: Title
+          maxLength: 200
+          minLength: 3
+          type: string
+    IncidentResponseProposeRequest:
+      title: IncidentResponseProposeRequest
+      required:
+      - action_type
+      - target_ref
+      - reason
+      type: object
+      properties:
+        action_type:
+          title: Action Type
+          pattern: ^(preserve_evidence|revoke_sessions|disable_account|isolate_device|rotate_secret)$
+          type: string
+        target_ref:
+          title: Target Ref
+          maxLength: 255
+          minLength: 1
+          type: string
+        reason:
+          title: Reason
+          maxLength: 500
+          minLength: 3
+          type: string
+    IncidentStatusUpdateRequest:
+      title: IncidentStatusUpdateRequest
+      required:
+      - status
+      type: object
+      properties:
+        status:
+          title: Status
+          pattern: ^(detected|triaged|investigating|contained|resolved|closed)$
+          type: string
+    IntegrationCreateRequest:
+      title: IntegrationCreateRequest
+      required:
+      - provider
+      - name
+      - credential_ref
+      type: object
+      properties:
+        project_id:
+          title: Project Id
+          type: string
+        provider:
+          title: Provider
+          maxLength: 64
+          minLength: 2
+          type: string
+        name:
+          title: Name
+          maxLength: 120
+          minLength: 1
+          type: string
+        credential_ref:
+          title: Credential Ref
+          maxLength: 255
+          minLength: 4
+          type: string
+        scopes:
+          title: Scopes
+          type: array
+          items:
+            type: string
+    LogoutRequest:
+      title: LogoutRequest
+      type: object
+      properties:
+        refresh_token:
+          title: Refresh Token
+          type: string
+    MemoryApproveRequest:
+      title: MemoryApproveRequest
+      required:
+      - decision
+      type: object
+      properties:
+        decision:
+          title: Decision
+          pattern: ^(active|superseded|rejected)$
+          type: string
+        supersedes_id:
+          title: Supersedes Id
+          type: string
+    MemoryItemCreateRequest:
+      title: MemoryItemCreateRequest
+      required:
+      - subject
+      - memory_type
+      - content
+      - source
+      type: object
+      properties:
+        project_id:
+          title: Project Id
+          type: string
+        subject:
+          title: Subject
+          maxLength: 200
+          minLength: 1
+          type: string
+        memory_type:
+          title: Memory Type
+          pattern: ^(working|episodic|semantic|procedural|profile)$
+          type: string
+        category:
+          title: Category
+          pattern: ^(preference|fact|project_context|instruction|reference)$
+          type: string
+          default: fact
+        content:
+          title: Content
+          minLength: 1
+          type: string
+        source:
+          title: Source
+          minLength: 1
+          type: string
+        sensitivity:
+          title: Sensitivity
+          pattern: ^(public|internal|confidential|restricted)$
+          type: string
+          default: internal
+        confidence:
+          title: Confidence
+          maximum: 1.0
+          minimum: 0.0
+          type: number
+          default: 0.8
+    MemoryItemUpdateRequest:
+      title: MemoryItemUpdateRequest
+      type: object
+      properties:
+        content:
+          title: Content
+          minLength: 1
+          type: string
+        category:
+          title: Category
+          pattern: ^(preference|fact|project_context|instruction|reference)$
+          type: string
+        confidence:
+          title: Confidence
+          maximum: 1.0
+          minimum: 0.0
+          type: number
+        resolve_conflict:
+          title: Resolve Conflict
+          type: boolean
+          default: false
+    MessageCreateRequest:
+      title: MessageCreateRequest
+      required:
+      - content
+      type: object
+      properties:
+        content:
+          title: Content
+          minLength: 1
+          type: string
+        attachments:
+          title: Attachments
+          type: array
+          items:
+            type: object
+    OAuthCallbackRequest:
+      title: OAuthCallbackRequest
+      required:
+      - provider
+      - state
+      - code
+      - redirect_uri
+      type: object
+      properties:
+        provider:
+          title: Provider
+          pattern: ^(google|microsoft)$
+          type: string
+        state:
+          title: State
+          minLength: 10
+          type: string
+        code:
+          title: Code
+          minLength: 4
+          type: string
+        redirect_uri:
+          title: Redirect Uri
+          maxLength: 512
+          minLength: 5
+          type: string
+    OAuthConnectRequest:
+      title: OAuthConnectRequest
+      required:
+      - provider
+      - redirect_uri
+      - scopes
+      type: object
+      properties:
+        provider:
+          title: Provider
+          pattern: ^(google|microsoft)$
+          type: string
+        redirect_uri:
+          title: Redirect Uri
+          maxLength: 512
+          minLength: 5
+          type: string
+        scopes:
+          title: Scopes
+          minLength: 1
+          type: array
+          items:
+            minLength: 1
+            type: string
+    PlanExecuteRequest:
+      title: PlanExecuteRequest
+      required:
+      - project_id
+      - prompt
+      type: object
+      properties:
+        project_id:
+          title: Project Id
+          type: string
+        prompt:
+          title: Prompt
+          maxLength: 4000
+          minLength: 1
+          type: string
+        autonomy_level:
+          title: Autonomy Level
+          maximum: 5.0
+          minimum: 1.0
+          type: integer
+          default: 2
+        auto_create_task:
+          title: Auto Create Task
+          type: boolean
+          default: true
+        budget_max_usd:
+          title: Budget Max Usd
+          exclusiveMinimum: 0.0
+          type: number
+          default: 5.0
+    ProjectCreateRequest:
+      title: ProjectCreateRequest
+      required:
+      - key
+      - name
+      type: object
+      properties:
+        key:
+          title: Key
+          maxLength: 64
+          minLength: 2
+          pattern: ^[a-zA-Z0-9_-]+$
+          type: string
+        name:
+          title: Name
+          maxLength: 200
+          minLength: 1
+          type: string
+        description:
+          title: Description
+          type: string
+          default: ''
+    ProjectUpdateRequest:
+      title: ProjectUpdateRequest
+      type: object
+      properties:
+        name:
+          title: Name
+          maxLength: 200
+          minLength: 1
+          type: string
+        description:
+          title: Description
+          type: string
+        status:
+          title: Status
+          pattern: ^(active|archived)$
+          type: string
+    RefreshTokenRequest:
+      title: RefreshTokenRequest
+      type: object
+      properties:
+        refresh_token:
+          title: Refresh Token
+          type: string
+    RegisterRequest:
+      title: RegisterRequest
+      required:
+      - email
+      - password
+      - display_name
+      - tenant_name
+      - tenant_slug
+      type: object
+      properties:
+        email:
+          title: Email
+          maxLength: 255
+          minLength: 5
+          type: string
+        password:
+          title: Password
+          maxLength: 128
+          minLength: 8
+          type: string
+        display_name:
+          title: Display Name
+          maxLength: 120
+          minLength: 1
+          type: string
+        tenant_name:
+          title: Tenant Name
+          maxLength: 120
+          minLength: 2
+          type: string
+        tenant_slug:
+          title: Tenant Slug
+          maxLength: 64
+          minLength: 2
+          pattern: ^[a-z0-9-]+$
+          type: string
+    SecurityEventIngestRequest:
+      title: SecurityEventIngestRequest
+      required:
+      - asset_id
+      - source
+      - event_type
+      - raw_summary
+      type: object
+      properties:
+        asset_id:
+          title: Asset Id
+          type: string
+        source:
+          title: Source
+          maxLength: 64
+          minLength: 1
+          type: string
+        event_type:
+          title: Event Type
+          maxLength: 120
+          minLength: 1
+          type: string
+        raw_summary:
+          title: Raw Summary
+          maxLength: 2000
+          minLength: 1
+          type: string
+        occurred_at:
+          title: Occurred At
+          type: string
+        session_id:
+          title: Session Id
+          type: string
+    SessionCreateRequest:
+      title: SessionCreateRequest
+      required:
+      - email
+      - password
+      type: object
+      properties:
+        email:
+          title: Email
+          type: string
+        password:
+          title: Password
+          type: string
+        tenant_slug:
+          title: Tenant Slug
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+    SkillCreateRequest:
+      title: SkillCreateRequest
+      required:
+      - name
+      - checksum
+      type: object
+      properties:
+        name:
+          title: Name
+          maxLength: 120
+          minLength: 2
+          pattern: ^[a-zA-Z0-9_-]+$
+          type: string
+        version:
+          title: Version
+          maxLength: 32
+          minLength: 1
+          type: string
+          default: 1.0.0
+        description:
+          title: Description
+          type: string
+          default: ''
+        manifest:
+          title: Manifest
+          type: object
+        checksum:
+          title: Checksum
+          maxLength: 128
+          minLength: 8
+          type: string
+        risk_level:
+          title: Risk Level
+          pattern: ^(low|medium|high|critical)$
+          type: string
+          default: medium
+    SkillExecuteRequest:
+      title: SkillExecuteRequest
+      type: object
+      properties:
+        inputs:
+          title: Inputs
+          type: object
+        approval_valid:
+          title: Approval Valid
+          type: boolean
+          default: false
+    SkillUpdateRequest:
+      title: SkillUpdateRequest
+      type: object
+      properties:
+        description:
+          title: Description
+          type: string
+        manifest:
+          title: Manifest
+          type: object
+        changelog:
+          title: Changelog
+          type: string
+          default: ''
+        approval_status:
+          title: Approval Status
+          pattern: ^(draft|disabled)$
+          type: string
+    TaskCancelRequest:
+      title: TaskCancelRequest
+      type: object
+      properties:
+        reason:
+          title: Reason
+          type: string
+          default: cancelled_by_user
+    TaskCreateRequest:
+      title: TaskCreateRequest
+      required:
+      - project_id
+      - title
+      type: object
+      properties:
+        project_id:
+          title: Project Id
+          type: string
+        title:
+          title: Title
+          maxLength: 300
+          minLength: 1
+          type: string
+        task_type:
+          title: Task Type
+          type: string
+          default: general
+        priority:
+          title: Priority
+          maximum: 5.0
+          minimum: 1.0
+          type: integer
+          default: 3
+        input:
+          title: Input
+          type: object
+        deadline_at:
+          title: Deadline At
+          type: string
+        dependencies:
+          title: Dependencies
+          type: array
+          items:
+            type: string
+        budget_max_usd:
+          title: Budget Max Usd
+          exclusiveMinimum: 0.0
+          type: number
+          default: 5.0
+    ValidationError:
+      title: ValidationError
+      required:
+      - loc
+      - msg
+      - type
+      type: object
+      properties:
+        loc:
+          title: Location
+          type: array
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+        msg:
+          title: Message
+          type: string
+        type:
+          title: Error Type
+          type: string
+    ResponseMeta:
+      type: object
+      required:
+      - request_id
+      - schema_version
+      properties:
+        request_id:
+          type: string
+          example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        schema_version:
+          type: string
+          example: '1.0'
+    ErrorEnvelope:
+      type: object
+      required:
+      - error
+      - meta
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          - details
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Invalid request payload
+            details:
+              type: object
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token for Android/API clients
+    CookieAuth:
+      type: apiKey
+      in: cookie
+      name: ai_access_token
+      description: HttpOnly access token cookie for Web Console
+    CSRFHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Required on mutating cookie-authenticated requests
