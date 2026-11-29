@@ -3,7 +3,7 @@
 - **Status:** Consolidated design traceability baseline
 - **Date:** 2026-11-29
 - **Coverage:** Ten requirement groups, linked to engines, artifacts, and acceptance evidence
-- **Important:** These are design requirements and planned tests. A limited backend/worker/web prototype exists in the separate AI-Platform V5 package, with five tests reported passing; this partial evidence does not satisfy the full acceptance matrix.
+- **Important:** These are design requirements and planned tests. An advanced P9.3 API/web/Android implementation exists in AI-Platform and is deployed on Render; CI evidence covers selected Python, PostgreSQL/RLS, web/E2E, Android build, and security checks. This partial evidence does not satisfy the full acceptance matrix.
 
 ## 1. Traceability rules
 
@@ -149,6 +149,6 @@ A requirement is not “done” because a document mentions it. It is design-cov
 
 The ten groups are now represented in the design baseline. This closes the documentation gap left by the historical Group 1–3 work.
 
-A limited implementation prototype exists in AI-Platform V5. Its source and reported tests provide partial evidence for API health, tenant isolation/idempotency, agent lifecycle, task/approval/outbox behavior, and memory secret-guard/audit behavior. The evidence is SQLite-backed and limited to five tests; it does not prove the remaining requirements or production behavior. No requirement should be marked fully implemented/verified until its own acceptance evidence is linked to an exact revision and reproducible test result.
+The advanced P9.3 implementation in AI-Platform provides partial implementation evidence beyond the historical V5 archive: a deployed API and web console, PostgreSQL migrations and tenant RLS integration, Redis-backed queue wiring, a Gemini provider path, and a native Android/Kotlin app. CI evidence includes Python tests, PostgreSQL/RLS and backup/restore integration, web production build and Playwright E2E, dependency audit, Bandit, Gitleaks, and Trivy. The exact tested revision and run links are maintained in [VALIDATION.md](VALIDATION.md). This evidence covers selected implementation paths only; it does not prove every requirement or production operating behavior. No requirement should be marked fully implemented/verified until its own acceptance evidence is linked to an exact revision and reproducible test result.
 
-Implementation status is therefore **partially prototyped, not complete**. Native Android/device execution, production PostgreSQL/RLS, real provider integrations, broad connector coverage, durable production workflows, full security testing, operations/backup drills, and end-to-end acceptance remain unverified or outstanding.
+Implementation status is therefore **partially implemented and deployed as a live prototype, not production-complete**. A separate always-on Worker, durable Redis persistence, scheduled production backups, full monitoring/incident operations, signed Android release, actual Galaxy A30 device execution, complete end-to-end task/approval lifecycle, independent penetration/load testing, and the remaining engine/integration requirements are outstanding or unverified.
