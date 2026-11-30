@@ -145,6 +145,7 @@ try {
     hasSessionId: Boolean(window.posthog.get_session_id()),
     optedOut: window.posthog.has_opted_out_capturing(),
     captureType: typeof window.posthog.capture,
+    captureSource: String(window.posthog.capture).slice(0, 160),
     captureSource: String(window.posthog.capture).slice(0, 120),
     cspMeta:
       document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute("content") || null,
@@ -176,7 +177,7 @@ try {
 
   if (!accepted) {
     throw new Error(
-      `Direct ingestion passed (HTTP ${directResponse.status()}), but browser SDK ingestion was not observed. Expected origin: ${expectedOrigin}; SDK: ${JSON.stringify(runtime)}; CSP header: ${cspHeader}; console errors: ${JSON.stringify(consoleErrors)}; observed network: ${JSON.stringify(posthogNetwork)}`,
+      `Direct ingestion passed (HTTP ${directResponse.status}), but browser SDK ingestion was not observed. Expected origin: ${expectedOrigin}; SDK: ${JSON.stringify(runtime)}; CSP header: ${cspHeader}; console errors: ${JSON.stringify(consoleErrors)}; observed network: ${JSON.stringify(posthogNetwork)}`,
     );
   }
   if (pageErrors.length > 0) {
