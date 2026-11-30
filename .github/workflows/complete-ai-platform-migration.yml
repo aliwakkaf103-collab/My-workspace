@@ -143,7 +143,9 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/01_Projects/A30_AI_Executive/Implementation/Repository_History"
           cp "$bundle" "$GITHUB_WORKSPACE/01_Projects/A30_AI_Executive/Implementation/Repository_History/AI-Platform-full-history.bundle"
           git add "01_Projects/A30_AI_Executive/Implementation/Repository_History/AI-Platform-full-history.bundle"
-          git commit -m "Archive complete AI-Platform Git history"
+          if ! git diff --cached --quiet; then
+            git commit -m "Archive complete AI-Platform Git history"
+          fi
           git push origin HEAD:main
 
       - name: Build a complete Git bundle and verify restoration
