@@ -16,7 +16,7 @@
 
 ## What was copied
 
-The source Git tree at the captured commit contains 147 file blobs. The destination contains 144 of them, including all 141 text/source files and 3 binary ZIP archives. Original relative paths and file modes are retained. The three large ZIP files listed in `IMPLEMENTATION_MIGRATION.md` are the only files not yet copied.
+The source Git tree at the captured commit contains 147 file blobs. All 147 now exist in the destination with original relative paths and file modes. A recursive comparison confirms 147 exact path/mode/Git-blob-SHA matches, zero missing files, and zero mismatches. All six source ZIP archives are present. The original source Git history is preserved in `Implementation/Repository_History/AI-Platform-full-history.bundle` (12 branches, 0 tags), and the bundle passed a clean mirror-clone and `git fsck --full` restore test.
 
 Included areas:
 - `apps/api`: FastAPI API, authentication/session, database, provider and policy controls.
@@ -31,17 +31,19 @@ Included areas:
 - `docs/`: API, deployment, recovery, security, traceability and ADR docs.
 - `render.yaml`, OpenAPI, environment template and GitHub workflows.
 
-A root-level CI workflow, `.github/workflows/a30-source-validation.yml`, is configured to run the source tests from this nested path when A30 files change. Its first run (46313844381) and retry failed before any steps executed; GitHub returned no step logs. Do not treat the copied source as newly build-verified until that workflow can execute successfully. The original source commit's CI evidence remains valid for the matching code snapshot.
+A root-level CI workflow, `.github/workflows/a30-source-validation.yml`, runs the source tests from this nested path when A30 files change. Its initial attempt (46313844381) failed before steps started, but the subsequent canonical workspace run [46314189666](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46314189666) completed successfully with all six jobs passing: Python tests, dependency/secret/container security, web production build and Playwright E2E, Android unit tests and APK build, PostgreSQL migrations and tenant RLS integration, and workspace source validation. This validates the tested source snapshot, not full production acceptance.
 
 ## Historical changes
 
-Full PR patch files are preserved under `Implementation/Repository_History/` for PRs #7–#10. Branch heads and PR states are documented in `IMPLEMENTATION_MIGRATION.md`. The current P9.3 + PR #10 snapshot is the active source; the old `main` branch is only the V5 delivery baseline.
+Full PR patch files are preserved under `Implementation/Repository_History/` for PRs #7–#10. The portable `AI-Platform-full-history.bundle` in the same folder preserves all 12 source branch heads and the original commit graph (0 tags existed); a clean mirror clone and Git integrity check passed. Branch heads and PR states are documented in `IMPLEMENTATION_MIGRATION.md`. The current P9.3 + PR #10 snapshot is the active source; the old `main` branch is only the V5 delivery baseline.
 
 ## Verified state at capture
 
 - PR #10 fixes: line-scoped Bandit B104 exception for the intentional Render container bind; Android release URL targets `https://a30-ai-platform-api.onrender.com/api/v1/`.
 - PR run `46309571719`: Python, PostgreSQL/RLS, web/Playwright, Android, pip-audit, Bandit, Gitleaks and Trivy all succeeded; PR Release Gate skipped by design.
 - Push run `46309566915`: Android, PostgreSQL/RLS, web/Playwright, Python, security scans, Gemini live smoke and Production Release Gate all succeeded.
+- Canonical My-workspace run `46314189666`: all six validation jobs succeeded from the nested source copy.
+- Archival migration run [46328842591](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46328842591): transferred the final three ZIPs, verified all 147/147 source blobs, created and restore-tested the source-history bundle and full My-workspace Git bundle, and uploaded a complete backup artifact (expires 2027-02-28).
 - PR #10 remains open and unmerged.
 - Render hosts prototype web/API/PostgreSQL/Redis. Worker remains co-hosted in API; independent worker planning stopped at `need_payment_info`; no paid worker created.
 - Free API can sleep; PostgreSQL free plan expiry shown as 2026-12-24; Redis persistence disabled.
