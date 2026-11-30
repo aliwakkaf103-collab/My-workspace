@@ -16,6 +16,7 @@ for pkg in ("apps/api", "packages/domain", "packages/contracts", "packages/polic
         sys.path.insert(0, p)
 
 from app.config import settings, validate_security_config
+from app.analytics import capture_event
 from app.db import DBConnection, db_session, init_db
 from app.helpers import enqueue_outbox_event, hash_payload, parse_json_field, record_audit_event, utc_after, utc_now
 from app.observability import log_event, metrics
@@ -368,6 +369,11 @@ def process_pending_tasks(
                         correlation_id=str(task["operation_id"]),
                         data={"task_id": task_id, "completed_steps": len(step_results)},
                     )
+                    capture_event(
+                        f"task_{aborted_status}",
+                        str(task["created_by"]),
+                        {"task_type": task["task_type"], "completed_steps": len(step_results)},
+                    )
                     processed += 1
                     continue
 
@@ -386,6 +392,11 @@ def process_pending_tasks(
                         )
                         q.push_dlq(tenant_id=tenant_id, task_id=task_id, reason=step_failed_error, payload={"step_results": step_results})
                         metrics.inc("tasks.failed")
+                        capture_event(
+                            "task_failed",
+                            str(task["created_by"]),
+                            {"task_type": task["task_type"], "failure_class": "execution_error", "attempt_count": attempts},
+                        )
                     else:
                         backoff = compute_backoff_seconds(attempts)
                         conn.execute(
@@ -412,6 +423,11 @@ def process_pending_tasks(
                         (json.dumps({"reason": str(b_exc)}), utc_now(), task_id),
                     )
                     metrics.inc("tasks.budget_blocked")
+                    capture_event(
+                        "task_failed",
+                        str(task["created_by"]),
+                        {"task_type": task["task_type"], "failure_class": "budget_exceeded"},
+                    )
                     continue
 
                 if router is not None:
@@ -494,6 +510,15 @@ def process_pending_tasks(
                     data={"task_id": task_id, "cost_usd": total_cost},
                 )
                 metrics.inc("tasks.completed")
+                capture_event(
+                    "task_completed",
+                    str(task["created_by"]),
+                    {
+                        "task_type": task["task_type"],
+                        "cost_usd": round(total_cost, 6),
+                        "tokens_used": total_tokens,
+                    },
+                )
                 log_event("task.completed", tenant_id=tenant_id, task_id=task_id, worker_id=w_id, cost_usd=total_cost)
                 processed += 1
     return processed
