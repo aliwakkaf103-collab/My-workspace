@@ -2,7 +2,8 @@
 
 - Destination repository: `aliwakkaf103-collab/My-workspace`
 - Destination source path: `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`
-- Source repository: private `aliwakkaf103-collab/AI-Platform`
+- Source repository: public `aliwakkaf103-collab/AI-Platform` (GitHub API visibility verified 2026-11-30; the earlier `private` label was outdated)
+- Destination repository visibility: public as verified 2026-11-30; this conflicts with the workspace privacy baseline in `AGENTS.md` and `README.md` and remains a security/configuration issue. No production credentials were copied into Git.
 - Captured branch: `fix/p9-3-bandit-render-bind`
 - Captured commit: `45021654a09f3b23c3fd619234d4585a2730a95d`
 - Deployed P9.3 base: `29a8f9637c3b6927c2b1cb8d27fe870738339de4`
@@ -14,9 +15,9 @@
 - Source files: 147
 - Text/source files: 141
 - Binary ZIP archives: 6
-- Files copied: 144
-- Files still missing: 3
-- All copied files retain original source paths and Git blob SHA. Binary files that were copied were transferred as base64 and verified by matching the original Git blob SHA. A recursive comparison of the captured source tree against My-workspace found 144 exact path/mode/blob-SHA matches, zero mismatches, and only the three listed missing archives.
+- Files copied: 147
+- Files still missing: 0
+- All 147 files retain original source paths and file modes. A recursive comparison of the captured source tree against My-workspace found 147 exact path/mode/blob-SHA matches, zero mismatches, and zero missing files. The three final binary archives were copied by the archival workflow and verified against their original Git blob SHAs.
 
 ## Historical branch inventory
 
@@ -35,7 +36,7 @@
 | `fix/p9-2-production-hardening-v2` | `ef1d881eb8432886aafa39c9e5577e8adc193f75` |
 | `ops/production-gemini-smoke` | `29a8f9637c3b6927c2b1cb8d27fe870738339de4` |
 
-The destination holds the current advanced implementation snapshot and all PR #7–#10 patch files. Branch tips are preserved as provenance; the complete historical Git commit graph is not recreated as destination branch refs.
+The destination holds the current advanced implementation snapshot, all PR #7–#10 patch files, and the portable `Implementation/Repository_History/AI-Platform-full-history.bundle`. The bundle preserves the original Git object graph and all 12 source branch heads (0 tags existed). It is not recreated as 12 live destination branch refs; the bundle itself was verified by `git bundle verify`, clean mirror clone, and `git fsck --full`.
 
 ## Pull request state at capture
 
@@ -58,9 +59,9 @@ Patch archive paths:
 - Push run [46309566915](https://github.com/aliwakkaf103-collab/AI-Platform/actions/runs/46309566915): Android, PostgreSQL/RLS, web/Playwright, Python, security scans, Gemini live smoke and Production Release Gate succeeded.
 - These successful runs correspond to the captured code commit.
 
-## Binary files still missing
+## Binary archive transfer — COMPLETED
 
-The following three ZIP files exceed the GitHub Contents API's base64 response limit. Their source blob SHAs and exact byte sizes are recorded below. The V5 package, 7x7.zip and 7x8.zip have already been transferred and their destination blob SHAs match the source.
+All six ZIP archives from the captured source tree are now present in My-workspace. The three archives that could not be transferred through the GitHub Contents API were copied by the archival workflow and each destination blob SHA was checked against the source.
 
 | File | Size (bytes) | Source blob SHA |
 |---|---:|---|
@@ -68,19 +69,22 @@ The following three ZIP files exceed the GitHub Contents API's base64 response l
 | `7x1last.zip` | 1163406 | `0034d5ac97d43e9f3cd89fc968020f6504ae122f` |
 | `7x9.zip` | 1148664 | `3c9f05a1a436866d9d8a06403cd782fd46b2867f` |
 
-These are historical delivery bundles, not source files required to continue from the current P9.3 source tree. Nevertheless, the strict all-artifacts archival requirement remains incomplete until they are transferred.
+These are historical delivery bundles, not source files required to continue from the current P9.3 source tree. They are nevertheless retained to satisfy the full archival requirement.
 
 ## Deletion checklist — NOT PASSED
 
-Do not delete AI-Platform until:
-1. The three remaining ZIP archives are copied and verified (or explicitly excluded by the owner).
-2. The source-tree comparison is complete for all transferred files (144 exact matches, zero mismatches); the three untransferred archives must still be copied for a complete 147/147 comparison.
-3. A clean checkout of My-workspace installs dependencies and passes required tests/builds.
-4. Required CI APK/web artifacts are downloaded and preserved if desired.
-5. Render service/deployment dependencies are reviewed; deleting GitHub source may break automatic deploys even if live services continue temporarily.
-6. An independent backup of My-workspace exists outside this repository and has been restore-tested.
+Completed gates:
+1. All three remaining ZIP archives were copied and verified.
+2. The full source-tree comparison passed: 147/147 exact path/mode/blob-SHA matches, zero missing, zero mismatches.
+3. Canonical My-workspace CI run [46314189666](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46314189666) passed all six jobs, including Python, security, web/E2E, Android, PostgreSQL/RLS, and source validation.
+4. Web dist, Android APKs, and Gitleaks SARIF artifacts were downloaded and included in the owner-facing complete backup package. The release APK remains unsigned.
 
-Deleting AI-Platform does not back up or transfer Render services, PostgreSQL/Redis data, provider credentials, GitHub Actions secrets, or billing configuration. Those require separate migration/recovery actions.
+Open gates:
+5. Render services and the Blueprint still reference AI-Platform. They have not been retargeted or redeployed from My-workspace; deleting the source repository can break future automatic deployments.
+6. A complete backup was generated and restore-tested, including both Git bundles and the working-tree snapshot. The owner-facing package is provided separately; it must be downloaded and stored somewhere outside GitHub before deletion. The GitHub Actions artifact itself expires 2027-02-28 and is not a permanent off-site backup.
+7. Both GitHub repositories currently report `public`, contrary to the workspace privacy baseline. Resolve repository visibility before adding any confidential material or treating the workspace as private.
+
+Deleting AI-Platform does not back up or transfer Render services, PostgreSQL/Redis production data, provider credentials, GitHub Actions secrets, or billing configuration. Those remain separate migration/recovery work and are not complete.
 
 ## CI artifacts recorded at capture
 
@@ -102,11 +106,11 @@ These are GitHub Actions artifacts, not source files. They were not copied into 
 
 A root-level workflow, `.github/workflows/a30-source-validation.yml`, was added so changes under the nested A30 source path can run Python, security, web/E2E, Android, and PostgreSQL/RLS validation directly from My-workspace.
 
-- First run: [46313844381](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46313844381) — all five jobs failed before any steps started; GitHub returned no step summaries or job logs.
-- A rerun of failed jobs was attempted; the jobs again failed before any steps and the validation gate was skipped.
-- This does not demonstrate a source-code test failure, but it also does not validate a clean build from the new repository. The original AI-Platform PR #10 CI results remain successful for the exact same application source snapshot.
+- First run: [46313844381](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46313844381) — failed before any steps started; GitHub returned no step summaries or job logs.
+- Successful canonical run: [46314189666](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46314189666) — completed with all six jobs successful, including Python, dependency/secret/container security, web build/Playwright, Android build, PostgreSQL/RLS, and source validation.
+- Archival run: [46328842591](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46328842591) — completed successfully; verified all 147 source files and restore-tested the source history bundle and full workspace backup.
 
-The workspace CI workflow is retained for future runs. Re-run it once GitHub Actions can start runner steps. Until then, clean-checkout validation remains an open deletion gate.
+The nested source is therefore CI-validated from My-workspace. This remains prototype/source validation, not production acceptance or live Render recovery.
 
 
 ## Live Render resources and deletion dependency (read-only inspection, 2026-11-30)
@@ -126,3 +130,12 @@ The API and static-site services are still bound to the old repository. Deleting
 No PostgreSQL dump, production backup, Redis export, or secrets export was performed. The database is on a free plan with a stated expiry and an empty IP allowlist; Redis persistence is disabled. Git source does not contain Render environment secrets, provider credentials, OAuth tokens, live database contents, or billing settings. Do not claim those assets were migrated. A separate database backup and a deliberate Render source retarget/redeployment plan are mandatory before old-repository deletion if live operation/data must be preserved.
 
 The independent worker remains undeployed. The earlier Blueprint plan failed with `need_payment_info`; no paid worker or infrastructure change was created in this migration.
+
+
+## Portable Git history and complete backup (2026-11-30)
+
+- Source Git bundle: `Implementation/Repository_History/AI-Platform-full-history.bundle` (all 12 AI-Platform branch heads, 0 tags; 6,376,169 bytes in the repository tree).
+- The source bundle passed `git bundle verify`, a clean mirror clone, and `git fsck --full`; the restored mirror contained 12 branches and retained captured commit `45021654a09f3b23c3fd619234d4585a2730a95d`.
+- My-workspace full-history bundle and working-tree snapshot were also restored and integrity-checked.
+- Complete Actions backup artifact: `my-workspace-full-backup`, artifact ID `15336418992`, 26,527,148 bytes, expires 2027-02-28. The downloaded owner package additionally includes the current web dist, Android APK bundle, and Gitleaks SARIF.
+- Download and store the owner package outside GitHub before considering repository deletion. A GitHub Actions artifact is not a permanent independent backup.
