@@ -108,7 +108,7 @@ A root-level workflow, `.github/workflows/a30-source-validation.yml`, was added 
 
 - First run: [46313844381](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46313844381) — failed before any steps started; GitHub returned no step summaries or job logs.
 - Successful canonical run: [46314189666](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46314189666) — completed with all six jobs successful, including Python, dependency/secret/container security, web build/Playwright, Android build, PostgreSQL/RLS, and source validation.
-- Archival run: [46328842591](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46328842591) — completed successfully; verified all 147 source files and restore-tested the source history bundle and full workspace backup.
+- Archival run: [46329196429](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46329196429) — completed successfully; verified all 147 source files and restore-tested the source history bundle and full workspace backup.
 
 The nested source is therefore CI-validated from My-workspace. This remains prototype/source validation, not production acceptance or live Render recovery.
 
@@ -137,5 +137,5 @@ The independent worker remains undeployed. The earlier Blueprint plan failed wit
 - Source Git bundle: `Implementation/Repository_History/AI-Platform-full-history.bundle` (all 12 AI-Platform branch heads, 0 tags; 6,376,169 bytes in the repository tree).
 - The source bundle passed `git bundle verify`, a clean mirror clone, and `git fsck --full`; the restored mirror contained 12 branches and retained captured commit `45021654a09f3b23c3fd619234d4585a2730a95d`.
 - My-workspace full-history bundle and working-tree snapshot were also restored and integrity-checked.
-- Complete Actions backup artifact: `my-workspace-full-backup`, artifact ID `15336418992`, 26,527,148 bytes, expires 2027-02-28. The downloaded owner package additionally includes the current web dist, Android APK bundle, and Gitleaks SARIF.
+- Complete Actions backup artifact: `my-workspace-full-backup`, artifact ID `15336634858`, 26,538,759 bytes, expires 2027-02-28. The owner-facing ZIP package is 40,220,955 bytes and includes the current web dist, Android APK bundle, and Gitleaks SARIF.
 - Download and store the owner package outside GitHub before considering repository deletion. A GitHub Actions artifact is not a permanent independent backup.
