@@ -62,6 +62,7 @@ android {
 }
 
 dependencies {
+    implementation("com.posthog:posthog-android:4.+")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.activity.compose)
