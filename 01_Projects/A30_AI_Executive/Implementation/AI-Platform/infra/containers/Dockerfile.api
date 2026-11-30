@@ -27,6 +27,7 @@ COPY apps/api /app/apps/api
 COPY apps/worker /app/apps/worker
 COPY packages /app/packages
 COPY migrations /app/migrations
+COPY infra/backup /app/infra/backup
 
 RUN useradd --create-home --uid 10001 appuser
 USER 10001:10001
