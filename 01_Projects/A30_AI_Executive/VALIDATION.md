@@ -289,3 +289,29 @@ The deployment and CI checks above do not close the following gates:
 7. Repository privacy review: My-workspace remains public; Render API/web IP allowlists remain broad.
 
 **Verdict remains: DEPLOYED LIVE PROTOTYPE — NOT PRODUCTION ACCEPTED.** CI success, successful deployment, and HTTP readiness are bounded evidence, not proof of complete product functionality or production readiness.
+
+
+## 12. Playwright MCP and deterministic E2E integration — 2026-11-30 UTC
+
+### Changes in PR #18
+
+- Added `apps/web/playwright.config.ts` with `testDir=tests/e2e`, Chromium, a shared base URL, automatic Vite webServer lifecycle, CI retry/worker settings, and failure trace/screenshot retention.
+- Existing Arabic RTL/language-switch and 375px mobile overflow E2E scenarios now navigate via `page.goto("/")`.
+- Root CI workflow uses `npm ci` against the committed lockfile, npm caching, browser installation, and `npm run test:e2e`. The detached Vite startup/readiness shell loop and pre-`npm ci` package-lock rewrite were removed.
+- Added a pinned `@playwright/mcp@0.0.86` local stdio configuration with an isolated browser profile, plus operator documentation and ignored local report/auth-state paths.
+- CI also installs and runs the pinned MCP CLI's `--help` command to verify package resolution and executable startup.
+
+### CI evidence
+
+Run [46413554681](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46413554681), PR #18 head `6fe7e55d0ae0d3405bd5a163db802d83fcb190ee`: **all six workflow jobs passed**.
+
+- Python Unit, Contract & Security Tests: passed.
+- Dependency, Secret & Container Security Gate: passed (pip-audit, Bandit, Gitleaks, Trivy).
+- Web Production Build & Playwright E2E: passed; npm ci/build/unit tests, both existing E2E tests, and pinned MCP CLI installation check passed.
+- Android Kotlin Unit Tests & APK Build: passed.
+- PostgreSQL Migrations & Tenant RLS Integration: passed, including backup/restore in the ephemeral CI PostgreSQL service.
+- Workspace Source Validation Gate: passed.
+
+### Validation boundary
+
+This CI run verifies package installation/CLI startup and the existing A30 web E2E cases. It does not verify an MCP initialize/tools-list handshake, ChatGPT connector registration, a persistent remote browser, authenticated third-party workflows, CAPTCHA/MFA, or a full production user journey. The local MCP config is not deployed to Render/Cloudflare and is not connected to the ChatGPT Android app. No production service, account, credentials, or paid resource was changed.
