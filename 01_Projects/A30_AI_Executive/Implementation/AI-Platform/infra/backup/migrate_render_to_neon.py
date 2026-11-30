@@ -85,9 +85,32 @@ def _schema_digest(url: str, directory: Path, filename: str) -> str:
     lines = output.read_text().splitlines()
     normalized = "\n".join(
         line.rstrip() for line in lines
-        if not line.startswith("\\restrict ") and not line.startswith("\\unrestrict ")
+        if not line.startswith("\\restrict ")
+        and not line.startswith("\\unrestrict ")
+        and not line.startswith("-- Dumped from database version ")
+        and not line.startswith("-- Dumped by pg_dump version ")
+        and line.strip() != "SET row_security = off;"
     ).strip() + "\n"
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def _restore_force_rls(source_url: str, target_url: str) -> None:
+    """Preserve FORCE ROW LEVEL SECURITY flags omitted during the safe source dump."""
+    with psycopg.connect(source_url) as source:
+        protected = source.execute(
+            "SELECT n.nspname, c.relname FROM pg_class c "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE c.relkind IN ('r', 'p') AND c.relforcerowsecurity "
+            "AND n.nspname NOT IN ('pg_catalog', 'information_schema') "
+            "ORDER BY n.nspname, c.relname"
+        ).fetchall()
+    with psycopg.connect(target_url, autocommit=True) as target:
+        for schema_name, table_name in protected:
+            target.execute(
+                sql.SQL("ALTER TABLE {}.{} FORCE ROW LEVEL SECURITY").format(
+                    sql.Identifier(schema_name), sql.Identifier(table_name)
+                )
+            )
 
 
 def _table_counts(url: str) -> dict[tuple[str, str], int]:
@@ -252,6 +275,9 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
             "--exit-on-error", "--no-password", "--dbname", target_url, str(dump_file),
         ])
 
+        # The source dump temporarily disables FORCE RLS to avoid filtering
+        # rows. Restore the original enforcement flags on Neon before validation.
+        _restore_force_rls(source_url, target_url)
         _grant_runtime_role(target_url)
 
         print("Comparing source and destination schema definitions.", flush=True)
