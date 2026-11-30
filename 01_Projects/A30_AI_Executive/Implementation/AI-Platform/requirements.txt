@@ -12,3 +12,4 @@ alembic>=1.13.3
 redis>=5.0.8
 pgvector>=0.3.5
 defusedxml>=0.7.1
+posthog~=8.0
