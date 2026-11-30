@@ -279,3 +279,28 @@ TinyFish is not to be used further because its recorded balance was negative. Th
 - Existing Render Key Value remains Free with `persistenceMode=off`; it is volatile and has not been replaced.
 - **Cutover rule:** do not replace the Render production `DATABASE_URL`, alter the production schema, or delete the Render database until a real production dump has been taken through an authorized network path, restored into Neon, and independently verified (including tenant RLS and core data counts). Keep the Render database intact until after the cutover and rollback window.
 - This provisioning used the already-connected Neon Free account; no paid plan, billing method, Cloudflare R2, or paid Render resource was added.
+
+
+## Live Render-to-Neon cutover — 2026-11-30 22:55 UTC
+
+This update supersedes the earlier standby-only status in the preceding historical section.
+
+- Render PostgreSQL source: `dpg-dc2po5jm8hqs73881lvg-a`, database `a30_ai_platform_db`, PostgreSQL 16, Virginia, Free, available, expiry `2026-12-24T14:15:50Z`; database IP allowlist remains empty.
+- Neon target: project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated`.
+- Render service environment now uses the correct Render internal source URL in `MIGRATION_DATABASE_URL` and the Neon destination in `A30_NEON_MIGRATION_URL`. Do not record secret values here.
+- Migration marker completed at `2026-11-30T22:55:22.800Z`, identifies source `a30_ai_platform_db`, and records 33 tables.
+- Neon target validation: 33 public base tables; Alembic revision `0009_tenant_membership_rls`; exact aggregate row count 1 (the Alembic version row), with no application records in the application tables.
+- Migration code was hardened to preserve FORCE RLS flags and normalize schema-dump metadata/session directives before comparing schema fingerprints. Row-count validation runs under the migration's safe RLS window. The source is not modified or deleted by the migration.
+- Render API deployment `dep-dc6vtr4bqupc73dhb0jg` succeeded; maintenance mode was reset to `false`; API readiness returned HTTP 200.
+- Neon branch snapshot `a30-production-backup-2026-11-30` (`br-restless-salad-bbltr12s`) reached ready, was created from the production branch at parent LSN `0/44CE270`, and passed read-only checks for the completed migration marker, 33 tables, and Alembic revision. It is a same-provider recovery snapshot only, not an off-site backup or completed restore drill.
+- Do not delete the Render source until an encrypted independent backup, successful restore drill, and rollback window are documented. Its free-plan expiry remains a time-bound operational risk.
+
+## Cloudflare Pages and same-origin API proxy — 2026-11-30 23:00 UTC
+
+- Pages project `a30-ai-executive` is connected to `aliwakkaf103-collab/My-workspace` on `main`.
+- Latest production deployment at this checkpoint: `5ff362f7-34c6-4b89-bb5c-760a955a2acc`, commit `fd52ea0c66cdb8d5893838ea93ce8bd78e9f47f3`; build and deploy stages succeeded.
+- Canonical URL: https://a30-ai-executive.pages.dev. Static extraction confirmed the Arabic login page and registration/password-recovery entry points.
+- The Pages Function at `apps/web/functions/api/[[path]].ts` is deployed. Requests through the same-origin proxy returned ready/alive for `/api/v1/readyz`, `/api/v1/health/live`, and `/api/v1/health/ready`; `/api/v1/openapi.json` returned the API OpenAPI 3.1.0 document.
+- Direct Render API readiness also returned `status=ready`.
+- Browser automation for interactive JS/console checks was not started because the connected TinyFish wallet had a negative balance. This does not affect the successful static page and HTTP proxy checks.
+- API service public ingress remains available for browser/mobile clients; PostgreSQL database IP allowlist remains empty. These are separate network controls.
