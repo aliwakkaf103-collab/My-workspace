@@ -43,7 +43,7 @@ Full PR patch files are preserved under `Implementation/Repository_History/` for
 - PR run `46309571719`: Python, PostgreSQL/RLS, web/Playwright, Android, pip-audit, Bandit, Gitleaks and Trivy all succeeded; PR Release Gate skipped by design.
 - Push run `46309566915`: Android, PostgreSQL/RLS, web/Playwright, Python, security scans, Gemini live smoke and Production Release Gate all succeeded.
 - Canonical My-workspace run `46314189666`: all six validation jobs succeeded from the nested source copy.
-- Archival migration run [46328842591](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46328842591): transferred the final three ZIPs, verified all 147/147 source blobs, created and restore-tested the source-history bundle and full My-workspace Git bundle, and uploaded a complete backup artifact (expires 2027-02-28).
+- Archival migration run [46329196429](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46329196429): transferred the final three ZIPs, verified all 147/147 source blobs, created and restore-tested the source-history bundle and full My-workspace Git bundle, and uploaded a complete backup artifact (expires 2027-02-28).
 - PR #10 remains open and unmerged.
 - Render hosts prototype web/API/PostgreSQL/Redis. Worker remains co-hosted in API; independent worker planning stopped at `need_payment_info`; no paid worker created.
 - Free API can sleep; PostgreSQL free plan expiry shown as 2026-12-24; Redis persistence disabled.
