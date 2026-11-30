@@ -1,8 +1,8 @@
 # PostHog integration — A30 AI Executive
 
-**Status:** Instrumentation implemented in the web client, FastAPI service and native Android client; live event ingestion verification is tracked separately.  
-**Project:** Default project (PostHog US Cloud)  
-**Checked:** 2026-11-30
+**Status:** Web SDK and direct API ingestion both verified against the deployed application; Android SDK instrumentation is included and CI-validated.  
+**Project:** A30 AI Executive (PostHog US Cloud)  
+**Checked:** 2026-11-30 UTC
 
 ## Scope
 
@@ -42,9 +42,12 @@ Do not enable session replay or console/network payload capture without reviewin
 
 ## Verification and remaining deployment work
 
-A successful application build and live event ingestion must both be checked after deployment. An empty event schema before the first real application event is expected.
+**Live ingestion verified on 2026-11-30 UTC.** GitHub Actions run [#8 — PostHog Live Verification](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46468524151) opened the deployed Cloudflare Pages application in Chromium (HTTP 200), confirmed the browser SDK initialized with a distinct ID and session ID, and received HTTP 200 from both the direct ingestion endpoint and the browser SDK `/e/` endpoint. The project reports `ingested_event=true`.
+
+The CI browser uses a synthetic bot-classified user agent. The smoke test overrides `opt_out_useragent_filter` only in that isolated CI browser session so PostHog does not discard the synthetic test event. This does not change production user capture settings. The event is marked `$process_person_profile=false` and contains no user content or credentials.
 
 - Web source maps and Android ProGuard/R8 mapping files are not uploaded yet. Upload requires a PostHog personal API key with the appropriate project permissions; the project ingestion token is not a substitute. Android exception events may therefore contain obfuscated stack frames until mapping upload is configured.
+- Android SDK initialization and event instrumentation pass CI builds and tests, but no physical Galaxy A30 device acceptance test has been performed.
 - The native Android client now initializes the PostHog Android SDK using the public configuration endpoint, identifies users by stable database ID, resets identity on logout, captures internal screen/task actions, enables exception autocapture, and attaches PostHog tracing headers to API requests. SDK initialization runs asynchronously and retries configuration fetches without blocking app startup.
 - A PostHog reverse proxy has not been configured. It is an optional hardening step to reduce event loss from browser content blockers.
 - PostHog analytics does not provide independent service uptime checks. Keep infrastructure health monitoring separate.
@@ -54,12 +57,12 @@ A successful application build and live event ingestion must both be checked aft
 
 The root workspace workflow `.github/workflows/posthog-live-verification.yml` runs after relevant changes reach `main` and can also be started manually. It waits for the public API analytics configuration, opens the deployed Cloudflare Pages application in a real Chromium browser, verifies that the PostHog SDK initializes against the configured host, sends a non-sensitive `a30_live_integration_smoke_test` event, and requires a successful PostHog ingestion response. The smoke event uses `$process_person_profile=false` and contains no account credentials or user content.
 
-The workflow uses the public ingestion configuration endpoint; it does not store a PostHog personal API key or any secret in GitHub. A successful ingestion response verifies event delivery, but it does not replace production-user acceptance testing.
+The workflow uses the public ingestion configuration endpoint; it does not store a PostHog personal API key or any secret in GitHub. A successful ingestion response verifies the SDK and ingestion path. It does not replace acceptance testing of real user journeys such as registration, login, task creation, and Android use on a physical device.
 
 ## Operational checks
 
 1. Confirm the web and API hosting environments contain the variables above.
 2. Confirm the web build and API deployment complete successfully.
-3. Open the app and verify `$pageview`, `app_screen_viewed`, and API events appear in PostHog.
+3. The live smoke event is verified by CI. Separately validate `$pageview`, `app_screen_viewed`, and API events during real, consent-compliant user journeys.
 4. Trigger a controlled, non-sensitive test exception in a non-production environment and verify it appears in Error Tracking.
 5. Confirm that no email, prompt, task content, credentials, or session payloads are present in captured events.
