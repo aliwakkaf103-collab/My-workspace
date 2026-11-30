@@ -1,6 +1,6 @@
 # Disaster Recovery & Backup Runbook (A30 AI Executive)
 
-- **Status:** Scripts and a CI-only restore test exist; production backup and recovery are not operationally verified.
+- **Status:** Scripts and a CI-only restore test exist; scheduled public-endpoint probes are configured; production backup and recovery are not operationally verified.
 - **Last reviewed:** 2026-11-30
 
 ## 1. Recovery objectives and current evidence
@@ -19,6 +19,7 @@ Current hosted prototype constraints:
 - Its external IP allowlist is empty; do not open it to `0.0.0.0/0` merely to run a one-off backup.
 - Render Key Value is Free with `persistenceMode=off`; treat it as volatile. The Docker Compose Redis AOF configuration does not apply to this hosted Render instance.
 - The worker is co-hosted with the Free API service and is not an independent always-on worker.
+- GitHub Actions workflow `.github/workflows/a30-uptime-monitor.yml` performs scheduled six-hour probes of the Cloudflare Pages frontend, Render API readiness, and the Pages-to-API proxy, with retries for Free-tier cold starts. This is basic endpoint availability checking only; it is not continuous telemetry, queue/worker monitoring, database monitoring, or a guaranteed alert-delivery service. Failed runs are visible in GitHub Actions; notification delivery depends on the repository owner's GitHub notification settings.
 
 ## 2. PostgreSQL backup procedure
 
