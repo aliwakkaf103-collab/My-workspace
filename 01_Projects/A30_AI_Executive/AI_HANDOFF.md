@@ -247,3 +247,47 @@ The latest production deployment was opened in a live browser:
 - GitHub-to-Cloudflare automatic production deployment: passed.
 - CI workflow for PR #13: all six jobs passed.
 - No application source files, authentication data, Render environment variables, database contents, or infrastructure plans were changed during these verification steps.
+
+
+## Latest continuation checkpoint — 2026-11-30 UTC
+
+This section supersedes older deployment and CI status statements above. Earlier sections remain as chronological evidence and must not be treated as current state where they conflict with this checkpoint.
+
+### Canonical source and latest change
+
+- Canonical repository: `aliwakkaf103-collab/My-workspace`, branch `main`.
+- Latest verified merge: PR [#16](https://github.com/aliwakkaf103-collab/My-workspace/pull/16), commit `201778a181de442b3909f760c1ab5dfff1c24fcb`.
+- GitHub Actions run [46411322644](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46411322644) passed all six jobs. The Python Unit, Contract & Security suite reported 78 passing tests, including the production-worker Outbox regression test.
+- PR #16 changed `worker/main.py` so production Outbox dispatch requires a reachable broker before an event can be marked published; added the corresponding regression test; corrected the A30 project status and disaster-recovery documentation.
+- Render API deployment `dep-dc6m1emtlv9c73ak2ar0` reached `live`; API readiness returned HTTP 200. Worker startup was logged. The observed heartbeat still reported `processed_tasks=0` and `dispatched_events=0`; do not infer task throughput from a heartbeat.
+
+### Current web deployment
+
+- Cloudflare Pages project: `a30-ai-executive`; canonical URL: https://a30-ai-executive.pages.dev.
+- Latest verified production deployment after PR #16: https://4300ad0a.a30-ai-executive.pages.dev.
+- Source is My-workspace `main`; the GitHub-to-Cloudflare production deployment completed successfully.
+- The previous browser smoke test confirmed Arabic RTL rendering and the same-origin `/api/v1/readyz` proxy returned HTTP 200. The latest deployment's successful build/deploy does not itself constitute a fresh authenticated-flow acceptance test.
+- Render API: https://a30-ai-platform-api.onrender.com; readiness: https://a30-ai-platform-api.onrender.com/api/v1/readyz. Render Free cold starts can delay the first request.
+
+### Current unresolved acceptance and resilience gates
+
+- Render PostgreSQL Free expires `2026-12-24T14:15:50Z`; no verified live dump, off-site backup, or production restore drill exists. Its external IP allowlist is empty; do not open it broadly to enable an export.
+- Render Key Value persistence is `off`; treat it as volatile. PR #16 prevents production Outbox rows from being marked published when the broker is unavailable, but it does not add durable consumer acknowledgements or prevent loss after Redis has accepted a publication and subsequently lost volatile data.
+- API and worker remain co-hosted on the Free API service. Worker heartbeat was observed, but processed task and dispatched event counts were zero in the observed window.
+- GitHub repository visibility remains Public, contrary to the workspace privacy baseline; no visibility change was made.
+- Render API and web service IP allowlists remain `0.0.0.0/0`; do not narrow without validating all legitimate browser, Android, and integration clients.
+- Android release APK is unsigned; no signing keystore or physical Galaxy A30 / Android 11 acceptance is evidenced.
+- Registration, login, password recovery, tenant creation, authenticated session lifecycle, complete task-to-approval-to-execution flow, independent penetration testing, load/chaos testing, monitoring/alerts, incident runbooks, and measured RPO/RTO remain incomplete.
+
+### Browser automation replacement for TinyFish
+
+- TinyFish is not an available execution dependency for this workspace. Its recorded balance was negative; do not launch additional TinyFish runs or purchase credits.
+- Preferred zero-vendor-fee replacement for interactive browser automation is **Playwright + Chromium**, optionally exposed to an AI agent through the official **Playwright MCP** server. Run it locally on an owner-controlled computer or self-host it on infrastructure already owned. The browser automation software is open source; the host machine and any model/API usage remain separate cost considerations.
+- GitHub Actions is suitable for deterministic, repeatable browser tests and scheduled non-interactive workflows. It is not a drop-in replacement for a persistent interactive browser session. Standard GitHub-hosted runners are free for public repositories; private repositories consume the account's included monthly minutes and can incur charges if the allowance is exceeded.
+- Self-hosted Browserless is another free/open-source option when a remote Chromium endpoint is useful, but it still requires an always-available host that the owner controls.
+- No replacement browser service has been deployed or connected yet. Do not claim that Playwright MCP or Browserless is currently installed, running, or connected to ChatGPT.
+- CAPTCHA, Cloudflare human-verification challenges, MFA, and anti-bot controls are not guaranteed to be bypassed by these tools. Use normal authorized browser sessions and do not attempt to defeat access controls.
+
+### Next safe continuation
+
+Continue from the existing source and current PR #16 main commit. Prioritize an approved production database backup/restore path before any database migration or expiry-sensitive cutover; preserve the current free infrastructure until a verified recovery path and cost decision exist. Then address durable event delivery/consumer acknowledgement, task lifecycle acceptance, Android signing/device tests, and operational/security acceptance. Do not create paid services or modify production data as part of routine documentation work.
