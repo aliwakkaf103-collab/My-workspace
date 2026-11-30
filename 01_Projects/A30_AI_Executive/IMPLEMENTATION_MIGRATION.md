@@ -139,3 +139,17 @@ The independent worker remains undeployed. The earlier Blueprint plan failed wit
 - My-workspace full-history bundle and working-tree snapshot were also restored and integrity-checked.
 - Complete Actions backup artifact: `my-workspace-full-backup`, artifact ID `15336788705`, 26,569,231 bytes, expires 2027-02-28. The owner-facing complete ZIP package is supplied separately and includes the current web dist, Android APK bundle, and Gitleaks SARIF.
 - Download and store the owner package outside GitHub before considering repository deletion. A GitHub Actions artifact is not a permanent independent backup.
+
+
+## Render source cutover preparation — 2026-11-30 (not yet applied)
+
+- The canonical Render configuration was updated in merged PR [#1](https://github.com/aliwakkaf103-collab/My-workspace/pull/1) and corrected to use the canonical `main` branch in merged PR [#2](https://github.com/aliwakkaf103-collab/My-workspace/pull/2).
+- Both PR validation runs passed all six workspace jobs: [PR #1 run 46330813970](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46330813970) and [PR #2 run 46330986684](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46330986684).
+- The canonical `render.yaml` now points the static site and API at `https://github.com/aliwakkaf103-collab/My-workspace`, branch `main`, with their nested P9.3 root directories.
+- A new manual-sync Blueprint was created: `exs-dc6ceccipgvc73cgmid0`, repository My-workspace, branch `main`, path `01_Projects/A30_AI_Executive/Implementation/AI-Platform/render.yaml`, `autoSync=false`.
+- The latest Render plan is `exe-dc6cfqh7lnhs73en70kg`. It proposes only source repository, branch, and root-directory updates for the existing static site and API. It proposes no database or Redis changes and lists no required manual environment variables. The plan has **not** been approved or applied; current production services remain on AI-Platform until the plan is reviewed and approved.
+- The previous Blueprint `exs-dc694nm1egvs73ec2mp0` remains unapproved, `autoSync=false`, and points at the old AI-Platform repository. Do not sync it. Render recommends that each resource be managed by at most one Blueprint; keep the old Blueprint dormant after the new one is adopted.
+- The live PostgreSQL instance remains on the Free plan and expires `2026-12-24`. Free Render Postgres has no managed backups or PITR. The database's IP allowlist is empty; the hosted Render MCP cannot connect, so no live database dump or restore test has been performed. Existing scripts are `infra/backup/backup_postgres.sh` and `infra/backup/restore_postgres.sh`; run them only from a permitted environment and verify the restore before cutover.
+- Render Key Value remains Free with persistence disabled. It is volatile and must not be treated as durable queue storage.
+- Both GitHub repositories were still reported as public at this inspection. The available GitHub connector cannot change repository visibility; no credentials or production secrets were committed.
+- No production deployment, database change, Redis change, paid resource creation, credential rotation, or deletion was performed during this preparation.
