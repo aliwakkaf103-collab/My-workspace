@@ -73,7 +73,15 @@ def _schema_digest(url: str, directory: Path, filename: str) -> str:
         _pg_tool("pg_dump"), "--schema-only", "--no-owner", "--no-privileges",
         "--no-password", "--dbname", url, "--file", str(output),
     ])
-    return hashlib.sha256(output.read_bytes()).hexdigest()
+    # pg_dump emits random psql \\restrict / \\unrestrict guards per file.
+    # They are transport protections, not schema objects; normalize them and
+    # trailing whitespace before comparing independent dumps.
+    lines = output.read_text().splitlines()
+    normalized = "\\n".join(
+        line.rstrip() for line in lines
+        if not line.startswith("\\restrict ") and not line.startswith("\\unrestrict ")
+    ).strip() + "\\n"
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
 def _table_counts(url: str) -> dict[tuple[str, str], int]:
