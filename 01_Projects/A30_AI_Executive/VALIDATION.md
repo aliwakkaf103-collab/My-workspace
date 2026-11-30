@@ -223,3 +223,31 @@ These checks establish source-tree integrity and the tested CI boundaries. They 
 **Verdict: LIVE PROTOTYPE — NOT PRODUCTION ACCEPTED**
 
 Source cutover is complete and basic Render service health is verified. Production acceptance remains blocked by the expiring database and missing live backup/restore, volatile Redis, lack of an independent worker, Cloudflare Pages not deployed, unsigned Android release build, no actual Galaxy A30 device validation, and incomplete operational/security/load acceptance.
+
+
+## Current production-readiness recheck — 2026-11-30
+
+### Verified live state
+
+- Cloudflare Pages project `a30-ai-executive` is deployed at [https://a30-ai-executive.pages.dev](https://a30-ai-executive.pages.dev), sourced from My-workspace `main`.
+- The latest verified GitHub-push production deployment is `03806c3e-768f-4109-ae41-614f3eea7f44`; a subsequent documentation commit deployment was also created.
+- Browser smoke test confirmed the Arabic RTL login UI. The same-origin Pages route `/api/v1/readyz` returned HTTP 200 with `data.status=ready`.
+- Render API and static web services are active on Free plans. Render API logs show successful readiness requests and an active co-hosted worker heartbeat. During the observed window, the worker reported `processed_tasks=0` and `dispatched_events=0`; heartbeat alone does not prove task throughput.
+- Render PostgreSQL 16 is currently available, with application-role connections visible in database logs. The instance expires at `2026-12-24T14:15:50Z`, remains Free, and has no verified live backup or restore drill.
+- Render Key Value (Valkey 8.1.10) is available, but its Free plan has `persistenceMode=off`; it is volatile.
+- API service plan is Free and may sleep after inactivity. The initial cold-start proxy request can temporarily return 502/503; the same route returned 200 after the service woke.
+
+### Operational and release blockers — not marked complete
+
+1. **Live PostgreSQL backup/restore:** no production `pg_dump` or successful restore drill exists. The existing backup scripts are present and CI-tested against ephemeral PostgreSQL only. The hosted Render MCP query path cannot export a production dump; database external IP allowlist is empty. Do not open the database broadly to enable a one-off backup.
+2. **Database expiry:** current Free PostgreSQL expiry is 2026-12-24. A durable replacement/upgrade and migration require a paid plan or a separately approved provider. No paid resource or billing commitment was created.
+3. **Redis durability:** Free Key Value persistence is off. Treat it as volatile. A persistent queue/cache plan has cost implications; no upgrade was made.
+4. **Independent worker:** the worker remains co-hosted with the Free API service. Logs show heartbeats but zero processed tasks during the observed window. A separate always-on worker was previously blocked by Render's payment requirement; no paid worker was created.
+5. **Authentication acceptance:** unauthenticated `/api/v1/me` and refresh requests returned 401, as expected. A real registration/login/password-recovery/session lifecycle was not tested because no dedicated test identity or safe disposable test tenant was provisioned.
+6. **Android release:** CI APK build is not a production-signed release. No signing keystore was available to the execution environment and no real Galaxy A30 / Android 11 device acceptance was performed.
+7. **Security posture:** GitHub repository visibility remains Public, conflicting with the repository's privacy baseline. No visibility change was made because it can affect integrations and the available GitHub connector did not expose a verified visibility mutation flow. Render API and static web service IP allowlists remain `0.0.0.0/0`; do not narrow without validating all browser, Android, and integration clients.
+8. **Production acceptance:** full task-to-approval-to-execution/recovery E2E, independent penetration testing, load/chaos tests, monitoring/alerting, incident runbooks, and measured RPO/RTO/SLO are still incomplete.
+
+### Execution boundary
+
+No production database rows, Redis state, credentials, billing settings, IP allowlists, service plans, or Android signing secrets were changed during this recheck. The current system remains a deployed prototype, not a production-accepted autonomous executive system. Paid infrastructure, data migration, destructive actions, and credential changes remain gated by the explicit financial/security controls in the project governance documents.
