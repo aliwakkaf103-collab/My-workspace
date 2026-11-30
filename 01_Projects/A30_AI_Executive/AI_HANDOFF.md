@@ -57,7 +57,7 @@ The former `aliwakkaf103-collab/AI-Platform` GitHub repository has been deleted 
 
 Both live services now point to `https://github.com/aliwakkaf103-collab/My-workspace`, branch `main`, and deploy commit `fcf6b525607dc8688f99b9ddd606630cdc5ed405`:
 
-- API: `srv-dc2ppf5g1s2s739igqd0`, root `01_Projects/A30_AI_Executive/Implementation/AI-Platform`, URL [https://a30-ai-platform-api.onrender.com](https://a30-ai-platform-api.onrender.com). Readiness endpoint `/api/v1/readyz` returned HTTP 200 with `status=ready`.
+- Backend service: `srv-dc2ppf5g1s2s739igqd0`, root `01_Projects/A30_AI_Executive/Implementation/AI-Platform`, URL [https://a30-ai-platform-api.onrender.com](https://a30-ai-platform-api.onrender.com). Readiness endpoint `/api/v1/readyz` returned HTTP 200 with `status=ready`.
 - Web: `srv-dc2lik49v7es73d0oi8g`, root `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`, URL [https://ai-platform-0f4e.onrender.com](https://ai-platform-0f4e.onrender.com). The Arabic login page loaded.
 - Blueprint: `exs-dc6ceccipgvc73cgmid0`, manifest `01_Projects/A30_AI_Executive/render.yaml`, `autoSync=false`. Its `paused` status is expected when automatic sync is disabled; inspect the actual services/deployments rather than treating this status as a health failure.
 - The previous Blueprint ID `exs-dc694nm1egvs73ec2mp0` now returns 404.
