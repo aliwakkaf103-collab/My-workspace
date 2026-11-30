@@ -47,3 +47,10 @@ __pycache__/
 .venv/
 venv/
 node_modules/
+
+# Playwright test output and local browser authentication state
+**/playwright-report/
+**/test-results/
+**/blob-report/
+**/.auth/
+**/auth-state*.json
