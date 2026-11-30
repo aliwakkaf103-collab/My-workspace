@@ -317,33 +317,17 @@ Run [46413554681](https://github.com/aliwakkaf103-collab/My-workspace/actions/ru
 This CI run verifies package installation/CLI startup and the existing A30 web E2E cases. It does not verify an MCP initialize/tools-list handshake, ChatGPT connector registration, a persistent remote browser, authenticated third-party workflows, CAPTCHA/MFA, or a full production user journey. The local MCP config is not deployed to Render/Cloudflare and is not connected to the ChatGPT Android app. No production service, account, credentials, or paid resource was changed.
 
 
-## Cloudflare Browser Run — remote execution verified (2026-11-30 UTC)
+## 13. Cloudflare Browser Run live Playwright smoke test — 2026-11-30 UTC
 
-### Integration status
+**Result: PASS — real cloud browser interaction verified.**
 
-- The ChatGPT Cloudflare connector is authenticated to the user's Cloudflare account. A read-only account API request succeeded, and the account's Worker Script list was empty at the time of inspection.
-- Cloudflare Browser Run (formerly Browser Rendering) is directly callable through the authenticated Cloudflare connector. This gives the current ChatGPT session an on-demand cloud-browser execution path without deploying a separate public Worker or exposing a browser endpoint.
-- A live Playwright script was executed successfully through the Browser Run script API. It navigated to https://example.com, read the page title (Example Domain), clicked the Learn more link, waited for navigation, and returned the resulting title (Example Domains) and URL https://www.iana.org/help/example-domains. This verifies browser launch, navigation, DOM inspection, an actual click, and result retrieval.
-- This is a verified Cloudflare connector → Browser Run → Playwright integration. It is not an MCP initialize/tools-list handshake, and it does not mean a separate MCP server is connected to the ChatGPT Android app.
-- No Cloudflare Worker, public MCP endpoint, paid resource, or production application dependency was created. No API token, password, cookie, or browser session state was written to Git.
-
-### How to use from ChatGPT
-
-When the Cloudflare connector is available in the conversation, invoke Browser Run through its authenticated Cloudflare API tool and the /accounts/{account_id}/browser-rendering/script endpoint with library: "playwright". Prefer short, bounded scripts that return only the required result. Use disposable browser sessions and do not pass credentials or persistent account cookies unless the user has explicitly authorized the target account workflow and the secret-handling path is approved.
-
-The connector path is distinct from custom MCP. It works through the Cloudflare integration already connected to ChatGPT; it does not require the user to paste an API token into this repository or expose an unauthenticated browser service. Availability depends on the Cloudflare connector being enabled and authenticated in the active ChatGPT session.
-
-### Optional remote MCP clients outside ChatGPT mobile
-
-Cloudflare also exposes a CDP endpoint that can be used by an MCP-compatible desktop client with chrome-devtools-mcp. This is an optional separate route, not a prerequisite for the connected ChatGPT workflow. Follow the official Cloudflare guide: https://developers.cloudflare.com/browser-run/cdp/mcp-clients/
-
-Use a dedicated Cloudflare API token with only the Browser Rendering Write permission required by the selected workflow; keep it in the MCP client's secret store or environment, never in Git. This desktop MCP route requires Node.js 20.19+ and an MCP client that supports stdio. It does not make custom MCP available in ChatGPT mobile.
-
-### Free-plan limits and operating controls
-
-- Workers Free includes 10 minutes of Browser Run browser time per day and up to 3 concurrent Browser Sessions. This is a strict daily allowance, not unlimited free hosting; usage is shared across Browser Run methods.
-- Sessions should be short and explicitly closed when using a persistent CDP session. Use bounded timeouts, reuse tabs only when isolation permits, and handle HTTP 429 using the documented Retry-After delay.
-- Browser Run traffic may be classified as bot traffic by destination sites. Do not bypass CAPTCHA, MFA, Cloudflare challenges, access controls, or site terms. Stop and report a blocked workflow rather than attempting evasion.
-- Browser page content and downloads remain untrusted input. Do not expose browser control publicly, store credentials in repository files, or allow irreversible external actions without separate authorization.
-
-**Current decision:** use the authenticated Cloudflare connector + Browser Run for on-demand browser work in ChatGPT; retain local Playwright MCP for local interactive sessions; retain Playwright Test + GitHub Actions for deterministic CI. Do not deploy a separate Worker/MCP gateway unless a concrete requirement emerges that the existing authenticated connector cannot satisfy.
+- Cloudflare connector identity and account API: authenticated; read-only account lookup succeeded.
+- Browser Run script endpoint: successful response with Playwright library.
+- Navigation: https://example.com; observed title: Example Domain.
+- Interaction: clicked the Learn more link.
+- Navigation/result: https://www.iana.org/help/example-domains; observed title: Example Domains.
+- Assertions evidenced by returned values: page title before interaction, clicked link text, page title after interaction, and final URL.
+- Scope: one safe public informational page; no login, credentials, cookies, form submission, or external account mutation.
+- This validates the connected Cloudflare connector → Browser Run → Playwright path. It does not validate an MCP initialize/tools-list handshake or a custom MCP connection in ChatGPT mobile.
+- No Worker or public endpoint was deployed; no production services, repository secrets, or paid resources were changed.
+- Free allowance: 10 browser minutes/day and 3 concurrent Browser Sessions; current remaining quota was not queried.
