@@ -167,3 +167,60 @@ The independent worker remains undeployed. The earlier Blueprint plan failed wit
 - The PostgreSQL live-data backup and restore remain outstanding because the Free database has no managed backup/PITR and the hosted Render MCP cannot connect through the empty IP allowlist. Redis persistence remains off. Neither data store is included in the source backup.
 - Both GitHub repositories remain public; visibility could not be changed through the available GitHub connector. No production credentials or live data were committed.
 - No production Render sync/deploy, database or Redis mutation, paid resource creation, credential rotation, or repository deletion was performed.
+
+
+## Post-cutover state — 2026-11-30 01:09–01:22 UTC
+
+This section supersedes earlier statements in this historical record that Render still pointed to the deleted AI-Platform repository. Earlier sections are retained as time-stamped history, not as current state.
+
+### Former repository deletion and source of truth
+
+- `aliwakkaf103-collab/AI-Platform` was deleted after the source migration and backup checks. GitHub API returned 404 for the former repository.
+- `aliwakkaf103-collab/My-workspace` remains the canonical repository, default branch `main`, repository ID `1476454260`.
+- The 147-file P9.3 + PR #10 source snapshot, all six ZIP archives, PR #7–#10 patches, and 12-branch/0-tag source Git bundle remain under `01_Projects/A30_AI_Executive/Implementation/`.
+- The complete owner ZIP backup previously verified has SHA-256 `5942c52a60e2b39cae851b099f55f0cb9de3ce29a7910204f1c46f35159e3515`; a later refreshed local copy was also verified with SHA-256 `3ec28c24a8ca7a769511adb359905ba4f55230c95225dd7b68d6a2f20fe98b19`. Keep at least one copy outside GitHub; Actions artifacts expire 2027-02-28.
+
+### Render cutover applied and verified
+
+Both existing services now deploy from My-workspace `main`, commit `fcf6b525607dc8688f99b9ddd606630cdc5ed405`:
+
+| Resource | ID | Source/root | State |
+|---|---|---|---|
+| API | `srv-dc2ppf5g1s2s739igqd0` | My-workspace `main`; root `01_Projects/A30_AI_Executive/Implementation/AI-Platform` | Free, not suspended; deploy live |
+| Static web | `srv-dc2lik49v7es73d0oi8g` | My-workspace `main`; root `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web` | Active; deploy live |
+| PostgreSQL 16 | `dpg-dc2po5jm8hqs73881lvg-a` | Render-managed | Free, available, expires 2026-12-24; IP allowlist empty |
+| Redis | `red-dc2po7ks728c73ba3leg` | Render-managed | Free, available, persistence disabled |
+| Current Blueprint | `exs-dc6ceccipgvc73cgmid0` | My-workspace `main`, `01_Projects/A30_AI_Executive/render.yaml` | `autoSync=false`; paused status is expected with manual sync |
+
+- API deploy: `dep-dc6cpfh5efls73b9mo4g`, live at 2026-11-30 01:09:58 UTC.
+- Web deploy: `dep-dc6cpfh5efls73d0oi8g`, live at 2026-11-30 01:09:32 UTC.
+- API readiness endpoint returned HTTP 200 and `{"data":{"status":"ready"}}`; the web app title and Arabic login page loaded.
+- Old Blueprint `exs-dc694nm1egvs73ec2mp0` now returns 404.
+- No service plans or paid infrastructure were changed.
+
+### Database and Redis recovery remain open
+
+- A read-only SQL connection attempt through the hosted Render connector failed because the PostgreSQL IP allowlist is empty. The connector explicitly cannot be allowlisted from its hosted environment.
+- No production `pg_dump`, database export, Redis export, restore drill, or production-data migration was performed.
+- Render Free Postgres has a fixed expiry of 2026-12-24 and no managed backup/PITR on the Free compute plan. Redis `persistenceMode=off` is volatile.
+- The backup scripts remain in `Implementation/AI-Platform/infra/backup/`; they have only been validated in CI against ephemeral PostgreSQL, not against the live production database.
+- Do not claim that the source ZIP/Git bundles contain database rows, Redis state, Render environment secrets, provider API keys, OAuth tokens, or billing configuration. They do not.
+
+### Cloudflare setup and current blocker
+
+- Cloudflare API connection is authenticated to the user's account. Initial inventory showed no Pages projects, Workers scripts, D1 databases, KV namespaces, or zones. R2 is not enabled.
+- The official Cloudflare Workers & Pages GitHub App is installed for `aliwakkaf103-collab` using **Only select repositories**, with exactly one repository selected: `aliwakkaf103-collab/My-workspace`.
+- Creating a Git-integrated Pages project through the Cloudflare API returned HTTP 401, error code 8000011, stating there is an internal issue with the Cloudflare Pages Git installation. The same error remained after confirming the GitHub App installation.
+- The Cloudflare dashboard browser sign-in/setup has been initiated but is not yet saved. The user must complete the sign-in card shown in ChatGPT and save the Cloudflare session; this is separate from the already-working Cloudflare API connector.
+- No Pages project, Worker, D1 database, KV namespace, R2 bucket, custom domain, or Cloudflare production deployment has been created. Do not claim that Cloudflare is hosting the project yet.
+
+### Cloudflare Pages same-origin API proxy
+
+- PR [#6](https://github.com/aliwakkaf103-collab/My-workspace/pull/6) added `Implementation/AI-Platform/apps/web/functions/api/[[path]].ts`, a constrained `/api/*` Pages Function proxy.
+- PR #6 merged as `1b188d3e94ab10ed4692fbeacd0250d4abf4cd83`; workflow run [46334356585](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46334356585) passed all six jobs (Python, security, web/E2E, Android, PostgreSQL/RLS, and validation gate).
+- The function preserves request method, query, body, cookies, and upstream response while enforcing an HTTPS-only API origin and no-store request handling. Configure Pages production environment variable `API_ORIGIN=https://a30-ai-platform-api.onrender.com`.
+- The function is source code only and is not active until a Pages project is created and deployed. It keeps the web application's cookie-based authentication on the Pages origin; it does not move the Python API or PostgreSQL database to Cloudflare.
+
+### Current operational conclusion
+
+The source cutover is complete and both Render app services are live from My-workspace. The old AI-Platform repository is deleted. Cloudflare's GitHub app scope is limited to My-workspace, but Cloudflare Pages setup is blocked by the unresolved Cloudflare Git installation/browser authorization issue. Production readiness is still blocked by the live PostgreSQL expiry and lack of a verified live backup/restore, Redis volatility, and the remaining release acceptance items. No paid infrastructure was created.
