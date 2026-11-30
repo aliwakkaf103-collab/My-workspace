@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.a30.executive.BuildConfig
 import com.a30.executive.data.local.A30Database
+import com.a30.executive.analytics.A30Analytics
 import com.a30.executive.data.remote.A30ApiService
 import com.a30.executive.data.remote.RefreshRequest
 import com.a30.executive.data.security.AuthInterceptor
@@ -65,7 +66,10 @@ object AppModule {
                             null
                         }
                     },
-                    onSessionExpired = { tokenStore.clear() },
+                    onSessionExpired = {
+                        tokenStore.clear()
+                        A30Analytics.reset()
+                    },
                 )
             )
             .build()
