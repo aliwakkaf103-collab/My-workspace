@@ -202,6 +202,7 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
     if len(app_password) < 24:
         raise RuntimeError("POSTGRES_APP_PASSWORD must be configured before migration")
 
+# The Render Postgres instance is named a30_ai_platform_db; never self-copy Neon.
     source_database = urlsplit(source_url).path.lstrip("/")
     expected_source_database = "a30_ai_platform_db"
     if _migration_completed(target_url):
