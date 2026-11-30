@@ -3,7 +3,7 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PYTHONPATH=/app/apps/api:/app/apps/worker:/app/packages/domain:/app/packages/contracts:/app/packages/policies:/app/packages/providers
+    PYTHONPATH=/app:/app/apps/api:/app/apps/worker:/app/packages/domain:/app/packages/contracts:/app/packages/policies:/app/packages/providers
 
 WORKDIR /app
 
