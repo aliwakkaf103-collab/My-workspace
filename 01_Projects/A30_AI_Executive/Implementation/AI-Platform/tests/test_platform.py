@@ -5,6 +5,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from uuid import uuid4
 
@@ -168,6 +169,72 @@ class AIPlatformTestSuite(unittest.TestCase):
         process_pending_tasks()
         high_status_after = self.client.get(f"/api/v1/tasks/{t_high_id}", headers=hdrs).json()["data"]["status"]
         self.assertEqual(high_status_after, "completed")
+
+    def test_06_posthog_auth_and_task_lifecycle_events(self) -> None:
+        email = f"posthog-{uuid4().hex[:8]}@a30.local"
+        password = "StrongPassword123!"
+        with patch("app.main.capture_event") as api_capture:
+            registered = self.client.post(
+                "/api/v1/auth/register",
+                json={
+                    "email": email,
+                    "password": password,
+                    "display_name": "PostHog Test",
+                    "tenant_name": "PostHog QA",
+                    "tenant_slug": f"posthog-{uuid4().hex[:8]}",
+                },
+            )
+            self.assertEqual(registered.status_code, 201, registered.text)
+
+            login = self.client.post("/api/v1/auth/session", json={"email": email, "password": password})
+            self.assertEqual(login.status_code, 200, login.text)
+            token = login.json()["data"]["access_token"]
+            headers = {"Authorization": f"Bearer {token}"}
+
+            project = self.client.post(
+                "/api/v1/projects",
+                json={"key": f"posthog-{uuid4().hex[:8]}", "name": "PostHog QA", "description": "Isolated analytics test"},
+                headers=headers,
+            )
+            self.assertEqual(project.status_code, 201, project.text)
+            project_id = project.json()["data"]["id"]
+
+            created = self.client.post(
+                "/api/v1/tasks",
+                json={
+                    "project_id": project_id,
+                    "title": "Synthetic lifecycle verification",
+                    "task_type": "research",
+                    "input": {"risk_level": "low", "autonomy_level": 2},
+                },
+                headers=headers,
+            )
+            self.assertEqual(created.status_code, 202, created.text)
+            task_id = created.json()["data"]["id"]
+
+        api_events = [call.args[0] for call in api_capture.call_args_list]
+        self.assertIn("user_registered", api_events)
+        self.assertIn("user_logged_in", api_events)
+        self.assertIn("task_created", api_events)
+
+        with patch("worker.main.capture_event") as worker_capture:
+            process_pending_tasks()
+
+        task = self.client.get(f"/api/v1/tasks/{task_id}", headers=headers)
+        self.assertEqual(task.status_code, 200, task.text)
+        self.assertEqual(task.json()["data"]["status"], "completed")
+
+        worker_calls = [
+            call for call in worker_capture.call_args_list
+            if call.args and call.args[0] == "task_completed"
+        ]
+        self.assertEqual(len(worker_calls), 1, worker_capture.call_args_list)
+        properties = worker_calls[0].args[2]
+        self.assertEqual(properties["task_type"], "research")
+        self.assertNotIn("title", properties)
+        self.assertNotIn("input", properties)
+        self.assertNotIn("prompt", properties)
+        self.assertNotIn("email", properties)
 
     def test_05_memory_secret_guard_and_append_only_audit(self) -> None:
         hdrs = self._login("owner@ai-platform.local", "Admin123!")
