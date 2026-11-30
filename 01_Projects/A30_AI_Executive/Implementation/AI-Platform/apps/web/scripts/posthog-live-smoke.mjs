@@ -31,7 +31,10 @@ async function waitForApiConfig() {
           typeof config.host === "string" &&
           config.host.startsWith("https://")
         ) {
-          return { host: config.host };
+          return {
+            host: config.host,
+            projectToken: config.project_token.trim(),
+          };
         }
         lastStatus = "API returned analytics disabled or incomplete configuration";
       }
@@ -45,8 +48,27 @@ async function waitForApiConfig() {
 }
 
 const config = await waitForApiConfig();
+const directResponse = await fetch(`${config.host.replace(/\\/$/, "")}/capture/`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({
+    api_key: config.projectToken,
+    event: "a30_direct_ingestion_smoke_test",
+    properties: {
+      distinct_id: "a30-github-actions-smoke",
+      source: "github_actions",
+      $process_person_profile: false,
+    },
+  }),
+  signal: AbortSignal.timeout(30_000),
+});
+if (!directResponse.ok) {
+  throw new Error(`Direct PostHog ingestion endpoint returned HTTP ${directResponse.status}.`);
+}
+
 const browser = await chromium.launch({ headless: true });
 const pageErrors = [];
+const consoleErrors = [];
 
 try {
   const context = await browser.newContext({
@@ -57,6 +79,9 @@ try {
   const posthogNetwork = [];
 
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
   page.on("request", (request) => {
     if (request.url().includes("posthog")) {
       const url = new URL(request.url());
@@ -120,7 +145,12 @@ try {
     hasSessionId: Boolean(window.posthog.get_session_id()),
     optedOut: window.posthog.has_opted_out_capturing(),
     captureType: typeof window.posthog.capture,
+    captureSource: String(window.posthog.capture).slice(0, 120),
+    cspMeta:
+      document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute("content") || null,
   }));
+  const responseHeaders = await appResponse.allHeaders();
+  const cspHeader = responseHeaders["content-security-policy"] || null;
 
   await page.evaluate(() => {
     window.posthog.capture(
@@ -146,7 +176,7 @@ try {
 
   if (!accepted) {
     throw new Error(
-      `No successful PostHog ingestion response was observed. Configured origin: ${expectedOrigin}; SDK: ${JSON.stringify(runtime)}; observed network: ${JSON.stringify(posthogNetwork)}`,
+      `Direct ingestion passed (HTTP ${directResponse.status()}), but browser SDK ingestion was not observed. Expected origin: ${expectedOrigin}; SDK: ${JSON.stringify(runtime)}; CSP header: ${cspHeader}; console errors: ${JSON.stringify(consoleErrors)}; observed network: ${JSON.stringify(posthogNetwork)}`,
     );
   }
   if (pageErrors.length > 0) {
@@ -163,9 +193,9 @@ try {
         sdkLoaded: true,
         distinctIdPresent: runtime.hasDistinctId,
         sessionIdPresent: runtime.hasSessionId,
-        optedOut: runtime.optedOut,
-        ingestionStatus: accepted.status,
-        ingestionPath: accepted.path,
+        directIngestionStatus: directResponse.status,
+        browserIngestionStatus: accepted.status,
+        browserIngestionPath: accepted.path,
         event: "a30_live_integration_smoke_test",
         personProfileProcessing: false,
       },
