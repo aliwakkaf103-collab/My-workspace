@@ -133,7 +133,7 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
 
         print("Starting non-destructive PostgreSQL 16 source dump.", flush=True)
         _run([
-            "pg_dump", "--format=custom", "--no-owner", "--no-privileges",
+            _pg_tool("pg_dump"), "--format=custom", "--no-owner", "--no-privileges",
             "--no-password", "--dbname", source_url, "--file", str(dump_file),
         ])
         if not dump_file.is_file() or dump_file.stat().st_size == 0:
@@ -143,7 +143,7 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
 
         print("Restoring source snapshot into the dedicated Neon migration database.", flush=True)
         _run([
-            "pg_restore", "--clean", "--if-exists", "--no-owner", "--no-privileges",
+            _pg_tool("pg_restore"), "--clean", "--if-exists", "--no-owner", "--no-privileges",
             "--exit-on-error", "--no-password", "--dbname", target_url, str(dump_file),
         ])
 
