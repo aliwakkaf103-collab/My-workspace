@@ -54,7 +54,8 @@ def _ensure_runtime_role(target_url: str, password: str) -> None:
             )
 
 
-def _migration_completed(target_url: str) -> bool:
+def _migration_completed(target_url: str, expected_source_database: str) -> bool:
+    """Accept a completion marker only when it proves the intended source."""
     with psycopg.connect(target_url) as conn:
         exists = conn.execute(
             "SELECT to_regclass('a30_migration_control.migration_state')"
@@ -62,10 +63,14 @@ def _migration_completed(target_url: str) -> bool:
         if exists is None:
             return False
         row = conn.execute(
-            "SELECT status FROM a30_migration_control.migration_state "
+            "SELECT status, source_database FROM a30_migration_control.migration_state "
             "ORDER BY completed_at DESC LIMIT 1"
         ).fetchone()
-        return bool(row and row[0] == "completed")
+        return bool(
+            row
+            and row[0] == "completed"
+            and row[1] == expected_source_database
+        )
 
 
 def _schema_digest(url: str, directory: Path, filename: str) -> str:
@@ -205,16 +210,12 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
 # The Render Postgres instance is named a30_ai_platform_db; never self-copy Neon.
     source_database = urlsplit(source_url).path.lstrip("/")
     expected_source_database = "a30_ai_platform_db"
-    if _migration_completed(target_url):
-        if source_database != expected_source_database:
-            print(
-                "WARNING: a migration marker exists, but MIGRATION_DATABASE_URL "
-                "does not identify the configured Render source database; "
-                "keeping the current Neon database without claiming source verification.",
-                flush=True,
-            )
-        else:
-            print("A30 database migration marker is present; using the verified Neon database.", flush=True)
+    if _migration_completed(target_url, expected_source_database):
+        print(
+            "A30 migration marker matches the configured Render source database; "
+            "using the previously verified Neon snapshot.",
+            flush=True,
+        )
         return
 
     if source_database != expected_source_database:
