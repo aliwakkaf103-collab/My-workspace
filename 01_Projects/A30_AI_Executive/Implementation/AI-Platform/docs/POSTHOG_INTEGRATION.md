@@ -17,7 +17,7 @@ The Vite/React client loads the official PostHog JavaScript snippet from the pro
 
 The project token is a client-side ingestion key, not a personal API key. Keep it in the hosting provider's environment configuration rather than committing it to Git. The API configuration endpoint returns only this public ingestion key and host; it never returns personal API keys or user data. If the token is absent, production builds and app startup continue without analytics; development emits a warning.
 
-Automatic pageview and interaction capture are provided by the SDK. The app additionally captures `app_screen_viewed` for internal navigation and identifies a signed-in user by the stable database user ID. Logout resets the PostHog identity.
+Automatic pageview and interaction capture are provided by the SDK. The app additionally captures `app_screen_viewed` for internal navigation and identifies a signed-in user by the stable database user ID. Browser API requests carry PostHog distinct/session IDs so server-side events can be correlated with the originating session. Logout resets the PostHog identity.
 
 ### API service
 
@@ -26,7 +26,7 @@ Configure:
 - `POSTHOG_PROJECT_TOKEN`
 - `POSTHOG_HOST=https://us.i.posthog.com`
 
-The optional Python SDK client is created once per process. FastAPI/ASGI exception capture is enabled when configured. Capture failures do not affect application requests. The API emits:
+The optional Python SDK client is created once per process. FastAPI/ASGI exception capture is enabled when configured, and the middleware consumes the PostHog correlation headers from web and Android requests. Capture failures do not affect application requests. The API emits:
 
 - `user_registered`
 - `user_logged_in`
