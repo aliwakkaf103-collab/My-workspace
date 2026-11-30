@@ -32,6 +32,8 @@ def main() -> None:
     if len(password) < 24 or not host or not database:
         raise SystemExit("Database runtime credentials are incomplete")
 
+    app_host = host
+    app_port = port
     if neon_migration_url:
         from infra.backup.migrate_render_to_neon import migrate_render_to_neon
 
@@ -40,8 +42,8 @@ def main() -> None:
         if parsed.scheme not in {"postgres", "postgresql"} or not parsed.hostname:
             raise SystemExit("A30_NEON_MIGRATION_URL is not a valid PostgreSQL URL")
         migration_url = neon_migration_url
-        host = parsed.hostname
-        port = str(parsed.port or 5432)
+        app_host = parsed.hostname
+        app_port = str(parsed.port or 5432)
         database = unquote(parsed.path.lstrip("/"))
         if not database:
             raise SystemExit("A30_NEON_MIGRATION_URL must include a database name")
@@ -51,9 +53,9 @@ def main() -> None:
         "ai_app_user:"
         + quote(password, safe="")
         + "@"
-        + (f"[{parsed_migration.hostname}]" if parsed_migration.hostname and ":" in parsed_migration.hostname else (parsed_migration.hostname or host))
+        + (f"[{app_host}]" if ":" in app_host else app_host)
         + ":"
-        + str(parsed_migration.port or port)
+        + app_port
     )
     app_url = urlunsplit(("postgresql", app_netloc, "/" + quote(database, safe=""), parsed_migration.query, ""))
 
