@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.a30.executive.data.local.PreferencesStore
+import com.a30.executive.analytics.A30Analytics
 import com.a30.executive.data.remote.A30ApiService
 import com.a30.executive.data.remote.LogoutRequest
 import com.a30.executive.data.remote.PlanRequestDto
@@ -130,6 +131,10 @@ fun A30RootScreen(
         }
     }
 
+    LaunchedEffect(authenticated, tab) {
+        if (authenticated) A30Analytics.capture("app_screen_viewed", mapOf("screen" to tab))
+    }
+
     LaunchedEffect(authenticated) {
         if (authenticated) loadData()
     }
@@ -152,6 +157,7 @@ fun A30RootScreen(
                         try {
                             val res = api.login(SessionCreateRequest(email.trim(), password, UUID.randomUUID().toString()))
                             tokenStore.saveSession(res.data.access_token, res.data.refresh_token, res.data.tenant_id, res.data.user_id)
+                            A30Analytics.identifyUser(res.data.user_id)
                             password = ""
                             authenticated = true
                         } catch (e: Exception) {
@@ -176,6 +182,7 @@ fun A30RootScreen(
                         scope.launch {
                             try { api.logout(LogoutRequest(tokenStore.getRefreshToken())) } catch (_: Exception) {}
                             tokenStore.clear()
+                            A30Analytics.reset()
                             authenticated = false
                         }
                     }) { Text(if (lang == "ar") "خروج" else "Logout") }
@@ -207,6 +214,7 @@ fun A30RootScreen(
                         Button(onClick = {
                             scope.launch {
                                 if (projectId.isNotEmpty() && promptText.isNotBlank()) {
+                                    A30Analytics.capture("task_plan_requested", mapOf("source" to "android"))
                                     api.planTask(PlanRequestDto(projectId, promptText.trim(), true))
                                     promptText = ""
                                     loadData()
