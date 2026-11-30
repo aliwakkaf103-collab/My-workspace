@@ -21,3 +21,5 @@ git --git-dir=AI-Platform-history.git for-each-ref
 The active implementation remains the P9.3 + PR #10 source snapshot under `Implementation/AI-Platform/`. The bundle is historical provenance and recovery material; it does not replace that working tree.
 
 The complete recovery package also includes the My-workspace full-history bundle, the full working-tree snapshot, and the current canonical CI artifacts (web dist, Android APK bundle, and Gitleaks SARIF). The GitHub Actions artifact is time-limited; retain a downloaded copy outside GitHub for long-term recovery.
+
+The migration workflow is repeatable: each successful run rechecks all 147 source blobs, validates the original 12-branch Git bundle, rebuilds the My-workspace snapshot and history bundle, and publishes a new downloadable recovery artifact. The current artifact ID and retention date are recorded in `IMPLEMENTATION_MIGRATION.md`.
