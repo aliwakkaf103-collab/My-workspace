@@ -335,7 +335,8 @@ This CI run verifies package installation/CLI startup and the existing A30 web E
 
 ### Follow-up smoke test against the deployed A30 site — 2026-11-30 UTC
 
-- Cloudflare Browser Run opened https://a30-ai-executive.pages.dev successfully (HTTP 200) and returned the expected page title, confirming the cloud browser can reach the deployed frontend.
-- The page remained at its session-verification/loading message during this check. Its same-origin /api/v1/readyz request returned HTTP 502.
-- A separate direct request to https://a30-ai-platform-api.onrender.com/api/v1/readyz returned HTTP 503 with Render's "SERVICE WAKING UP" response. This is consistent with the already documented Render Free cold-start behavior, but a successful post-wake retry was not completed in this check. Do not treat this as a Browser Run failure or as proof that the API is permanently down.
-- No application settings, production data, credentials, or hosting configuration were changed. The API readiness path needs a fresh recheck after the Render service finishes waking.
+- Cloudflare Browser Run opened https://a30-ai-executive.pages.dev successfully (HTTP 200) and returned the expected page title. During the initial check, the frontend remained at its session-verification/loading message.
+- The initial same-origin /api/v1/readyz request returned HTTP 502.
+- The direct Render readiness endpoint initially returned HTTP 503 with Render's SERVICE WAKING UP response. A later Browser Run request to the same direct endpoint returned HTTP 200 with {"data":{"status":"ready"},"meta":{"schema_version":"1.0"}} after the service had woken. This confirms the direct API recovered from its cold-start response.
+- A subsequent same-origin Pages proxy recheck was attempted but Browser Run returned HTTP 429, code 2001, with a 20-second retry instruction. Therefore the proxy's post-wake status remains unverified; do not infer that the initial 502 is permanent or resolved.
+- No application settings, production data, credentials, or hosting configuration were changed. The remaining check is the same-origin API proxy after Browser Run's rate-limit window clears.
