@@ -24,7 +24,7 @@ jobs:
       SOURCE_REPOSITORY: aliwakkaf103-collab/AI-Platform
       SOURCE_COMMIT: 45021654a09f3b23c3fd619234d4585a2730a95d
       DESTINATION_PATH: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
-      GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Check out My-workspace
         uses: actions/checkout@v4
@@ -47,11 +47,11 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/ai-platform-source
           git -C /tmp/ai-platform-source init
-          git -C /tmp/ai-platform-source remote add origin "https://github.com/\${SOURCE_REPOSITORY}.git"
+          git -C /tmp/ai-platform-source remote add origin "https://github.com/${SOURCE_REPOSITORY}.git"
           git -C /tmp/ai-platform-source fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
           git -C /tmp/ai-platform-source fetch origin '+refs/tags/*:refs/tags/*'
-          git -C /tmp/ai-platform-source cat-file -e "\${SOURCE_COMMIT}^{commit}"
-          git -C /tmp/ai-platform-source checkout --detach "\${SOURCE_COMMIT}"
+          git -C /tmp/ai-platform-source cat-file -e "${SOURCE_COMMIT}^{commit}"
+          git -C /tmp/ai-platform-source checkout --detach "${SOURCE_COMMIT}"
           echo "SOURCE_BRANCH_COUNT=$(git -C /tmp/ai-platform-source for-each-ref --format='%(refname)' refs/remotes/origin | wc -l | tr -d ' ')" >> "$GITHUB_ENV"
           echo "SOURCE_TAG_COUNT=$(git -C /tmp/ai-platform-source for-each-ref --format='%(refname)' refs/tags | wc -l | tr -d ' ')" >> "$GITHUB_ENV"
 
@@ -128,16 +128,16 @@ jobs:
         run: |
           set -euo pipefail
           git -C /tmp/ai-platform-source remote add destination \
-            "https://x-access-token:\${GH_TOKEN}@github.com/\${GITHUB_REPOSITORY}.git"
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           while IFS= read -r ref; do
             [ -n "$ref" ] || continue
-            branch="\${ref#refs/remotes/origin/}"
+            branch="${ref#refs/remotes/origin/}"
             git -C /tmp/ai-platform-source push destination \
               "$ref:refs/heads/archive/ai-platform/$branch"
           done < <(git -C /tmp/ai-platform-source for-each-ref --format='%(refname)' refs/remotes/origin)
           while IFS= read -r ref; do
             [ -n "$ref" ] || continue
-            tag="\${ref#refs/tags/}"
+            tag="${ref#refs/tags/}"
             git -C /tmp/ai-platform-source push destination \
               "$ref:refs/tags/ai-platform/$tag"
           done < <(git -C /tmp/ai-platform-source for-each-ref --format='%(refname)' refs/tags)
@@ -154,7 +154,7 @@ jobs:
           git bundle verify "$RUNNER_TEMP/a30-backup/My-workspace-full-history.bundle"
           git clone --branch main "$RUNNER_TEMP/a30-backup/My-workspace-full-history.bundle" "$RUNNER_TEMP/a30-restore-test"
           git -C "$RUNNER_TEMP/a30-restore-test" fsck --full
-          git -C "$RUNNER_TEMP/a30-restore-test" cat-file -e "\${SOURCE_COMMIT}^{commit}"
+          git -C "$RUNNER_TEMP/a30-restore-test" cat-file -e "${SOURCE_COMMIT}^{commit}"
           RESTORE_ROOT="$RUNNER_TEMP/a30-restore-test" python - <<'PY'
           import os
           import pathlib
@@ -207,8 +207,8 @@ jobs:
         with:
           name: my-workspace-full-backup
           path: |
-            \${{ runner.temp }}/a30-backup/My-workspace-full-history.bundle
-            \${{ runner.temp }}/a30-backup/My-workspace-snapshot.tar.gz
-            \${{ runner.temp }}/a30-backup/backup-manifest.txt
+            ${{ runner.temp }}/a30-backup/My-workspace-full-history.bundle
+            ${{ runner.temp }}/a30-backup/My-workspace-snapshot.tar.gz
+            ${{ runner.temp }}/a30-backup/backup-manifest.txt
           if-no-files-found: error
           retention-days: 90
