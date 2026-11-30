@@ -202,6 +202,7 @@ These checks establish source-tree integrity and the tested CI boundaries. They 
 - Static web service `srv-dc2lik49v7es73d0oi8g` now points to My-workspace `main`, root `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`.
 - Both services deployed commit `fcf6b525607dc8688f99b9ddd606630cdc5ed405`; API and web deployments were reported `live`.
 - API `https://a30-ai-platform-api.onrender.com/api/v1/readyz` returned HTTP 200 with `status=ready`. The web UI at `https://ai-platform-0f4e.onrender.com` loaded its Arabic login page.
+- The Render static-site variable `VITE_API_URL` was set to `https://a30-ai-platform-api.onrender.com/api/v1`; the resulting deployment `dep-dc6d3mcipgvc73ciogbg` became live at 2026-11-30 01:31:44 UTC. A browser check confirmed the Arabic login/registration interface loaded without visible errors. The browser check did not submit credentials or verify authenticated login. The API base path `/api/v1` itself returns 404 by design; the readiness route `/api/v1/readyz` is the health endpoint.
 - These checks prove the source cutover and basic service health only; they do not prove successful login, full task execution, or production acceptance.
 
 ### Cloudflare integration
