@@ -230,3 +230,41 @@ Both existing services now deploy from My-workspace `main`, commit `fcf6b525607d
 ### Current operational conclusion
 
 The source cutover is complete and both Render app services are live from My-workspace. The old AI-Platform repository is deleted. Cloudflare's GitHub app scope is limited to My-workspace, but Cloudflare Pages setup is blocked by the unresolved Cloudflare Git installation/browser authorization issue. Production readiness is still blocked by the live PostgreSQL expiry and lack of a verified live backup/restore, Redis volatility, and the remaining release acceptance items. No paid infrastructure was created.
+
+
+## Latest source and hosting state — 2026-11-30 UTC
+
+This section supersedes earlier deployment statements in this migration chronology. Historical sections are retained for provenance.
+
+### Canonical repository and latest merge
+
+- Canonical repository: `aliwakkaf103-collab/My-workspace`, default branch `main`.
+- Latest verified merge: PR [#16](https://github.com/aliwakkaf103-collab/My-workspace/pull/16), merge commit `201778a181de442b3909f760c1ab5dfff1c24fcb`.
+- CI run [46411322644](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46411322644): all six jobs passed; Python Unit, Contract & Security suite: 78 passing tests.
+- PR #16 fixed production Outbox broker enforcement and added a regression test. It also updated the project status and disaster-recovery records. It did not migrate databases, change hosting plans, or create new paid resources.
+
+### Current hosting state
+
+| Resource | Current verified state |
+|---|---|
+| Cloudflare Pages | Project `a30-ai-executive`, connected to My-workspace `main`; canonical URL https://a30-ai-executive.pages.dev |
+| Latest Pages production deployment | https://4300ad0a.a30-ai-executive.pages.dev; build and deploy succeeded after PR #16 |
+| Render API | `srv-dc2ppf5g1s2s739igqd0`; deployment `dep-dc6m1emtlv9c73ak2ar0` live; readiness HTTP 200 |
+| Render static web | `srv-dc2lik49v7es73d0oi8g`; existing deployment remains live |
+| Render PostgreSQL | `dpg-dc2po5jm8hqs73881lvg-a`; Free, expiry `2026-12-24T14:15:50Z`, no verified live backup/restore, empty external IP allowlist |
+| Render Key Value | `red-dc2po7ks728c73ba3leg`; Free, persistence disabled, volatile |
+| Worker | Co-hosted with API; startup/heartbeat observed, but zero processed tasks and dispatched events in the observed window |
+
+### Production and security limits
+
+- No production database export, off-site database backup, restore drill, Redis export, or data migration has been completed.
+- Do not open PostgreSQL to `0.0.0.0/0` to work around the empty allowlist.
+- PR #16 makes production Outbox dispatch require a reachable broker before marking events published. It does not provide durable consumer acknowledgements or protect already-published events from loss after a volatile Redis restart.
+- Repository visibility remains Public, contrary to the workspace privacy baseline. No visibility change was made.
+- Render API/web IP allowlists remain `0.0.0.0/0`; no tightening was performed because legitimate browser, Android, and integration access has not been fully mapped.
+- Android release signing/device acceptance and full authenticated/task lifecycle acceptance remain incomplete.
+- No paid infrastructure, production data, credentials, service plans, or network allowlists were changed as part of this documentation update.
+
+### TinyFish replacement decision
+
+TinyFish is not to be used further because its recorded balance was negative. The recommended no-vendor-fee browser automation stack is Playwright + Chromium, with the official Playwright MCP server when an AI-agent interface is needed. Run locally or self-host on owner-controlled compute. GitHub Actions can run deterministic browser tests at no additional runner charge for this public repository, but it is not a persistent interactive browser session. Self-hosted Browserless is an optional remote Chromium endpoint requiring owner-managed hosting. No replacement has yet been deployed or connected.
