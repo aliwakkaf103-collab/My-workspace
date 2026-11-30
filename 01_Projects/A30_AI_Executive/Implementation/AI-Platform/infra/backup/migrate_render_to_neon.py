@@ -125,6 +125,11 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
         print("A30 database migration marker is present; using the verified Neon database.", flush=True)
         return
 
+    # The destination is a dedicated migration database. Remove only an
+    # incomplete control schema left by an interrupted prior attempt.
+    with psycopg.connect(target_url, autocommit=True) as conn:
+        conn.execute("DROP SCHEMA IF EXISTS a30_migration_control CASCADE")
+
     _ensure_runtime_role(target_url, app_password)
 
     with tempfile.TemporaryDirectory(prefix="a30-db-migration-") as tmp:
