@@ -21,6 +21,7 @@ for pkg in ("apps/worker", "packages/domain", "packages/contracts", "packages/po
         sys.path.insert(0, pkg_path)
 
 from app.config import settings, validate_security_config
+from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client
 from app.db import db_session, init_db
 from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
 from app.envelope import build_openapi_schema, error_response, ok_response
@@ -103,7 +104,14 @@ from policies import contains_secret
 async def lifespan(_: FastAPI):
     validate_security_config()
     init_db()
-    yield
+    try:
+        yield
+    finally:
+        if posthog_client is not None:
+            try:
+                posthog_client.flush()
+            except Exception:
+                log_event("posthog.flush_failed")
 
 
 from fastapi.responses import PlainTextResponse
@@ -116,6 +124,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.openapi = lambda: build_openapi_schema(app)  # type: ignore[method-assign]
+
+if posthog_client is not None and PosthogASGIMiddleware is not None:
+    app.add_middleware(PosthogASGIMiddleware, client=posthog_client)
 
 app.add_middleware(
     CORSMiddleware,
@@ -300,6 +311,7 @@ def register_account(request: Request, body: RegisterRequest):
             resource_id=user_id,
             outcome="success",
         )
+    capture_event("user_registered", user_id, {"signup_method": "password"})
     return ok_response(
         request,
         {"user_id": user_id, "tenant_id": tenant_id, "tenant_slug": body.tenant_slug, "role": "owner"},
@@ -389,6 +401,7 @@ def create_session(request: Request, body: SessionCreateRequest):
         },
     )
     _set_auth_cookies(resp, access_token=access_token, refresh_token=raw_refresh, csrf_token=csrf_token)
+    capture_event("user_logged_in", user_id, {"auth_method": "password"})
     return resp
 
 
@@ -1020,6 +1033,7 @@ def create_agent_instance(
                 response_status=202,
                 response_body=result,
             )
+    capture_event("agent_instance_created", ctx.user_id, {"state": "queued"})
     return ok_response(request, result, status_code=202)
 
 
@@ -1191,6 +1205,11 @@ def create_task(
                 response_status=202,
                 response_body=result,
             )
+    capture_event(
+        "task_created",
+        ctx.user_id,
+        {"initial_status": initial_status, "has_dependencies": bool(body.dependencies)},
+    )
     return ok_response(request, result, status_code=202)
 
 
