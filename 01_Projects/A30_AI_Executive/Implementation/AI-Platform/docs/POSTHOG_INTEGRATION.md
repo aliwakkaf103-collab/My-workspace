@@ -32,7 +32,7 @@ The optional Python SDK client is created once per process. FastAPI/ASGI excepti
 - `user_logged_in`
 - `task_created`
 
-Event properties are intentionally limited to operational classifications. Passwords, email addresses, prompts, task content, uploaded documents, tokens, and raw request bodies must not be sent to analytics.
+Event properties are intentionally limited to operational classifications. Task completion events include task type, token count, and cost only; failure events include a coarse failure class. Passwords, email addresses, prompts, task titles/content, uploaded documents, tokens, raw error messages, and raw request bodies must not be sent to analytics.
 
 ## Privacy settings
 
@@ -59,6 +59,8 @@ The CI browser uses a synthetic bot-classified user agent. The smoke test overri
 The root workspace workflow `.github/workflows/posthog-live-verification.yml` runs after relevant changes reach `main` and can also be started manually. It waits for the public API analytics configuration, opens the deployed Cloudflare Pages application in a real Chromium browser, verifies that the PostHog SDK initializes against the configured host, sends a non-sensitive `a30_live_integration_smoke_test` event, and requires a successful PostHog ingestion response. The smoke event uses `$process_person_profile=false` and contains no account credentials or user content.
 
 The live-ingestion workflow uses the public ingestion configuration endpoint. The separate A30 source-validation workflow uses the `POSTHOG_PERSONAL_API_KEY` repository secret only for source-map and native-symbol uploads. The secret is stored in GitHub Actions Secrets, not in the repository.
+
+GitHub Actions run [46509386243](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46509386243) passed the new API/worker lifecycle integration test `test_06_posthog_auth_and_task_lifecycle_events`: it registers a synthetic user, logs in, creates a project and task, runs the worker to completion, and asserts the registration, login, task-created, and task-completed PostHog capture calls. The test verifies that task title, input, prompt, and email are absent from completion-event properties. PostHog capture is mocked in this test; actual ingestion is covered separately by the live smoke workflow. The Playwright browser suite still focuses on UI locale/RTL and responsive behavior; it is not yet a full browser-driven signup-to-task journey.
 
 ## Operational checks
 
