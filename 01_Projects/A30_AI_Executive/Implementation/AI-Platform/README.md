@@ -74,6 +74,10 @@ A30_API_BASE_URL=https://YOUR_DOMAIN/api/v1/ gradle --no-daemon assembleRelease
 يفشل بناء Release إذا لم يُمرّر عنوان HTTPS. ملف APK الناتج من CI غير موقّع بمفتاح نشر؛ يلزم إعداد مفتاح توقيع إصدار منفصل قبل توزيعه للمستخدمين.
 
 
+## Product analytics and error tracking
+
+PostHog integration, event taxonomy, privacy settings and deployment variables are documented in [docs/POSTHOG_INTEGRATION.md](docs/POSTHOG_INTEGRATION.md).
+
 ## Browser automation (developer tooling)
 
 The web package uses Playwright Test for deterministic end-to-end checks. The root My-workspace workflow owns the CI run; `apps/web/playwright.config.ts` starts and stops Vite automatically, and the E2E tests use the configured base URL. For interactive AI browser control, use the separately configured Microsoft Playwright MCP server. See [docs/BROWSER_AUTOMATION.md](docs/BROWSER_AUTOMATION.md). MCP is not an A30 runtime dependency and is not deployed with the application.
