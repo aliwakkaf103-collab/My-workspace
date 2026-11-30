@@ -1,0 +1,58 @@
+# PostHog integration — A30 AI Executive
+
+**Status:** Implemented in the web client and FastAPI service; deployment verification is tracked separately.  
+**Project:** Default project (PostHog US Cloud)  
+**Checked:** 2026-11-30
+
+## Scope
+
+PostHog is used for product analytics and exception tracking. It is not a replacement for infrastructure uptime monitoring, Render health checks, Prometheus, or alerting.
+
+### Web client
+
+The Vite/React client loads the official PostHog JavaScript snippet from the project host. Configure these build-time variables on every web deployment target:
+
+- `VITE_POSTHOG_PROJECT_TOKEN`
+- `VITE_POSTHOG_HOST=https://us.i.posthog.com`
+
+The project token is a client-side ingestion key, not a personal API key. Keep it in the hosting provider's environment configuration rather than committing it to Git. If it is absent, production builds and app startup continue without analytics; development emits a warning.
+
+Automatic pageview and interaction capture are provided by the SDK. The app additionally captures `app_screen_viewed` for internal navigation and identifies a signed-in user by the stable database user ID. Logout resets the PostHog identity.
+
+### API service
+
+Configure:
+
+- `POSTHOG_PROJECT_TOKEN`
+- `POSTHOG_HOST=https://us.i.posthog.com`
+
+The optional Python SDK client is created once per process. FastAPI/ASGI exception capture is enabled when configured. Capture failures do not affect application requests. The API emits:
+
+- `user_registered`
+- `user_logged_in`
+- `task_created`
+
+Event properties are intentionally limited to operational classifications. Passwords, email addresses, prompts, task content, uploaded documents, tokens, and raw request bodies must not be sent to analytics.
+
+## Privacy settings
+
+The PostHog project is configured with IP anonymization enabled, browser exception autocapture enabled, console-log capture disabled, performance capture disabled, and session replay disabled. AI issue summaries remain disabled to avoid using organization AI credits without a separate decision.
+
+Do not enable session replay or console/network payload capture without reviewing data minimization, masking, consent, and applicable privacy requirements.
+
+## Verification and remaining deployment work
+
+A successful application build and live event ingestion must both be checked after deployment. An empty event schema before the first real application event is expected.
+
+- Web source maps are not uploaded yet. Source-map upload requires a PostHog personal API key with the appropriate project permissions; the project ingestion token is not a substitute.
+- The native Android client is not instrumented by this web/API change. Its build pipeline must receive the project token through a protected build variable before Android events can be enabled.
+- A PostHog reverse proxy has not been configured. It is an optional hardening step to reduce event loss from browser content blockers.
+- PostHog analytics does not provide independent service uptime checks. Keep infrastructure health monitoring separate.
+
+## Operational checks
+
+1. Confirm the web and API hosting environments contain the variables above.
+2. Confirm the web build and API deployment complete successfully.
+3. Open the app and verify `$pageview`, `app_screen_viewed`, and API events appear in PostHog.
+4. Trigger a controlled, non-sensitive test exception in a non-production environment and verify it appears in Error Tracking.
+5. Confirm that no email, prompt, task content, credentials, or session payloads are present in captured events.
