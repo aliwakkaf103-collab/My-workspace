@@ -49,9 +49,38 @@ Full PR patch files are preserved under `Implementation/Repository_History/` for
 - Free API can sleep; PostgreSQL free plan expiry shown as 2026-12-24; Redis persistence disabled.
 - Android release signing and actual Galaxy A30 device acceptance remain incomplete.
 
-## Live infrastructure dependency
+## Current live infrastructure (verified 2026-11-30 UTC)
 
-The current Render API and static site are still configured to deploy from the former AI-Platform repository, branch `delivery/p9-3-provider-startup-guard`; the API uses the repository root and the static site uses `apps/web`. The Render Blueprint also points to AI-Platform (`feat/render-background-worker-gemini`, `render.yaml`). Copying the source into My-workspace does not retarget those services. Do not delete the old repository until Render deployment ownership is migrated or the loss of automatic deploys is explicitly accepted.
+The former `aliwakkaf103-collab/AI-Platform` GitHub repository has been deleted after its 147-file source snapshot, 12-branch Git bundle, six ZIP archives, PR patches, and full My-workspace backup were preserved. GitHub API returned 404 for the former repository. New work belongs in My-workspace only.
+
+### Render source cutover
+
+Both live services now point to `https://github.com/aliwakkaf103-collab/My-workspace`, branch `main`, and deploy commit `fcf6b525607dc8688f99b9ddd606630cdc5ed405`:
+
+- API: `srv-dc2ppf5g1s2s739igqd0`, root `01_Projects/A30_AI_Executive/Implementation/AI-Platform`, URL [https://a30-ai-platform-api.onrender.com](https://a30-ai-platform-api.onrender.com). Readiness endpoint `/api/v1/readyz` returned HTTP 200 with `status=ready`.
+- Web: `srv-dc2lik49v7es73d0oi8g`, root `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`, URL [https://ai-platform-0f4e.onrender.com](https://ai-platform-0f4e.onrender.com). The Arabic login page loaded.
+- Blueprint: `exs-dc6ceccipgvc73cgmid0`, manifest `01_Projects/A30_AI_Executive/render.yaml`, `autoSync=false`. Its `paused` status is expected when automatic sync is disabled; inspect the actual services/deployments rather than treating this status as a health failure.
+- The previous Blueprint ID `exs-dc694nm1egvs73ec2mp0` now returns 404.
+
+### Render data and reliability limits
+
+- PostgreSQL 16 `dpg-dc2po5jm8hqs73881lvg-a` is Free, available, and expires `2026-12-24T14:15:50Z`. Its IP allowlist is empty. The hosted Render connector cannot connect to it, and a read-only connection test confirmed that limitation. No live `pg_dump`, production backup, or restore drill has been completed.
+- Redis `red-dc2po7ks728c73ba3leg` is Free with `persistenceMode=off`; treat it as volatile.
+- The API and web services are Free. The API/worker share one service; no independent worker is deployed.
+- API and web service IP allowlists still include `0.0.0.0/0`; review this separately before tightening because Android clients and other integrations may use the API directly.
+- Do not delete/recreate the database or Redis, change production data, or cut over to a replacement until a verified backup and restore path exists.
+
+### Cloudflare connection and Pages status
+
+- Cloudflare API connection is authenticated to the user's account; account has no existing Pages projects, Workers scripts, D1 databases, KV namespaces, or zones. R2 is not enabled.
+- The official GitHub App **Cloudflare Workers & Pages** is installed with **Only select repositories** and access to exactly `aliwakkaf103-collab/My-workspace`.
+- A Cloudflare Pages project creation attempt still returns HTTP 401 / error 8000011: “There is an internal issue with your Cloudflare Pages Git installation.” No Pages project or deployment has been created.
+- A same-origin Pages Function proxy for `/api/*` was added at `apps/web/functions/api/[[path]].ts` in PR [#6](https://github.com/aliwakkaf103-collab/My-workspace/pull/6). PR #6 merged as commit `1b188d3e94ab10ed4692fbeacd0250d4abf4cd83`; all six jobs passed in run [46334356585](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46334356585). The function requires the Pages environment variable `API_ORIGIN=https://a30-ai-platform-api.onrender.com`. It is not active until Pages is created and deployed.
+- The browser sign-in/setup for Cloudflare Dashboard is still pending. The ChatGPT Cloudflare API connection and the Cloudflare dashboard/GitHub authorization are separate connection paths.
+
+## Current release boundary
+
+The live deployment is a migrated prototype, not production acceptance. The remaining blockers include the expiring PostgreSQL Free database and missing production dump/restore drill, volatile Redis, no independent worker, Cloudflare Pages not deployed, unsigned Android release APK, no actual Galaxy A30 acceptance test, incomplete operational monitoring/runbooks, and incomplete full task-lifecycle/security/load acceptance.
 
 ## Rules for every AI
 
@@ -66,4 +95,4 @@ The current Render API and static site are still configured to deploy from the f
 
 ## Operating source
 
-My-workspace now contains the A30 design, project history, decisions, validation records and the executable source snapshot. New work must be made in this workspace copy. The historical AI-Platform repository must not be deleted until the deletion checklist in `IMPLEMENTATION_MIGRATION.md` passes.
+My-workspace now contains the A30 design, project history, decisions, validation records and the executable source snapshot. New work must be made in this workspace copy. The historical AI-Platform repository was deleted after the source/history/archive checks; continue only from the preserved My-workspace copy.
