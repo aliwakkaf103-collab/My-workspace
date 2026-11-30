@@ -295,8 +295,10 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
             )
 
         print("Comparing every application table row count.", flush=True)
-        source_counts = _table_counts(source_url)
-        target_counts = _table_counts(target_url)
+        with _source_dump_rls_window(source_url):
+            source_counts = _table_counts(source_url)
+        with _source_dump_rls_window(target_url):
+            target_counts = _table_counts(target_url)
         if source_counts != target_counts:
             missing = sorted(set(source_counts) - set(target_counts))
             extra = sorted(set(target_counts) - set(source_counts))
