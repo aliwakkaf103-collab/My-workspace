@@ -5,6 +5,7 @@ import hashlib
 import os
 import subprocess
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -102,6 +103,63 @@ def _table_counts(url: str) -> dict[tuple[str, str], int]:
         return counts
 
 
+@contextmanager
+def _source_dump_rls_window(source_url: str):
+    """Allow a complete dump without exporting an RLS-filtered subset.
+
+    PostgreSQL owners normally bypass RLS. FORCE ROW LEVEL SECURITY removes
+    that owner bypass, so temporarily disable FORCE only on tables owned by
+    the migration role, and restore every original flag in a finally block.
+    A role without BYPASSRLS or table ownership is never granted extra access.
+    """
+    changed: list[tuple[str, str]] = []
+    with psycopg.connect(source_url, autocommit=True) as conn:
+        current_user, is_superuser, bypass_rls = conn.execute(
+            "SELECT current_user, r.rolsuper, r.rolbypassrls "
+            "FROM pg_roles r WHERE r.rolname = current_user"
+        ).fetchone()
+        if is_superuser or bypass_rls:
+            yield
+            return
+
+        protected = conn.execute(
+            "SELECT n.nspname, c.relname, pg_get_userbyid(c.relowner), c.relforcerowsecurity "
+            "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE c.relkind IN ('r', 'p') AND c.relrowsecurity "
+            "AND n.nspname NOT IN ('pg_catalog', 'information_schema') "
+            "ORDER BY n.nspname, c.relname"
+        ).fetchall()
+        for schema_name, table_name, owner_name, force_rls in protected:
+            if owner_name != current_user:
+                raise RuntimeError(
+                    "The Render migration connection cannot perform a complete backup: "
+                    f"role {current_user!r} does not own RLS-protected table "
+                    f"{schema_name}.{table_name!s} and does not have BYPASSRLS. "
+                    "Use the database owner migration connection; do not enable row-filtered dumps."
+                )
+            if force_rls:
+                conn.execute(
+                    sql.SQL("ALTER TABLE {}.{} NO FORCE ROW LEVEL SECURITY").format(
+                        sql.Identifier(schema_name), sql.Identifier(table_name)
+                    )
+                )
+                changed.append((schema_name, table_name))
+
+    if changed and os.environ.get("A30_MAINTENANCE_MODE", "false").lower() not in {"1", "true", "yes"}:
+        raise RuntimeError("RLS-safe migration requires A30_MAINTENANCE_MODE=true")
+    try:
+        yield
+    finally:
+        if changed:
+            with psycopg.connect(source_url, autocommit=True) as conn:
+                for schema_name, table_name in reversed(changed):
+                    conn.execute(
+                        sql.SQL("ALTER TABLE {}.{} FORCE ROW LEVEL SECURITY").format(
+                            sql.Identifier(schema_name), sql.Identifier(table_name)
+                        )
+                    )
+
+
 def _grant_runtime_role(target_url: str) -> None:
     with psycopg.connect(target_url, autocommit=True) as conn:
         conn.execute("GRANT USAGE ON SCHEMA public TO ai_app_user")
@@ -146,10 +204,11 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
         dump_file = directory / "render-source.dump"
 
         print("Starting non-destructive PostgreSQL 16 source dump.", flush=True)
-        _run([
-            _pg_tool("pg_dump"), "--format=custom", "--no-owner", "--no-privileges",
-            "--no-password", "--dbname", source_url, "--file", str(dump_file),
-        ])
+        with _source_dump_rls_window(source_url):
+            _run([
+                _pg_tool("pg_dump"), "--format=custom", "--no-owner", "--no-privileges",
+                "--no-password", "--dbname", source_url, "--file", str(dump_file),
+            ])
         if not dump_file.is_file() or dump_file.stat().st_size == 0:
             raise RuntimeError("Source database dump is empty; migration stopped")
 
