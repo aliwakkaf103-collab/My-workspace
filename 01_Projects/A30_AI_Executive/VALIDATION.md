@@ -351,7 +351,7 @@ This CI run verifies package installation/CLI startup and the existing A30 web E
 - Exact row-count inspection on the Neon target returned an aggregate of 1 row, the Alembic version record; application tables contain no records at this checkpoint.
 - The migration implementation completed schema and per-table row-count validation, preserved FORCE RLS flags, and returned Render maintenance mode to `false`.
 - Render API deployment `dep-dc6vtr4bqupc73dhb0jg` build/deploy succeeded; direct API readiness returned `status=ready`.
-- A Neon recovery branch `a30-production-backup-2026-11-30` (`br-restless-salad-bbltr12s`) was created from the active branch at parent LSN `0/44CE270`. It reached `ready`; a read-only query verified the completed source marker, 33 public tables, and Alembic revision. This is a same-provider branch snapshot, not an independent off-site backup or a clean-environment restore drill.
+- A same-project Neon recovery branch clone `a30-production-backup-2026-11-30` (`br-restless-salad-bbltr12s`) was created from the active branch at parent LSN `0/44CE270`. It reached `ready`; a read-only query verified the completed source marker, 33 public tables, and Alembic revision. A separate manual Neon snapshot `a30-prod-pre-hardening-2026-12-01` (`snap-shy-thunder-bbncmcdn`, 43,778,048 bytes) was also created successfully. Automatic snapshot scheduling is not enabled for this project, and no independent off-site backup or clean-environment restore drill exists.
 - Original Render PostgreSQL `dpg-dc2po5jm8hqs73881lvg-a` remains available, unmodified, and has an empty IP allowlist. Its Free plan expires `2026-12-24T14:15:50Z`. The hosted Render connector cannot query it while its IP allowlist is empty; do not open it broadly for convenience.
 
 ### Cloudflare Pages and proxy evidence
@@ -370,3 +370,21 @@ This CI run verifies package installation/CLI startup and the existing A30 web E
 ### Acceptance boundary
 
 The database cutover and basic production frontend/API connectivity are verified. Full production acceptance remains incomplete: no independent off-site backup or clean restore drill, no authenticated user-journey acceptance, no durable replacement for volatile Key Value/event transport, no independent worker, no physical Galaxy A30 release test, and no formal security/load/release sign-off.
+
+## 14. Registration bootstrap and CI hardening — 2026-12-01 UTC
+
+- PR #31 (`fix/ci migration source fixture`) merged as `1a2940ca5d382a3a7e2b5d76f8f12b0b538ccf1d`. The CI migration fixture now creates its own isolated `a30_ai_platform_db` source database, preserving the production migration guard. Main validation run [46538300757](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538300757) passed all six jobs.
+- PR #32 (`bootstrap primary project on registration`) merged as `011fcee56248c2ceeb7db5c7df16244fc069ba4c`. New registration now creates the user's tenant-owned `main` project in the same database transaction as the user and membership and returns the `project_id`. The registration/task lifecycle test verifies the project is visible before task creation.
+- PR validation run [46538648045](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538648045) passed all six jobs: Python unit/contract/security tests; dependency, Gitleaks and container scans; web production build and Playwright E2E; Android unit tests and APK assembly; PostgreSQL migrations, tenant RLS, migration and backup/restore tests; and the aggregate validation gate.
+- Gitleaks action upgraded to v3 and security-job checkout to v6. The PR validation confirmed the updated secret-scanning action passed.
+- The post-merge main validation run for `011fcee56248c2ceeb7db5c7df16244fc069ba4c` was still in progress at this record's creation. Render deploy is configured to wait for checks to pass; verify the resulting deployment before treating registration bootstrap as live.
+- Production Neon still contains no application records. These tests use isolated CI databases and do not seed or modify production users/tenants.
+
+### Remaining verified acceptance gaps
+
+- Password recovery is not implemented at the API layer. The frontend reset view is informational only; no transactional email provider/sender is configured.
+- Multi-project management UI is incomplete. Registration now provisions one primary project so first-run tasks/conversations have a scope.
+- The default production tool gateway still has placeholder knowledge-search/document-reader handlers; live external research and tenant document retrieval are not end-to-end accepted.
+- Worker is launched as a child process inside the Render API container, not an independent service. Render Key Value is Free with persistence disabled; durable event consumer acknowledgements and replay are unproven.
+- Neon has a manual same-provider snapshot, but no automated snapshot schedule, off-provider encrypted dump, or successful clean restore drill.
+- Android APK build passes CI, but release signing and physical Galaxy A30 / Android 11 validation remain open.
