@@ -85,10 +85,9 @@ def _schema_digest(url: str, directory: Path, filename: str) -> str:
     lines = output.read_text().splitlines()
     normalized = "\n".join(
         line.rstrip() for line in lines
-        if not line.startswith("\\restrict ")
-        and not line.startswith("\\unrestrict ")
-        and not line.startswith("-- Dumped from database version ")
-        and not line.startswith("-- Dumped by pg_dump version ")
+        if line.strip()
+        and not line.lstrip().startswith("--")
+        and not line.startswith("\\")
         and not line.startswith("SET ")
     ).strip() + "\n"
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
