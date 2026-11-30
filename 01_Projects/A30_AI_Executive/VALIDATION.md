@@ -219,6 +219,6 @@ These checks establish source-tree integrity and the tested CI boundaries. They 
 
 ### Overall verdict
 
-<badge>LIVE PROTOTYPE — NOT PRODUCTION ACCEPTED</badge>
+**Verdict: LIVE PROTOTYPE — NOT PRODUCTION ACCEPTED**
 
 Source cutover is complete and basic Render service health is verified. Production acceptance remains blocked by the expiring database and missing live backup/restore, volatile Redis, lack of an independent worker, Cloudflare Pages not deployed, unsigned Android release build, no actual Galaxy A30 device validation, and incomplete operational/security/load acceptance.
