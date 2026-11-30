@@ -1,0 +1,45 @@
+name: A30 Uptime Monitor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a30-uptime-monitor
+  cancel-in-progress: false
+
+jobs:
+  public-health-checks:
+    name: Check deployed A30 endpoints
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check Cloudflare Pages frontend
+        run: |
+          curl --fail --silent --show-error --location \
+            --retry 8 --retry-all-errors --retry-delay 10 --retry-max-time 180 --max-time 30 \
+            --output /tmp/a30-pages.html \
+            --write-out 'Cloudflare Pages HTTP %{http_code}\n' \
+            https://a30-ai-executive.pages.dev/
+
+      - name: Check Render API readiness
+        run: |
+          curl --fail --silent --show-error --location \
+            --retry 8 --retry-all-errors --retry-delay 10 --retry-max-time 180 --max-time 30 \
+            --output /tmp/a30-api-ready.json \
+            --write-out 'Render API readiness HTTP %{http_code}\n' \
+            https://a30-ai-platform-api.onrender.com/api/v1/readyz
+          python -c 'import json; d=json.load(open("/tmp/a30-api-ready.json")); assert d.get("data", {}).get("status") == "ready", d'
+
+      - name: Check Cloudflare Pages to Render API proxy
+        run: |
+          curl --fail --silent --show-error --location \
+            --retry 8 --retry-all-errors --retry-delay 10 --retry-max-time 180 --max-time 30 \
+            --output /tmp/a30-proxy-ready.json \
+            --write-out 'Pages API proxy HTTP %{http_code}\n' \
+            https://a30-ai-executive.pages.dev/api/v1/readyz
+          python -c 'import json; d=json.load(open("/tmp/a30-proxy-ready.json")); assert d.get("data", {}).get("status") == "ready", d'
