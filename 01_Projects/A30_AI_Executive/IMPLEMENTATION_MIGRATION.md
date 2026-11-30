@@ -311,3 +311,9 @@ This update supersedes the earlier standby-only status in the preceding historic
 - Main CI run `46538871568` passed all six validation jobs; PostHog live verification `46538871597` and A30 uptime monitor `46538871649` passed.
 - Render deployment `dep-dc70k5ajnfac7382qqa0` is live on main commit `011fcee56248c2ceeb7db5c7df16244fc069ba4c`. Cloudflare Pages proxy returns ready/alive and OpenAPI 3.1.0 after deployment.
 - The deployment manifest `01_Projects/A30_AI_Executive/render.yaml` now declares `A30_NEON_MIGRATION_URL` as `sync: false`; the connection string remains a Render-managed secret and is not stored in Git.
+## Android debug build for physical-device integration testing — 2026-12-01
+
+- PR #35 merged as main commit `0e4a9f18bbe8e66b9a088c52aa14bfb02262a93f`.
+- Android debug build accepts `A30_DEBUG_API_BASE_URL`; local builds retain `http://10.0.2.2:8000/api/v1/` by default, while CI sets `https://a30-ai-platform-api.onrender.com/api/v1/`.
+- PR CI run `46539646160` passed all six jobs and produced artifact `a30-workspace-android-apks` (`15435099406`). The archive contains a debug APK and an unsigned release APK. The debug APK's DEX strings were verified to contain the production API URL.
+- The debug APK is signed with the standard Android debug key for testing only. No owner signing key is configured; production release signing and physical Galaxy A30 / Android 11 testing remain open.
