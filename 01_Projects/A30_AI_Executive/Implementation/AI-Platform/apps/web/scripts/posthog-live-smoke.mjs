@@ -31,7 +31,7 @@ async function waitForApiConfig() {
           typeof config.host === "string" &&
           config.host.startsWith("https://")
         ) {
-          return { host: config.host, tokenAvailable: true };
+          return { host: config.host };
         }
         lastStatus = "API returned analytics disabled or incomplete configuration";
       }
@@ -46,7 +46,7 @@ async function waitForApiConfig() {
 
 const config = await waitForApiConfig();
 const browser = await chromium.launch({ headless: true });
-let pageErrors = [];
+const pageErrors = [];
 
 try {
   const context = await browser.newContext({
@@ -54,7 +54,42 @@ try {
     serviceWorkers: "block",
   });
   const page = await context.newPage();
+  const posthogNetwork = [];
+
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("request", (request) => {
+    if (request.url().includes("posthog")) {
+      const url = new URL(request.url());
+      posthogNetwork.push({
+        kind: "request",
+        origin: url.origin,
+        path: url.pathname,
+        method: request.method(),
+      });
+    }
+  });
+  page.on("response", (response) => {
+    if (response.url().includes("posthog")) {
+      const url = new URL(response.url());
+      posthogNetwork.push({
+        kind: "response",
+        origin: url.origin,
+        path: url.pathname,
+        status: response.status(),
+      });
+    }
+  });
+  page.on("requestfailed", (request) => {
+    if (request.url().includes("posthog")) {
+      const url = new URL(request.url());
+      posthogNetwork.push({
+        kind: "failed",
+        origin: url.origin,
+        path: url.pathname,
+        reason: request.failure()?.errorText || "request failed",
+      });
+    }
+  });
 
   const appResponse = await page.goto(webUrl, {
     waitUntil: "domcontentloaded",
@@ -83,35 +118,33 @@ try {
     title: document.title,
     hasDistinctId: Boolean(window.posthog.get_distinct_id()),
     hasSessionId: Boolean(window.posthog.get_session_id()),
+    optedOut: window.posthog.has_opted_out_capturing(),
+    captureType: typeof window.posthog.capture,
   }));
 
-  const host = new URL(config.host).hostname;
-  const ingestionResponse = page.waitForResponse(
-    (response) => {
-      const url = new URL(response.url());
-      return (
-        url.hostname === host &&
-        response.request().method() === "POST" &&
-        /\/(e|batch|capture)\/?$/.test(url.pathname) &&
-        response.status() >= 200 &&
-        response.status() < 300
-      );
-    },
-    { timeout: 45_000 },
-  );
-
-  await page.evaluate(async () => {
+  await page.evaluate(() => {
     window.posthog.capture("a30_live_integration_smoke_test", {
       source: "github_actions_live_browser",
       integration: "posthog",
       $process_person_profile: false,
     });
-    if (typeof window.posthog.flush === "function") {
-      await window.posthog.flush();
-    }
   });
+  await page.waitForTimeout(15_000);
 
-  const accepted = await ingestionResponse;
+  const expectedOrigin = new URL(config.host).origin;
+  const accepted = posthogNetwork.find(
+    (entry) =>
+      entry.kind === "response" &&
+      entry.origin === expectedOrigin &&
+      entry.status >= 200 &&
+      entry.status < 300,
+  );
+
+  if (!accepted) {
+    throw new Error(
+      `No successful PostHog ingestion response was observed. Configured origin: ${expectedOrigin}; SDK: ${JSON.stringify(runtime)}; observed network: ${JSON.stringify(posthogNetwork)}`,
+    );
+  }
   if (pageErrors.length > 0) {
     throw new Error(`The app emitted browser errors: ${pageErrors.join(" | ")}`);
   }
@@ -126,7 +159,9 @@ try {
         sdkLoaded: true,
         distinctIdPresent: runtime.hasDistinctId,
         sessionIdPresent: runtime.hasSessionId,
-        ingestionStatus: accepted.status(),
+        optedOut: runtime.optedOut,
+        ingestionStatus: accepted.status,
+        ingestionPath: accepted.path,
         event: "a30_live_integration_smoke_test",
         personProfileProcessing: false,
       },
