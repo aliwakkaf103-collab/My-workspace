@@ -2,6 +2,8 @@ export interface PostHogClient {
   identify: (distinctId: string) => void;
   reset: () => void;
   capture: (event: string, properties?: Record<string, unknown>) => void;
+  get_distinct_id?: () => string;
+  get_session_id?: () => string;
   init: (projectToken: string, options: Record<string, unknown>) => void;
   __loaded?: boolean;
 }
