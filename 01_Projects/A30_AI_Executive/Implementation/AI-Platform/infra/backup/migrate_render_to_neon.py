@@ -18,7 +18,10 @@ MARKER_TABLE = "migration_state"
 
 def _run(command: list[str]) -> None:
     # Never print command arguments: database URLs contain credentials.
-    subprocess.run(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    result = subprocess.run(command, check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if result.returncode != 0:
+        detail = (result.stderr or "no diagnostic output").strip()[-4000:]
+        raise RuntimeError(f"{Path(command[0]).name} failed with exit code {result.returncode}: {detail}")
 
 
 def _ensure_runtime_role(target_url: str, password: str) -> None:
