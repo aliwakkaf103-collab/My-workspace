@@ -160,7 +160,6 @@ fun A30RootScreen(
                         try {
                             val res = api.login(SessionCreateRequest(email.trim(), password, UUID.randomUUID().toString()))
                             tokenStore.saveSession(res.data.access_token, res.data.refresh_token, res.data.tenant_id, res.data.user_id)
-                            A30Analytics.identifyUser(res.data.user_id)
                             password = ""
                             authenticated = true
                         } catch (e: Exception) {
