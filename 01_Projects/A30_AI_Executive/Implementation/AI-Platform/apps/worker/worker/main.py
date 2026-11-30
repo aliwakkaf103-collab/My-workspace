@@ -581,7 +581,7 @@ def run_forever() -> None:
     while True:
         try:
             processed = process_pending_tasks(queue=q)
-            dispatched = dispatch_outbox_events(queue=q)
+            dispatched = dispatch_outbox_events(queue=q, require_broker=settings.is_production)
             stale_agents = check_stale_agent_heartbeats()
             now = time.monotonic()
             if processed or dispatched or stale_agents or now - last_heartbeat >= 60:
