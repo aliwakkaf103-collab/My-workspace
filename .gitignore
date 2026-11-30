@@ -47,6 +47,7 @@ __pycache__/
 .venv/
 venv/
 node_modules/
+.posthog-sourcemaps/
 
 # Playwright test output and local browser authentication state
 **/playwright-report/
