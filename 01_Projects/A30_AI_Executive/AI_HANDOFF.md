@@ -295,7 +295,7 @@ Continue from the existing source and current PR #16 main commit. Prioritize an 
 
 ## Browser automation tooling implementation — 2026-11-30 UTC
 
-This checkpoint supersedes the earlier statement above that no replacement tooling had been added. The implementation is in PR [#18](https://github.com/aliwakkaf103-collab/My-workspace/pull/18), head commit `6fe7e55d0ae0d3405bd5a163db802d83fcb190ee` (CI validated; merge status must be checked before treating it as part of `main`).
+This checkpoint supersedes the earlier statement above that no replacement tooling had been added. The implementation was merged to `main` through PR [#18](https://github.com/aliwakkaf103-collab/My-workspace/pull/18). Latest PR head: `a80e1eaff53d30b4f47ddd5467bce571525b5c73`; squash merge commit on `main`: `a36c494ba9af100ecb8efbd459f27d01c18bcdc7`. Post-merge validation run [46414001334](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46414001334) ran against the merge commit and passed all six jobs. This post-merge run is the source of truth for the integrated state.
 
 - Added `apps/web/playwright.config.ts`: Playwright Test owns Vite startup/shutdown, uses a configured base URL, CI retry/worker limits, and retains traces/screenshots on failure.
 - Updated the two existing dashboard E2E tests to use relative navigation. The canonical GitHub Actions web job now runs `npm run test:e2e`; it no longer starts a detached Vite process or rewrites the package lock before `npm ci`.
