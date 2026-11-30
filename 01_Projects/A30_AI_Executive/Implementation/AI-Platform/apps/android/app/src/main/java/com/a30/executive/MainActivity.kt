@@ -136,7 +136,10 @@ fun A30RootScreen(
     }
 
     LaunchedEffect(authenticated) {
-        if (authenticated) loadData()
+        if (authenticated) {
+            tokenStore.getUserId()?.takeIf { it.isNotBlank() }?.let(A30Analytics::identifyUser)
+            loadData()
+        }
     }
 
     if (!authenticated) {
