@@ -1033,11 +1033,7 @@ def create_agent_instance(
                 response_status=202,
                 response_body=result,
             )
-    capture_event(
-        "task_created",
-        ctx.user_id,
-        {"initial_status": initial_status, "has_dependencies": bool(body.dependencies)},
-    )
+    capture_event("agent_instance_created", ctx.user_id, {"state": "queued"})
     return ok_response(request, result, status_code=202)
 
 
@@ -1209,6 +1205,11 @@ def create_task(
                 response_status=202,
                 response_body=result,
             )
+    capture_event(
+        "task_created",
+        ctx.user_id,
+        {"initial_status": initial_status, "has_dependencies": bool(body.dependencies)},
+    )
     return ok_response(request, result, status_code=202)
 
 
