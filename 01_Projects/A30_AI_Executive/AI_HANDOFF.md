@@ -322,3 +322,11 @@ A local stdio MCP configuration is not a remote ChatGPT connector. OpenAI's curr
 - Decision: use the authenticated Cloudflare connector for on-demand browser work in ChatGPT; use remote CDP + chrome-devtools-mcp only for compatible desktop MCP clients; keep local Playwright MCP and CI as separate options.
 - Workers Free Browser Run limits: 10 browser minutes/day and 3 concurrent Browser Sessions. Treat this as a bounded test/automation allowance, not unlimited hosting.
 - Full details and operating guidance are in Implementation/AI-Platform/docs/BROWSER_AUTOMATION.md.
+
+
+### Follow-up smoke test against the deployed A30 site — 2026-11-30 UTC
+
+- Cloudflare Browser Run opened https://a30-ai-executive.pages.dev successfully (HTTP 200) and returned the expected page title, confirming the cloud browser can reach the deployed frontend.
+- The page remained at its session-verification/loading message during this check. Its same-origin /api/v1/readyz request returned HTTP 502.
+- A separate direct request to https://a30-ai-platform-api.onrender.com/api/v1/readyz returned HTTP 503 with Render's "SERVICE WAKING UP" response. This is consistent with the already documented Render Free cold-start behavior, but a successful post-wake retry was not completed in this check. Do not treat this as a Browser Run failure or as proof that the API is permanently down.
+- No application settings, production data, credentials, or hosting configuration were changed. The API readiness path needs a fresh recheck after the Render service finishes waking.
