@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import difflib
 import hashlib
 import os
 import subprocess
@@ -158,7 +159,16 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
         source_schema = _schema_digest(source_url, directory, "source-schema.sql")
         target_schema = _schema_digest(target_url, directory, "target-schema.sql")
         if source_schema != target_schema:
-            raise RuntimeError("Source and Neon schema digests differ; source remains unchanged")
+            source_lines = (directory / "source-schema.sql").read_text().splitlines()
+            target_lines = (directory / "target-schema.sql").read_text().splitlines()
+            diff = list(difflib.unified_diff(
+                source_lines, target_lines, fromfile="render-source", tofile="neon-target", lineterm=""
+            ))
+            summary = "\\n".join(diff[:100])
+            raise RuntimeError(
+                "Source and Neon schema digests differ; source remains unchanged. "
+                "First schema differences:\\n" + summary
+            )
 
         print("Comparing every application table row count.", flush=True)
         source_counts = _table_counts(source_url)
