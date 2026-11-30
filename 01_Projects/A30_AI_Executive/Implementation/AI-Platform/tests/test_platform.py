@@ -191,6 +191,7 @@ class AIPlatformTestSuite(unittest.TestCase):
             token = login.json()["data"]["access_token"]
             headers = {"Authorization": f"Bearer {token}"}
 
+            # The registration transaction now provisions the first execution scope.
             project_id = registered.json()["data"]["project_id"]
             projects = self.client.get("/api/v1/projects", headers=headers)
             self.assertEqual(projects.status_code, 200, projects.text)
