@@ -5,7 +5,7 @@ import signal
 import subprocess
 import sys
 import time
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 
 def _stop_process(process: subprocess.Popen[bytes] | None) -> None:
@@ -25,22 +25,37 @@ def main() -> None:
     host = os.environ.get("DB_HOST", "").strip()
     port = os.environ.get("DB_PORT", "5432").strip()
     database = os.environ.get("DB_NAME", "").strip()
+    neon_migration_url = os.environ.get("A30_NEON_MIGRATION_URL", "").strip()
 
     if not migration_url.startswith(("postgres://", "postgresql://")):
         raise SystemExit("MIGRATION_DATABASE_URL must be a Render PostgreSQL connection string")
     if len(password) < 24 or not host or not database:
         raise SystemExit("Database runtime credentials are incomplete")
 
-    app_url = (
-        "postgresql://ai_app_user:"
+    if neon_migration_url:
+        from infra.backup.migrate_render_to_neon import migrate_render_to_neon
+
+        migrate_render_to_neon(migration_url, neon_migration_url, password)
+        parsed = urlsplit(neon_migration_url)
+        if parsed.scheme not in {"postgres", "postgresql"} or not parsed.hostname:
+            raise SystemExit("A30_NEON_MIGRATION_URL is not a valid PostgreSQL URL")
+        migration_url = neon_migration_url
+        host = parsed.hostname
+        port = str(parsed.port or 5432)
+        database = unquote(parsed.path.lstrip("/"))
+        if not database:
+            raise SystemExit("A30_NEON_MIGRATION_URL must include a database name")
+
+    parsed_migration = urlsplit(migration_url)
+    app_netloc = (
+        "ai_app_user:"
         + quote(password, safe="")
         + "@"
-        + host
+        + (f"[{parsed_migration.hostname}]" if parsed_migration.hostname and ":" in parsed_migration.hostname else (parsed_migration.hostname or host))
         + ":"
-        + port
-        + "/"
-        + quote(database, safe="")
+        + str(parsed_migration.port or port)
     )
+    app_url = urlunsplit(("postgresql", app_netloc, "/" + quote(database, safe=""), parsed_migration.query, ""))
 
     # Apply schema changes with the managed database owner, then run both
     # API and queue consumer with the restricted ai_app_user role.
@@ -54,7 +69,8 @@ def main() -> None:
     os.environ["DATABASE_URL"] = app_url
     child_env = os.environ.copy()
 
-    worker = subprocess.Popen(
+    maintenance_mode = os.environ.get("A30_MAINTENANCE_MODE", "false").lower() in {"1", "true", "yes"}
+    worker = None if maintenance_mode else subprocess.Popen(
         [sys.executable, "-m", "worker.main"],
         cwd="/app",
         env=child_env,
@@ -89,7 +105,7 @@ def main() -> None:
             api_code = api.poll()
             if api_code is not None:
                 raise SystemExit(api_code)
-            if worker.poll() is not None:
+            if not maintenance_mode and worker is not None and worker.poll() is not None:
                 print("Background worker exited; restarting queue consumer", flush=True)
                 worker = subprocess.Popen(
                     [sys.executable, "-m", "worker.main"],
