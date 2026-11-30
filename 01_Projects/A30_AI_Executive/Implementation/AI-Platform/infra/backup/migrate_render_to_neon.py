@@ -190,7 +190,7 @@ def _grant_runtime_role(target_url: str) -> None:
             "DO $$ BEGIN "
             "IF to_regclass('public.audit_events') IS NOT NULL THEN "
             "REVOKE UPDATE, DELETE ON TABLE public.audit_events FROM ai_app_user; "
-            "END IF; END $$"
+            "END IF; END; $"
         )
 
 
