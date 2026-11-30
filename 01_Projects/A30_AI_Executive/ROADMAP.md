@@ -142,3 +142,14 @@ The Android companion must not be the only control plane. It depends on cloud id
 ## Scope control
 
 Do not implement all 25 engines as separate services at once. Add capabilities only when they have a user outcome, owner, data classification, tool boundary, cost model, acceptance tests, and rollback path.
+
+
+## Phase 1 live deployment update — 2026-11-30 UTC
+
+The production infrastructure checkpoint has advanced since the earlier Render-only status above:
+
+- Cloudflare Pages `a30-ai-executive` is connected to My-workspace `main`; the Arabic login page is served, and same-origin API proxy checks for readiness, liveness, and the OpenAPI document succeeded.
+- Render API is live against the Neon PostgreSQL target. The Render-to-Neon migration marker identifies the intended Render source and records 33 migrated tables; Neon reports Alembic `0009_tenant_membership_rls`. The exact target aggregate is one row (the Alembic version row), so application tables currently contain no records.
+- A same-provider Neon branch recovery snapshot is ready and query-verified. It is not an independent off-site backup or a completed restore drill.
+- The original Render PostgreSQL Free database remains intact as a rollback source and expires 2026-12-24. Its database IP allowlist remains empty.
+- Production acceptance is still incomplete: independent encrypted backup and clean restore, scheduled retention, durable event transport/consumer acknowledgements, authenticated user-journey acceptance, independent worker, Android signing/device validation, and security/load/release sign-off remain open.
