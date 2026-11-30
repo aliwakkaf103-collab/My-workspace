@@ -149,7 +149,7 @@ jobs:
         working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android
         run: |
           chmod +x gradlew || true
-          A30_API_BASE_URL=https://a30-ai-platform-api.onrender.com/api/v1/ gradle --no-daemon testDebugUnitTest assembleDebug assembleRelease
+          A30_API_BASE_URL=https://a30-ai-platform-api.onrender.com/api/v1/ gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
