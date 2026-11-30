@@ -49,6 +49,13 @@ A successful application build and live event ingestion must both be checked aft
 - A PostHog reverse proxy has not been configured. It is an optional hardening step to reduce event loss from browser content blockers.
 - PostHog analytics does not provide independent service uptime checks. Keep infrastructure health monitoring separate.
 
+
+### Automated live ingestion verification
+
+The root workspace workflow `.github/workflows/posthog-live-verification.yml` runs after relevant changes reach `main` and can also be started manually. It waits for the public API analytics configuration, opens the deployed Cloudflare Pages application in a real Chromium browser, verifies that the PostHog SDK initializes against the configured host, sends a non-sensitive `a30_live_integration_smoke_test` event, and requires a successful PostHog ingestion response. The smoke event uses `$process_person_profile=false` and contains no account credentials or user content.
+
+The workflow uses the public ingestion configuration endpoint; it does not store a PostHog personal API key or any secret in GitHub. A successful ingestion response verifies event delivery, but it does not replace production-user acceptance testing.
+
 ## Operational checks
 
 1. Confirm the web and API hosting environments contain the variables above.

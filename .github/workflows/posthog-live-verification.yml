@@ -1,0 +1,44 @@
+name: PostHog Live Verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/posthog-live-verification.yml'
+      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/scripts/posthog-live-smoke.mjs'
+      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/src/analytics.ts'
+      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/functions/analytics-config.ts'
+      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/api/app/analytics.py'
+      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/api/app/main.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: posthog-live-verification
+  cancel-in-progress: false
+
+jobs:
+  verify-live-ingestion:
+    name: Verify deployed browser SDK and PostHog ingestion
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/package-lock.json
+      - name: Install web test dependencies
+        working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium
+        working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web
+        run: npx playwright install --with-deps chromium
+      - name: Verify live app SDK initialization and event ingestion
+        working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web
+        env:
+          A30_POSTHOG_SMOKE_TIMEOUT_MS: '480000'
+        run: node scripts/posthog-live-smoke.mjs
