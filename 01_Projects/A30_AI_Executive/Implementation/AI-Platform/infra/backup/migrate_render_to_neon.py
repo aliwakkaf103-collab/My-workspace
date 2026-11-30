@@ -202,9 +202,25 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
     if len(app_password) < 24:
         raise RuntimeError("POSTGRES_APP_PASSWORD must be configured before migration")
 
+    source_database = urlsplit(source_url).path.lstrip("/")
+    expected_source_database = "a30_ai_platform_db"
     if _migration_completed(target_url):
-        print("A30 database migration marker is present; using the verified Neon database.", flush=True)
+        if source_database != expected_source_database:
+            print(
+                "WARNING: a migration marker exists, but MIGRATION_DATABASE_URL "
+                "does not identify the configured Render source database; "
+                "keeping the current Neon database without claiming source verification.",
+                flush=True,
+            )
+        else:
+            print("A30 database migration marker is present; using the verified Neon database.", flush=True)
         return
+
+    if source_database != expected_source_database:
+        raise RuntimeError(
+            "MIGRATION_DATABASE_URL must point to the Render source database "
+            f"{expected_source_database!r}; refusing to migrate from an unexpected database."
+        )
 
     # The destination is a dedicated migration database. Remove only an
     # incomplete control schema left by an interrupted prior attempt.
