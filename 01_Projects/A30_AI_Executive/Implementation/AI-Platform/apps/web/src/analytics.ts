@@ -99,7 +99,7 @@ export async function initializePostHog(): Promise<void> {
   }
 
   if (!projectToken) {
-    const apiBase = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\\/+$/, "");
+    const apiBase = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
     const apiConfig = await fetchConfig(`${apiBase}/analytics/config`);
     if (apiConfig?.enabled && (apiConfig.projectToken || apiConfig.project_token)) {
       projectToken = (apiConfig.projectToken || apiConfig.project_token || "").trim();
