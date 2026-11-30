@@ -25,7 +25,8 @@ async function fetchConfig(path: string): Promise<AnalyticsConfig | null> {
   try {
     const response = await fetch(path, { cache: "no-store", signal: controller.signal });
     if (!response.ok) return null;
-    return (await response.json()) as AnalyticsConfig;
+    const payload = await response.json() as { data?: AnalyticsConfig } & AnalyticsConfig;
+    return payload.data || payload;
   } catch {
     return null;
   } finally {
