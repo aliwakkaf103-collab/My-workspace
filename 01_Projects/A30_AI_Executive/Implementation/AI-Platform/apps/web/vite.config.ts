@@ -3,6 +3,10 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    // Generate maps for PostHog upload without advertising them in served bundles.
+    sourcemap: "hidden",
+  },
   server: {
     proxy: {
       "/api": {
