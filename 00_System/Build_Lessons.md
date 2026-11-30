@@ -71,3 +71,20 @@ Keep the original error text or a short log excerpt when available. Link the rel
 - **Unknown:** Insufficient evidence to identify the cause.
 
 Update this file whenever a future project encounters a meaningful build, test, packaging, or deployment failure.
+
+
+### 2026-11-30 — Gitleaks false positive on Render resource identifiers
+
+**Project:** `01_Projects/A30_AI_Executive`  
+**Stage:** CI secret-scanning gate  
+**Evidence:** [Run #46335291832](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46335291832), [Run #46335456000](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46335456000), and corrected [Run #46335631674](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46335631674).
+
+- **Symptom:** Gitleaks 8.24.3 reported two `generic-api-key` findings in Markdown deployment records, causing the security gate to fail.
+- **Verified cause:** The flagged values were opaque Render resource identifiers, not credentials. The heuristic was triggered by labels that placed the identifiers immediately after `API:` and `API deploy:`.
+- **Fix:** Reworded the labels to `Backend service` and `Backend deployment`, then carried the corrected documentation onto a clean branch so the pull-request scan did not include the earlier intermediate commits containing the false-positive wording.
+- **Validation:** Corrected PR #8 run [46335631674](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46335631674) passed the Gitleaks step and all six validation jobs.
+- **Prevention:**
+  - Do not place non-secret platform resource IDs immediately after key-like labels such as `API:` or `API key:`.
+  - Use neutral labels such as `Backend service ID`, `Deployment ID`, or `Database ID`.
+  - Never add broad Gitleaks allowlists for generic API-key findings merely to silence a scan; verify the value's origin first.
+  - If a real credential is detected, treat it as exposed and follow the secret-rotation/incident process rather than renaming the label.
