@@ -291,3 +291,23 @@ This section supersedes older deployment and CI status statements above. Earlier
 ### Next safe continuation
 
 Continue from the existing source and current PR #16 main commit. Prioritize an approved production database backup/restore path before any database migration or expiry-sensitive cutover; preserve the current free infrastructure until a verified recovery path and cost decision exist. Then address durable event delivery/consumer acknowledgement, task lifecycle acceptance, Android signing/device tests, and operational/security acceptance. Do not create paid services or modify production data as part of routine documentation work.
+
+
+## Browser automation tooling implementation — 2026-11-30 UTC
+
+This checkpoint supersedes the earlier statement above that no replacement tooling had been added. The implementation is in PR [#18](https://github.com/aliwakkaf103-collab/My-workspace/pull/18), head commit `6fe7e55d0ae0d3405bd5a163db802d83fcb190ee` (CI validated; merge status must be checked before treating it as part of `main`).
+
+- Added `apps/web/playwright.config.ts`: Playwright Test owns Vite startup/shutdown, uses a configured base URL, CI retry/worker limits, and retains traces/screenshots on failure.
+- Updated the two existing dashboard E2E tests to use relative navigation. The canonical GitHub Actions web job now runs `npm run test:e2e`; it no longer starts a detached Vite process or rewrites the package lock before `npm ci`.
+- Added npm dependency caching, a pinned Playwright MCP CLI installation check, and root ignore rules for Playwright reports and local browser authentication state.
+- Added the pinned local MCP client template at `Implementation/AI-Platform/docs/playwright-mcp.json` using `@playwright/mcp@0.0.86`, Chromium/Chrome, and an isolated in-memory profile.
+- Added `Implementation/AI-Platform/docs/BROWSER_AUTOMATION.md` with local setup, Codex configuration, security boundaries, ChatGPT connectivity limits, and alternatives.
+- Validation run [46413554681](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46413554681) passed all six jobs: Python tests, dependency/secret/container security, web build + unit tests + both E2E scenarios + MCP CLI installation, Android tests/build, PostgreSQL/RLS/migration/backup-restore, and the final validation gate.
+- The MCP CI check ran the pinned package's CLI help successfully. It did **not** establish a full MCP protocol session, launch a remote persistent browser, or connect the server to this ChatGPT Android conversation.
+- No browser server was installed on the user's phone, no remote MCP endpoint was deployed, no account credentials or browser state were added to Git, and no paid services or production infrastructure were changed.
+
+### Browser automation operating decision
+
+Use Playwright MCP for interactive local agent sessions, Playwright Test for deterministic browser regression tests, and GitHub Actions for ephemeral CI. Use Playwright CLI when a coding agent can run shell commands and lower token overhead is preferable; use Chrome DevTools MCP for Chrome-specific debugging/performance work. Browserless remains an optional self-hosted remote endpoint, not a free hosted service. TinyFish remains disabled because its recorded balance was negative.
+
+A local stdio MCP configuration is not a remote ChatGPT connector. OpenAI's current [custom MCP guidance](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) says full custom MCP support is available on Business and Enterprise/Edu web; Pro is limited to read/fetch, and mobile apps do not support custom MCP connections. Therefore the current Free Android ChatGPT setup cannot attach this local Playwright server. Do not pay for an upgrade or deploy a public endpoint just for this. A compatible local MCP client on an owner-controlled computer is the current no-vendor-fee route. Any later ChatGPT integration needs an eligible web account, a remote authenticated MCP endpoint or supported secure tunnel, and a security review. Do not expose an unauthenticated browser-control endpoint or treat Render Free as an always-on browser host.
