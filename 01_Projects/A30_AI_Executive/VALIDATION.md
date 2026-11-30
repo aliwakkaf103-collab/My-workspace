@@ -187,7 +187,7 @@ The old repository must not be deleted until the remaining archives, tree compar
 ## Canonical My-workspace validation and archival restore (2026-11-30)
 
 - [Workspace source validation run 46314189666](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46314189666) completed successfully with all six jobs passing: Python unit/contract/security tests, dependency/secret/container scans, web production build and Playwright E2E, Android Kotlin tests and APK build, PostgreSQL migrations and tenant RLS integration, and workspace source validation.
-- [Archival migration run 46329196429](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46329196429) completed successfully. The captured AI-Platform tree at `45021654a09f3b23c3fd619234d4585a2730a95d` matched the My-workspace nested source tree at 147/147 exact Git blob hashes, with zero missing files and zero mismatches.
+- [Archival migration run 46329337978](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46329337978) completed successfully. The captured AI-Platform tree at `45021654a09f3b23c3fd619234d4585a2730a95d` matched the My-workspace nested source tree at 147/147 exact Git blob hashes, with zero missing files and zero mismatches.
 - The portable AI-Platform history bundle contains all 12 source branch heads and 0 tags. It passed `git bundle verify`, clean mirror clone, and `git fsck --full`; the restored mirror retained all 12 branches.
 - The My-workspace Git bundle and full working-tree snapshot were also restored and integrity-checked. The combined Actions backup artifact includes the source history bundle, workspace history bundle, snapshot, web dist, Android APKs, and Gitleaks SARIF.
 
