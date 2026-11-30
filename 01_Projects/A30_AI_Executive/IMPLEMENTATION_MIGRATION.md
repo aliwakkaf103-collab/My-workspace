@@ -197,7 +197,7 @@ Both existing services now deploy from My-workspace `main`, commit `fcf6b525607d
 | Redis | `red-dc2po7ks728c73ba3leg` | Render-managed | Free, available, persistence disabled |
 | Current Blueprint | `exs-dc6ceccipgvc73cgmid0` | My-workspace `main`, `01_Projects/A30_AI_Executive/render.yaml` | `autoSync=false`; paused status is expected with manual sync |
 
-- API deploy: `dep-dc6cpfh5efls73b9mo4g`, live at 2026-11-30 01:09:58 UTC.
+- Backend deployment: `dep-dc6cpfh5efls73b9mo4g`, live at 2026-11-30 01:09:58 UTC.
 - Web deploy: `dep-dc6cpfh5efls73d0oi8g`, live at 2026-11-30 01:09:32 UTC.
 - API readiness endpoint returned HTTP 200 and `{"data":{"status":"ready"}}`; the web app title and Arabic login page loaded.
 - Old Blueprint `exs-dc694nm1egvs73ec2mp0` now returns 404.
