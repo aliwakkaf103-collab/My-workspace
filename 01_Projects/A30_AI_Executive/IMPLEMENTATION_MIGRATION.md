@@ -291,7 +291,7 @@ This update supersedes the earlier standby-only status in the preceding historic
 - Migration marker completed at `2026-11-30T22:55:22.800Z`, identifies source `a30_ai_platform_db`, and records 33 tables.
 - Neon target validation: 33 public base tables; Alembic revision `0009_tenant_membership_rls`; exact aggregate row count 1 (the Alembic version row), with no application records in the application tables.
 - Migration code was hardened to preserve FORCE RLS flags and normalize schema-dump metadata/session directives before comparing schema fingerprints. Row-count validation runs under the migration's safe RLS window. The source is not modified or deleted by the migration.
-- Initial Render API deployment `dep-dc6vtr4bqupc73dhb0jg` succeeded; maintenance mode was reset to `false`. Latest code deployment `dep-dc70k5ajnfac7382qqa0` for main commit `011fcee56248c2ceeb7db5c7df16244fc069ba4c` reached `live` at `2026-11-30T23:44:06Z`; the new instance completed Alembic startup and passed `/api/v1/readyz` with HTTP 200.
+- Initial Render API deployment `dep-dc6vtr4bqupc73dhb0jg` succeeded; maintenance mode was reset to `false`. Latest API deployment `dep-dc70m67avr4c73fc1450` for main commit `79ce75a00a3b59b85b3b1c73e101cd6e532bf47b` reached `live` at `2026-11-30T23:48:29Z`; the new instance completed Alembic startup and passed `/api/v1/readyz` with HTTP 200.
 - Neon recovery branch clone `a30-production-backup-2026-11-30` (`br-restless-salad-bbltr12s`) reached ready, was created from the production branch at parent LSN `0/44CE270`, and passed read-only checks for the completed migration marker, 33 tables, and Alembic revision. A separate manual Neon snapshot `a30-prod-pre-hardening-2026-12-01` (`snap-shy-thunder-bbncmcdn`, 43,778,048 bytes) was successfully created on the production branch. Neon reports an empty automatic snapshot schedule and that schedule creation is not enabled for this project. These are same-provider recovery points only, not an off-site encrypted backup or completed clean restore drill.
 - Do not delete the Render source until an encrypted independent backup, successful restore drill, and rollback window are documented. Its free-plan expiry remains a time-bound operational risk.
 
@@ -309,7 +309,7 @@ This update supersedes the earlier standby-only status in the preceding historic
 
 - PR #31 merged the isolated CI migration fixture correction; PR #32 merged primary-project creation into the registration transaction.
 - Main CI run `46538871568` passed all six validation jobs; PostHog live verification `46538871597` and A30 uptime monitor `46538871649` passed.
-- Render deployment `dep-dc70k5ajnfac7382qqa0` is live on main commit `011fcee56248c2ceeb7db5c7df16244fc069ba4c`. Cloudflare Pages proxy returns ready/alive and OpenAPI 3.1.0 after deployment.
+- Render deployment `dep-dc70m67avr4c73fc1450` is live on main commit `79ce75a00a3b59b85b3b1c73e101cd6e532bf47b`. Cloudflare Pages proxy returns ready/alive and OpenAPI 3.1.0 after deployment.
 - The deployment manifest `01_Projects/A30_AI_Executive/render.yaml` now declares `A30_NEON_MIGRATION_URL` as `sync: false`; the connection string remains a Render-managed secret and is not stored in Git.
 ## Android debug build for physical-device integration testing — 2026-12-01
 
