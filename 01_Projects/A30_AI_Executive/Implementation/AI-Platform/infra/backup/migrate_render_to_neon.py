@@ -1,0 +1,211 @@
+from __future__ import annotations
+
+import hashlib
+import os
+import subprocess
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+import psycopg
+from psycopg import sql
+from urllib.parse import urlsplit
+
+
+MARKER_SCHEMA = "a30_migration_control"
+MARKER_TABLE = "migration_state"
+
+
+def _run(command: list[str]) -> None:
+    # Never print command arguments: database URLs contain credentials.
+    subprocess.run(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+def _ensure_runtime_role(target_url: str, password: str) -> None:
+    with psycopg.connect(target_url, autocommit=True) as conn:
+        row = conn.execute(
+            "SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls "
+            "FROM pg_roles WHERE rolname = 'ai_app_user'"
+        ).fetchone()
+        if row is None:
+            conn.execute(
+                sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
+                    sql.Identifier("ai_app_user"), sql.Literal(password)
+                )
+            )
+        else:
+            can_login, is_super, can_createdb, can_createrole, bypass_rls = row
+            if not can_login or is_super or can_createdb or can_createrole or bypass_rls:
+                raise RuntimeError("Existing ai_app_user role has an unsafe privilege configuration")
+            conn.execute(
+                sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(
+                    sql.Identifier("ai_app_user"), sql.Literal(password)
+                )
+            )
+
+
+def _migration_completed(target_url: str) -> bool:
+    with psycopg.connect(target_url) as conn:
+        exists = conn.execute(
+            "SELECT to_regclass('a30_migration_control.migration_state')"
+        ).fetchone()[0]
+        if exists is None:
+            return False
+        row = conn.execute(
+            "SELECT status FROM a30_migration_control.migration_state "
+            "ORDER BY completed_at DESC LIMIT 1"
+        ).fetchone()
+        return bool(row and row[0] == "completed")
+
+
+def _schema_digest(url: str, directory: Path, filename: str) -> str:
+    output = directory / filename
+    _run([
+        "pg_dump", "--schema-only", "--no-owner", "--no-privileges",
+        "--no-password", "--dbname", url, "--file", str(output),
+    ])
+    return hashlib.sha256(output.read_bytes()).hexdigest()
+
+
+def _table_counts(url: str) -> dict[tuple[str, str], int]:
+    with psycopg.connect(url) as conn:
+        conn.execute("SET row_security = off")
+        tables = conn.execute(
+            "SELECT table_schema, table_name FROM information_schema.tables "
+            "WHERE table_type = 'BASE TABLE' "
+            "AND table_schema NOT IN ('pg_catalog', 'information_schema', 'a30_migration_control') "
+            "ORDER BY table_schema, table_name"
+        ).fetchall()
+        counts: dict[tuple[str, str], int] = {}
+        for schema_name, table_name in tables:
+            query = sql.SQL("SELECT count(*) FROM {}.{}").format(
+                sql.Identifier(schema_name), sql.Identifier(table_name)
+            )
+            counts[(schema_name, table_name)] = int(conn.execute(query).fetchone()[0])
+        return counts
+
+
+def _grant_runtime_role(target_url: str) -> None:
+    with psycopg.connect(target_url, autocommit=True) as conn:
+        conn.execute("GRANT USAGE ON SCHEMA public TO ai_app_user")
+        conn.execute(
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ai_app_user"
+        )
+        conn.execute(
+            "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ai_app_user"
+        )
+        conn.execute(
+            "ALTER DEFAULT PRIVILEGES IN SCHEMA public "
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ai_app_user"
+        )
+        conn.execute(
+            "ALTER DEFAULT PRIVILEGES IN SCHEMA public "
+            "GRANT USAGE, SELECT ON SEQUENCES TO ai_app_user"
+        )
+        conn.execute("REVOKE UPDATE, DELETE ON audit_events FROM ai_app_user")
+
+
+def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) -> None:
+    if not source_url.startswith(("postgres://", "postgresql://")):
+        raise RuntimeError("Render source database URL is missing or invalid")
+    if not target_url.startswith(("postgres://", "postgresql://")):
+        raise RuntimeError("Neon destination database URL is missing or invalid")
+    if len(app_password) < 24:
+        raise RuntimeError("POSTGRES_APP_PASSWORD must be configured before migration")
+
+    if _migration_completed(target_url):
+        print("A30 database migration marker is present; using the verified Neon database.", flush=True)
+        return
+
+    _ensure_runtime_role(target_url, app_password)
+
+    with tempfile.TemporaryDirectory(prefix="a30-db-migration-") as tmp:
+        directory = Path(tmp)
+        dump_file = directory / "render-source.dump"
+
+        print("Starting non-destructive PostgreSQL 16 source dump.", flush=True)
+        _run([
+            "pg_dump", "--format=custom", "--no-owner", "--no-privileges",
+            "--no-password", "--dbname", source_url, "--file", str(dump_file),
+        ])
+        if not dump_file.is_file() or dump_file.stat().st_size == 0:
+            raise RuntimeError("Source database dump is empty; migration stopped")
+
+        _run(["pg_restore", "--list", str(dump_file)])
+
+        print("Restoring source snapshot into the dedicated Neon migration database.", flush=True)
+        _run([
+            "pg_restore", "--clean", "--if-exists", "--no-owner", "--no-privileges",
+            "--exit-on-error", "--no-password", "--dbname", target_url, str(dump_file),
+        ])
+
+        _grant_runtime_role(target_url)
+
+        print("Comparing source and destination schema definitions.", flush=True)
+        source_schema = _schema_digest(source_url, directory, "source-schema.sql")
+        target_schema = _schema_digest(target_url, directory, "target-schema.sql")
+        if source_schema != target_schema:
+            raise RuntimeError("Source and Neon schema digests differ; source remains unchanged")
+
+        print("Comparing every application table row count.", flush=True)
+        source_counts = _table_counts(source_url)
+        target_counts = _table_counts(target_url)
+        if source_counts != target_counts:
+            missing = sorted(set(source_counts) - set(target_counts))
+            extra = sorted(set(target_counts) - set(source_counts))
+            mismatched = sorted(
+                (key, source_counts[key], target_counts.get(key))
+                for key in source_counts
+                if target_counts.get(key) != source_counts[key]
+            )
+            raise RuntimeError(
+                f"Row-count validation failed; missing={missing}, extra={extra}, mismatched={mismatched}"
+            )
+
+        with psycopg.connect(source_url) as source, psycopg.connect(target_url) as target:
+            source_version = source.execute(
+                "SELECT version_num FROM alembic_version ORDER BY version_num"
+            ).fetchall()
+            target_version = target.execute(
+                "SELECT version_num FROM alembic_version ORDER BY version_num"
+            ).fetchall()
+            if source_version != target_version:
+                raise RuntimeError("Alembic migration versions differ after restore")
+
+        _grant_runtime_role(target_url)
+
+        with psycopg.connect(target_url, autocommit=True) as conn:
+            conn.execute(
+                sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(MARKER_SCHEMA))
+            )
+            conn.execute(
+                sql.SQL("REVOKE ALL ON SCHEMA {} FROM PUBLIC").format(sql.Identifier(MARKER_SCHEMA))
+            )
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE IF NOT EXISTS {}.{} ("
+                    "status text NOT NULL, source_database text NOT NULL, "
+                    "table_count integer NOT NULL, row_count bigint NOT NULL, "
+                    "schema_sha256 text NOT NULL, completed_at timestamptz NOT NULL)"
+                ).format(sql.Identifier(MARKER_SCHEMA), sql.Identifier(MARKER_TABLE))
+            )
+            conn.execute(
+                sql.SQL(
+                    "INSERT INTO {}.{} "
+                    "(status, source_database, table_count, row_count, schema_sha256, completed_at) "
+                    "VALUES ('completed', %s, %s, %s, %s, %s)"
+                ).format(sql.Identifier(MARKER_SCHEMA), sql.Identifier(MARKER_TABLE)),
+                (
+                    urlsplit(source_url).path.lstrip("/"),
+                    len(source_counts),
+                    sum(source_counts.values()),
+                    source_schema,
+                    datetime.now(timezone.utc),
+                ),
+            )
+
+        print(
+            f"Migration verified: {len(source_counts)} tables, "
+            f"{sum(source_counts.values())} rows; source database was not modified.",
+            flush=True,
+        )
