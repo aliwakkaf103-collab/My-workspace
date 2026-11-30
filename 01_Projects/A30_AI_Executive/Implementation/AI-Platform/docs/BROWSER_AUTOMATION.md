@@ -68,6 +68,12 @@ A local stdio MCP server is not automatically connected to this ChatGPT Android 
 
 A remote MCP connection would require an always-available host, HTTPS transport, authentication, access controls, and a ChatGPT client/account that supports that remote MCP connection. No public unauthenticated browser endpoint is deployed. Render Free is not treated as a reliable always-on browser host, and Cloudflare Pages is a static frontend host, not a Chromium runtime. No paid browser/cloud service has been provisioned.
 
+### ChatGPT custom MCP availability (checked 2026-11-30)
+
+OpenAI's current [custom MCP connection guidance](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) states that full custom MCP support is available on ChatGPT Business and Enterprise/Edu on the web; Pro is limited to read/fetch permissions, and custom MCP connections are not supported in the ChatGPT mobile apps. ChatGPT connects to remote MCP servers, not directly to a local stdio process; private/local servers require a supported secure MCP tunnel.
+
+Consequently, this repository's local Playwright MCP configuration cannot be connected to the current ChatGPT Free Android app. This is a platform/account limitation, not a failure in the Playwright configuration. Do not pay for a plan or deploy a public browser endpoint solely to work around it. A compatible local MCP client on an owner-controlled computer remains the no-vendor-fee route. A future ChatGPT connection would require an eligible web account, a remote authenticated MCP endpoint or supported secure tunnel, and a security review.
+
 ## Alternatives considered
 
 | Option | Best fit | Cost model and limitation |
