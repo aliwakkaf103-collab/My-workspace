@@ -251,3 +251,41 @@ Source cutover is complete and basic Render service health is verified. Producti
 ### Execution boundary
 
 No production database rows, Redis state, credentials, billing settings, IP allowlists, service plans, or Android signing secrets were changed during this recheck. The current system remains a deployed prototype, not a production-accepted autonomous executive system. Paid infrastructure, data migration, destructive actions, and credential changes remain gated by the explicit financial/security controls in the project governance documents.
+
+
+## 11. Latest PR #16 and deployment recheck — 2026-11-30 UTC
+
+### Source and CI evidence
+
+- PR [#16](https://github.com/aliwakkaf103-collab/My-workspace/pull/16) merged to `main` as `201778a181de442b3909f760c1ab5dfff1c24fcb`.
+- GitHub Actions run [46411322644](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46411322644) completed successfully with all six jobs passing.
+- Python Unit, Contract & Security Tests: 78 tests passed, including a regression test verifying that the production worker calls Outbox dispatch with `require_broker=True`.
+- PR #16 also corrected the A30 project status summary and the disaster-recovery record to distinguish tested CI backup/restore scripts from an unperformed live production backup/restore.
+
+### Render
+
+- API deployment `dep-dc6m1emtlv9c73ak2ar0` reached `live` after the merge.
+- Render API readiness returned HTTP 200; worker startup was visible in logs.
+- The observed worker heartbeat still reported `processed_tasks=0` and `dispatched_events=0`. This is not evidence of successful task processing.
+- The API remains on the Free plan and can cold-start after inactivity.
+
+### Cloudflare Pages
+
+- Project `a30-ai-executive` remains connected to My-workspace `main`.
+- Latest verified production deployment after PR #16: https://4300ad0a.a30-ai-executive.pages.dev; canonical project URL: https://a30-ai-executive.pages.dev.
+- The production build and deployment completed successfully.
+- The previously completed browser smoke test confirmed Arabic RTL rendering and the same-origin Pages Function proxy returned HTTP 200 from `/api/v1/readyz`. Do not extend this evidence to authenticated registration/login, password recovery, tenant creation, or full task execution.
+
+### Current acceptance boundary
+
+The deployment and CI checks above do not close the following gates:
+
+1. Live PostgreSQL backup, off-site copy, and successful production restore; Free database expiry remains 2026-12-24.
+2. Durable Redis/event transport and consumer acknowledgement/replay; Render Key Value persistence remains disabled.
+3. Independent continuously available worker; API and worker remain co-hosted, with zero processed tasks/events in the observed log window.
+4. Full registration, login, password-recovery, tenant-isolation, and task-to-approval-to-execution acceptance.
+5. Signed Android release and physical Galaxy A30 / Android 11 validation.
+6. Monitoring, alerting, incident response, measured RPO/RTO/SLO, independent penetration testing, and load/chaos testing.
+7. Repository privacy review: My-workspace remains public; Render API/web IP allowlists remain broad.
+
+**Verdict remains: DEPLOYED LIVE PROTOTYPE — NOT PRODUCTION ACCEPTED.** CI success, successful deployment, and HTTP readiness are bounded evidence, not proof of complete product functionality or production readiness.
