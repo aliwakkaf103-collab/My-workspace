@@ -44,8 +44,8 @@ Do not enable session replay or console/network payload capture without reviewin
 
 A successful application build and live event ingestion must both be checked after deployment. An empty event schema before the first real application event is expected.
 
-- Web source maps are not uploaded yet. Source-map upload requires a PostHog personal API key with the appropriate project permissions; the project ingestion token is not a substitute.
-- The native Android client is not instrumented by this web/API change. Its build pipeline must receive the project token through a protected build variable before Android events can be enabled.
+- Web source maps and Android ProGuard/R8 mapping files are not uploaded yet. Upload requires a PostHog personal API key with the appropriate project permissions; the project ingestion token is not a substitute. Android exception events may therefore contain obfuscated stack frames until mapping upload is configured.
+- The native Android client now initializes the PostHog Android SDK using the public configuration endpoint, identifies users by stable database ID, resets identity on logout, captures internal screen/task actions, enables exception autocapture, and attaches PostHog tracing headers to API requests. SDK initialization runs asynchronously and retries configuration fetches without blocking app startup.
 - A PostHog reverse proxy has not been configured. It is an optional hardening step to reduce event loss from browser content blockers.
 - PostHog analytics does not provide independent service uptime checks. Keep infrastructure health monitoring separate.
 
