@@ -89,7 +89,7 @@ def _schema_digest(url: str, directory: Path, filename: str) -> str:
         and not line.startswith("\\unrestrict ")
         and not line.startswith("-- Dumped from database version ")
         and not line.startswith("-- Dumped by pg_dump version ")
-        and line.strip() != "SET row_security = off;"
+        and not line.startswith("SET ")
     ).strip() + "\n"
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
