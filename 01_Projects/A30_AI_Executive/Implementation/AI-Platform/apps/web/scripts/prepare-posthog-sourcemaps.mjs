@@ -16,7 +16,8 @@ async function walk(directory) {
   return files;
 }
 
-if (!(await stat(dist).catch(() => null))?.isDirectory()) {
+const distStat = await stat(dist).catch(() => null);
+if (!distStat?.isDirectory()) {
   throw new Error("Vite dist directory is missing; cannot prepare PostHog symbols.");
 }
 
