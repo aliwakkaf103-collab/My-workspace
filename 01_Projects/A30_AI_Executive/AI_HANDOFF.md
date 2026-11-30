@@ -331,3 +331,48 @@ A local stdio MCP configuration is not a remote ChatGPT connector. OpenAI's curr
 - After the Render service woke, a direct Browser Run request to the API readiness endpoint returned HTTP 200 with status=ready. A subsequent Browser Run request to the same-origin Pages route https://a30-ai-executive.pages.dev/api/v1/readyz also returned HTTP 200 with data.status=ready and application schema_version=1.0.
 - An intermediate proxy retry was rate-limited by Browser Run (HTTP 429, code 2001, Retry-After 20 seconds); the later retry after the rate-limit window cleared succeeded. This was a transient Browser Run request-rate limit, not the daily browser-time limit.
 - Result: the browser integration, deployed frontend, direct Render readiness, and Pages-to-Render same-origin API proxy were all verified successfully. The initial 502/503 were transient cold-start responses. No application settings, production data, credentials, or hosting configuration were changed.
+
+
+## Latest verified production state — 2026-11-30 23:05 UTC
+
+This addendum is authoritative over earlier historical statements in this file that said Pages was absent or that Neon was empty/standby. Historical sections remain as chronology.
+
+### Cloudflare Pages and frontend/API proxy
+
+- Pages project: `a30-ai-executive`; canonical URL: https://a30-ai-executive.pages.dev.
+- Git source: `aliwakkaf103-collab/My-workspace`, production branch `main`.
+- Build: `npm ci && npm run build`; output `dist`; root `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`; Node 22.
+- Latest production deployment at verification: `5ff362f7-34c6-4b89-bb5c-760a955a2acc`, commit `fd52ea0c66cdb8d5893838ea93ce8bd78e9f47f3`; all queued/initialize/clone/build/deploy stages succeeded.
+- Read-only page fetch returned the Arabic login UI with email/password fields, login, account creation, and password recovery text.
+- The deployed Pages Function `apps/web/functions/api/[[path]].ts` is active (`uses_functions=true`). Same-origin checks through Pages returned:
+  - `/api/v1/readyz`: `data.status=ready`
+  - `/api/v1/health/live`: `data.status=alive`
+  - `/api/v1/health/ready`: `data.status=ready`
+  - `/api/v1/openapi.json`: OpenAPI 3.1.0 document returned
+- Pages production `API_ORIGIN` is the Render API HTTPS origin. The proxy uses same-origin `/api/*` paths and does not expose a database credential.
+- The direct Render API readiness endpoint also returned `data.status=ready`.
+- Browser automation for interactive JS/console inspection was not run because the connected TinyFish wallet was below zero. The static page and live proxy endpoints were nevertheless fetched successfully. Do not claim authenticated login, account registration, password recovery, or task lifecycle acceptance.
+
+### Neon database cutover and recovery snapshot
+
+- Active target: Neon project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated`.
+- Migration marker: `completed`; source database `a30_ai_platform_db`; 33 tables; completed `2026-11-30T22:55:22.800Z`.
+- Alembic revision: `0009_tenant_membership_rls`.
+- Target contains 33 public base tables and an exact aggregate of 1 row: the single Alembic version row. Application tables are currently empty; this is not evidence of existing user/project/task data.
+- RLS and FORCE RLS flags were preserved/checked by the migration implementation. The migration's schema and per-table row-count validation completed before the service resumed.
+- Render API service deployment `dep-dc6vtr4bqupc73dhb0jg` completed successfully at `2026-11-30T22:56:30.631Z`. Maintenance mode was returned to `false`.
+- The original Render PostgreSQL source `dpg-dc2po5jm8hqs73881lvg-a` remains available, unchanged, and with an empty database IP allowlist. It expires `2026-12-24T14:15:50Z`. Do not delete it until a separately retained backup and rollback window are established.
+- A Neon branch snapshot named `a30-production-backup-2026-11-30` (`br-restless-salad-bbltr12s`) was created from the active production branch at parent LSN `0/44CE270`; it reached `ready`. A read-only query on the snapshot confirmed the completed source marker, 33 public tables, and Alembic revision. This is a same-project/provider recovery snapshot, not an off-site backup or a full restore drill.
+- Render API web service is publicly reachable by design for the web/mobile clients. This is separate from the Render PostgreSQL IP allowlist, which remains empty. Do not confuse the API service's public ingress with database network access.
+
+### Remaining production-acceptance work
+
+1. Create an encrypted, independently stored database backup (not only a Neon branch) and complete a clean restore drill.
+2. Configure scheduled backups/retention and define RPO/RTO; verify backup access is separate from application credentials.
+3. Replace or harden volatile Render Key Value/event transport and prove consumer acknowledgement, replay, and recovery; the worker is still co-hosted with the API.
+4. Exercise registration, login, refresh/logout, tenant isolation, password recovery, project/task creation, approvals, task execution, and recovery end to end using a dedicated test account and non-production test data.
+5. Complete browser-side interactive/console validation when an authorized browser runtime is available; the connected TinyFish wallet was negative during this pass, so no browser automation was started.
+6. Complete Android release signing and physical Galaxy A30 / Android 11 acceptance.
+7. Complete operational monitoring, rate-limit/abuse review, independent security/load testing, and formal production release acceptance.
+
+No Render source database deletion, paid-plan change, billing commitment, or destructive application-data operation was performed.
