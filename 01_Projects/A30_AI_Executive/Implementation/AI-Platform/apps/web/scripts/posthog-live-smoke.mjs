@@ -69,6 +69,7 @@ if (!directResponse.ok) {
 const browser = await chromium.launch({ headless: true });
 const pageErrors = [];
 const consoleErrors = [];
+const consoleMessages = [];
 
 try {
   const context = await browser.newContext({
@@ -80,6 +81,7 @@ try {
 
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => {
+    consoleMessages.push({ type: message.type(), text: message.text().slice(0, 500) });
     if (message.type() === "error") consoleErrors.push(message.text());
   });
   page.on("request", (request) => {
@@ -144,6 +146,10 @@ try {
     hasDistinctId: Boolean(window.posthog.get_distinct_id()),
     hasSessionId: Boolean(window.posthog.get_session_id()),
     optedOut: window.posthog.has_opted_out_capturing(),
+    optedIn: window.posthog.has_opted_in_capturing(),
+    captureEnabledFlag: window.posthog.kd ?? null,
+    persistencePresent: Boolean(window.posthog.persistence),
+    sessionPersistencePresent: Boolean(window.posthog.sessionPersistence),
     captureType: typeof window.posthog.capture,
     captureSource: String(window.posthog.capture).slice(0, 160),
     captureSource: String(window.posthog.capture).slice(0, 120),
@@ -154,6 +160,7 @@ try {
   const cspHeader = responseHeaders["content-security-policy"] || null;
 
   await page.evaluate(() => {
+    window.posthog.debug(true);
     window.posthog.capture(
       "a30_live_integration_smoke_test",
       {
@@ -177,7 +184,7 @@ try {
 
   if (!accepted) {
     throw new Error(
-      `Direct ingestion passed (HTTP ${directResponse.status}), but browser SDK ingestion was not observed. Expected origin: ${expectedOrigin}; SDK: ${JSON.stringify(runtime)}; CSP header: ${cspHeader}; console errors: ${JSON.stringify(consoleErrors)}; observed network: ${JSON.stringify(posthogNetwork)}`,
+      `Direct ingestion passed (HTTP ${directResponse.status}), but browser SDK ingestion was not observed. Expected origin: ${expectedOrigin}; SDK: ${JSON.stringify(runtime)}; CSP header: ${cspHeader}; console errors: ${JSON.stringify(consoleErrors)}; console messages: ${JSON.stringify(consoleMessages)}; observed network: ${JSON.stringify(posthogNetwork)}`,
     );
   }
   if (pageErrors.length > 0) {
