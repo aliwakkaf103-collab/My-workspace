@@ -3,7 +3,7 @@
 - **Status:** Consolidated logical and deployment baseline
 - **Architecture style:** Cloud-first hybrid, model-agnostic, modular, capability-based execution
 - **Date:** 2026-11-29
-- **Implementation status:** Not started
+- **Implementation status:** P9.3 API/web/Android source exists; API and web are deployed as a live prototype; production acceptance and Android device acceptance remain incomplete
 
 ## 1. Architecture goals
 
