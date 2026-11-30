@@ -6,9 +6,17 @@ export interface PostHogClient {
   __loaded?: boolean;
 }
 
+interface PostHogQueue extends PostHogClient {
+  [key: string]: unknown;
+  __SV?: number;
+  _i?: unknown[][];
+  people?: Record<string, unknown>;
+  push: (...items: unknown[]) => number;
+}
+
 declare global {
   interface Window {
-    posthog?: PostHogClient;
+    posthog?: PostHogQueue;
   }
 }
 
@@ -25,7 +33,7 @@ async function fetchConfig(path: string): Promise<AnalyticsConfig | null> {
   try {
     const response = await fetch(path, { cache: "no-store", signal: controller.signal });
     if (!response.ok) return null;
-    const payload = await response.json() as { data?: AnalyticsConfig } & AnalyticsConfig;
+    const payload = (await response.json()) as { data?: AnalyticsConfig } & AnalyticsConfig;
     return payload.data || payload;
   } catch {
     return null;
@@ -35,56 +43,40 @@ async function fetchConfig(path: string): Promise<AnalyticsConfig | null> {
 }
 
 function installPostHog(projectToken: string, host: string): void {
-  const globalWindow = window as Window & { posthog?: any };
+  const globalWindow = window as Window & { posthog?: PostHogQueue };
   if (globalWindow.posthog?.__loaded) return;
 
-  !function (t: Document, e: any) {
-    var o: string[], n: number, p: HTMLScriptElement | null, r: Element | null;
-    e.__SV || (globalWindow.posthog && globalWindow.posthog.__loaded) || (
-      globalWindow.posthog = e,
-      e._i = [],
-      e.init = function (i: string, s: Record<string, unknown>, a?: string) {
-        function g(target: any, name: string) {
-          const parts = name.split(".");
-          if (parts.length === 2) {
-            target = target[parts[0]];
-            name = parts[1];
-          }
-          target[name] = function (...args: unknown[]) {
-            target.push([name, ...args]);
-          };
-        }
-        if (!p) {
-          p = t.createElement("script");
-          p.type = "text/javascript";
-          p.crossOrigin = "anonymous";
-          p.async = true;
-          p.src = String(s.api_host).replace(".i.posthog.com", "-assets.i.posthog.com") + "/static/array.js";
-          p.onerror = function () { p = null; };
-          r = t.getElementsByTagName("script")[0];
-          r?.parentNode?.insertBefore(p, r);
-        }
-        let u: any = e;
-        if (a !== undefined) u = e[a] = [];
-        else a = "posthog";
-        u.people = u.people || [];
-        Object.defineProperty(u, "toString", {
-          configurable: true, enumerable: true, writable: true,
-          value: function (stub?: boolean) { return "posthog" + (a !== "posthog" ? "." + a : "") + (stub ? " (stub)" : ""); },
-        });
-        Object.defineProperty(u.people, "toString", {
-          configurable: true, enumerable: true, writable: true,
-          value: function () { return u.toString(1) + ".people (stub)"; },
-        });
-        o = "init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" ");
-        for (n = 0; n < o.length; n++) g(u, o[n]);
-        e._i.push([i, s, a]);
-      },
-      e.__SV = 1
-    );
-  }(document, globalWindow.posthog || []);
+  const queue = globalWindow.posthog || ([] as unknown as PostHogQueue);
+  globalWindow.posthog = queue;
+  queue._i = queue._i || [];
+  queue.people = queue.people || {};
 
-  globalWindow.posthog?.init(projectToken, { api_host: host, defaults: "2026-08-30" });
+  let script: HTMLScriptElement | null = null;
+  queue.init = (token: string, options: Record<string, unknown>, name?: string) => {
+    if (!script) {
+      script = document.createElement("script");
+      script.type = "text/javascript";
+      script.crossOrigin = "anonymous";
+      script.async = true;
+      script.src = String(options.api_host).replace(".i.posthog.com", "-assets.i.posthog.com") + "/static/array.js";
+      script.onerror = () => { script = null; };
+      const firstScript = document.getElementsByTagName("script")[0];
+      if (firstScript?.parentNode) firstScript.parentNode.insertBefore(script, firstScript);
+      else document.head.appendChild(script);
+    }
+
+    const instanceName = name || "posthog";
+    queue._i?.push([token, options, instanceName]);
+  };
+
+  const methods = "capture captureException identify reset register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" ");
+
+  for (const method of methods) {
+    queue[method] = (...args: unknown[]) => queue.push([method, ...args]);
+  }
+
+  queue.__SV = 1;
+  queue.init(projectToken, { api_host: host, defaults: "2026-08-30" });
 }
 
 export async function initializePostHog(): Promise<void> {
