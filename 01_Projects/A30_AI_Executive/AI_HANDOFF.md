@@ -311,3 +311,14 @@ This checkpoint supersedes the earlier statement above that no replacement tooli
 Use Playwright MCP for interactive local agent sessions, Playwright Test for deterministic browser regression tests, and GitHub Actions for ephemeral CI. Use Playwright CLI when a coding agent can run shell commands and lower token overhead is preferable; use Chrome DevTools MCP for Chrome-specific debugging/performance work. Browserless remains an optional self-hosted remote endpoint, not a free hosted service. TinyFish remains disabled because its recorded balance was negative.
 
 A local stdio MCP configuration is not a remote ChatGPT connector. OpenAI's current [custom MCP guidance](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) says full custom MCP support is available on Business and Enterprise/Edu web; Pro is limited to read/fetch, and mobile apps do not support custom MCP connections. Therefore the current Free Android ChatGPT setup cannot attach this local Playwright server. Do not pay for an upgrade or deploy a public endpoint just for this. A compatible local MCP client on an owner-controlled computer is the current no-vendor-fee route. Any later ChatGPT integration needs an eligible web account, a remote authenticated MCP endpoint or supported secure tunnel, and a security review. Do not expose an unauthenticated browser-control endpoint or treat Render Free as an always-on browser host.
+
+
+## 13. Cloudflare Browser Run integration — 2026-11-30 UTC
+
+- The ChatGPT Cloudflare connector authenticated successfully to the user's Cloudflare account; a read-only account API call succeeded. The Cloudflare account had no Worker Scripts at inspection time.
+- Cloudflare Browser Run is callable through the authenticated Cloudflare connector. A live Playwright script successfully opened https://example.com, read its title, clicked Learn more, waited for navigation, and returned the IANA Example Domains page title and URL. This verifies cloud-browser launch, navigation, DOM inspection, interaction, and result retrieval.
+- This is a direct Cloudflare connector → Browser Run → Playwright path available to the current ChatGPT session. It is not an MCP protocol handshake and does not mean custom MCP is connected to ChatGPT Android.
+- No Worker, public MCP gateway, paid resource, production dependency, or repository credential was created. The existing local Playwright MCP and GitHub Actions E2E setup remain in place.
+- Decision: use the authenticated Cloudflare connector for on-demand browser work in ChatGPT; use remote CDP + chrome-devtools-mcp only for compatible desktop MCP clients; keep local Playwright MCP and CI as separate options.
+- Workers Free Browser Run limits: 10 browser minutes/day and 3 concurrent Browser Sessions. Treat this as a bounded test/automation allowance, not unlimited hosting.
+- Full details and operating guidance are in Implementation/AI-Platform/docs/BROWSER_AUTOMATION.md.

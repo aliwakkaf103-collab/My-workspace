@@ -315,3 +315,19 @@ Run [46413554681](https://github.com/aliwakkaf103-collab/My-workspace/actions/ru
 ### Validation boundary
 
 This CI run verifies package installation/CLI startup and the existing A30 web E2E cases. It does not verify an MCP initialize/tools-list handshake, ChatGPT connector registration, a persistent remote browser, authenticated third-party workflows, CAPTCHA/MFA, or a full production user journey. The local MCP config is not deployed to Render/Cloudflare and is not connected to the ChatGPT Android app. No production service, account, credentials, or paid resource was changed.
+
+
+## 13. Cloudflare Browser Run live Playwright smoke test — 2026-11-30 UTC
+
+**Result: PASS — real cloud browser interaction verified.**
+
+- Cloudflare connector identity and account API: authenticated; read-only account lookup succeeded.
+- Browser Run script endpoint: successful response with Playwright library.
+- Navigation: https://example.com; observed title: Example Domain.
+- Interaction: clicked the Learn more link.
+- Navigation/result: https://www.iana.org/help/example-domains; observed title: Example Domains.
+- Assertions evidenced by returned values: page title before interaction, clicked link text, page title after interaction, and final URL.
+- Scope: one safe public informational page; no login, credentials, cookies, form submission, or external account mutation.
+- This validates the connected Cloudflare connector → Browser Run → Playwright path. It does not validate an MCP initialize/tools-list handshake or a custom MCP connection in ChatGPT mobile.
+- No Worker or public endpoint was deployed; no production services, repository secrets, or paid resources were changed.
+- Free allowance: 10 browser minutes/day and 3 concurrent Browser Sessions; current remaining quota was not queried.
