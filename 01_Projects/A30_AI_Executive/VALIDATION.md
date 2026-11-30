@@ -182,3 +182,13 @@ A successful CI job or healthy endpoint proves only the specific tested boundary
 PR #10 remains open and unmerged. The advanced P9.3 + PR #10 source snapshot has been copied under `Implementation/AI-Platform/`. Full PR #7–#10 patches are archived under `Implementation/Repository_History/`. The source tree contains 147 files; 144 have been transferred, including the source code and three binary archives. Three legacy ZIP archives remain untransferred because GitHub's available file-content endpoint does not return base64 for files above its size limit. See [IMPLEMENTATION_MIGRATION.md](IMPLEMENTATION_MIGRATION.md).
 
 The old repository must not be deleted until the remaining archives, tree comparison, clean build/test, independent backup, and deployment dependency review are complete. Production acceptance remains incomplete; CI success is not a production-ready claim.
+
+
+## Canonical My-workspace validation and archival restore (2026-11-30)
+
+- [Workspace source validation run 46314189666](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46314189666) completed successfully with all six jobs passing: Python unit/contract/security tests, dependency/secret/container scans, web production build and Playwright E2E, Android Kotlin tests and APK build, PostgreSQL migrations and tenant RLS integration, and workspace source validation.
+- [Archival migration run 46328842591](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46328842591) completed successfully. The captured AI-Platform tree at `45021654a09f3b23c3fd619234d4585a2730a95d` matched the My-workspace nested source tree at 147/147 exact Git blob hashes, with zero missing files and zero mismatches.
+- The portable AI-Platform history bundle contains all 12 source branch heads and 0 tags. It passed `git bundle verify`, clean mirror clone, and `git fsck --full`; the restored mirror retained all 12 branches.
+- The My-workspace Git bundle and full working-tree snapshot were also restored and integrity-checked. The combined Actions backup artifact includes the source history bundle, workspace history bundle, snapshot, web dist, Android APKs, and Gitleaks SARIF.
+
+These checks establish source-tree integrity and the tested CI boundaries. They do not establish production readiness, live database backup/restore, Render service migration, Android release signing, or Galaxy A30 device acceptance.
