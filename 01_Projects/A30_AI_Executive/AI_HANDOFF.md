@@ -105,3 +105,46 @@ The live deployment is a migrated prototype, not production acceptance. The rema
 ## Operating source
 
 My-workspace now contains the A30 design, project history, decisions, validation records and the executable source snapshot. New work must be made in this workspace copy. The historical AI-Platform repository was deleted after the source/history/archive checks; continue only from the preserved My-workspace copy.
+
+## Cloudflare Pages follow-up verification — 2026-11-30 UTC
+
+This follow-up records the latest ordered deployment attempt. It supersedes any earlier assumption that a saved Cloudflare browser sign-in is sufficient to open the dashboard or that the repository's app scope has been freshly verified.
+
+### Step 1 — Cloudflare dashboard security gate
+
+- The saved TinyFish browser sign-in for `cloudflare.com` is still present, but opening `https://dash.cloudflare.com/` returns the Cloudflare security interstitial: **“Performing security verification”** and **“Verify you are human.”**
+- The dashboard and Workers & Pages settings remain inaccessible in that browser session. No CAPTCHA or human-verification mechanism was bypassed or automated.
+
+### Step 2 — GitHub repository and app installation
+
+- GitHub API confirms `aliwakkaf103-collab/My-workspace` exists, is on default branch `main`, and the connected GitHub user has admin/push permissions. Repository ID: `1476454260`; owner ID: `360019843`.
+- The GitHub account's Installed GitHub Apps page confirms **Cloudflare Workers and Pages** is installed; installation ID: `187309009`.
+- The installation's Configure page required GitHub **sudo-mode** re-authentication. The GitHub connector's installation-repository listing request returned HTTP 403 (`Resource not accessible by integration`). Consequently, this follow-up could not independently verify the selected-repository list for that installation. Do not state that the current Cloudflare installation's access to `My-workspace` was freshly confirmed.
+- The account installation page itself did not display repository scope. No GitHub app permissions or repository selections were changed.
+
+### Step 3 — Pages project creation attempt
+
+- Cloudflare API `GET /accounts/{account_id}/pages/projects` returned an empty list (`total_count=0`).
+- One new create request was made using the repository's current web source and these settings:
+  - Repository: `aliwakkaf103-collab/My-workspace`, branch `main`
+  - Root: `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`
+  - Build: `npm ci && npm run build`
+  - Output: `dist`
+  - Production environment: `API_ORIGIN=https://a30-ai-platform-api.onrender.com`, `NODE_VERSION=22`
+  - Production deploys enabled; preview deploys disabled.
+- Cloudflare rejected the request with HTTP 401, error `8000011`: **“There is an internal issue with your Cloudflare Pages Git installation.”** The Cloudflare connector confirmed this connection has the accepted **Pages Write** permission; the response points to the Pages Git installation rather than a missing Pages Write scope.
+- No Pages project, partial project, or deployment was created. Do not retry project creation until the Git installation is repaired/reinstalled or Cloudflare support provides a resolution.
+
+### Steps 4–6 — Build, site, and API proxy validation
+
+- No Cloudflare build or deployment exists, so there is no Pages deployment status or Pages URL to validate.
+- The existing Pages Function at `apps/web/functions/api/[[path]].ts` reads `API_ORIGIN`, requires it to be an HTTPS origin without a path, and forwards `/api/*` requests to that origin.
+- The proxy has not been exercised on Cloudflare Pages because no Pages deployment is active. Existing successful Render web and API readiness checks remain Render-only evidence and must not be described as Cloudflare Pages tests.
+- No direct-upload substitute was used because it would not complete the requested GitHub-integrated Pages setup.
+
+### Remaining gates
+
+1. Complete Cloudflare's interactive human verification in the dashboard and inspect/repair the Pages GitHub connection.
+2. Complete GitHub sudo-mode verification to inspect the Cloudflare app's exact repository scope; confirm `My-workspace` is selected without expanding access to unrelated repositories.
+3. After the integration is repaired and repository scope is verified, create the Pages project, confirm a successful production build/deployment, test the deployed UI, and exercise the same-origin API proxy against Render.
+4. Replace this section with the resulting deployment ID, commit, Pages URL, build status, and HTTP/API test evidence only after those checks actually pass.
