@@ -21,6 +21,16 @@ function getCookie(name: string): string {
   return match ? decodeURIComponent(match[2]) : "";
 }
 
+function getPostHogHeaders(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  const distinctId = window.posthog?.get_distinct_id?.();
+  const sessionId = window.posthog?.get_session_id?.();
+  return {
+    ...(typeof distinctId === "string" && distinctId ? { "X-POSTHOG-DISTINCT-ID": distinctId } : {}),
+    ...(typeof sessionId === "string" && sessionId ? { "X-POSTHOG-SESSION-ID": sessionId } : {}),
+  };
+}
+
 let refreshInFlight: Promise<boolean> | null = null;
 
 async function tryRefreshSession(): Promise<boolean> {
@@ -34,6 +44,7 @@ async function tryRefreshSession(): Promise<boolean> {
           headers: {
             "Content-Type": "application/json",
             ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+            ...getPostHogHeaders(),
           },
         });
         return res.ok;
@@ -58,6 +69,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit, allowRetry =
     headers: {
       "Content-Type": "application/json",
       ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+      ...getPostHogHeaders(),
       ...(init?.headers || {}),
     },
   });
