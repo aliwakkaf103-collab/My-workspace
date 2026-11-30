@@ -1,18 +1,64 @@
 # Disaster Recovery & Backup Runbook (A30 AI Executive)
 
-## 1. Recovery Objectives
-- **RPO (Recovery Point Objective):** `<= 15 minutes` (via scheduled `pg_dump` / WAL archiving and Redis AOF `appendonly yes`).
-- **RTO (Recovery Time Objective):** `<= 30 minutes` for full database + API + Worker restoration.
+- **Status:** Scripts and a CI-only restore test exist; production backup and recovery are not operationally verified.
+- **Last reviewed:** 2026-11-30
 
-## 2. Automated PostgreSQL Backups
-- Script: `infra/backup/backup_postgres.sh`
-- Format: PostgreSQL custom dump (`pg_dump --format=custom --no-owner --no-privileges`) + SHA-256 checksum + `pg_restore --list` readability verification.
-- Retention: 14 days default (`RETENTION_DAYS=14`).
+## 1. Recovery objectives and current evidence
 
-## 3. PostgreSQL Restore & RLS Verification
-- Script: `infra/backup/restore_postgres.sh <backup_file.dump>`
-- Verifies SHA-256 checksum, restores into a verification database (`ai_platform_restore_verify`), and asserts `relforcerowsecurity = true` is active on all tenant-isolated tables before cutover.
+The following are **design targets, not achieved service levels**:
 
-## 4. Redis Recovery Strategy
-- Redis runs with `--appendonly yes` and `--requirepass` on an isolated internal network (`backend_net`).
-- Because Redis holds transient queues, rate-limit counters, and pub/sub events while durable outbox state is persisted in PostgreSQL (`outbox_events`), any Redis loss is recovered by restarting Redis with AOF replay and re-running the outbox publisher (`apps/worker/worker/main.py`).
+- **Target RPO:** <= 15 minutes.
+- **Target RTO:** <= 30 minutes.
+
+No production RPO or RTO has been measured. Do not advertise either target as currently met.
+
+Current hosted prototype constraints:
+
+- Render PostgreSQL 16 is on the Free plan and expires at `2026-12-24T14:15:50Z`.
+- Render PostgreSQL has no verified production dump/restore drill, managed backup, or point-in-time recovery on this plan.
+- Its external IP allowlist is empty; do not open it to `0.0.0.0/0` merely to run a one-off backup.
+- Render Key Value is Free with `persistenceMode=off`; treat it as volatile. The Docker Compose Redis AOF configuration does not apply to this hosted Render instance.
+- The worker is co-hosted with the Free API service and is not an independent always-on worker.
+
+## 2. PostgreSQL backup procedure
+
+Scripts:
+
+- `infra/backup/backup_postgres.sh`
+- `infra/backup/restore_postgres.sh`
+
+The backup script creates a PostgreSQL custom-format dump, SHA-256 checksum, and `pg_restore --list` readability check. The restore script verifies the checksum and restores into a separate verification database before checking tenant RLS enforcement.
+
+The scripts and their restore path have been exercised in CI against an ephemeral PostgreSQL service. This is **not** evidence of a production backup, an off-site copy, a scheduled job, or a successful restore of the live Render database.
+
+Before production acceptance:
+
+1. Select an approved durable backup destination and retention policy.
+2. Run a least-privilege backup from an authorized network path without broadening the database IP allowlist.
+3. Copy the encrypted dump and checksum outside the hosting account.
+4. Restore into an isolated database using the documented procedure.
+5. Verify schema/migrations, tenant RLS, row counts, ownership, and application connectivity.
+6. Record timestamps, dump size, checksum, restore duration, and measured RPO/RTO.
+7. Schedule backups and alerts only after the destination, access, retention, and cost are approved.
+
+## 3. Redis / event transport recovery
+
+The current Render Key Value service has persistence disabled. Do not assume AOF replay, durable Redis Streams, or recovery of queued events after a restart.
+
+The application stores outbox rows in PostgreSQL and publishes them to Redis Streams. In production, the publisher must require a reachable broker before marking an outbox row as published; when Redis is unavailable, it must leave the row unpublished and schedule a retry. This protects against loss during a broker outage, but it does **not** make Redis a durable event broker: no durable consumer acknowledgement path is currently evidenced, and volatile Redis data can still disappear after publication.
+
+Do not use the current Redis stream as the only record for business-critical events. The architecture's durable event-transport requirement (NATS JetStream or an equivalent managed durable broker) remains an implementation gate. Redis may remain an ephemeral cache/coordination layer only where data loss is acceptable.
+
+## 4. Recovery acceptance checklist
+
+- [ ] Production PostgreSQL dump completed and checksum verified.
+- [ ] Encrypted off-site copy stored outside GitHub and the hosting account.
+- [ ] Restore completed in an isolated target.
+- [ ] Tenant RLS and application-role restrictions verified after restore.
+- [ ] Backup schedule, retention, failure alerts, and access controls validated.
+- [ ] Durable event broker and consumer acknowledgement/replay tested.
+- [ ] API and worker recovery tested after process restart and host interruption.
+- [ ] Measured RPO/RTO meet approved objectives.
+- [ ] Recovery evidence and rollback steps recorded in the operations record.
+
+A green CI backup test or healthy readiness endpoint does not satisfy these production recovery gates.
