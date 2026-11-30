@@ -78,6 +78,10 @@ Both live services now point to `https://github.com/aliwakkaf103-collab/My-works
 - A same-origin Pages Function proxy for `/api/*` was added at `apps/web/functions/api/[[path]].ts` in PR [#6](https://github.com/aliwakkaf103-collab/My-workspace/pull/6). PR #6 merged as commit `1b188d3e94ab10ed4692fbeacd0250d4abf4cd83`; all six jobs passed in run [46334356585](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46334356585). The function requires the Pages environment variable `API_ORIGIN=https://a30-ai-platform-api.onrender.com`. It is not active until Pages is created and deployed.
 - The browser sign-in/setup for Cloudflare Dashboard is still pending. The ChatGPT Cloudflare API connection and the Cloudflare dashboard/GitHub authorization are separate connection paths.
 
+### Repository visibility
+
+My-workspace currently reports **public** visibility, which conflicts with the privacy baseline in the repository's `AGENTS.md` and root `README.md`. No visibility change was made during this run. Treat every tracked file as publicly readable; do not add credentials, secrets, or confidential personal data. A visibility change is a separate owner-controlled security decision because it can affect connected AI and deployment integrations.
+
 ## Current release boundary
 
 The live deployment is a migrated prototype, not production acceptance. The remaining blockers include the expiring PostgreSQL Free database and missing production dump/restore drill, volatile Redis, no independent worker, Cloudflare Pages not deployed, unsigned Android release APK, no actual Galaxy A30 acceptance test, incomplete operational monitoring/runbooks, and incomplete full task-lifecycle/security/load acceptance.
