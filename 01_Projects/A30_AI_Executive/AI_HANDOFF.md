@@ -350,7 +350,7 @@ This addendum is authoritative over earlier historical statements in this file t
   - `/api/v1/health/ready`: `data.status=ready`
   - `/api/v1/openapi.json`: OpenAPI 3.1.0 document returned
 - Pages production `API_ORIGIN` is the Render API HTTPS origin. The proxy uses same-origin `/api/*` paths and does not expose a database credential.
-- The direct Render API readiness endpoint also returned `data.status=ready`.
+- The new Render API instance passed its `/api/v1/readyz` health check with HTTP 200. The Cloudflare Pages same-origin proxy returned `data.status=ready` for `/api/v1/readyz`, `data.status=alive` for `/api/v1/health/live`, and the OpenAPI 3.1.0 document for `/api/v1/openapi.json`.
 - Browser automation for interactive JS/console inspection was not run because the connected TinyFish wallet was below zero. The static page and live proxy endpoints were nevertheless fetched successfully. Do not claim authenticated login, account registration, password recovery, or task lifecycle acceptance.
 
 ### Neon database cutover and recovery snapshot
@@ -360,9 +360,9 @@ This addendum is authoritative over earlier historical statements in this file t
 - Alembic revision: `0009_tenant_membership_rls`.
 - Target contains 33 public base tables and an exact aggregate of 1 row: the single Alembic version row. Application tables are currently empty; this is not evidence of existing user/project/task data.
 - RLS and FORCE RLS flags were preserved/checked by the migration implementation. The migration's schema and per-table row-count validation completed before the service resumed.
-- Render API service deployment `dep-dc6vtr4bqupc73dhb0jg` completed successfully at `2026-11-30T22:56:30.631Z`. Maintenance mode was returned to `false`.
+- Initial Render API deployment `dep-dc6vtr4bqupc73dhb0jg` completed successfully at `2026-11-30T22:56:30.631Z`; the latest code deployment `dep-dc70k5ajnfac7382qqa0` went live at `2026-11-30T23:44:06Z` on main commit `011fcee56248c2ceeb7db5c7df16244fc069ba4c`. Maintenance mode remains `false`.
 - The original Render PostgreSQL source `dpg-dc2po5jm8hqs73881lvg-a` remains available, unchanged, and with an empty database IP allowlist. It expires `2026-12-24T14:15:50Z`. Do not delete it until a separately retained backup and rollback window are established.
-- A Neon branch snapshot named `a30-production-backup-2026-11-30` (`br-restless-salad-bbltr12s`) was created from the active production branch at parent LSN `0/44CE270`; it reached `ready`. A read-only query on the snapshot confirmed the completed source marker, 33 public tables, and Alembic revision. This is a same-project/provider recovery snapshot, not an off-site backup or a full restore drill.
+- A same-project Neon recovery branch clone named `a30-production-backup-2026-11-30` (`br-restless-salad-bbltr12s`) was created from the active production branch at parent LSN `0/44CE270`; it reached `ready` and passed read-only checks for the completed source marker, 33 public tables, and Alembic revision. Separately, a manual Neon snapshot `a30-prod-pre-hardening-2026-12-01` (`snap-shy-thunder-bbncmcdn`, 43,778,048 bytes) was created successfully on the production branch. Neon returned an empty automatic snapshot schedule and explicitly reported that backup schedule creation is not enabled for this project. These are same-provider recovery points, not an off-site backup or a clean restore drill.
 - Render API web service is publicly reachable by design for the web/mobile clients. This is separate from the Render PostgreSQL IP allowlist, which remains empty. Do not confuse the API service's public ingress with database network access.
 
 ### Remaining production-acceptance work
@@ -376,3 +376,22 @@ This addendum is authoritative over earlier historical statements in this file t
 7. Complete operational monitoring, rate-limit/abuse review, independent security/load testing, and formal production release acceptance.
 
 No Render source database deletion, paid-plan change, billing commitment, or destructive application-data operation was performed.
+
+## Follow-up implementation and verification — 2026-12-01 UTC
+
+- PR #31 was merged to `main` as `1a2940ca5d382a3a7e2b5d76f8f12b0b538ccf1d`. It corrected the isolated CI migration fixture to use the required source database name `a30_ai_platform_db` without weakening the production migration guard. The main-branch validation run [46538300757](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538300757) passed all six jobs.
+- PR #32 was merged to `main` as `011fcee56248c2ceeb7db5c7df16244fc069ba4c`. Registration now creates a tenant-owned `main` project atomically with the user and membership and returns `project_id`; the registration/task lifecycle test verifies that the project is available immediately after login. This removes the first-run dead end where a new tenant had no project scope and the web UI offered no project-creation screen.
+- Gitleaks CI was upgraded to `gitleaks/gitleaks-action@v3` with `actions/checkout@v6` for the security-scan checkout. The PR validation run [46538648045](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538648045) passed all six jobs, including Python tests, Gitleaks/dependency/container scans, web Playwright E2E, Android unit/build, and PostgreSQL RLS/migration/backup-restore tests.
+- Main commit `011fcee56248c2ceeb7db5c7df16244fc069ba4c` passed all six jobs in [main CI run 46538871568](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538871568). Render auto-deployment `dep-dc70k5ajnfac7382qqa0` completed with status `live`; the new instance confirmed the completed Neon migration marker, Alembic startup completed, and `/api/v1/readyz` returned HTTP 200. The registration bootstrap is now deployed, though no real production account was created to exercise it.
+- The production database still has no application records (only the Alembic version row). The new registration bootstrap is code-tested but does not create an owner account or synthetic production data.
+- Auth routes currently include registration, login/session, refresh, and logout. The web password-recovery view is informational only: there is no password-reset API route or configured transactional email sender. Do not claim password recovery works.
+- The default project bootstrap fixes the first task/conversation scope, but a full multi-project management UI is not yet present. The knowledge-search/document-reader gateway handlers remain placeholder implementations; end-to-end research over live external sources and tenant document retrieval are not yet accepted.
+- No independent always-on worker exists: `render_entrypoint.py` launches the worker as a child process inside the API container. Render Key Value remains Free with persistence disabled. Task polling is database-backed, but durable event delivery/consumer acknowledgement and replay are not proven.
+- The Android pipeline builds debug and release APK artifacts, but the release is not owner-signed and has not been tested on a physical Galaxy A30 / Android 11 device.
+### Post-merge live smoke check — 2026-12-01 UTC
+
+- The canonical Pages URL returned title `A30 AI Executive — مركز القيادة`, language `ar`, and the expected login, registration, and password-recovery entry points.
+- The same-origin Pages API proxy returned ready/alive responses and a valid OpenAPI 3.1.0 document after the new Render API deployment.
+- The Pages password-recovery link is only a presentation view; OpenAPI exposes no password-reset endpoint. Do not treat it as a working reset flow.
+- PR #32's default project bootstrap is deployed. New registrations now receive a tenant-owned `main` project in the same transaction as the user and owner membership. This was verified by the CI registration/task lifecycle test, not by creating a production user.
+- Post-merge PostHog live verification [46538871597](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538871597) and A30 uptime monitor [46538871649](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538871649) both passed.
