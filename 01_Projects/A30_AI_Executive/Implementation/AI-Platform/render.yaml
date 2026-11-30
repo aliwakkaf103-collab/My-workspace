@@ -2,9 +2,9 @@ services:
   - type: web
     name: AI-Platform
     runtime: static
-    repo: https://github.com/aliwakkaf103-collab/AI-Platform
-    branch: delivery/p9-3-provider-startup-guard
-    rootDir: apps/web
+    repo: https://github.com/aliwakkaf103-collab/My-workspace
+    branch: migration/render-cutover-draft
+    rootDir: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     autoDeployTrigger: checksPass
@@ -12,8 +12,9 @@ services:
   - type: web
     name: a30-ai-platform-api
     runtime: docker
-    repo: https://github.com/aliwakkaf103-collab/AI-Platform
-    branch: delivery/p9-3-provider-startup-guard
+    repo: https://github.com/aliwakkaf103-collab/My-workspace
+    branch: migration/render-cutover-draft
+    rootDir: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
     dockerContext: .
     dockerfilePath: infra/containers/Dockerfile.api
     dockerCommand: python /app/apps/api/render_entrypoint.py
