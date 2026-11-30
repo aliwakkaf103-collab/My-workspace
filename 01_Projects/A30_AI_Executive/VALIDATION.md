@@ -192,3 +192,33 @@ The old repository must not be deleted until the remaining archives, tree compar
 - The My-workspace Git bundle and full working-tree snapshot were also restored and integrity-checked. The combined Actions backup artifact includes the source history bundle, workspace history bundle, snapshot, web dist, Android APKs, and Gitleaks SARIF.
 
 These checks establish source-tree integrity and the tested CI boundaries. They do not establish production readiness, live database backup/restore, Render service migration, Android release signing, or Galaxy A30 device acceptance.
+
+
+## 10. Current live cutover and Cloudflare validation — 2026-11-30 01:09–01:22 UTC
+
+### Render deployment from My-workspace
+
+- API service `srv-dc2ppf5g1s2s739igqd0` now points to My-workspace `main`, root `01_Projects/A30_AI_Executive/Implementation/AI-Platform`.
+- Static web service `srv-dc2lik49v7es73d0oi8g` now points to My-workspace `main`, root `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`.
+- Both services deployed commit `fcf6b525607dc8688f99b9ddd606630cdc5ed405`; API and web deployments were reported `live`.
+- API `https://a30-ai-platform-api.onrender.com/api/v1/readyz` returned HTTP 200 with `status=ready`. The web UI at `https://ai-platform-0f4e.onrender.com` loaded its Arabic login page.
+- These checks prove the source cutover and basic service health only; they do not prove successful login, full task execution, or production acceptance.
+
+### Cloudflare integration
+
+- The Cloudflare API connector authenticated to the user's account and listed no existing Pages projects, Workers scripts, D1 databases, KV namespaces, or zones. R2 was not enabled.
+- The official Cloudflare Workers & Pages GitHub App is installed with access restricted to exactly `aliwakkaf103-collab/My-workspace`.
+- The Pages project creation API returned HTTP 401, Cloudflare error 8000011 (“internal issue with your Cloudflare Pages Git installation”), including after the GitHub App installation was verified. No Pages project or deployment currently exists.
+- PR [#6](https://github.com/aliwakkaf103-collab/My-workspace/pull/6) added the same-origin Pages API proxy at `apps/web/functions/api/[[path]].ts`. It merged as `1b188d3e94ab10ed4692fbeacd0250d4abf4cd83`; run [46334356585](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46334356585) passed all six CI jobs. The Pages function is not live until Pages is created and deployed. Required production variable: `API_ORIGIN=https://a30-ai-platform-api.onrender.com`.
+
+### Live data-store recovery blockers
+
+- PostgreSQL `dpg-dc2po5jm8hqs73881lvg-a` remains Free and available, with expiry `2026-12-24T14:15:50Z` and an empty IP allowlist. The hosted Render connector cannot connect; a read-only query attempt confirmed the restriction.
+- No production database export, `pg_dump`, or restore drill was completed. CI backup/restore against an ephemeral PostgreSQL instance is not a production backup.
+- Redis `red-dc2po7ks728c73ba3leg` remains Free with persistence disabled. No live Redis export was performed.
+
+### Overall verdict
+
+<badge>LIVE PROTOTYPE — NOT PRODUCTION ACCEPTED</badge>
+
+Source cutover is complete and basic Render service health is verified. Production acceptance remains blocked by the expiring database and missing live backup/restore, volatile Redis, lack of an independent worker, Cloudflare Pages not deployed, unsigned Android release build, no actual Galaxy A30 device validation, and incomplete operational/security/load acceptance.
