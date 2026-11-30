@@ -16,6 +16,7 @@ Current hosted prototype constraints:
 
 - Render PostgreSQL 16 is on the Free plan and expires at `2026-12-24T14:15:50Z`.
 - Render PostgreSQL has no verified production dump/restore drill, managed backup, or point-in-time recovery on this plan.
+- A free Neon PostgreSQL 16 destination project (`A30 AI Executive`, `aws-us-east-1`) and database `a30_ai_platform_db` have been provisioned. The destination currently contains no application tables or migrated production rows; it is a prepared target, not a live replacement.
 - Its external IP allowlist is empty; do not open it to `0.0.0.0/0` merely to run a one-off backup.
 - Render Key Value is Free with `persistenceMode=off`; treat it as volatile. The Docker Compose Redis AOF configuration does not apply to this hosted Render instance.
 - The worker is co-hosted with the Free API service and is not an independent always-on worker.
@@ -31,6 +32,8 @@ Scripts:
 The backup script creates a PostgreSQL custom-format dump, SHA-256 checksum, and `pg_restore --list` readability check. The restore script verifies the checksum and restores into a separate verification database before checking tenant RLS enforcement.
 
 The scripts and their restore path have been exercised in CI against an ephemeral PostgreSQL service. This is **not** evidence of a production backup, an off-site copy, a scheduled job, or a successful restore of the live Render database.
+
+Migration blocker: the Render database's external IP allowlist is empty, and the connected Render query service is explicitly unable to reach it. The application service remains inside Render's Virginia region and can use the internal database path, but no safe one-off command execution or durable encrypted off-site backup path is currently available through the connected management tools. Do not widen the database allowlist to `0.0.0.0/0` to work around this.
 
 Before production acceptance:
 
@@ -53,6 +56,7 @@ Do not use the current Redis stream as the only record for business-critical eve
 ## 4. Recovery acceptance checklist
 
 - [ ] Production PostgreSQL dump completed and checksum verified.
+- [ ] Neon target populated from a verified source dump; schema, row counts, sequences, roles, and tenant RLS compared.
 - [ ] Encrypted off-site copy stored outside GitHub and the hosting account.
 - [ ] Restore completed in an isolated target.
 - [ ] Tenant RLS and application-role restrictions verified after restore.
