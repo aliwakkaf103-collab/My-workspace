@@ -21,7 +21,7 @@ for pkg in ("apps/worker", "packages/domain", "packages/contracts", "packages/po
         sys.path.insert(0, pkg_path)
 
 from app.config import settings, validate_security_config
-from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client
+from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
 from app.db import db_session, init_db
 from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
 from app.envelope import build_openapi_schema, error_response, ok_response
@@ -218,6 +218,15 @@ async def rate_limit_and_trace_middleware(request: Request, call_next):
 # ============================================================
 # Health Checks (Unauthenticated)
 # ============================================================
+@app.get("/api/v1/analytics/config", summary="Public browser analytics configuration", tags=["Analytics"])
+def public_analytics_config(request: Request):
+    # The PostHog project token is a public ingestion key intended for browser SDKs.
+    return ok_response(
+        request,
+        {"enabled": bool(project_token), "project_token": project_token or None, "host": posthog_host},
+    )
+
+
 @app.get("/api/v1/livez", summary="Kubernetes/Docker liveness probe", tags=["Health"])
 @app.get("/api/v1/health/live", summary="Liveness check", tags=["Health"])
 def health_live(request: Request):
