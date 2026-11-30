@@ -41,7 +41,16 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8000/api/v1/\"")
+            // Local emulator remains the default for developer builds. CI can
+            // override this with the live HTTPS API to produce a phone-testable
+            // debug APK without embedding any secret.
+            val debugApiBaseUrl = providers.gradleProperty("A30_DEBUG_API_BASE_URL").orNull
+                ?: System.getenv("A30_DEBUG_API_BASE_URL")
+                ?: "http://10.0.2.2:8000/api/v1/"
+            val debugApiBaseUrlForBuild = debugApiBaseUrl
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiBaseUrlForBuild\"")
         }
         release {
             isMinifyEnabled = true
