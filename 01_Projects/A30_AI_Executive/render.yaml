@@ -45,6 +45,8 @@ services:
         fromDatabase:
           name: a30-ai-platform-db
           property: connectionString
+      - key: A30_NEON_MIGRATION_URL
+        sync: false
       - key: DB_HOST
         fromDatabase:
           name: a30-ai-platform-db
