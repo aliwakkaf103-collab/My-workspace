@@ -31,6 +31,7 @@ object A30Analytics {
                     val apiHost = runCatching { URL(BuildConfig.API_BASE_URL).host }.getOrNull()
                     val sdkConfig = PostHogAndroidConfig(config.first, host = config.second).apply {
                         tracingHeaders = listOfNotNull(apiHost).distinct()
+                        errorTrackingConfig.autoCapture = true
                     }
                     PostHogAndroid.setup(appContext, sdkConfig)
                     ready = true
