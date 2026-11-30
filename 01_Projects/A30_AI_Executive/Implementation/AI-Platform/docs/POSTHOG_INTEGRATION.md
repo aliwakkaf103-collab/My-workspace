@@ -1,6 +1,6 @@
 # PostHog integration — A30 AI Executive
 
-**Status:** Implemented in the web client and FastAPI service; deployment verification is tracked separately.  
+**Status:** Instrumentation implemented in the web client, FastAPI service and native Android client; live event ingestion verification is tracked separately.  
 **Project:** Default project (PostHog US Cloud)  
 **Checked:** 2026-11-30
 
