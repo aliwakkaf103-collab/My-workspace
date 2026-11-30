@@ -16,8 +16,8 @@ Current hosted prototype constraints:
 
 - Render PostgreSQL 16 is on the Free plan and expires at `2026-12-24T14:15:50Z`.
 - Render PostgreSQL has no verified production dump/restore drill, managed backup, or point-in-time recovery on this plan.
-- A free Neon PostgreSQL 16 destination project (`A30 AI Executive`, `aws-us-east-1`) and database `a30_ai_platform_db` have been provisioned. The destination currently contains no application tables or migrated production rows; it is a prepared target, not a live replacement.
-- Its external IP allowlist is empty; do not open it to `0.0.0.0/0` merely to run a one-off backup.
+- A free Neon PostgreSQL 16 project (`A30 AI Executive`, `aws-us-east-1`) is provisioned. It contains the default empty database `a30_ai_platform_db` and a dedicated migration target database `a30_ai_platform_migrated`. Neither contains migrated production rows; Neon is a prepared destination, not the live database.
+- The Render PostgreSQL external IP allowlist remains empty. Do not open it to `0.0.0.0/0` to run a one-off backup.
 - Render Key Value is Free with `persistenceMode=off`; treat it as volatile. The Docker Compose Redis AOF configuration does not apply to this hosted Render instance.
 - The worker is co-hosted with the Free API service and is not an independent always-on worker.
 - GitHub Actions workflow `.github/workflows/a30-uptime-monitor.yml` performs scheduled six-hour probes of the Cloudflare Pages frontend, Render API readiness, and the Pages-to-API proxy, with retries for Free-tier cold starts. This is basic endpoint availability checking only; it is not continuous telemetry, queue/worker monitoring, database monitoring, or a guaranteed alert-delivery service. Failed runs are visible in GitHub Actions; notification delivery depends on the repository owner's GitHub notification settings.
@@ -33,17 +33,24 @@ The backup script creates a PostgreSQL custom-format dump, SHA-256 checksum, and
 
 The scripts and their restore path have been exercised in CI against an ephemeral PostgreSQL service. This is **not** evidence of a production backup, an off-site copy, a scheduled job, or a successful restore of the live Render database.
 
-Migration blocker: the Render database's external IP allowlist is empty, and the connected Render query service is explicitly unable to reach it. The application service remains inside Render's Virginia region and can use the internal database path, but no safe one-off command execution or durable encrypted off-site backup path is currently available through the connected management tools. Do not widen the database allowlist to `0.0.0.0/0` to work around this.
+### Controlled Render-to-Neon migration
+
+The migration utility `infra/backup/migrate_render_to_neon.py` is implemented and wired into `apps/api/render_entrypoint.py`. The API image includes PostgreSQL 16 client tools. When `A30_NEON_MIGRATION_URL` is configured, startup takes a consistent custom-format dump through Render's internal migration connection, restores it into the dedicated Neon database, recreates the restricted `ai_app_user` role, compares normalized schema definitions, table row counts, and Alembic revision, then writes a completion marker. The source Render database is never modified. A dedicated `A30_MAINTENANCE_MODE` switch blocks API traffic and pauses the co-hosted worker during cutover.
+
+The migration utility passed its isolated PostgreSQL 16 integration test in GitHub Actions run [46507910680](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46507910680), including schema, row-count, role, RLS, and Alembic checks. **The production database has not yet been copied.** The Render service is back online against its original Render database; `A30_MAINTENANCE_MODE=false` and `A30_NEON_MIGRATION_URL` is empty. No production rows were moved or changed.
+
+The remaining credential step is to set the Neon owner connection string for database `a30_ai_platform_migrated` as the Render API service environment variable `A30_NEON_MIGRATION_URL`. Keep that value in Render's secret environment only; do not commit it or paste it into chat. Once provisioned, enable maintenance mode, deploy, verify the migration marker and counts, then disable maintenance mode. Keep the original Render database intact until a separate encrypted backup and restore have been proven. The connected tools cannot safely transfer the privileged Neon connection string into Render's secret store automatically.
 
 Before production acceptance:
 
-1. Select an approved durable backup destination and retention policy.
-2. Run a least-privilege backup from an authorized network path without broadening the database IP allowlist.
-3. Copy the encrypted dump and checksum outside the hosting account.
-4. Restore into an isolated database using the documented procedure.
-5. Verify schema/migrations, tenant RLS, row counts, ownership, and application connectivity.
-6. Record timestamps, dump size, checksum, restore duration, and measured RPO/RTO.
-7. Schedule backups and alerts only after the destination, access, retention, and cost are approved.
+1. Complete the controlled Neon migration only after `A30_NEON_MIGRATION_URL` is stored in Render and maintenance mode is enabled.
+2. Select an approved durable backup destination and retention policy.
+3. Run a least-privilege backup from an authorized network path without broadening the database IP allowlist.
+4. Copy the encrypted dump and checksum outside the hosting account.
+5. Restore into an isolated database using the documented procedure.
+6. Verify schema/migrations, tenant RLS, row counts, ownership, and application connectivity.
+7. Record timestamps, dump size, checksum, restore duration, and measured RPO/RTO.
+8. Schedule backups and alerts only after the destination, access, retention, and cost are approved.
 
 ## 3. Redis / event transport recovery
 
