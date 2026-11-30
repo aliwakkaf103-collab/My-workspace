@@ -43,6 +43,7 @@ class TokenStore @Inject constructor(
     fun getAccessToken(): String? = prefs.getString("access_token", null)
     fun getRefreshToken(): String? = prefs.getString("refresh_token", null)
     fun getTenantId(): String? = prefs.getString("tenant_id", null)
+    fun getUserId(): String? = prefs.getString("user_id", null)
 
     fun clear() {
         prefs.edit().clear().apply()
