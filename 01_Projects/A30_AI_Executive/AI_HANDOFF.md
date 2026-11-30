@@ -148,3 +148,50 @@ This follow-up records the latest ordered deployment attempt. It supersedes any 
 2. Complete GitHub sudo-mode verification to inspect the Cloudflare app's exact repository scope; confirm `My-workspace` is selected without expanding access to unrelated repositories.
 3. After the integration is repaired and repository scope is verified, create the Pages project, confirm a successful production build/deployment, test the deployed UI, and exercise the same-origin API proxy against Render.
 4. Replace this section with the resulting deployment ID, commit, Pages URL, build status, and HTTP/API test evidence only after those checks actually pass.
+
+
+## Cloudflare Pages deployment — 2026-11-30 UTC (verified)
+
+This section is the latest authoritative Cloudflare Pages state and supersedes the earlier Cloudflare blocker statements above. The Pages Git integration was successfully authorized and the project was created.
+
+### Project and Git integration
+
+- Pages project: `a30-ai-executive` (project ID `15a82ef6-d855-48bd-9547-056225562253`).
+- Git source: `aliwakkaf103-collab/My-workspace`, repository ID `1476454260`, owner `aliwakkaf103-collab`, production branch `main`.
+- Project domain: [https://a30-ai-executive.pages.dev](https://a30-ai-executive.pages.dev).
+- Successful production deployment URL: [https://471a68d1.a30-ai-executive.pages.dev](https://471a68d1.a30-ai-executive.pages.dev).
+- Deployment ID: `471a68d1-a1aa-414d-8152-4fc4ce568d9e`; deployed 2026-11-30 10:11:48–10:12:07 UTC.
+- Source commit: `a0231581714179b9779f8bcde74c391caf3578b4` (the then-current `main` commit).
+- Cloudflare API read-back confirmed the project, Git source, project domain, canonical deployment, and all saved configuration values.
+
+### Production build configuration
+
+- Root directory: `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`.
+- Build command: `npm ci && npm run build`.
+- Build output: `dist`.
+- Node.js detected by Cloudflare: `22.23.4`; npm `10.9.9`.
+- Production environment variables: `API_ORIGIN=https://a30-ai-platform-api.onrender.com` and `NODE_VERSION=22`.
+- Automatic production deployments on the production branch are enabled.
+- Preview deployment setting is `none` (preview deployments disabled).
+
+### Deployment evidence
+
+The successful deployment's Cloudflare build logs confirm:
+
+- Repository clone succeeded.
+- 93 npm packages installed.
+- TypeScript check (`tsc --noEmit`) passed.
+- Vite production build passed; generated `dist/index.html`, CSS and JS assets.
+- Cloudflare found the Pages Functions directory at `/functions`.
+- Wrangler compiled the Worker successfully.
+- Three static assets uploaded; assets published; final deployment stage succeeded.
+- `uses_functions=true`, confirming the Pages Function was included in the deployed build.
+
+The initial failed attempts used an empty root directory, causing npm to search for `package.json` at the repository root. The project root was corrected to the nested web application directory; the fresh deployment then completed successfully. Earlier failed deployments remain historical records and do not represent the current deployment state.
+
+### Verification boundary and remaining checks
+
+- Confirmed: Cloudflare project creation, GitHub source association, saved build configuration, successful production build, successful asset publication, and successful deployment status.
+- The deployment was initiated using the dashboard's retry/redeploy action and is recorded by Cloudflare as `ad_hoc` for commit `a023158`. Automatic production deployment is enabled in project configuration, but a subsequent GitHub push-triggered deployment has not yet been independently observed.
+- The API proxy Function was compiled and included in the deployment. A live HTTP request through `/api/*` to Render and a browser-level visual acceptance test of the Pages URL have not yet been completed in this verification run; do not claim those runtime checks passed.
+- The canonical Pages domain and versioned deployment URL are recorded above. Continue with external HTTP/UI smoke tests and an API proxy readiness test when a network-capable browser/runtime is available.
