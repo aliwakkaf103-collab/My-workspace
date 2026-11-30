@@ -167,13 +167,16 @@ A30 has progressed beyond the V5 starter prototype and beyond design-only: P9.3 
 
 The user clarified that My-workspace must contain the A30 implementation itself, not only its design and progress notes, because AI-Platform is intended to be retired after the current month. The advanced source snapshot at `fix/p9-3-bandit-render-bind`, commit `45021654a09f3b23c3fd619234d4585a2730a95d`, was copied into `Implementation/AI-Platform/` in My-workspace.
 
-- 144 of 147 source files were copied with exact Git blob SHA and file mode matches.
-- The 141 text/source files and three ZIP archives (V5 package, 7x7, 7x8) are present.
-- Three historical ZIP archives larger than the available base64 transfer limit remain missing: 7x10.zip, 7x1last.zip, and 7x9.zip. Their source blob SHAs and sizes are recorded in IMPLEMENTATION_MIGRATION.md.
-- Full PR #7, #8, #9 and #10 patch files were preserved under `Implementation/Repository_History/`.
-- The source branch head was restored to the validated PR #10 code commit after a temporary archive-export workflow failed immediately and produced no artifact. No application source changes were made by that temporary attempt.
-- A cross-repository tree comparison confirmed 144 exact file-path/mode/blob-SHA matches and no mismatches; the three missing archives account for the entire difference.
+- All 147 of 147 source files were copied and verified with exact path, file-mode, and Git blob SHA matches; zero files are missing and zero mismatches remain.
+- All six source ZIP archives are present, including `7x10.zip`, `7x1last.zip`, and `7x9.zip`.
+- Full PR #7, #8, #9 and #10 patch files remain preserved under `Implementation/Repository_History/`.
+- The original AI-Platform Git history is preserved in `Implementation/Repository_History/AI-Platform-full-history.bundle`: 12 branch heads, 0 tags. The bundle passed a clean mirror-clone and `git fsck --full` test.
+- Canonical My-workspace CI run [46314189666](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46314189666) passed all six validation jobs.
+- Archival workflow run [46328842591](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46328842591) passed the 147/147 source comparison and restore tests for the source-history bundle and My-workspace backup.
+- A complete downloadable backup package was generated, including the two Git bundles, full working-tree snapshot, web dist, Android APKs, and Gitleaks SARIF.
 
-`AI_HANDOFF.md` is the mandatory cross-model entry guide. New work must continue from the copied implementation under My-workspace, not from a fresh scaffold. The old repository is not yet safe to delete: the three historical archives, clean checkout/build/test, external backup/restore, and Render deployment dependency review remain deletion gates.
+`AI_HANDOFF.md` remains the mandatory cross-model entry guide. New work must continue from the copied implementation under My-workspace, not from a fresh scaffold. AI-Platform is still not safe to delete because Render services remain bound to the old repository, production data/secrets have not been migrated, and the owner must store the supplied backup package outside GitHub.
 
-This migration preserves Git-tracked source and PR patch history, not live Render services, PostgreSQL/Redis data, GitHub secrets, provider credentials, or the full original commit graph. Those are separate operational assets and require their own backup or migration.
+This migration preserves Git-tracked source, all original source branch history, PR patch files, and selected CI artifacts. It does not transfer live Render services, PostgreSQL/Redis production data, GitHub secrets, provider credentials, or billing configuration. Those remain separate operational assets requiring their own backup or migration.
+
+Current GitHub visibility check (2026-11-30): both `My-workspace` and `AI-Platform` report public visibility. This conflicts with the workspace privacy policy and must be resolved before confidential information is added.
