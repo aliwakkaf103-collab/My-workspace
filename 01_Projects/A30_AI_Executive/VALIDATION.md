@@ -340,3 +340,33 @@ This CI run verifies package installation/CLI startup and the existing A30 web E
 - After the Render service woke, a direct Browser Run request to the API readiness endpoint returned HTTP 200 with status=ready. A subsequent Browser Run request to the same-origin Pages route https://a30-ai-executive.pages.dev/api/v1/readyz also returned HTTP 200 with data.status=ready and application schema_version=1.0.
 - An intermediate proxy retry was rate-limited by Browser Run (HTTP 429, code 2001, Retry-After 20 seconds); the later retry after the rate-limit window cleared succeeded. This was a transient Browser Run request-rate limit, not the daily browser-time limit.
 - Result: the browser integration, deployed frontend, direct Render readiness, and Pages-to-Render same-origin API proxy were all verified successfully. The initial 502/503 were transient cold-start responses. No application settings, production data, credentials, or hosting configuration were changed.
+
+
+## 11. Live Neon cutover and Cloudflare Pages proxy checks — 2026-11-30 22:55–23:05 UTC
+
+### Database migration evidence
+
+- The Render-to-Neon migration marker is `completed`, with source database `a30_ai_platform_db`, 33 tables, and completion time `2026-11-30T22:55:22.800Z`.
+- Neon target `a30_ai_platform_migrated` reports 33 public base tables and Alembic revision `0009_tenant_membership_rls`.
+- Exact row-count inspection on the Neon target returned an aggregate of 1 row, the Alembic version record; application tables contain no records at this checkpoint.
+- The migration implementation completed schema and per-table row-count validation, preserved FORCE RLS flags, and returned Render maintenance mode to `false`.
+- Render API deployment `dep-dc6vtr4bqupc73dhb0jg` build/deploy succeeded; direct API readiness returned `status=ready`.
+- A Neon recovery branch `a30-production-backup-2026-11-30` (`br-restless-salad-bbltr12s`) was created from the active branch at parent LSN `0/44CE270`. It reached `ready`; a read-only query verified the completed source marker, 33 public tables, and Alembic revision. This is a same-provider branch snapshot, not an independent off-site backup or a clean-environment restore drill.
+- Original Render PostgreSQL `dpg-dc2po5jm8hqs73881lvg-a` remains available, unmodified, and has an empty IP allowlist. Its Free plan expires `2026-12-24T14:15:50Z`. The hosted Render connector cannot query it while its IP allowlist is empty; do not open it broadly for convenience.
+
+### Cloudflare Pages and proxy evidence
+
+- Production Pages project `a30-ai-executive` is connected to My-workspace `main`; latest deployment `5ff362f7-34c6-4b89-bb5c-760a955a2acc`, commit `fd52ea0c66cdb8d5893838ea93ce8bd78e9f47f3`, completed all build/deploy stages successfully.
+- A read-only fetch of the canonical Pages URL returned the Arabic login UI and expected account/recovery entry points.
+- The deployed Pages Function proxy returned:
+  - `/api/v1/readyz` → `status=ready`
+  - `/api/v1/health/live` → `status=alive`
+  - `/api/v1/health/ready` → `status=ready`
+  - `/api/v1/openapi.json` → OpenAPI 3.1.0 document
+- The direct Render API readiness endpoint also returned `status=ready`.
+- The proxy's deployed environment uses `API_ORIGIN=https://a30-ai-platform-api.onrender.com`; the API service's public ingress is expected for web/mobile clients. The Render database IP allowlist remains empty.
+- TinyFish browser automation was not started because the connected wallet balance was negative. Static UI extraction and live HTTP proxy checks passed, but interactive browser-console checks remain open.
+
+### Acceptance boundary
+
+The database cutover and basic production frontend/API connectivity are verified. Full production acceptance remains incomplete: no independent off-site backup or clean restore drill, no authenticated user-journey acceptance, no durable replacement for volatile Key Value/event transport, no independent worker, no physical Galaxy A30 release test, and no formal security/load/release sign-off.
