@@ -311,6 +311,7 @@ def register_account(request: Request, body: RegisterRequest):
     now = utc_now()
     user_id = str(uuid4())
     tenant_id = str(uuid4())
+    project_id = str(uuid4())
     with db_session() as conn:
         if conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone():
             raise ApiError(409, "CONFLICT", "Email is already registered")
@@ -330,6 +331,16 @@ def register_account(request: Request, body: RegisterRequest):
             "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (?, ?, ?, 'owner', 'active', ?)",
             (str(uuid4()), tenant_id, user_id, now),
         )
+        # Provision a primary project atomically so a newly registered user
+        # can create conversations and tasks immediately after signing in.
+        conn.execute(
+            """
+            INSERT INTO projects
+                (id, tenant_id, owner_id, key, name, description, status, created_at, updated_at)
+            VALUES (?, ?, ?, 'main', ?, ?, 'active', ?, ?)
+            """,
+            (project_id, tenant_id, user_id, body.tenant_name, "Primary A30 workspace", now, now),
+        )
         record_audit_event(
             conn,
             tenant_id=tenant_id,
@@ -340,10 +351,21 @@ def register_account(request: Request, body: RegisterRequest):
             resource_id=user_id,
             outcome="success",
         )
+        record_audit_event(
+            conn,
+            tenant_id=tenant_id,
+            actor_type="user",
+            actor_id=user_id,
+            action="project.created",
+            resource_type="project",
+            resource_id=project_id,
+            outcome="success",
+            metadata={"source": "registration_bootstrap"},
+        )
     capture_event("user_registered", user_id, {"signup_method": "password"})
     return ok_response(
         request,
-        {"user_id": user_id, "tenant_id": tenant_id, "tenant_slug": body.tenant_slug, "role": "owner"},
+        {"user_id": user_id, "tenant_id": tenant_id, "tenant_slug": body.tenant_slug, "project_id": project_id, "role": "owner"},
         status_code=201,
     )
 
