@@ -150,6 +150,13 @@ The production infrastructure checkpoint has advanced since the earlier Render-o
 
 - Cloudflare Pages `a30-ai-executive` is connected to My-workspace `main`; the Arabic login page is served, and same-origin API proxy checks for readiness, liveness, and the OpenAPI document succeeded.
 - Render API is live against the Neon PostgreSQL target. The Render-to-Neon migration marker identifies the intended Render source and records 33 migrated tables; Neon reports Alembic `0009_tenant_membership_rls`. The exact target aggregate is one row (the Alembic version row), so application tables currently contain no records.
-- A same-provider Neon branch recovery snapshot is ready and query-verified. It is not an independent off-site backup or a completed restore drill.
+- A same-project Neon recovery branch clone is ready and query-verified, and a manual Neon snapshot (`snap-shy-thunder-bbncmcdn`) was created. Automatic snapshot scheduling is unavailable on this project; neither recovery point replaces an independent encrypted off-site backup or a clean restore drill.
 - The original Render PostgreSQL Free database remains intact as a rollback source and expires 2026-12-24. Its database IP allowlist remains empty.
 - Production acceptance is still incomplete: independent encrypted backup and clean restore, scheduled retention, durable event transport/consumer acknowledgements, authenticated user-journey acceptance, independent worker, Android signing/device validation, and security/load/release sign-off remain open.
+
+### Registration and CI update — 2026-12-01
+
+- PR #31 corrected the migration CI fixture to use an isolated source database with the production-guarded name `a30_ai_platform_db`; main CI run [46538300757](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538300757) passed all six jobs.
+- PR #32 added atomic primary-project creation during registration and a regression test. The PR CI run [46538648045](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538648045) passed all six jobs.
+- The change is merged to main as `011fcee56248c2ceeb7db5c7df16244fc069ba4c`. Main CI [46538871568](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538871568) passed all six jobs, and Render deployment `dep-dc70k5ajnfac7382qqa0` is live. The new API instance passed readiness and is serving the registration bootstrap.
+- Remaining product gaps include password-reset delivery (no reset API or email sender), multi-project management UI, real tenant document/knowledge retrieval and external research tools, durable event transport, independent worker hosting, off-provider backup/restore, Android signing/device acceptance, and full production security/load approval.
