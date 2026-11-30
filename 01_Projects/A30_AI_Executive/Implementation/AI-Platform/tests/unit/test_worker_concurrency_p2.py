@@ -5,6 +5,8 @@ import os
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 from pathlib import Path
 from uuid import uuid4
 
@@ -22,7 +24,7 @@ os.environ["APP_ENV"] = "development"
 from app.db import db_session, init_db  # noqa: E402
 from app.helpers import enqueue_outbox_event  # noqa: E402
 from providers import ToolGateway, ToolResult  # noqa: E402
-from worker.main import _claim_task_ids, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks  # noqa: E402
+from worker.main import _claim_task_ids, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
 from worker.queue import RedisTaskQueue  # noqa: E402
 
 
@@ -193,6 +195,33 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             ev2 = conn.execute("SELECT published_at, last_error FROM outbox_events WHERE id = ?", (ev_id,)).fetchone()
             self.assertIsNotNone(ev2["published_at"])
             self.assertIsNone(ev2["last_error"])
+
+
+    def test_06_production_worker_requires_broker_for_outbox_dispatch(self) -> None:
+        observed: list[bool] = []
+
+        class StopWorkerLoop(Exception):
+            pass
+
+        def capture_dispatch(*, queue=None, require_broker: bool = False) -> int:
+            observed.append(require_broker)
+            return 0
+
+        production_settings = SimpleNamespace(is_production=True, model_provider="auto", worker_poll_interval=0)
+        with (
+            patch("worker.main.settings", production_settings),
+            patch("worker.main.validate_security_config"),
+            patch("worker.main.init_db"),
+            patch("worker.main.RedisTaskQueue", return_value=object()),
+            patch("worker.main.process_pending_tasks", return_value=0),
+            patch("worker.main.dispatch_outbox_events", side_effect=capture_dispatch),
+            patch("worker.main.check_stale_agent_heartbeats", return_value=0),
+            patch("worker.main.time.sleep", side_effect=StopWorkerLoop),
+        ):
+            with self.assertRaises(StopWorkerLoop):
+                run_forever()
+
+        self.assertEqual(observed, [True])
 
 
 if __name__ == "__main__":
