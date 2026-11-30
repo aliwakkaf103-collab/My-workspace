@@ -16,6 +16,11 @@ MARKER_SCHEMA = "a30_migration_control"
 MARKER_TABLE = "migration_state"
 
 
+def _pg_tool(name: str) -> str:
+    versioned = Path("/usr/lib/postgresql/16/bin") / name
+    return str(versioned) if versioned.is_file() else name
+
+
 def _run(command: list[str]) -> None:
     # Never print command arguments: database URLs contain credentials.
     result = subprocess.run(command, check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -64,7 +69,7 @@ def _migration_completed(target_url: str) -> bool:
 def _schema_digest(url: str, directory: Path, filename: str) -> str:
     output = directory / filename
     _run([
-        "pg_dump", "--schema-only", "--no-owner", "--no-privileges",
+        _pg_tool("pg_dump"), "--schema-only", "--no-owner", "--no-privileges",
         "--no-password", "--dbname", url, "--file", str(output),
     ])
     return hashlib.sha256(output.read_bytes()).hexdigest()
@@ -134,7 +139,7 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
         if not dump_file.is_file() or dump_file.stat().st_size == 0:
             raise RuntimeError("Source database dump is empty; migration stopped")
 
-        _run(["pg_restore", "--list", str(dump_file)])
+        _run([_pg_tool("pg_restore"), "--list", str(dump_file)])
 
         print("Restoring source snapshot into the dedicated Neon migration database.", flush=True)
         _run([
