@@ -141,6 +141,8 @@ app.add_middleware(
         "X-Correlation-ID",
         "X-Trace-ID",
         "Idempotency-Key",
+        "X-POSTHOG-DISTINCT-ID",
+        "X-POSTHOG-SESSION-ID",
     ],
 )
 
