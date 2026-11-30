@@ -164,10 +164,10 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
             diff = list(difflib.unified_diff(
                 source_lines, target_lines, fromfile="render-source", tofile="neon-target", lineterm=""
             ))
-            summary = "\\n".join(diff[:100])
+            summary = "\n".join(diff[:100])
             raise RuntimeError(
                 "Source and Neon schema digests differ; source remains unchanged. "
-                "First schema differences:\\n" + summary
+                "First schema differences:\n" + summary
             )
 
         print("Comparing every application table row count.", flush=True)
