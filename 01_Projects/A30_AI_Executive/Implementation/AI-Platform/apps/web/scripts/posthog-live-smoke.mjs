@@ -123,11 +123,15 @@ try {
   }));
 
   await page.evaluate(() => {
-    window.posthog.capture("a30_live_integration_smoke_test", {
-      source: "github_actions_live_browser",
-      integration: "posthog",
-      $process_person_profile: false,
-    });
+    window.posthog.capture(
+      "a30_live_integration_smoke_test",
+      {
+        source: "github_actions_live_browser",
+        integration: "posthog",
+        $process_person_profile: false,
+      },
+      { send_instantly: true },
+    );
   });
   await page.waitForTimeout(15_000);
 
