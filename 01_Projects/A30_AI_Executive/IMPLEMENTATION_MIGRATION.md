@@ -199,6 +199,7 @@ Both existing services now deploy from My-workspace `main`, commit `fcf6b525607d
 
 - Backend deployment: `dep-dc6cpfh5efls73b9mo4g`, live at 2026-11-30 01:09:58 UTC.
 - Web deploy: `dep-dc6cpfh5efls73d0oi8g`, live at 2026-11-30 01:09:32 UTC.
+- The Render static-site environment variable `VITE_API_URL` was set to `https://a30-ai-platform-api.onrender.com/api/v1` (merged update; no existing environment variables were replaced). Follow-up deployment `dep-dc6d3mcipgvc73ciogbg` went live at 2026-11-30 01:31:44 UTC. This fixes the frontend's default relative `/api/v1` base against the separate API host.
 - API readiness endpoint returned HTTP 200 and `{"data":{"status":"ready"}}`; the web app title and Arabic login page loaded.
 - Old Blueprint `exs-dc694nm1egvs73ec2mp0` now returns 404.
 - No service plans or paid infrastructure were changed.
