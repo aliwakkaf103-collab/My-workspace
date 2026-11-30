@@ -268,3 +268,14 @@ This section supersedes earlier deployment statements in this migration chronolo
 ### TinyFish replacement decision
 
 TinyFish is not to be used further because its recorded balance was negative. The recommended no-vendor-fee browser automation stack is Playwright + Chromium, with the official Playwright MCP server when an AI-agent interface is needed. Run locally or self-host on owner-controlled compute. GitHub Actions can run deterministic browser tests at no additional runner charge for this public repository, but it is not a persistent interactive browser session. Self-hosted Browserless is an optional remote Chromium endpoint requiring owner-managed hosting. No replacement has yet been deployed or connected.
+
+## Neon Free standby provisioned — 2026-11-30 19:50 UTC
+
+- Created a new Neon project named **A30 AI Executive** under the existing Free v3 organization: project ID `proud-frog-96448138`, PostgreSQL 16, AWS `us-east-1` (N. Virginia), matching the live Render database's Virginia region.
+- Default branch `main` is ready. The project is configured at 0.25 CU minimum/maximum with the provider's Free scale-to-zero default. Initial project usage counters reported zero compute, active time, storage, writes, and data transfer.
+- The new database `a30_ai_platform_db` currently contains **no application tables or production data**. No production connection string was installed in Render, no app traffic was redirected, and no source database was modified.
+- No snapshot exists yet. The project is a prepared standby target only, not a completed migration or backup.
+- Existing Render PostgreSQL remains the production source: PostgreSQL 16, Virginia, Free, available, expiry `2026-12-24T14:15:50Z`, external IP allowlist empty. The hosted Render MCP still cannot connect because its outbound address cannot be allowlisted. No production `pg_dump`, restore drill, or data copy has been completed.
+- Existing Render Key Value remains Free with `persistenceMode=off`; it is volatile and has not been replaced.
+- **Cutover rule:** do not replace the Render production `DATABASE_URL`, alter the production schema, or delete the Render database until a real production dump has been taken through an authorized network path, restored into Neon, and independently verified (including tenant RLS and core data counts). Keep the Render database intact until after the cutover and rollback window.
+- This provisioning used the already-connected Neon Free account; no paid plan, billing method, Cloudflare R2, or paid Render resource was added.
