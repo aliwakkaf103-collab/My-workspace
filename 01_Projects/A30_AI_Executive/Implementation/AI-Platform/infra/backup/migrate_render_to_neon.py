@@ -187,10 +187,10 @@ def _grant_runtime_role(target_url: str) -> None:
         # The source snapshot may legitimately predate this optional table.
         # Apply the immutable-audit restriction only when the restored table exists.
         conn.execute(
-            "DO $ BEGIN "
+            "DO $$ BEGIN "
             "IF to_regclass('public.audit_events') IS NOT NULL THEN "
             "REVOKE UPDATE, DELETE ON TABLE public.audit_events FROM ai_app_user; "
-            "END IF; END $"
+            "END IF; END $$"
         )
 
 
