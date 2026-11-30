@@ -48,7 +48,7 @@ async function waitForApiConfig() {
 }
 
 const config = await waitForApiConfig();
-const directResponse = await fetch(`${config.host.replace(/\\/$/, "")}/capture/`, {
+const directResponse = await fetch(new URL("/capture/", config.host).toString(), {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({
