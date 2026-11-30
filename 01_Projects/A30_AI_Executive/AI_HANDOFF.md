@@ -195,3 +195,55 @@ The initial failed attempts used an empty root directory, causing npm to search 
 - The deployment was initiated using the dashboard's retry/redeploy action and is recorded by Cloudflare as `ad_hoc` for commit `a023158`. Automatic production deployment is enabled in project configuration, but a subsequent GitHub push-triggered deployment has not yet been independently observed.
 - The API proxy Function was compiled and included in the deployment. A live HTTP request through `/api/*` to Render and a browser-level visual acceptance test of the Pages URL have not yet been completed in this verification run; do not claim those runtime checks passed.
 - The canonical Pages domain and versioned deployment URL are recorded above. Continue with external HTTP/UI smoke tests and an API proxy readiness test when a network-capable browser/runtime is available.
+
+
+## Cloudflare Pages and end-to-end follow-up verification — 2026-11-30 UTC
+
+This follow-up supersedes the pending-check statements in the preceding deployment section. All checks listed below were completed after the initial deployment and after merging PR #13.
+
+### GitHub documentation and CI
+
+- PR #13 (`docs(a30): record successful Cloudflare Pages deployment`) was merged using squash merge.
+- Merge commit on `main`: `761b71bc959dc3023b9f43f25401d45fa7743733`.
+- The associated `A30 Source Validation` workflow run `46398255168` completed successfully: all six jobs passed.
+- Passed jobs: Dependency, Secret & Container Security Gate; Python Unit, Contract & Security Tests; Web Production Build & Playwright E2E; Android Kotlin Unit Tests & APK Build; PostgreSQL Migrations & Tenant RLS Integration; Workspace Source Validation Gate.
+- No failed jobs or failed steps were reported.
+
+### GitHub push-to-production deployment
+
+- Cloudflare automatically detected the merge commit pushed to `main` and created a production deployment.
+- Deployment ID: `03806c3e-768f-4109-ae41-614f3eea7f44`.
+- Deployment URL: [https://03806c3e.a30-ai-executive.pages.dev](https://03806c3e.a30-ai-executive.pages.dev).
+- Trigger: `github:push`, branch `main`, merge commit `761b71bc959dc3023b9f43f25401d45fa7743733`.
+- All Cloudflare stages completed successfully: queued, initialize, clone_repo, build, deploy.
+- Final deploy stage status: `success`, completed 2026-11-30 10:27:31 UTC.
+- This verifies the GitHub-to-Cloudflare automatic production deployment path. Preview deployments remain intentionally disabled; feature/documentation branches are skipped with `preview_deployments_disabled`.
+
+### Browser and same-origin API proxy smoke tests
+
+The latest production deployment was opened in a live browser:
+
+- The root page rendered the A30 AI Executive login screen in Arabic with RTL direction.
+- Visible controls included email/password fields, login, create-account/workspace, password recovery, and English/LTR language toggle.
+- No sign-in or user data modification was performed.
+- Request to `https://03806c3e.a30-ai-executive.pages.dev/api/v1/readyz` returned HTTP `200 OK`.
+- JSON readiness payload reported `data.status=ready` and `meta.schema_version=1.0`.
+- This verifies the deployed Cloudflare Pages Function proxy successfully reached the Render API.
+
+### Render cold-start behavior observed
+
+- The first Pages proxy smoke test returned HTTP 502 with a Render-generated “service currently unavailable” response.
+- Directly checking the Render readiness endpoint showed the service in a Render “Service Waking Up” cold-start state. After approximately 60+ seconds and repeated GET attempts, it returned HTTP 200 with `data.status=ready`.
+- Repeating the Pages same-origin proxy test after the cold start returned HTTP 200 with `data.status=ready`.
+- The Render API service is on the Free plan and may sleep after inactivity. A first request after idle time can therefore be delayed and may temporarily return 502 while the service wakes. No paid plan or billing change was made.
+
+### Final verified deployment state
+
+- Production Pages project: `a30-ai-executive`; canonical domain: [https://a30-ai-executive.pages.dev](https://a30-ai-executive.pages.dev).
+- Latest verified GitHub-triggered production deployment: `03806c3e-768f-4109-ae41-614f3eea7f44`, commit `761b71bc959dc3023b9f43f25401d45fa7743733`.
+- Frontend browser smoke test: passed.
+- Arabic RTL rendering: passed.
+- Pages-to-Render same-origin API proxy readiness test: passed (HTTP 200, ready).
+- GitHub-to-Cloudflare automatic production deployment: passed.
+- CI workflow for PR #13: all six jobs passed.
+- No application source files, authentication data, Render environment variables, database contents, or infrastructure plans were changed during these verification steps.
