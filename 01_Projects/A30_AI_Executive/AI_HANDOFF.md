@@ -72,11 +72,15 @@ Both live services now point to `https://github.com/aliwakkaf103-collab/My-works
 
 ### Cloudflare connection and Pages status
 
-- Cloudflare API connection is authenticated to the user's account; account has no existing Pages projects, Workers scripts, D1 databases, KV namespaces, or zones. R2 is not enabled.
+- Cloudflare API connection is authenticated to the user's account. A read-only Pages project listing returned zero projects; no Pages deployment exists.
 - The official GitHub App **Cloudflare Workers & Pages** is installed with **Only select repositories** and access to exactly `aliwakkaf103-collab/My-workspace`.
-- A Cloudflare Pages project creation attempt still returns HTTP 401 / error 8000011: “There is an internal issue with your Cloudflare Pages Git installation.” No Pages project or deployment has been created.
+- The user completed the TinyFish Cloudflare sign-in flow on 2026-11-30 at 06:53:33 UTC; TinyFish now records `cloudflare.com` as signed in. This confirms a saved browser sign-in, not that the Pages Git integration is healthy.
+- A read-only TinyFish dashboard inspection run ([run details](https://agent.tinyfish.ai/runs/f4ea69ce-ce23-42f9-8673-d16b3f0c7131)) was blocked by Cloudflare's interactive security verification screen (“Performing security verification” / “Verify you are human”). The dashboard did not load, so the Pages Git integration could not be inspected or repaired through the UI.
+- A fresh Pages project creation attempt on 2026-11-30 again returned HTTP 401 / Cloudflare error 8000011: “There is an internal issue with your Cloudflare Pages Git installation.” The API connection has the Pages Write permission, so this response identifies the Pages Git installation as the blocker rather than a missing Pages Write scope. No Pages project or deployment was created.
+- Cloudflare support feedback was submitted for the broken Pages Git installation (submission `f3c3e3ed-40b5-4774-95d6-661a8723d151`).
 - A same-origin Pages Function proxy for `/api/*` was added at `apps/web/functions/api/[[path]].ts` in PR [#6](https://github.com/aliwakkaf103-collab/My-workspace/pull/6). PR #6 merged as commit `1b188d3e94ab10ed4692fbeacd0250d4abf4cd83`; all six jobs passed in run [46334356585](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46334356585). The function requires the Pages environment variable `API_ORIGIN=https://a30-ai-platform-api.onrender.com`. It is not active until Pages is created and deployed.
-- The browser sign-in/setup for Cloudflare Dashboard is still pending. The ChatGPT Cloudflare API connection and the Cloudflare dashboard/GitHub authorization are separate connection paths.
+- Current build settings intended for Pages: root directory `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`; build command `npm ci && npm run build`; output directory `dist`; production branch `main`. Configure `API_ORIGIN=https://a30-ai-platform-api.onrender.com` as a Pages environment variable after project creation.
+- The remaining external blocker is Cloudflare's dashboard security challenge and/or its internally failing Pages Git installation. Do not repeatedly retry project creation until the Git installation is repaired or Cloudflare support responds.
 
 ### Repository visibility
 
