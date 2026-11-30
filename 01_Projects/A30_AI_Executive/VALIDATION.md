@@ -331,3 +331,11 @@ This CI run verifies package installation/CLI startup and the existing A30 web E
 - This validates the connected Cloudflare connector → Browser Run → Playwright path. It does not validate an MCP initialize/tools-list handshake or a custom MCP connection in ChatGPT mobile.
 - No Worker or public endpoint was deployed; no production services, repository secrets, or paid resources were changed.
 - Free allowance: 10 browser minutes/day and 3 concurrent Browser Sessions; current remaining quota was not queried.
+
+
+### Follow-up smoke test against the deployed A30 site — 2026-11-30 UTC
+
+- Cloudflare Browser Run opened https://a30-ai-executive.pages.dev successfully (HTTP 200) and returned the expected page title, confirming the cloud browser can reach the deployed frontend.
+- The page remained at its session-verification/loading message during this check. Its same-origin /api/v1/readyz request returned HTTP 502.
+- A separate direct request to https://a30-ai-platform-api.onrender.com/api/v1/readyz returned HTTP 503 with Render's "SERVICE WAKING UP" response. This is consistent with the already documented Render Free cold-start behavior, but a successful post-wake retry was not completed in this check. Do not treat this as a Browser Run failure or as proof that the API is permanently down.
+- No application settings, production data, credentials, or hosting configuration were changed. The API readiness path needs a fresh recheck after the Render service finishes waking.
