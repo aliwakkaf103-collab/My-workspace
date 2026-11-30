@@ -13,6 +13,7 @@ import {
 } from "./screens/KnowledgeAndGovernanceScreens";
 import { SocSecurityScreen } from "./screens/SocSecurityScreen";
 import { TranslationKey } from "./i18n/translations";
+import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
 
 type ScreenId =
   | "dashboard"
@@ -90,6 +91,8 @@ function DashboardApp() {
         apiFetch<ApiList>("/soc/incidents").catch(() => ({ items: [] })),
       ]);
       setMe(meRes);
+      const currentUser = meRes.user as Record<string, unknown> | undefined;
+      if (typeof currentUser?.id === "string") identifyUser(currentUser.id);
       setProjects(p.items);
       setConversations(c.items);
       setTasks(tk.items);
@@ -136,10 +139,16 @@ function DashboardApp() {
     }
   }, [authenticated, loadAll]);
 
+  useEffect(() => {
+    if (authenticated) captureEvent("app_screen_viewed", { screen });
+  }, [authenticated, screen]);
+
   async function handleLogout() {
     try {
       await apiFetch("/auth/logout", { method: "POST" });
     } finally {
+      resetAnalytics();
+      setMe(null);
       setAuthenticated(false);
     }
   }
