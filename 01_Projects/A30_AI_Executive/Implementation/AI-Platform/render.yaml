@@ -3,7 +3,7 @@ services:
     name: AI-Platform
     runtime: static
     repo: https://github.com/aliwakkaf103-collab/My-workspace
-    branch: migration/render-cutover-draft
+    branch: main
     rootDir: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
@@ -13,7 +13,7 @@ services:
     name: a30-ai-platform-api
     runtime: docker
     repo: https://github.com/aliwakkaf103-collab/My-workspace
-    branch: migration/render-cutover-draft
+    branch: main
     rootDir: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
     dockerContext: .
     dockerfilePath: infra/containers/Dockerfile.api
