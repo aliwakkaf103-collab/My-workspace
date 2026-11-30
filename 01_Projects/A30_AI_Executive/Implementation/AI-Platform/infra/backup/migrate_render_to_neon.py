@@ -113,7 +113,7 @@ def _source_dump_rls_window(source_url: str):
     A role without BYPASSRLS or table ownership is never granted extra access.
     """
     changed: list[tuple[str, str]] = []
-    with psycopg.connect(source_url, autocommit=True) as conn:
+    with psycopg.connect(source_url) as conn:
         current_user, is_superuser, bypass_rls = conn.execute(
             "SELECT current_user, r.rolsuper, r.rolbypassrls "
             "FROM pg_roles r WHERE r.rolname = current_user"
@@ -129,25 +129,32 @@ def _source_dump_rls_window(source_url: str):
             "AND n.nspname NOT IN ('pg_catalog', 'information_schema') "
             "ORDER BY n.nspname, c.relname"
         ).fetchall()
-        for schema_name, table_name, owner_name, force_rls in protected:
-            if owner_name != current_user:
-                raise RuntimeError(
-                    "The Render migration connection cannot perform a complete backup: "
-                    f"role {current_user!r} does not own RLS-protected table "
-                    f"{schema_name}.{table_name!s} and does not have BYPASSRLS. "
-                    "Use the database owner migration connection; do not enable row-filtered dumps."
-                )
-            if force_rls:
-                conn.execute(
-                    sql.SQL("ALTER TABLE {}.{} NO FORCE ROW LEVEL SECURITY").format(
-                        sql.Identifier(schema_name), sql.Identifier(table_name)
-                    )
-                )
-                changed.append((schema_name, table_name))
 
-    if changed and os.environ.get("A30_MAINTENANCE_MODE", "false").lower() not in {"1", "true", "yes"}:
+    force_targets = []
+    for schema_name, table_name, owner_name, force_rls in protected:
+        if owner_name != current_user:
+            raise RuntimeError(
+                "The Render migration connection cannot perform a complete backup: "
+                f"role {current_user!r} does not own RLS-protected table "
+                f"{schema_name}.{table_name!s} and does not have BYPASSRLS. "
+                "Use the database owner migration connection; do not enable row-filtered dumps."
+            )
+        if force_rls:
+            force_targets.append((schema_name, table_name))
+
+    if force_targets and os.environ.get("A30_MAINTENANCE_MODE", "false").lower() not in {"1", "true", "yes"}:
         raise RuntimeError("RLS-safe migration requires A30_MAINTENANCE_MODE=true")
+
     try:
+        if force_targets:
+            with psycopg.connect(source_url, autocommit=True) as conn:
+                for schema_name, table_name in force_targets:
+                    conn.execute(
+                        sql.SQL("ALTER TABLE {}.{} NO FORCE ROW LEVEL SECURITY").format(
+                            sql.Identifier(schema_name), sql.Identifier(table_name)
+                        )
+                    )
+                    changed.append((schema_name, table_name))
         yield
     finally:
         if changed:
