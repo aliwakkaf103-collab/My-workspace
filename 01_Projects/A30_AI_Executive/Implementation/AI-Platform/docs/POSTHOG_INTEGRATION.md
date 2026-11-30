@@ -10,12 +10,12 @@ PostHog is used for product analytics and exception tracking. It is not a replac
 
 ### Web client
 
-The Vite/React client loads the official PostHog JavaScript snippet from the project host. Configure these build-time variables on every web deployment target:
+The Vite/React client loads the official PostHog JavaScript snippet from the project host. It first uses build-time Vite variables; if those are unavailable, it obtains the public ingestion configuration from the Cloudflare Pages Function `/analytics-config` or the API endpoint `/api/v1/analytics/config`. Configure these variables on every web deployment target:
 
 - `VITE_POSTHOG_PROJECT_TOKEN`
 - `VITE_POSTHOG_HOST=https://us.i.posthog.com`
 
-The project token is a client-side ingestion key, not a personal API key. Keep it in the hosting provider's environment configuration rather than committing it to Git. If it is absent, production builds and app startup continue without analytics; development emits a warning.
+The project token is a client-side ingestion key, not a personal API key. Keep it in the hosting provider's environment configuration rather than committing it to Git. The API configuration endpoint returns only this public ingestion key and host; it never returns personal API keys or user data. If the token is absent, production builds and app startup continue without analytics; development emits a warning.
 
 Automatic pageview and interaction capture are provided by the SDK. The app additionally captures `app_screen_viewed` for internal navigation and identifies a signed-in user by the stable database user ID. Logout resets the PostHog identity.
 
