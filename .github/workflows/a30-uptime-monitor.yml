@@ -2,6 +2,10 @@ name: A30 Uptime Monitor
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/a30-uptime-monitor.yml'
   schedule:
     - cron: '23 */6 * * *'
 
