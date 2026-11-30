@@ -184,7 +184,14 @@ def _grant_runtime_role(target_url: str) -> None:
             "ALTER DEFAULT PRIVILEGES IN SCHEMA public "
             "GRANT USAGE, SELECT ON SEQUENCES TO ai_app_user"
         )
-        conn.execute("REVOKE UPDATE, DELETE ON audit_events FROM ai_app_user")
+        # The source snapshot may legitimately predate this optional table.
+        # Apply the immutable-audit restriction only when the restored table exists.
+        conn.execute(
+            "DO $ BEGIN "
+            "IF to_regclass('public.audit_events') IS NOT NULL THEN "
+            "REVOKE UPDATE, DELETE ON TABLE public.audit_events FROM ai_app_user; "
+            "END IF; END $"
+        )
 
 
 def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) -> None:
