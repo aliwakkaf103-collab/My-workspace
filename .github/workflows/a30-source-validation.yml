@@ -249,10 +249,15 @@ jobs:
           /usr/lib/postgresql/16/bin/pg_restore --version
       - name: Verify non-destructive Render-to-Neon migration logic on isolated PostgreSQL instances
         env:
-          SOURCE_DATABASE_URL: ${{ env.TEST_POSTGRES_URL }}
+          SOURCE_DATABASE_URL: postgresql://postgres:postgres-test-password@localhost:5432/a30_ai_platform_db
           TARGET_ADMIN_URL: postgresql://postgres:postgres-target-password@localhost:5433/postgres
           TARGET_DATABASE_URL: postgresql://postgres:postgres-target-password@localhost:5433/a30_migration_target
         run: |
+          # The migration guard intentionally accepts only the production source
+          # database name. Build that exact source name on an isolated CI server;
+          # keep the separate a30_test database dedicated to the RLS integration suite.
+          psql "$TEST_POSTGRES_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE a30_ai_platform_db;"
+          DATABASE_URL="$SOURCE_DATABASE_URL" alembic -c migrations/alembic.ini upgrade head
           psql "$TARGET_ADMIN_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE a30_migration_target;"
           PYTHONPATH=apps/api:apps/worker:packages/domain:packages/contracts:packages/policies:packages/providers python -c "from infra.backup.migrate_render_to_neon import migrate_render_to_neon; migrate_render_to_neon('$SOURCE_DATABASE_URL', '$TARGET_DATABASE_URL', '$POSTGRES_APP_PASSWORD')"
           psql "$TARGET_DATABASE_URL" -v ON_ERROR_STOP=1 -Atqc "SELECT status || ':' || table_count || ':' || row_count FROM a30_migration_control.migration_state WHERE status='completed';"
