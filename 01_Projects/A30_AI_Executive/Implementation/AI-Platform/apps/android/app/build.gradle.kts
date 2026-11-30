@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+apply(plugin = "com.posthog.android")
+
 val releaseApiBaseUrl = providers.gradleProperty("A30_API_BASE_URL").orNull
     ?: System.getenv("A30_API_BASE_URL")
 val releaseApiBaseUrlForBuild = releaseApiBaseUrl
