@@ -180,6 +180,11 @@ This section supersedes earlier statements in this historical record that Render
 - The 147-file P9.3 + PR #10 source snapshot, all six ZIP archives, PR #7–#10 patches, and 12-branch/0-tag source Git bundle remain under `01_Projects/A30_AI_Executive/Implementation/`.
 - The complete owner ZIP backup previously verified has SHA-256 `5942c52a60e2b39cae851b099f55f0cb9de3ce29a7910204f1c46f35159e3515`; a later refreshed local copy was also verified with SHA-256 `3ec28c24a8ca7a769511adb359905ba4f55230c95225dd7b68d6a2f20fe98b19`. Keep at least one copy outside GitHub; Actions artifacts expire 2027-02-28.
 
+### Repository visibility
+
+- My-workspace currently reports `visibility=public` (`private=false`), which conflicts with the privacy baseline in `AGENTS.md` and the root `README.md`.
+- No visibility change was made. Treat the repository as publicly readable and do not add secrets, credentials, or confidential personal information. Changing visibility can affect integrations and is recorded as an owner-controlled security decision.
+
 ### Render cutover applied and verified
 
 Both existing services now deploy from My-workspace `main`, commit `fcf6b525607dc8688f99b9ddd606630cdc5ed405`:
