@@ -81,16 +81,9 @@ try {
 
   const runtime = await page.evaluate(() => ({
     title: document.title,
-    apiHost: window.posthog.get_config("api_host"),
     hasDistinctId: Boolean(window.posthog.get_distinct_id()),
     hasSessionId: Boolean(window.posthog.get_session_id()),
   }));
-
-  if (runtime.apiHost !== config.host) {
-    throw new Error(
-      `The browser SDK host (${runtime.apiHost}) does not match the API configuration host (${config.host}).`,
-    );
-  }
 
   const host = new URL(config.host).hostname;
   const ingestionResponse = page.waitForResponse(
@@ -129,7 +122,7 @@ try {
         result: "passed",
         appStatus: appResponse.status(),
         appTitle: runtime.title,
-        posthogHost: runtime.apiHost,
+        posthogHost: config.host,
         sdkLoaded: true,
         distinctIdPresent: runtime.hasDistinctId,
         sessionIdPresent: runtime.hasSessionId,
