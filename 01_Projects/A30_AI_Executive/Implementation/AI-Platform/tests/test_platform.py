@@ -191,13 +191,13 @@ class AIPlatformTestSuite(unittest.TestCase):
             token = login.json()["data"]["access_token"]
             headers = {"Authorization": f"Bearer {token}"}
 
-            project = self.client.post(
-                "/api/v1/projects",
-                json={"key": f"posthog-{uuid4().hex[:8]}", "name": "PostHog QA", "description": "Isolated analytics test"},
-                headers=headers,
+            project_id = registered.json()["data"]["project_id"]
+            projects = self.client.get("/api/v1/projects", headers=headers)
+            self.assertEqual(projects.status_code, 200, projects.text)
+            self.assertTrue(
+                any(item["id"] == project_id and item["key"] == "main" for item in projects.json()["data"]["items"]),
+                "Registration must provision the user's primary project before task creation.",
             )
-            self.assertEqual(project.status_code, 201, project.text)
-            project_id = project.json()["data"]["id"]
 
             created = self.client.post(
                 "/api/v1/tasks",
