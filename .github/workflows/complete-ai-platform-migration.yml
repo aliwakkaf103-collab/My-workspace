@@ -102,10 +102,11 @@ jobs:
 
           if checked != 147:
               raise SystemExit(f"Expected 147 source files, verified {checked}")
-          expected_missing = {"7x10.zip", "7x1last.zip", "7x9.zip"}
-          if set(copied) != expected_missing:
-              raise SystemExit(f"Unexpected copied-file set: {copied}")
-          print(f"Verified {checked}/147 exact Git blob hashes; copied {len(copied)} missing archives.")
+          required_archives = {"7x10.zip", "7x1last.zip", "7x9.zip"}
+          missing_required = sorted(name for name in required_archives if not (destination / name).is_file())
+          if missing_required:
+              raise SystemExit(f"Required historical archives are still missing: {missing_required}")
+          print(f"Verified {checked}/147 exact Git blob hashes; newly copied {len(copied)} archives.")
           PY
 
       - name: Commit the restored archives to My-workspace main
