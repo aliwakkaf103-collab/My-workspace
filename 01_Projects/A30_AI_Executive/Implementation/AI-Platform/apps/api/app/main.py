@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from contextlib import asynccontextmanager
@@ -145,6 +146,23 @@ app.add_middleware(
         "X-POSTHOG-SESSION-ID",
     ],
 )
+
+
+@app.middleware("http")
+async def maintenance_mode_middleware(request: Request, call_next):
+    maintenance_enabled = os.getenv("A30_MAINTENANCE_MODE", "false").lower() in {"1", "true", "yes"}
+    health_paths = {
+        "/api/v1/livez", "/api/v1/readyz",
+        "/api/v1/health/live", "/api/v1/health/ready",
+    }
+    if maintenance_enabled and request.method != "OPTIONS" and request.url.path not in health_paths:
+        return error_response(
+            request,
+            status_code=503,
+            code="MAINTENANCE_MODE",
+            message="The service is temporarily unavailable for a scheduled database migration",
+        )
+    return await call_next(request)
 
 
 @app.middleware("http")
