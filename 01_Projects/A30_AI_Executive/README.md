@@ -60,3 +60,8 @@ Cloud vendor/region, model provider accounts, actual budget amounts and quotas, 
 ## Implementation entry gate
 
 Treat the copied P9.3 + PR #10 source snapshot as the current advanced baseline and V5 as a historical handoff artifact; preserve existing code and do not rebuild from scratch. Close the remaining release blockers documented in [VALIDATION.md](VALIDATION.md), establish durable production infrastructure and backups, complete Android signing/device validation, and prove the full task lifecycle before expanding the system. Preserve the modular-monolith approach; do not build all 25 engines as separate microservices at once. Every phase must satisfy its mapped acceptance tests before expansion.
+
+
+## Password recovery deployment — 2026-12-01 UTC
+
+PR [#42](https://github.com/aliwakkaf103-collab/My-workspace/pull/42) is merged as `c159b085d4e7aa7f316dc10953259f61f7a20ad4`. Main CI [46628937638](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46628937638) passed all six jobs. Cloudflare Pages production deployment `4aef9f5b` and Render API deployment `dep-dc7a94ajnfac739lvi20` are live from that commit. Fresh direct API and Pages-proxy readiness checks both returned HTTP 200; deployed OpenAPI contains both password-reset endpoints. Neon confirms Alembic `0010_password_reset_tokens` and the token table exist. **Email delivery is not enabled:** SMTP host, verified sender, and credentials are not configured, so the reset-request endpoint fails closed with 503 until configured. PR [#43](https://github.com/aliwakkaf103-collab/My-workspace/pull/43) adds immediate access-token revocation through `token_version`; it is pending CI/merge/deploy.

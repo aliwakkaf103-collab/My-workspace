@@ -185,3 +185,13 @@ The production infrastructure checkpoint has advanced since the earlier Render-o
 - Android debug APK is built against the deployed API, but physical Galaxy A30 / Android 11 testing remains pending; release APK is unsigned. Password recovery remains a UI-only informational view: no reset API or transactional email sender was found in the current implementation.
 - Security/configuration observations: GitHub reports My-workspace as **public**, despite the workspace privacy baseline; `main` is also unprotected with no required status checks. No visibility or branch-protection changes were made. Render API and Web ingress allow `0.0.0.0/0`; Neon has `block_public_connections=false` and an empty IP allowlist. Review network restrictions before production hardening. The latest Gitleaks CI scan passed, but public visibility means all tracked files must be treated as publicly readable.
 - This is a documentation/evidence checkpoint only. No production data, service configuration, repository visibility, or paid resources were changed during the audit.
+
+
+### Account recovery session-hardening follow-up — 2026-12-01 UTC
+
+The password-reset flow in PR #42 revokes all refresh-token rows, but access JWTs are stateless. Follow-up branch `fix/a30-immediate-session-revocation` adds a per-user token version so password reset also invalidates all existing access JWTs immediately. Migration `0011_user_token_version`, login claim issuance, request-time validation, and regression coverage are included. Await CI/merge/deploy before treating this hardening as active.
+
+
+### Password reset release checkpoint — 2026-12-01 UTC
+
+PR #42 is merged and deployed from main commit `c159b085d4e7aa7f316dc10953259f61f7a20ad4`. Six CI jobs, post-merge uptime, and PostHog verification passed. Cloudflare Pages and Render API are live; direct and proxy readiness returned HTTP 200. Production Neon is at Alembic `0010_password_reset_tokens` and the token table exists. SMTP credentials/sender are still absent, so reset requests fail closed with 503 and real email delivery is not accepted. PR #43 adds immediate access-token invalidation via per-user token version; awaiting CI and rollout.
