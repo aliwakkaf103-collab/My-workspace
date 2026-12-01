@@ -88,3 +88,6 @@ PR [#43](https://github.com/aliwakkaf103-collab/My-workspace/pull/43) is merged 
 - Main CI for the current commit passed all six jobs, including Python (89 tests in the latest PR run), PostgreSQL RLS/migrations, Web/Playwright, Android APK assembly, dependency/secret/container scanning, and workspace source validation.
 - Android debug APK bundle: [GitHub Actions run 46632645855](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46632645855), artifact `a30-workspace-android-apks` (expires 2027-03-01). Physical Galaxy A30 testing and release signing remain pending.
 - SMTP credentials and verified sender remain unconfigured; password reset intentionally fails closed with 503 until delivery is configured. The existing production account has no project record; create its first project through the Projects screen. No production project or password was changed in this release.
+
+
+**CI refresh (2026-12-01 UTC):** Latest main source-validation run [46645545597](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645545597) passed all six jobs on `55a0b45f962babb92efdaf078fe33d7b9d81f38d`. Latest-head production deployment and smoke checks still require verification; see [AI_HANDOFF.md](AI_HANDOFF.md).
