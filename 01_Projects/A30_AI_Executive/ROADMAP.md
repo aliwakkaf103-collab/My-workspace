@@ -260,3 +260,12 @@ This note supersedes the earlier 12:46 statement that a fresh proxy check was no
 - Phase 3 progress: the task-worker knowledge-search integration is implemented and CI-verified in PR, but production acceptance remains pending review, merge, deployment, and an authenticated end-to-end project-scoped test. The adjacent `document_reader` tool remains a placeholder and is the next retrieval gap to address.
 - Still open: durable outbox consumer acknowledgement/replay; SMTP sender/domain configuration; first-project creation for the existing tenant through the authenticated UI; Android release signing and physical Galaxy A30 validation; production monitoring, security/load tests and release acceptance; Render Free PostgreSQL expiry decision before 2026-12-24. Render administrative state remains unverified until the authorized workspace is selected. Owner-deferred off-site encrypted backup/restore remains deferred.
 - No production data, credentials, deployment settings, paid resources, or subscriptions were changed.
+
+
+## Retrieval tools follow-up — 2026-12-01 13:08 UTC
+
+- PR [#47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47) now covers both task retrieval tools: project-scoped `knowledge_search` and indexed-document `document_reader`.
+- `document_reader` requires a document ID in task input and returns at most five chunks only when the document is indexed and belongs to the current tenant/project. Missing or cross-project references fail closed. Retrieved text is marked untrusted.
+- Both tools require explicit scoped handlers; unconfigured instances fail closed. The worker passes its active tenant/project database context. Knowledge search uses local keyword-only retrieval and does not invoke an external embedding API.
+- Latest implementation commit `87cdecf33ae39a5be9b39b6ddda319ef2946903e`; PR CI [46652843735](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46652843735) passed all six jobs, including 92 Python tests. PR remains open and unmerged; production deployment is unchanged.
+- Phase 3 retrieval tool wiring is implemented and CI-verified in PR. Production acceptance still requires review, merge, deployment, and authenticated end-to-end testing with real project documents and tasks.
