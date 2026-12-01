@@ -316,5 +316,41 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             asyncio.run(bus.connect(create_stream=False))
 
 
+    def test_09_consumer_rejects_payload_tampering(self) -> None:
+        with db_session(tenant_id=self.tenant_id) as conn:
+            ev_id = enqueue_outbox_event(
+                conn,
+                tenant_id=self.tenant_id,
+                source="ai.test",
+                event_type="test.integrity.v1",
+                aggregate_type="task",
+                aggregate_id=str(uuid4()),
+                correlation_id=str(uuid4()),
+                data={"ok": True},
+            )
+            row = conn.execute("SELECT payload FROM outbox_events WHERE id = ?", (ev_id,)).fetchone()
+            event = json.loads(row["payload"])
+        event["data"]["ok"] = False
+        message = SimpleNamespace(
+            subject=f"a30.events.{self.tenant_id}",
+            data=json.dumps(event, ensure_ascii=False).encode("utf-8"),
+        )
+
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            asyncio.run(consume_outbox_message(message))
+
+        with db_session(tenant_id=self.tenant_id) as conn:
+            inbox_rows = conn.execute(
+                "SELECT event_id FROM inbox_events WHERE consumer_name = ? AND event_id = ?",
+                ("a30-outbox-inbox-v1", ev_id),
+            ).fetchall()
+            outbox = conn.execute(
+                "SELECT consumer_acknowledged_at FROM outbox_events WHERE id = ?",
+                (ev_id,),
+            ).fetchone()
+            self.assertEqual(inbox_rows, [])
+            self.assertIsNone(outbox["consumer_acknowledged_at"])
+
+
 if __name__ == "__main__":
     unittest.main()
