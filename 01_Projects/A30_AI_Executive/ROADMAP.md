@@ -237,3 +237,15 @@ Latest main source-validation run [46645545597](https://github.com/aliwakkaf103-
 - The immediate and recurring A30 continuation automation is configured for a daily 08:00 Asia/Damascus run. It is scheduled work, not a continuously running executor. The first run was requested immediately.
 
 The highest-priority remaining gates remain: SMTP credentials and verified sender for reset email; first project creation for the existing tenant via the supported UI; durable worker/outbox consumer acknowledgement and replay; tenant knowledge retrieval acceptance; Android signing and physical Galaxy A30 acceptance; production monitoring, security/load testing and release acceptance; Render Free PostgreSQL expiry decision before 2026-12-24. Owner-deferred independent off-site encrypted backup/restore remains deferred. No production data or paid infrastructure was changed in this verification.
+
+
+## Live readiness follow-up — 2026-12-01 12:50 UTC
+
+This note supersedes the earlier 12:46 statement that a fresh proxy check was not confirmed.
+
+- Current main head before this note: `3b68169930ffca63c023ed20d37b26ea60f5d5f5`; latest CI run [46649569331](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46649569331) passed all six jobs.
+- Cloudflare Pages deployment [77ed1775](https://77ed1775.a30-ai-executive.pages.dev) completed successfully from that head.
+- Fresh live checks: Pages same-origin `/api/v1/readyz` HTTP 200 with `status=ready`; direct Render API `/api/v1/readyz` HTTP 200 with `status=ready`. The proxy-to-API route is therefore currently operational. Authenticated journeys remain untested.
+- Neon remains at Alembic `0011_user_token_version`; one user/tenant/membership exist and project/task/memory/document/outbox/approval tables have zero rows. Do not create production data except through the supported authenticated UI flow.
+- Resend Free is the recommended no-cost SMTP candidate (3,000/month, 100/day per its official pricing page); it requires a verified sending domain and API key. The Cloudflare account has no managed DNS zones. No account, domain, API key, paid tier, or sender was provisioned.
+- Render service metadata remains pending workspace confirmation in its connector; direct API readiness was checked independently. Main branch remains unprotected. No production data or paid infrastructure was changed.
