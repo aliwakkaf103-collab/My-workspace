@@ -26,7 +26,7 @@ from app.db import db_session, init_db  # noqa: E402
 from app.helpers import acknowledge_outbox_event, enqueue_outbox_event  # noqa: E402
 from providers import ToolGateway, ToolResult  # noqa: E402
 from worker.event_bus import NatsJetStreamEventBus  # noqa: E402
-from worker.main import _claim_task_ids, _handle_outbox_domain_event, consume_outbox_message, dead_letter_outbox_message, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
+from worker.main import _claim_task_ids, _handle_outbox_domain_event, check_stale_agent_heartbeats, consume_outbox_message, dead_letter_outbox_message, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
 from worker.queue import RedisTaskQueue  # noqa: E402
 
 
@@ -190,6 +190,38 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
         with db_session() as conn:
             row = conn.execute("SELECT status FROM tasks WHERE id = ?", (tid,)).fetchone()
             self.assertEqual(row["status"], "expired")
+
+    def test_13_stale_agent_heartbeat_emits_state_change_event(self) -> None:
+        definition_id = str(uuid4())
+        instance_id = str(uuid4())
+        operation_id = str(uuid4())
+        with db_session() as conn:
+            conn.execute(
+                """INSERT INTO agent_definitions
+                   (id, tenant_id, project_id, key, name, created_by, created_at, updated_at)
+                   VALUES (?, ?, ?, 'heartbeat-test', 'Heartbeat Test', ?, ?, ?)""",
+                (definition_id, self.tenant_id, self.project_id, self.user_id, utc_now(), utc_now()),
+            )
+            conn.execute(
+                """INSERT INTO agent_instances
+                   (id, tenant_id, project_id, definition_id, definition_version, state, autonomy_level, config, operation_id, last_heartbeat_at, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, 1, 'running', 1, '{}', ?, '2020-01-01T00:00:00Z', ?, ?)""",
+                (instance_id, self.tenant_id, self.project_id, definition_id, operation_id, utc_now(), utc_now()),
+            )
+
+        marked = check_stale_agent_heartbeats()
+        self.assertGreaterEqual(marked, 1)
+        with db_session() as conn:
+            instance = conn.execute("SELECT state FROM agent_instances WHERE id = ?", (instance_id,)).fetchone()
+            self.assertEqual(instance["state"], "degraded")
+            event = conn.execute(
+                "SELECT event_type, payload FROM outbox_events WHERE aggregate_id = ? AND tenant_id = ?",
+                (instance_id, self.tenant_id),
+            ).fetchone()
+            self.assertEqual(event["event_type"], "agent.state_changed.v1")
+            payload = json.loads(event["payload"])
+            self.assertEqual(payload["data"]["from"], "running")
+            self.assertEqual(payload["data"]["to"], "degraded")
 
     def test_12_terminal_tool_failure_emits_failed_domain_event(self) -> None:
         plan = {"steps": [{"step_id": "step-1", "order": 1, "tool_name": "calculator"}]}

@@ -1012,7 +1012,7 @@ def check_stale_agent_heartbeats() -> int:
     for tenant_id in _active_tenant_ids():
         with db_session(tenant_id=tenant_id) as conn:
             stale = conn.execute(
-                "SELECT id, tenant_id FROM agent_instances WHERE tenant_id = ? AND state = 'running' AND last_heartbeat_at < ?",
+                "SELECT id, tenant_id, operation_id FROM agent_instances WHERE tenant_id = ? AND state = 'running' AND last_heartbeat_at < ?",
                 (tenant_id, cutoff),
             ).fetchall()
             now = utc_now()
@@ -1020,6 +1020,16 @@ def check_stale_agent_heartbeats() -> int:
                 conn.execute(
                     "UPDATE agent_instances SET state = 'degraded', updated_at = ? WHERE id = ? AND tenant_id = ?",
                     (now, row["id"], tenant_id),
+                )
+                enqueue_outbox_event(
+                    conn,
+                    tenant_id=tenant_id,
+                    source="ai.agents",
+                    event_type="agent.state_changed.v1",
+                    aggregate_type="agent_instance",
+                    aggregate_id=str(row["id"]),
+                    correlation_id=str(row["operation_id"] or uuid4()),
+                    data={"instance_id": str(row["id"]), "from": "running", "to": "degraded", "reason": "heartbeat_timeout"},
                 )
                 marked += 1
     return marked
