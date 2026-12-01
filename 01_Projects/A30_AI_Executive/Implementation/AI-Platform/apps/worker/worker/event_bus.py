@@ -75,6 +75,10 @@ class NatsJetStreamEventBus:
                 subjects = list(info.config.subjects or [])
                 if self.subject_wildcard not in subjects:
                     raise RuntimeError("NATS JetStream stream does not include the A30 tenant event subject")
+                if info.config.storage != StorageType.FILE:
+                    raise RuntimeError("NATS JetStream event stream must use file storage")
+                if info.config.retention != RetentionPolicy.LIMITS:
+                    raise RuntimeError("NATS JetStream event stream must use limits retention")
             self._sub = None
         except Exception:
             await self.close()
