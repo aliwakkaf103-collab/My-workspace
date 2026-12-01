@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { apiFetch, ApiClientError } from "../api/client";
 import { Button, Card, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
@@ -17,9 +17,10 @@ function toWorkspaceSlug(value: string): string {
 
 function readResetToken(): string {
   if (typeof window === "undefined") return "";
-  const fragment = window.location.hash;
-  const query = fragment.includes("?") ? fragment.slice(fragment.indexOf("?") + 1) : "";
-  return new URLSearchParams(query).get("token") || "";
+  const resetWindow = window as Window & { __A30_PASSWORD_RESET_TOKEN__?: string };
+  const token = resetWindow.__A30_PASSWORD_RESET_TOKEN__ || "";
+  delete resetWindow.__A30_PASSWORD_RESET_TOKEN__;
+  return token;
 }
 
 export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void }) {
@@ -36,13 +37,6 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (resetToken && window.location.hash) {
-      // The token is removed from the address bar immediately after capture.
-      window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-    }
-  }, [resetToken]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
