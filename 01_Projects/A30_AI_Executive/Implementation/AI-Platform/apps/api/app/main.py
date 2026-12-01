@@ -1692,7 +1692,7 @@ def create_memory_item(
             aggregate_type="memory_item",
             aggregate_id=item_id,
             correlation_id=ctx.correlation_id,
-            data={"memory_item_id": item_id, "subject": body.subject, "category": body.category, "conflict_with_id": conflict_id},
+            data={"memory_item_id": item_id, "category": body.category, "conflict_with_id": conflict_id},
         )
     return ok_response(request, {"id": item_id, "status": "candidate", "conflict_with_id": conflict_id, "created_at": now}, status_code=201)
 
