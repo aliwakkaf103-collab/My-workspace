@@ -11,7 +11,7 @@ from pathlib import Path
 
 import psycopg
 from psycopg import sql
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 
 MARKER_SCHEMA = "a30_migration_control"
@@ -29,6 +29,31 @@ def _run(command: list[str]) -> None:
     if result.returncode != 0:
         detail = (result.stderr or "no diagnostic output").strip()[-4000:]
         raise RuntimeError(f"{Path(command[0]).name} failed with exit code {result.returncode}: {detail}")
+
+
+
+def _assert_source_and_target_are_distinct(source_url: str, target_url: str) -> None:
+    """Refuse a destructive restore when source and destination identify the same database."""
+    source = urlsplit(source_url)
+    target = urlsplit(target_url)
+    source_database = unquote(source.path.lstrip("/"))
+    target_database = unquote(target.path.lstrip("/"))
+    source_port = source.port or 5432
+    target_port = target.port or 5432
+
+    if not source.hostname or not target.hostname or not source_database or not target_database:
+        raise RuntimeError("Source and destination URLs must identify a PostgreSQL host and database")
+
+    same_database = (
+        source.hostname.casefold() == target.hostname.casefold()
+        and source_port == target_port
+        and source_database == target_database
+    )
+    if same_database:
+        raise RuntimeError(
+            "Render source and Neon destination resolve to the same PostgreSQL database; "
+            "refusing to run the destructive pg_restore operation."
+        )
 
 
 def _ensure_runtime_role(target_url: str, password: str) -> None:
@@ -250,6 +275,7 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
             "MIGRATION_DATABASE_URL must point to the Render source database "
             f"{expected_source_database!r}; refusing to migrate from an unexpected database."
         )
+    _assert_source_and_target_are_distinct(source_url, target_url)
 
     # The destination is a dedicated migration database. Remove only an
     # incomplete control schema left by an interrupted prior attempt.
