@@ -38,6 +38,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
    - `ANDROID_KEY_ALIAS`
    - `ANDROID_KEY_PASSWORD`
    - `A30_REQUIRE_RELEASE_SIGNING=true`
+   
+   في GitHub Actions، خزّن القيم في أسرار المستودع بالأسماء `ANDROID_KEYSTORE_BASE64` و`ANDROID_KEYSTORE_PASSWORD` و`ANDROID_KEY_ALIAS` و`ANDROID_KEY_PASSWORD`، واضبط متغير المستودع `A30_REQUIRE_RELEASE_SIGNING=true` بعد التأكد من وجود نسخة احتياطية آمنة للمفتاح. يقوم Workflow بفك ترميز Keystore إلى مجلد مؤقت محمي، ولا يطبع محتواه أو يحفظه في المستودع. إذا لم تُضبط الأسرار، يبقى Release غير موقّع لأغراض التحقق فقط.
 4. ابنِ الحزمة الموقّعة:
    ```bash
    ./gradlew bundleRelease
