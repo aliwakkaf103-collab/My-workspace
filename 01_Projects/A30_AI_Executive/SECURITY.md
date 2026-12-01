@@ -120,7 +120,7 @@ Incident sequence: contain affected identity/device/agent, revoke tokens/keys, p
 - Broker URLs or credentials must be injected through deployment secrets and must never appear in logs, source control, or error messages.
 - The tenant UUID in the NATS subject must match the CloudEvent tenant. The consumer also verifies the received payload against the durable outbox row.
 - Inbox receipts are stored in a tenant-scoped FORCE-RLS table. The inbox insert and outbox acknowledgement commit together; the broker message is acknowledged only after the database transaction succeeds.
-- Failed transient deliveries remain eligible for redelivery. A permanent-failure dead-letter path is still required before production acceptance.
+- Failed deliveries are retried until the fifth delivery attempt, then persisted to `event_dead_letters` under the tenant UUID from the validated subject before JetStream acknowledgement. The table uses FORCE RLS and grants the app role INSERT only; application code cannot read or delete its potentially sensitive payload. The outbox row is marked `dead_lettered_at` so it is not replayed. The record retains a SHA-256 digest and exception class, not exception text. If the database write or broker acknowledgement fails, the message remains eligible for retry. Invalid tenant subjects fail closed and are not acknowledged.
 
 ## 12. Security validation
 
