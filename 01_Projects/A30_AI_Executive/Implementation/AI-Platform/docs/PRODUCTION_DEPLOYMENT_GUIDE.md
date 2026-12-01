@@ -29,3 +29,16 @@
    bash infra/backup/backup_postgres.sh
    bash infra/backup/restore_postgres.sh /backups/postgres/<dump_file>.dump
    ```
+
+
+## 3. Password reset email delivery
+
+The password reset API remains disabled until a transactional mail sender is configured. Set these API-service environment variables in the deployment platform (never commit credentials):
+
+- `PUBLIC_APP_URL=https://a30-ai-executive.pages.dev`
+- `SMTP_HOST` — provider SMTP hostname
+- `SMTP_PORT=587` and `SMTP_STARTTLS=true` (or configure implicit TLS with `SMTP_USE_SSL=true`)
+- `SMTP_USERNAME` and `SMTP_PASSWORD` — provider credentials, when required
+- `SMTP_FROM_EMAIL` — verified sender address
+
+Use a verified sender/domain and TLS. The app creates 30-minute, single-use links and returns a generic response that does not disclose whether an email is registered. After configuring credentials, test delivery and token expiry/replay using a dedicated test account before enabling self-service recovery for production users. Current delivery is a best-effort FastAPI background task; it is not a durable mail queue.
