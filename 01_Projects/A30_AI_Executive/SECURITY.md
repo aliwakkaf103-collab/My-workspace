@@ -69,6 +69,7 @@ All financial commitments are R3. Unknown price, currency, budget, or scope mean
 ## 7. Memory privacy and integrity
 
 - Enforce owner/project scope on every read/write.
+- Agent knowledge retrieval is owner-scoped for private memories and excludes `restricted` memory classification by default; any future exception requires an explicit, audited policy decision. Shared memories with no owner remain available within the authorized project/tenant scope.
 - Store provenance, classification, confidence, retention, and deletion state.
 - Encrypt sensitive memory and backups; separate keys from stored data.
 - Provide user review, correction, export, deletion, and retention controls.
