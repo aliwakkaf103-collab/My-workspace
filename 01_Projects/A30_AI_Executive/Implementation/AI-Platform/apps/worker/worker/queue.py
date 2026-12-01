@@ -99,16 +99,22 @@ class RedisTaskQueue:
             log_event("redis.dlq_failed", tenant_id=tenant_id, task_id=task_id, error=str(exc))
             return False
 
-    def publish_event(self, *, tenant_id: str, event_type: str, payload_json: str) -> bool:
+    def publish_event(self, *, tenant_id: str, event_id: str, event_type: str, payload_json: str) -> str | None:
+        """Publish a stable outbox event ID so consumers can deduplicate at-least-once delivery."""
         client = self._get_client()
         if client is None:
-            return False
+            return None
         try:
             stream_key = f"ai:events:{tenant_id}"
-            client.xadd(stream_key, {"event_type": event_type, "payload": payload_json}, maxlen=10000, approximate=True)
+            stream_id = client.xadd(
+                stream_key,
+                {"event_id": event_id, "event_type": event_type, "payload": payload_json},
+                maxlen=10000,
+                approximate=True,
+            )
             metrics.inc("outbox.published")
-            return True
+            return str(stream_id)
         except Exception as exc:
             log_event("redis.publish_failed", tenant_id=tenant_id, event_type=event_type, error=str(exc))
             metrics.inc("outbox.publish_errors")
-            return False
+            return None

@@ -525,6 +525,7 @@ def process_pending_tasks(
 
 
 def dispatch_outbox_events(queue: RedisTaskQueue | None = None, *, require_broker: bool = False) -> int:
+    """Publish due outbox rows and replay them until a consumer durably acknowledges the event."""
     dispatched = 0
     q = queue or RedisTaskQueue()
     broker_up = q.is_available()
@@ -532,40 +533,63 @@ def dispatch_outbox_events(queue: RedisTaskQueue | None = None, *, require_broke
     for tenant_id in _active_tenant_ids():
         with db_session(tenant_id=tenant_id) as conn:
             now = utc_now()
-            events = conn.execute(
-                """
+            query = """
                 SELECT * FROM outbox_events
-                WHERE tenant_id = ? AND published_at IS NULL AND next_attempt_at <= ?
+                WHERE tenant_id = ? AND consumer_acknowledged_at IS NULL AND next_attempt_at <= ?
                 ORDER BY created_at ASC LIMIT 50
-                """,
-                (tenant_id, now),
-            ).fetchall()
+            """
+            if conn.dialect == "postgresql":
+                # Multiple worker processes must not publish the same due row concurrently.
+                query += " FOR UPDATE SKIP LOCKED"
+            events = conn.execute(query, (tenant_id, now)).fetchall()
             for ev in events:
                 payload_str = ev["payload"] if isinstance(ev["payload"], str) else json.dumps(ev["payload"], ensure_ascii=False)
                 if broker_up:
-                    ok = q.publish_event(tenant_id=tenant_id, event_type=ev["event_type"], payload_json=payload_str)
-                    if ok:
-                        conn.execute(
-                            "UPDATE outbox_events SET published_at = ?, attempts = attempts + 1, last_error = NULL WHERE id = ?",
-                            (now, ev["id"]),
+                    stream_id = q.publish_event(
+                        tenant_id=tenant_id,
+                        event_id=str(ev["id"]),
+                        event_type=ev["event_type"],
+                        payload_json=payload_str,
+                    )
+                    if stream_id:
+                        attempts = int(ev["attempts"]) + 1
+                        next_attempt_at = _utc_plus_seconds(compute_backoff_seconds(attempts))
+                        updated = conn.execute(
+                            """
+                            UPDATE outbox_events
+                            SET published_at = ?, stream_message_id = ?, attempts = ?,
+                                next_attempt_at = ?, last_error = NULL
+                            WHERE id = ? AND tenant_id = ? AND consumer_acknowledged_at IS NULL
+                            """,
+                            (now, stream_id, attempts, next_attempt_at, ev["id"], tenant_id),
                         )
-                        dispatched += 1
+                        if updated.rowcount == 1:
+                            dispatched += 1
                         continue
-                elif not require_broker:
-                    # Local standalone mode without Redis broker: record local dispatch
+                elif not require_broker and not settings.is_production:
+                    # Local development sink only. Production never treats a missing broker as an acknowledgement.
                     conn.execute(
-                        "UPDATE outbox_events SET published_at = ?, attempts = attempts + 1 WHERE id = ?",
-                        (now, ev["id"]),
+                        """
+                        UPDATE outbox_events
+                        SET published_at = ?, consumer_acknowledged_at = ?, attempts = attempts + 1,
+                            stream_message_id = NULL, last_error = NULL
+                        WHERE id = ? AND tenant_id = ? AND consumer_acknowledged_at IS NULL
+                        """,
+                        (now, now, ev["id"], tenant_id),
                     )
                     dispatched += 1
                     continue
 
-                # Redis down or publish failed when broker is required -> backoff retry, never drop event!
+                # Broker unavailable or publish failed: retain the durable row and schedule a retry.
                 attempts = int(ev["attempts"]) + 1
                 backoff = compute_backoff_seconds(attempts)
                 conn.execute(
-                    "UPDATE outbox_events SET attempts = ?, next_attempt_at = ?, last_error = ? WHERE id = ?",
-                    (attempts, _utc_plus_seconds(backoff), "redis_broker_unavailable", ev["id"]),
+                    """
+                    UPDATE outbox_events
+                    SET attempts = ?, next_attempt_at = ?, last_error = ?
+                    WHERE id = ? AND tenant_id = ? AND consumer_acknowledged_at IS NULL
+                    """,
+                    (attempts, _utc_plus_seconds(backoff), "redis_broker_unavailable", ev["id"], tenant_id),
                 )
                 metrics.inc("outbox.retry_scheduled")
     return dispatched
