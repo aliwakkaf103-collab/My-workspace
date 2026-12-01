@@ -98,7 +98,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
       }
     } catch (err) {
       if (err instanceof ApiClientError) {
-        setError(err.code === "SERVICE_UNAVAILABLE" && mode === "reset" ? t("authResetUnavailable") : err.message);
+        setError(mode === "reset" && err.code === "SERVICE_UNAVAILABLE" ? t("authResetUnavailable") : mode === "reset" && err.code === "INVALID_RESET_TOKEN" ? t("authResetTokenInvalid") : err.message);
       } else {
         setError(t("offlineRetry"));
       }
