@@ -237,6 +237,81 @@ class AIPlatformTestSuite(unittest.TestCase):
         self.assertNotIn("prompt", properties)
         self.assertNotIn("email", properties)
 
+    def test_07_cancelled_task_cannot_be_approved(self) -> None:
+        headers = self._login("owner@ai-platform.local", "Admin123!")
+        project_id = self.client.get("/api/v1/projects", headers=headers).json()["data"]["items"][0]["id"]
+        created = self.client.post(
+            "/api/v1/tasks",
+            json={
+                "project_id": project_id,
+                "title": "Cancelled sensitive operation",
+                "task_type": "general",
+                "input": {"risk_level": "high", "autonomy_level": 3},
+            },
+            headers=headers,
+        )
+        self.assertEqual(created.status_code, 202, created.text)
+        task_id = created.json()["data"]["id"]
+        process_pending_tasks()
+
+        pending = self.client.get("/api/v1/approvals?status=pending", headers=headers).json()["data"]["items"]
+        approval = next(item for item in pending if item["task_id"] == task_id)
+        cancelled = self.client.post(
+            f"/api/v1/tasks/{task_id}/cancel",
+            json={"reason": "Owner cancelled before approval"},
+            headers=headers,
+        )
+        self.assertEqual(cancelled.status_code, 202, cancelled.text)
+
+        decision = self.client.post(
+            f"/api/v1/approvals/{approval['id']}/decision",
+            json={"decision": "approved", "reason": "Late approval attempt"},
+            headers=headers,
+        )
+        self.assertEqual(decision.status_code, 409, decision.text)
+        task = self.client.get(f"/api/v1/tasks/{task_id}", headers=headers).json()["data"]
+        self.assertEqual(task["status"], "cancelled")
+        with db_session() as conn:
+            stored = conn.execute("SELECT status FROM approval_requests WHERE id = ?", (approval["id"],)).fetchone()
+        self.assertEqual(stored["status"], "expired")
+
+    def test_08_expired_approval_expires_waiting_task(self) -> None:
+        headers = self._login("owner@ai-platform.local", "Admin123!")
+        project_id = self.client.get("/api/v1/projects", headers=headers).json()["data"]["items"][0]["id"]
+        created = self.client.post(
+            "/api/v1/tasks",
+            json={
+                "project_id": project_id,
+                "title": "Expired sensitive operation",
+                "task_type": "general",
+                "input": {"risk_level": "high", "autonomy_level": 3},
+            },
+            headers=headers,
+        )
+        self.assertEqual(created.status_code, 202, created.text)
+        task_id = created.json()["data"]["id"]
+        process_pending_tasks()
+
+        pending = self.client.get("/api/v1/approvals?status=pending", headers=headers).json()["data"]["items"]
+        approval = next(item for item in pending if item["task_id"] == task_id)
+        with db_session() as conn:
+            conn.execute(
+                "UPDATE approval_requests SET expires_at = '2000-01-01T00:00:00Z' WHERE id = ?",
+                (approval["id"],),
+            )
+
+        decision = self.client.post(
+            f"/api/v1/approvals/{approval['id']}/decision",
+            json={"decision": "approved", "reason": "Expired approval attempt"},
+            headers=headers,
+        )
+        self.assertEqual(decision.status_code, 409, decision.text)
+        task = self.client.get(f"/api/v1/tasks/{task_id}", headers=headers).json()["data"]
+        self.assertEqual(task["status"], "expired")
+        with db_session() as conn:
+            stored = conn.execute("SELECT status FROM approval_requests WHERE id = ?", (approval["id"],)).fetchone()
+        self.assertEqual(stored["status"], "expired")
+
     def test_05_memory_secret_guard_and_append_only_audit(self) -> None:
         hdrs = self._login("owner@ai-platform.local", "Admin123!")
         bad_mem = self.client.post(
