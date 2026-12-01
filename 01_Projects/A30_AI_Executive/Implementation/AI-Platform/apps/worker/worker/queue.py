@@ -22,7 +22,7 @@ def compute_backoff_seconds(attempt: int, *, base: float = 2.0, cap: float = 120
 
 
 class RedisTaskQueue:
-    """Tenant-isolated priority queue, DLQ, deduplication, and event stream via Redis."""
+    """Tenant-isolated priority task queue and DLQ via Redis."""
 
     def __init__(self, redis_url: str | None = None, client: Any | None = None) -> None:
         self.redis_url = redis_url or os.getenv("REDIS_URL") or settings.redis_url
@@ -98,23 +98,3 @@ class RedisTaskQueue:
         except Exception as exc:
             log_event("redis.dlq_failed", tenant_id=tenant_id, task_id=task_id, error=str(exc))
             return False
-
-    def publish_event(self, *, tenant_id: str, event_id: str, event_type: str, payload_json: str) -> str | None:
-        """Publish a stable outbox event ID so consumers can deduplicate at-least-once delivery."""
-        client = self._get_client()
-        if client is None:
-            return None
-        try:
-            stream_key = f"ai:events:{tenant_id}"
-            stream_id = client.xadd(
-                stream_key,
-                {"event_id": event_id, "event_type": event_type, "payload": payload_json},
-                maxlen=10000,
-                approximate=True,
-            )
-            metrics.inc("outbox.published")
-            return str(stream_id)
-        except Exception as exc:
-            log_event("redis.publish_failed", tenant_id=tenant_id, event_type=event_type, error=str(exc))
-            metrics.inc("outbox.publish_errors")
-            return None
