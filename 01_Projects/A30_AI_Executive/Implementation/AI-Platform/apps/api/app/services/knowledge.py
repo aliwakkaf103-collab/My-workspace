@@ -18,6 +18,7 @@ def hybrid_knowledge_search(
     category: str | None = None,
     owner_user_id: str | None = None,
     memory_owner_user_id: str | None = None,
+    excluded_memory_sensitivities: tuple[str, ...] = ("restricted",),
     limit: int = 20,
     embedding_provider: EmbeddingProvider | None = None,
     use_embeddings: bool = True,
@@ -25,7 +26,8 @@ def hybrid_knowledge_search(
     """Hybrid semantic (vector) + keyword search across documents and active memories.
 
     Set use_embeddings=False for bounded, local keyword retrieval where invoking an
-    external embedding provider is not authorized or budgeted.
+    external embedding provider is not authorized or budgeted. Restricted memories are
+    excluded by default from retrieval; callers must explicitly opt in to include them.
     """
     q_vec: list[float] = []
     if use_embeddings and query.strip():
@@ -98,6 +100,11 @@ def hybrid_knowledge_search(
         if memory_owner:
             mem_sql += " AND (owner_user_id = ? OR owner_user_id IS NULL)"
             mem_params.append(memory_owner)
+        excluded = tuple(value.strip().lower() for value in excluded_memory_sensitivities if value.strip())
+        if excluded:
+            placeholders = ",".join("?" for _ in excluded)
+            mem_sql += f" AND LOWER(sensitivity) NOT IN ({placeholders})"
+            mem_params.extend(excluded)
 
         for row in conn.execute(mem_sql, mem_params).fetchall():
             content = str(row["content"])
