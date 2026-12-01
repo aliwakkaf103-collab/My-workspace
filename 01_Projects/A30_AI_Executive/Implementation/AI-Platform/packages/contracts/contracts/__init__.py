@@ -58,6 +58,16 @@ class SessionCreateRequest(BaseModel):
     device_id: str | None = None
 
 
+class PasswordResetRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    token: str = Field(min_length=32, max_length=256)
+    password: str = Field(min_length=8, max_length=128)
+    password_confirmation: str = Field(min_length=8, max_length=128)
+
+
 class SessionResponse(BaseModel):
     access_token: str
     refresh_token: str | None = None
