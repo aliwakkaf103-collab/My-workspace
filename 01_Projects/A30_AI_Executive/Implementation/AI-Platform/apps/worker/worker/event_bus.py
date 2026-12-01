@@ -198,8 +198,17 @@ class NatsJetStreamEventBus:
     async def close(self) -> None:
         if self._nc is not None:
             try:
+                if self._sub is not None:
+                    try:
+                        await self._sub.unsubscribe()
+                    except Exception:
+                        pass
                 if self._nc.is_connected:
-                    await self._nc.drain()
+                    try:
+                        await self._nc.drain()
+                    except Exception:
+                        # A pull subscription can outlive the drain window; force-close after stopping delivery.
+                        await self._nc.close()
                 else:
                     await self._nc.close()
             finally:
