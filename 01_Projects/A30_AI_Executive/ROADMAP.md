@@ -249,3 +249,14 @@ This note supersedes the earlier 12:46 statement that a fresh proxy check was no
 - Neon remains at Alembic `0011_user_token_version`; one user/tenant/membership exist and project/task/memory/document/outbox/approval tables have zero rows. Do not create production data except through the supported authenticated UI flow.
 - Resend Free is the recommended no-cost SMTP candidate (3,000/month, 100/day per its official pricing page); it requires a verified sending domain and API key. The Cloudflare account has no managed DNS zones. No account, domain, API key, paid tier, or sender was provisioned.
 - Render service metadata remains pending workspace confirmation in its connector; direct API readiness was checked independently. Main branch remains unprotected. No production data or paid infrastructure was changed.
+
+
+## Latest implementation checkpoint — 2026-12-01 13:05 UTC
+
+- **In review — PR [#47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47):** connected the task worker's `knowledge_search` tool to the existing retrieval service with explicit tenant and project scope. Unconfigured gateway instances now fail closed instead of returning fabricated empty results.
+- The worker uses local keyword-only retrieval for this tool path to avoid unbudgeted external embedding calls. Search results preserve the untrusted-content marker. Tool allowlists, authorization, rate limiting, and approval checks were not weakened.
+- PR CI [46652328646](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46652328646) passed all six jobs; Python passed 91 tests. PR #47 remains open and unmerged. This work is not deployed.
+- Cloudflare Pages production remains on main commit `90271c14cbd1bb642d9377fe056a95719552ba74`, deployment [f3b7d65e](https://f3b7d65e.a30-ai-executive.pages.dev). PR preview deployments are disabled.
+- Phase 3 progress: the task-worker knowledge-search integration is implemented and CI-verified in PR, but production acceptance remains pending review, merge, deployment, and an authenticated end-to-end project-scoped test. The adjacent `document_reader` tool remains a placeholder and is the next retrieval gap to address.
+- Still open: durable outbox consumer acknowledgement/replay; SMTP sender/domain configuration; first-project creation for the existing tenant through the authenticated UI; Android release signing and physical Galaxy A30 validation; production monitoring, security/load tests and release acceptance; Render Free PostgreSQL expiry decision before 2026-12-24. Render administrative state remains unverified until the authorized workspace is selected. Owner-deferred off-site encrypted backup/restore remains deferred.
+- No production data, credentials, deployment settings, paid resources, or subscriptions were changed.
