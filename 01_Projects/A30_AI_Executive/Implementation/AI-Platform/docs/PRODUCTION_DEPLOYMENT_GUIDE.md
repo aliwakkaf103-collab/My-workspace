@@ -75,3 +75,13 @@ The worker uses PostgreSQL as the authoritative outbox, NATS JetStream for durab
 - Do not delete/recreate the stream, reset the durable consumer, or purge messages as a troubleshooting shortcut. Preserve the database outbox and investigate inbox/dead-letter state first.
 
 **Current state:** this section is a deployment runbook only. No production NATS provider, endpoint, stream, or credentials have been provisioned. Production event-path acceptance remains blocked until these requirements are completed and verified.
+
+
+### No-cost provider candidate reviewed
+
+Synadia Cloud Personal is an advertised $0/month managed NATS option with no credit card requirement. The official pricing table lists 2 accounts, 10 connections, 5 GiB standard storage, 10 GiB network data, and a 1 MiB message limit. It has no support SLA; Synadia's FAQ says GDPR compliance is not guaranteed on the free plan and inactive free accounts may be deleted.
+
+- Official pricing: https://docs.synadia.com/cloud/pricing
+- Official FAQ: https://docs.synadia.com/cloud/faq
+- Decision: candidate only for synthetic staging validation after the account owner accepts the provider terms. Do not send production task, approval, agent, or memory events to this plan until data residency, data-processing terms, security posture, and account ownership are explicitly reviewed and accepted. It is not approved as the production broker.
+- No Synadia account was created, no terms were accepted, no credentials were generated, and no event data was transmitted.

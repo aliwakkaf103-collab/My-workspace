@@ -322,3 +322,10 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Added a regression assertion that neither the private subject nor memory content appears in the published CloudEvent payload.
 - Updated the data/API contract and security model to require minimal event metadata and tenant-scoped lookup for notification text.
 - This reduces third-party broker exposure; it does not replace production provider/data-residency review. No broker account was created and no user data was sent to an external NATS provider.
+
+
+## NATS provider research checkpoint — 2026-12-01 UTC
+
+- Reviewed Synadia Cloud Personal as a possible no-cost staging broker. Official pricing lists $0/month, no credit card, 2 accounts, 10 connections, 5 GiB storage, and 10 GiB network data. Official FAQ states GDPR compliance is not guaranteed on the free plan and inactive accounts may be deleted; there is no support SLA.
+- Decision: staging-only candidate, not approved for production data. Provider terms, data residency, and data-processing/security posture must be reviewed by the account owner before any signup or event transmission. No account, credentials, or data transfer were created.
+- Updated the existing production deployment guide with the candidate and constraints. Production NATS remains unprovisioned.
