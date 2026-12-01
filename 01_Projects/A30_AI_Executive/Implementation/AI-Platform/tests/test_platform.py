@@ -29,6 +29,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_FILE.name}"
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app.db import db_session, init_db  # noqa: E402
+from app.security import hash_password  # noqa: E402
 from app.main import app  # noqa: E402
 from worker.main import dispatch_outbox_events, process_pending_tasks  # noqa: E402
 
@@ -80,6 +81,66 @@ class AIPlatformTestSuite(unittest.TestCase):
         # Cross-tenant isolation: acme user cannot see default tenant's project
         cross = self.client.get(f"/api/v1/projects/{project_id}", headers=acme_hdrs)
         self.assertEqual(cross.status_code, 404)
+
+    def test_memory_search_hides_other_users_private_memories(self) -> None:
+        owner_id = None
+        member_id = str(uuid4())
+        now = "2026-12-01T00:00:00Z"
+        member_email = f"memory-member-{uuid4().hex[:8]}@a30.local"
+        with db_session() as conn:
+            tenant = conn.execute("SELECT id FROM tenants WHERE slug = 'default'").fetchone()
+            owner = conn.execute("SELECT id FROM users WHERE email = 'owner@ai-platform.local'").fetchone()
+            owner_id = str(owner["id"])
+            conn.execute(
+                """
+                INSERT INTO users (id, email, display_name, password_hash, mfa_enabled, status, created_at, updated_at)
+                VALUES (?, ?, 'Memory Member', ?, 0, 'active', ?, ?)
+                """,
+                (member_id, member_email, hash_password("MemoryMember123!"), now, now),
+            )
+            conn.execute(
+                """
+                INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at)
+                VALUES (?, ?, ?, 'member', 'active', ?)
+                """,
+                (str(uuid4()), tenant["id"], member_id, now),
+            )
+            for memory_owner, label in (
+                (owner_id, "owner-private"),
+                (member_id, "member-private"),
+                (None, "tenant-shared"),
+            ):
+                conn.execute(
+                    """
+                    INSERT INTO memory_items
+                        (id, tenant_id, project_id, owner_user_id, subject, memory_type, status, content, source, created_at, updated_at)
+                    VALUES (?, ?, NULL, ?, ?, 'semantic', 'active', ?, 'privacy test', ?, ?)
+                    """,
+                    (str(uuid4()), tenant["id"], memory_owner, f"privacy-scope {label}", f"privacy-scope content {label}", now, now),
+                )
+
+        member_headers = self._login(member_email, "MemoryMember123!")
+        memory_response = self.client.get(
+            "/api/v1/memory/search",
+            params={"query": "privacy-scope"},
+            headers=member_headers,
+        )
+        self.assertEqual(memory_response.status_code, 200, memory_response.text)
+        memory_subjects = {item["subject"] for item in memory_response.json()["data"]["items"]}
+        self.assertIn("privacy-scope member-private", memory_subjects)
+        self.assertIn("privacy-scope tenant-shared", memory_subjects)
+        self.assertNotIn("privacy-scope owner-private", memory_subjects)
+
+        knowledge_response = self.client.get(
+            "/api/v1/knowledge/search",
+            params={"query": "privacy-scope"},
+            headers=member_headers,
+        )
+        self.assertEqual(knowledge_response.status_code, 200, knowledge_response.text)
+        knowledge_subjects = {item["subject"] for item in knowledge_response.json()["data"]["items"] if item.get("source_type") == "memory"}
+        self.assertIn("privacy-scope member-private", knowledge_subjects)
+        self.assertIn("privacy-scope tenant-shared", knowledge_subjects)
+        self.assertNotIn("privacy-scope owner-private", knowledge_subjects)
 
     def test_03_agent_lifecycle_and_version_conflict(self) -> None:
         hdrs = self._login("owner@ai-platform.local", "Admin123!")
