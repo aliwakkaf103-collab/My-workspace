@@ -188,14 +188,14 @@ Events include:
 
 Consumers must acknowledge durable messages and be idempotent. Treat event delivery as at-least-once unless a specific path proves otherwise. Dead-letter failed messages for review; do not silently discard them.
 
-**Current implementation checkpoint (PR #48; unmerged and not production-deployed):**
-- The `A30_EVENTS` JetStream stream receives subjects `a30.events.<tenant UUID>`; the CloudEvent ID is sent as the stable `Nats-Msg-Id` deduplication key. Existing production streams must use file storage and limits retention. Production clients fail closed unless `NATS_URL` uses `tls://` and exactly one auth mode is configured (`NATS_USER` + `NATS_PASSWORD`, or `NATS_TOKEN`); credentials must never be embedded in the URL or committed to Git.
-- Durable pull consumer `a30-outbox-inbox-v1` records each delivery in PostgreSQL `inbox_events`, unique on `(consumer_name, tenant_id, event_id)` and protected by FORCE RLS.
-- The consumer verifies the subject tenant, CloudEvent tenant, and payload against the source outbox row. It commits the inbox receipt and outbox acknowledgement in one database transaction, then acknowledges JetStream only after that transaction succeeds.
-- Redis remains the task queue/short-lived coordination layer; it is not the durable event transport.
-- Development may create the local stream. Production requires a pre-provisioned stream and a `tls://` NATS URL; the broker must require authentication and keep credentials in the deployment secret store.
+**Current implementation checkpoint (PR #49; unmerged and not production-deployed):**
+- The `A30_EVENTS` JetStream stream receives subjects `a30.events.<tenant UUID>`; the CloudEvent ID is sent as the stable `Nats-Msg-Id` deduplication key. Production clients fail closed unless `NATS_URL` uses `tls://` and exactly one auth mode is configured (`NATS_USER` + `NATS_PASSWORD`, or `NATS_TOKEN`). Credentials must never be embedded in the URL or committed to Git.
+- Durable pull consumer `a30-outbox-inbox-v1` validates the subject tenant, CloudEvent tenant, and exact payload against the source outbox row. It commits the inbox receipt, local domain effect, and outbox acknowledgement in one tenant-scoped database transaction, then acknowledges JetStream only after commit.
+- The consumer creates idempotent in-app notifications for task created/planned/completed/failed/cancelled/expired events, approval requested/decided events, agent state changes, and memory candidate creation. Recipients are resolved only through tenant-scoped task, approval, agent-definition, project-owner, or memory-owner records. The notification ID is the stable CloudEvent ID, so redelivery cannot duplicate it. Notification bodies avoid approval reasons, task inputs/outputs, exception details, and memory content.
+- Events without a defined user-facing effect are still recorded in the inbox but do not create a notification. New event types need an explicit handler before they can have a user-facing effect.
+- Redis remains the task queue/short-lived coordination layer; it is not the durable event transport. Development may create a local stream; production requires a pre-provisioned authenticated JetStream stream using file storage and limits retention.
 - Failed deliveries are NAKed for retry until the fifth delivery attempt. The worker then writes the payload, SHA-256, tenant, event ID/deduplication key, delivery count, and exception class to `event_dead_letters` before acknowledging JetStream. The application role has INSERT-only access to this FORCE-RLS table; it cannot read or delete the stored payload. The source outbox row receives `dead_lettered_at` and is excluded from further dispatch. If the dead-letter transaction or broker acknowledgement fails, the message remains eligible for retry. Exception messages are not persisted.
-- This consumer currently provides durable inbox receipt/acknowledgement and terminal-failure capture; domain-specific event handlers remain outstanding. The event path is not yet accepted for production.
+- PR #49 latest-head CI must pass before merge. Production NATS provisioning, live broker/notification acceptance, and privileged dead-letter review access remain release gates.
 
 ## 8. Communication patterns
 
