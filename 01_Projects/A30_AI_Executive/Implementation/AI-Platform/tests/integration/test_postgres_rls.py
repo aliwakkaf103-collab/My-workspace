@@ -127,6 +127,104 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 self.assertTrue(row["has_tenant_policy"], f"{table_name} must have tenant_isolation policy")
 
 
+    def test_project_management_and_knowledge_search_are_project_scoped(self) -> None:
+        from fastapi.testclient import TestClient
+        from unittest.mock import patch
+        from app.main import app
+        from providers.embeddings import DeterministicDevEmbeddingProvider
+
+        os.environ["DATABASE_URL"] = os.getenv("TEST_POSTGRES_APP_URL", TEST_PG_URL)
+        client = TestClient(app, base_url="https://testserver")
+        tenant_slug = f"project-scope-{uuid4().hex[:10]}"
+        credentials = {
+            "email": f"{tenant_slug}@example.test",
+            "password": "Strong-Project-Scope-Password-2026!",
+            "display_name": "Project Scope Integration",
+            "tenant_name": "Project Scope Integration Workspace",
+            "tenant_slug": tenant_slug,
+        }
+        registered = client.post("/api/v1/auth/register", json=credentials)
+        self.assertEqual(registered.status_code, 201, registered.text)
+        login = client.post(
+            "/api/v1/auth/session",
+            json={"email": credentials["email"], "password": credentials["password"]},
+        )
+        self.assertEqual(login.status_code, 200, login.text)
+        csrf = login.json()["data"]["csrf_token"]
+
+        project_a_response = client.post(
+            "/api/v1/projects",
+            headers={"X-CSRF-Token": csrf, "Idempotency-Key": str(uuid4())},
+            json={"key": "project-a", "name": "Project A", "description": "First isolated project"},
+        )
+        self.assertEqual(project_a_response.status_code, 201, project_a_response.text)
+        project_a = project_a_response.json()["data"]["id"]
+
+        project_b_response = client.post(
+            "/api/v1/projects",
+            headers={"X-CSRF-Token": csrf, "Idempotency-Key": str(uuid4())},
+            json={"key": "project-b", "name": "Project B", "description": "Second isolated project"},
+        )
+        self.assertEqual(project_b_response.status_code, 201, project_b_response.text)
+        project_b = project_b_response.json()["data"]["id"]
+
+        renamed = client.patch(
+            f"/api/v1/projects/{project_a}",
+            headers={"X-CSRF-Token": csrf},
+            json={"name": "Project A Renamed", "description": "Updated project description"},
+        )
+        self.assertEqual(renamed.status_code, 200, renamed.text)
+        project_list = client.get("/api/v1/projects")
+        self.assertEqual(project_list.status_code, 200, project_list.text)
+        listed = {item["id"]: item for item in project_list.json()["data"]["items"]}
+        self.assertEqual(listed[project_a]["name"], "Project A Renamed")
+        self.assertIn(project_b, listed)
+
+        query_token = f"a30projectscopetoken{uuid4().hex[:8]}"
+        provider = DeterministicDevEmbeddingProvider(dimensions=1536)
+        with (
+            patch("app.main.get_embedding_provider", return_value=provider),
+            patch("app.services.knowledge.get_embedding_provider", return_value=provider),
+        ):
+            memory_ids = {}
+            for project_id, suffix in ((project_a, "alpha"), (project_b, "beta")):
+                created = client.post(
+                    "/api/v1/memory/items",
+                    headers={"X-CSRF-Token": csrf},
+                    json={
+                        "project_id": project_id,
+                        "subject": f"{query_token} {suffix}",
+                        "memory_type": "semantic",
+                        "category": "fact",
+                        "content": f"{query_token} belongs to {suffix} only.",
+                        "source": "postgres_project_scope_integration",
+                    },
+                )
+                self.assertEqual(created.status_code, 201, created.text)
+                memory_id = created.json()["data"]["id"]
+                memory_ids[suffix] = memory_id
+                approved = client.post(
+                    f"/api/v1/memory/items/{memory_id}/approve",
+                    headers={"X-CSRF-Token": csrf},
+                    json={"decision": "active"},
+                )
+                self.assertEqual(approved.status_code, 200, approved.text)
+
+            results_a = client.get(
+                f"/api/v1/knowledge/search?query={query_token}&project_id={project_a}"
+            )
+            results_b = client.get(
+                f"/api/v1/knowledge/search?query={query_token}&project_id={project_b}"
+            )
+        self.assertEqual(results_a.status_code, 200, results_a.text)
+        self.assertEqual(results_b.status_code, 200, results_b.text)
+        ids_a = {item["id"] for item in results_a.json()["data"]["items"]}
+        ids_b = {item["id"] for item in results_b.json()["data"]["items"]}
+        self.assertIn(memory_ids["alpha"], ids_a)
+        self.assertNotIn(memory_ids["beta"], ids_a)
+        self.assertIn(memory_ids["beta"], ids_b)
+        self.assertNotIn(memory_ids["alpha"], ids_b)
+
     def test_cookie_session_refresh_works_with_postgres_rls_role(self) -> None:
         app_db_url = os.getenv("TEST_POSTGRES_APP_URL")
         if not app_db_url:
