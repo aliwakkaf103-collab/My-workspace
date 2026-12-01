@@ -22,7 +22,7 @@ os.environ["APP_ENV"] = "development"
 from fastapi.testclient import TestClient  # noqa: E402
 from app.db import db_session, init_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.rate_limit import password_reset_confirm_limiter, password_reset_request_limiter  # noqa: E402
+from app.rate_limit import auth_rate_limiter, password_reset_confirm_limiter, password_reset_request_limiter  # noqa: E402
 from app.security import hash_token  # noqa: E402
 
 
@@ -38,6 +38,7 @@ class TestPasswordResetFlow(unittest.TestCase):
             os.remove(TEST_DB_FILE.name)
 
     def setUp(self) -> None:
+        auth_rate_limiter.reset()
         password_reset_request_limiter.reset()
         password_reset_confirm_limiter.reset()
         self.mail_config = patch.dict(
