@@ -392,3 +392,11 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Fixed the hidden source-map artifact upload issue by enabling `include-hidden-files: true` for the private `.posthog-sourcemaps` artifact only. Latest code-head CI [46690945343](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46690945343) was still running; the later `de54a0e` commit only changes these docs. Recheck the run before merge consideration.
 - No merge, production deploy, production data/schema change, paid service, or third-party provider onboarding was performed. All release gates and owner approval requirements above remain active.
 - The canonical handoff contains the detailed implementation, test, security, infrastructure and blocker record. Keep both existing files synchronized as work proceeds; do not create duplicate tracking documents.
+
+## PR #49 validation follow-up — 2026-12-01 UTC
+
+- PR #49 remains open/unmerged on `feat/a30-integrated-retrieval-event-delivery`; production `main` is unchanged.
+- The latest completed validation attempt exposed an Android CI configuration defect: Gradle's optional `uploadPostHogProguardMappingsRelease` task ran with an empty `POSTHOG_CLI_API_KEY` and failed after `assembleRelease` had succeeded.
+- Fixed the task gating in the existing Android Gradle build: PostHog mapping upload is skipped when its API key is absent and runs when a nonblank key is configured. No secret was added or changed.
+- Fix commit: `8c8e38aa9da7cb68cdc5762328f9917d3c2a1f54`. Await the new-head CI result before treating Android validation as passed.
+- This is CI/build hardening only; it does not resolve production release gates for live JetStream, mail delivery, independent worker, privileged dead-letter operations, signed/device-tested Android release, monitoring, or final release acceptance.
