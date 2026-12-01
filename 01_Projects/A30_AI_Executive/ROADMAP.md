@@ -1,8 +1,19 @@
 # A30 AI Executive — Delivery Roadmap
 
-- **Status:** Phase 0 design documentation consolidated; advanced P9.3 API/web/Android implementation is deployed on Render as a live prototype; production acceptance remains incomplete
+- **Status:** Design baseline consolidated; task/approval lifecycle hardening merged and CI-verified; deployed prototype remains short of production acceptance
 - **Planning principle:** prove a safe vertical slice before expanding the system
-- **Date:** 2026-11-30
+- **Date:** 2026-12-01
+
+
+## Latest execution checkpoint — 2026-12-01 UTC
+
+- PR [#40](https://github.com/aliwakkaf103-collab/My-workspace/pull/40) merged to `main` as `276021dcd2ac0cce079e9a61df3b0f738d88c63f`. The approval API now refuses decisions for cancelled or no-longer-awaiting tasks, rechecks the task input against the approval payload hash, expires waiting tasks when approvals expire, and uses PostgreSQL row locks plus conditional state updates to prevent concurrent approval decisions from overwriting each other.
+- Regression tests cover approving a cancelled task and expiry propagation. The full Python suite ran 81 tests successfully. Main CI run [46624647866](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46624647866) passed all six jobs: Python unit/contract/security, PostgreSQL migrations and tenant RLS, web production build/Playwright E2E, Android unit tests/APK assembly, dependency/secret/container security, and workspace source validation.
+- Cloudflare Pages production deployment [374a4a39](https://374a4a39.a30-ai-executive.pages.dev) is live from the merged main commit. The post-merge endpoint monitor returned HTTP 200 for the Pages homepage, Render API readiness, and the Pages API proxy. PostHog live verification passed: SDK loaded, direct and browser ingestion returned HTTP 200, and person-profile processing remained disabled.
+- Render API auto-deployment from the same main commit completed as deployment `dep-dc79t4tg1s2s73bb6aig` with status `live` after a successful image build. The available uptime check preceded this rollout; a fresh readiness check against the new API instance remains required. The Render worker remains co-hosted with the API; no paid worker was created.
+- My-workspace is private. Main branch protection remains deferred: the available GitHub Rulesets UI reports that rulesets will not be enforced on this private repository unless the organization moves to GitHub Team. Do not represent the branch as protected.
+- Still open: password-reset API and configured transactional email delivery; multi-project management UI; real tenant document/knowledge retrieval and external research; independent worker hosting and durable event consumer acknowledgements/replay; Android release signing and physical Galaxy A30 testing; production monitoring/alerting, measured recovery objectives, penetration/load testing, and full release acceptance. The existing pre-PR #32 account still needs a carefully reviewed primary-project backfill; do not modify production data without a dedicated migration/backup review.
+- Owner-deferred work remains deferred: independent off-site encrypted backup and clean restore automation. Do not start or provision it until explicitly requested.
 
 ## Phase 0 — Engineering foundation and design consolidation
 
