@@ -428,9 +428,13 @@ The database cutover and basic production frontend/API connectivity are verified
 - No production password was changed and no reset email was sent. SMTP host, sender identity, and credentials are not configured; the endpoint returns 503 until configured. Real transactional email delivery remains unverified.
 
 
-## Multi-project UI implementation branch — 2026-12-01 UTC
+## Multi-project UI deployment verification — 2026-12-01 UTC
 
-Branch `feat/a30-multi-project-ui` adds an active-project selector in the global header and a bilingual Projects screen to create and rename projects using the existing authenticated API. The active project now scopes the dashboard's task/agent counts and the conversations, tasks, agents, memory, and document lists. Archived projects remain visible but cannot be selected as active; there is no project deletion action in this UI. Empty-project states direct the user to create a project before creating tasks or conversations. Regression checks cover selector wiring, API calls, and Arabic/English copy. CI and live acceptance are pending; no production project records have been created or changed.
+- PR [#44](https://github.com/aliwakkaf103-collab/My-workspace/pull/44) merged as `e417de80e1266474f26e9f7c17d840509c2c2400`; main CI [46632645855](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46632645855) passed all six jobs.
+- Cloudflare Pages deployment `06f55d8b-e3b5-421f-bc50-7dbcdd9becb7` reached successful production deployment. Firecrawl checks returned HTTP 200 for the production app shell and Pages same-origin API readiness proxy.
+- The Projects UI supports project creation, rename, active-project selection, and scoping of tasks, conversations, agent instances, memory, documents, and project-linked approvals. Knowledge uploads and searches now include the active `project_id`; memory creation is also project-scoped. Conversation selection and project-specific drafts are cleared on project switch.
+- Python suite ran 89 tests; Web production build/Playwright, PostgreSQL integration, Android build, security gate, and source validation passed. Android artifact `a30-workspace-android-apks` was uploaded in run 46632645855.
+- No production project was created or modified. The existing tenant has no project; the owner can create its first project through the Projects screen. No destructive project deletion action was introduced.
 
 
 ## PR #43 deployment verification — 2026-12-01 UTC
@@ -440,3 +444,11 @@ Branch `feat/a30-multi-project-ui` adds an active-project selector in the global
 - Neon read-only verification confirms Alembic `0011_user_token_version` and `users.token_version` are present. Direct API and Pages proxy readiness both returned HTTP 200.
 - PostgreSQL RLS integration now calls authenticated `GET /api/v1/me` after login; the full integration job passed. Password reset increments the per-user token version, and every authenticated request checks it, so old access JWTs are rejected immediately in addition to refresh-token revocation.
 - No live reset email was sent; SMTP remains unconfigured. No production password or project record was changed.
+
+
+## Remaining external activation gates — 2026-12-01 UTC
+
+- Password-reset APIs and UI are deployed, but SMTP host, verified sender, and credentials are absent. The request endpoint returns 503 until configured; no real reset email was delivered.
+- The current production tenant has no project record. Multi-project UI is deployed, but the first project must be created through the Projects screen before project-scoped work can begin.
+- Main remains unprotected because GitHub Rulesets enforcement for this private repository requires GitHub Team. Repository visibility remains private.
+- Physical Galaxy A30 / Android 11 acceptance, Android release signing, durable independent worker/event delivery, external knowledge-provider integrations, measured RPO/RTO, and independent penetration/load testing remain incomplete.
