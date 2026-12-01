@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS users (
     email CITEXT NOT NULL UNIQUE,
     display_name TEXT NOT NULL,
     password_hash TEXT NOT NULL,
+    token_version INTEGER NOT NULL DEFAULT 0,
     mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled', 'deleted')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
