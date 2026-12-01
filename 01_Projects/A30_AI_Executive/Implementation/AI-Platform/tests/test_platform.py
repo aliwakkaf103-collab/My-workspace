@@ -274,7 +274,12 @@ class AIPlatformTestSuite(unittest.TestCase):
         self.assertEqual(task["status"], "cancelled")
         with db_session() as conn:
             stored = conn.execute("SELECT status FROM approval_requests WHERE id = ?", (approval["id"],)).fetchone()
+            cancellation_event = conn.execute(
+                "SELECT event_type FROM outbox_events WHERE tenant_id = ? AND aggregate_id = ? AND event_type = 'task.cancelled.v1'",
+                (task["tenant_id"], task_id),
+            ).fetchone()
         self.assertEqual(stored["status"], "expired")
+        self.assertIsNotNone(cancellation_event, "Immediate task cancellation must enqueue a notification event")
 
     def test_08_expired_approval_expires_waiting_task(self) -> None:
         with patch("app.main.auth_rate_limiter.allow", return_value=(True, 0)):

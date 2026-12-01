@@ -1483,6 +1483,18 @@ def cancel_task(
                 (now, json.dumps({"reason": body.reason}), now, task_id, ctx.tenant_id),
             )
             final_status = "cancelled"
+            # The worker emits this event for cooperative cancellation of a running task.
+            # Emit it here only when the API transitions an unlocked task immediately.
+            enqueue_outbox_event(
+                conn,
+                tenant_id=ctx.tenant_id,
+                source="ai.tasks",
+                event_type="task.cancelled.v1",
+                aggregate_type="task",
+                aggregate_id=task_id,
+                correlation_id=ctx.correlation_id,
+                data={"task_id": task_id},
+            )
         record_audit_event(
             conn,
             tenant_id=ctx.tenant_id,
