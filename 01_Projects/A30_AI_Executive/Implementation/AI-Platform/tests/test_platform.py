@@ -147,7 +147,9 @@ class AIPlatformTestSuite(unittest.TestCase):
         t_high_id = t_high.json()["data"]["id"]
 
         process_pending_tasks()
-        dispatched = dispatch_outbox_events()
+        # The local test sink is intentionally opt-in; production never uses this path.
+        with patch.dict(os.environ, {"NATS_URL": "", "A30_ALLOW_LOCAL_EVENT_SINK": "true"}):
+            dispatched = dispatch_outbox_events()
         self.assertGreaterEqual(dispatched, 1)
 
         low_status = self.client.get(f"/api/v1/tasks/{t_low_id}", headers=hdrs).json()["data"]["status"]

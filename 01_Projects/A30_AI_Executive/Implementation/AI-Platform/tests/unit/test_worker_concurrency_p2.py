@@ -319,6 +319,39 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
         self.assertEqual(dispatch_outbox_events(event_bus=after_ack_bus, require_broker=True), 0)
         self.assertEqual(after_ack_bus.events, [])
 
+    def test_local_outbox_sink_requires_explicit_opt_in(self) -> None:
+        with db_session(tenant_id=self.tenant_id) as conn:
+            event_id = enqueue_outbox_event(
+                conn,
+                tenant_id=self.tenant_id,
+                source="ai.test",
+                event_type="test.local-sink.v1",
+                aggregate_type="task",
+                aggregate_id=str(uuid4()),
+                correlation_id=str(uuid4()),
+                data={"safe": True},
+            )
+
+        with patch.dict(os.environ, {"NATS_URL": "", "A30_ALLOW_LOCAL_EVENT_SINK": "false"}):
+            self.assertEqual(dispatch_outbox_events(), 0)
+        with db_session(tenant_id=self.tenant_id) as conn:
+            row = conn.execute(
+                "SELECT consumer_acknowledged_at, published_at FROM outbox_events WHERE id = ?",
+                (event_id,),
+            ).fetchone()
+            self.assertIsNone(row["consumer_acknowledged_at"])
+            self.assertIsNone(row["published_at"])
+            conn.execute("UPDATE outbox_events SET next_attempt_at = '2020-01-01T00:00:00Z' WHERE id = ?", (event_id,))
+
+        with patch.dict(os.environ, {"NATS_URL": "", "A30_ALLOW_LOCAL_EVENT_SINK": "true"}):
+            self.assertEqual(dispatch_outbox_events(), 1)
+        with db_session(tenant_id=self.tenant_id) as conn:
+            row = conn.execute(
+                "SELECT consumer_acknowledged_at FROM outbox_events WHERE id = ?",
+                (event_id,),
+            ).fetchone()
+            self.assertIsNotNone(row["consumer_acknowledged_at"])
+
     def test_06_consumer_rejects_subject_tenant_mismatch(self) -> None:
         with db_session(tenant_id=self.tenant_id) as conn:
             ev_id = enqueue_outbox_event(

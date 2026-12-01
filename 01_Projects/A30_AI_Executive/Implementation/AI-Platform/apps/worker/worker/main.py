@@ -910,6 +910,7 @@ async def dispatch_outbox_events_async(
         and not settings.is_production
         and not require_broker
         and not os.getenv("NATS_URL", "").strip()
+        and os.getenv("A30_ALLOW_LOCAL_EVENT_SINK", "").strip().lower() in {"1", "true", "yes"}
     )
 
     for tenant_id in _active_tenant_ids():
