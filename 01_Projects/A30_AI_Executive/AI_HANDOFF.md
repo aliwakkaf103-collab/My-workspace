@@ -663,3 +663,11 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Tests cover duplicate task-event delivery and approval notification recipient/privacy. A fresh six-job validation run was triggered for this exact head; check its final status before review/merge.
 - Updated DATA_AND_API_CONTRACTS.md and project README to replace the obsolete statement that domain handlers are wholly absent. Events without a defined user-facing effect are still recorded without generating an invented side effect.
 - No production deployment, NATS provisioning, secret change, database migration, or live-data change was performed. PR #49 remains unmerged; main is unchanged.
+
+
+## Event payload minimization — 2026-12-01 UTC
+
+- Removed the memory subject from `memory.candidate_created.v1` outbox payloads. The event now carries only the memory item ID, category, and conflict reference; memory content and subject remain in the tenant-scoped database.
+- Added a regression assertion that neither the private subject nor memory content appears in the published CloudEvent payload.
+- Updated the data/API contract and security model to require minimal event metadata and tenant-scoped lookup for notification text.
+- This reduces third-party broker exposure; it does not replace production provider/data-residency review. No broker account was created and no user data was sent to an external NATS provider.

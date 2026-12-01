@@ -478,10 +478,12 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             memory_event_id = enqueue_outbox_event(
                 conn, tenant_id=self.tenant_id, source='ai.memory', event_type='memory.candidate_created.v1',
                 aggregate_type='memory_item', aggregate_id=memory_id, correlation_id=str(uuid4()),
-                data={'memory_item_id': memory_id, 'subject': 'private subject', 'category': 'fact'},
+                data={'memory_item_id': memory_id, 'category': 'fact'},
             )
             agent_event = json.loads(conn.execute('SELECT payload FROM outbox_events WHERE id = ?', (agent_event_id,)).fetchone()['payload'])
             memory_event = json.loads(conn.execute('SELECT payload FROM outbox_events WHERE id = ?', (memory_event_id,)).fetchone()['payload'])
+            self.assertNotIn('private subject', json.dumps(memory_event))
+            self.assertNotIn('private memory content', json.dumps(memory_event))
         for event in (agent_event, memory_event):
             message = SimpleNamespace(subject=f'a30.events.{self.tenant_id}', data=json.dumps(event).encode('utf-8'))
             asyncio.run(consume_outbox_message(message))
