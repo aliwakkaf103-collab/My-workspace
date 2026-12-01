@@ -132,3 +132,8 @@ References:
 - [OWASP MASVS](https://mas.owasp.org/MASVS/)
 - [OWASP API Security Top 10](https://owasp.org/www-project-api-security/)
 - [Android security best practices](https://developer.android.com/privacy-and-security/security-best-practices)
+
+
+## CI secret exposure boundary
+
+- Release-signing keystore material and PostHog personal API keys are injected only for trusted non-PR runs on `main`. Pull-request validation still builds unsigned Android release artifacts and performs web/Android tests, but does not receive those owner secrets. `A30_REQUIRE_RELEASE_SIGNING` is evaluated only on trusted main runs.
