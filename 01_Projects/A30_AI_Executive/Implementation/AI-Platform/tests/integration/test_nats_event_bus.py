@@ -3,8 +3,16 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sys
 import unittest
+from pathlib import Path
 from uuid import uuid4
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+for package in ("apps/api", "apps/worker"):
+    package_path = str(ROOT_DIR / package)
+    if package_path not in sys.path:
+        sys.path.insert(0, package_path)
 
 from worker.event_bus import NatsJetStreamEventBus
 
