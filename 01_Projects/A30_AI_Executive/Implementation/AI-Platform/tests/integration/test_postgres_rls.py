@@ -155,6 +155,9 @@ class TestPostgresRLSIsolation(unittest.TestCase):
             json={"email": credentials["email"], "password": credentials["password"]},
         )
         self.assertEqual(login.status_code, 200, login.text)
+        profile = client.get("/api/v1/me")
+        self.assertEqual(profile.status_code, 200, profile.text)
+        self.assertEqual(profile.json()["data"]["user"]["email"], credentials["email"])
         first_refresh = login.json()["data"]["refresh_token"]
         csrf = login.json()["data"]["csrf_token"]
 
