@@ -417,3 +417,12 @@ The database cutover and basic production frontend/API connectivity are verified
 - Follow-up branch `fix/a30-immediate-session-revocation` adds Alembic revision `0011_user_token_version` and the matching SQLite compatibility migration.
 - Login access JWTs now carry the current per-user `ver` claim. Every authenticated API request compares it with `users.token_version`; password reset increments that value in the same transaction that updates the password and revokes refresh tokens. This invalidates existing access JWTs immediately, rather than waiting for their 15-minute expiry.
 - Regression coverage now checks old access JWT rejection and new access JWT acceptance after reset. CI evidence is pending for this follow-up branch; do not deploy or describe this additional hardening as active until its checks pass and the PR is merged.
+
+
+## PR #42 production deployment verification — 2026-12-01 UTC
+
+- PR [#42](https://github.com/aliwakkaf103-collab/My-workspace/pull/42) merged as `c159b085d4e7aa7f316dc10953259f61f7a20ad4`; main CI [46628937638](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46628937638) passed all six jobs, and the post-merge uptime and PostHog workflows both passed.
+- Cloudflare Pages deployment `4aef9f5b-e10d-474d-9d56-2e292cd0b6f7` and Render API deployment `dep-dc7a94ajnfac739lvi20` reached successful/live states on the merged commit.
+- Post-deployment Firecrawl checks returned HTTP 200 and `status=ready` from both direct Render `/api/v1/readyz` and the Pages same-origin proxy. The deployed API OpenAPI document contains `/api/v1/auth/password-reset/request` and `/api/v1/auth/password-reset/confirm`.
+- Read-only Neon verification on production confirmed Alembic `0010_password_reset_tokens` and `password_reset_tokens` table existence. The next migration `0011_user_token_version` is not yet deployed.
+- No production password was changed and no reset email was sent. SMTP host, sender identity, and credentials are not configured; the endpoint returns 503 until configured. Real transactional email delivery remains unverified.
