@@ -15,11 +15,22 @@ function toWorkspaceSlug(value: string): string {
     .slice(0, 64);
 }
 
+function readResetToken(): string {
+  if (typeof window === "undefined") return "";
+  const resetWindow = window as Window & { __A30_PASSWORD_RESET_TOKEN__?: string };
+  const token = resetWindow.__A30_PASSWORD_RESET_TOKEN__ || "";
+  delete resetWindow.__A30_PASSWORD_RESET_TOKEN__;
+  return token;
+}
+
 export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void }) {
   const { t, lang, setLang } = useI18n();
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [resetToken, setResetToken] = useState(readResetToken);
+  const [mode, setMode] = useState<AuthMode>(resetToken ? "reset" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
+  const [confirmResetPassword, setConfirmResetPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [tenantName, setTenantName] = useState("");
   const [tenantSlug, setTenantSlug] = useState("");
@@ -60,10 +71,34 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
         });
         setSuccess(t("authLoginTitle"));
         setMode("login");
+      } else if (resetToken) {
+        if (resetPassword !== confirmResetPassword) {
+          setError(t("authResetMismatch"));
+          return;
+        }
+        await apiFetch("/auth/password-reset/confirm", {
+          method: "POST",
+          body: JSON.stringify({
+            token: resetToken,
+            password: resetPassword,
+            password_confirmation: confirmResetPassword,
+          }),
+        });
+        setResetToken("");
+        setResetPassword("");
+        setConfirmResetPassword("");
+        setSuccess(t("authResetDone"));
+        setMode("login");
+      } else {
+        await apiFetch("/auth/password-reset/request", {
+          method: "POST",
+          body: JSON.stringify({ email }),
+        });
+        setSuccess(t("authResetSent"));
       }
     } catch (err) {
       if (err instanceof ApiClientError) {
-        setError(err.message);
+        setError(mode === "reset" && err.code === "SERVICE_UNAVAILABLE" ? t("authResetUnavailable") : mode === "reset" && err.code === "INVALID_RESET_TOKEN" ? t("authResetTokenInvalid") : err.message);
       } else {
         setError(t("offlineRetry"));
       }
@@ -84,50 +119,74 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
           {error && <StateBanner tone="error" message={error} />}
           {success && <StateBanner tone="success" message={success} />}
 
-          {mode === "reset" ? (
-            <div>
-              <p style={{ color: "var(--text-secondary)" }}>{t("authResetNotice")}</p>
-              <Button variant="secondary" onClick={() => setMode("login")}>{t("signIn")}</Button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {mode === "register" && (
-                <>
+          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {mode === "reset" ? (
+              <>
+                <p style={{ color: "var(--text-secondary)" }}>{resetToken ? t("authResetChoosePassword") : t("authResetNotice")}</p>
+                {!resetToken && (
                   <label>
-                    <span>{t("displayName")}</span>
-                    <input className="input" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+                    <span>{t("email")}</span>
+                    <input className="input" dir="ltr" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
                   </label>
-                  <label>
-                    <span>{t("workspaceName")}</span>
-                    <input className="input" required value={tenantName} onChange={(e) => { setTenantName(e.target.value); setTenantSlug(toWorkspaceSlug(e.target.value)); }} />
-                  </label>
-                  <label>
-                    <span>{t("workspaceSlug")}</span>
-                    <input className="input" dir="ltr" required minLength={2} maxLength={64} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={tenantSlug} onChange={(e) => setTenantSlug(toWorkspaceSlug(e.target.value))} />
-                  </label>
-                </>
-              )}
-              <label>
-                <span>{t("email")}</span>
-                <input className="input" dir="ltr" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-              </label>
-              <label>
-                <span>{t("password")}</span>
-                <input className="input" dir="ltr" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-              </label>
-              <Button type="submit" disabled={loading}>
-                {mode === "login" ? t("signIn") : t("register")}
-              </Button>
-            </form>
-          )}
+                )}
+                {resetToken && (
+                  <>
+                    <label>
+                      <span>{t("authResetPassword")}</span>
+                      <input className="input" dir="ltr" type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} />
+                    </label>
+                    <label>
+                      <span>{t("authResetConfirmPassword")}</span>
+                      <input className="input" dir="ltr" type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={confirmResetPassword} onChange={(e) => setConfirmResetPassword(e.target.value)} />
+                    </label>
+                  </>
+                )}
+                <Button type="submit" disabled={loading}>
+                  {resetToken ? t("authResetSubmit") : t("authResetRequest")}
+                </Button>
+              </>
+            ) : (
+              <>
+                {mode === "register" && (
+                  <>
+                    <label>
+                      <span>{t("displayName")}</span>
+                      <input className="input" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+                    </label>
+                    <label>
+                      <span>{t("workspaceName")}</span>
+                      <input className="input" required value={tenantName} onChange={(e) => { setTenantName(e.target.value); setTenantSlug(toWorkspaceSlug(e.target.value)); }} />
+                    </label>
+                    <label>
+                      <span>{t("workspaceSlug")}</span>
+                      <input className="input" dir="ltr" required minLength={2} maxLength={64} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={tenantSlug} onChange={(e) => setTenantSlug(toWorkspaceSlug(e.target.value))} />
+                    </label>
+                  </>
+                )}
+                <label>
+                  <span>{t("email")}</span>
+                  <input className="input" dir="ltr" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                </label>
+                <label>
+                  <span>{t("password")}</span>
+                  <input className="input" dir="ltr" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+                </label>
+                <Button type="submit" disabled={loading}>
+                  {mode === "login" ? t("signIn") : t("register")}
+                </Button>
+              </>
+            )}
+          </form>
 
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, fontSize: 13 }}>
-            <button type="button" className="nav-item" style={{ width: "auto", padding: 4 }} onClick={() => setMode(mode === "login" ? "register" : "login")}>
+            <button type="button" className="nav-item" style={{ width: "auto", padding: 4 }} onClick={() => { setError(null); setSuccess(null); setMode(mode === "login" ? "register" : "login"); }}>
               {mode === "login" ? t("authRegisterTitle") : t("authLoginTitle")}
             </button>
-            <button type="button" className="nav-item" style={{ width: "auto", padding: 4 }} onClick={() => setMode("reset")}>
-              {t("authResetTitle")}
-            </button>
+            {mode !== "reset" && (
+              <button type="button" className="nav-item" style={{ width: "auto", padding: 4 }} onClick={() => { setError(null); setSuccess(null); setMode("reset"); }}>
+                {t("authResetTitle")}
+              </button>
+            )}
           </div>
         </Card>
       </div>
