@@ -3,11 +3,6 @@ import { apiFetch, ApiList } from "../api/client";
 import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 
-import React, { useEffect, useState } from "react";
-import { apiFetch, ApiList } from "../api/client";
-import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
-import { useI18n } from "../i18n/I18nContext";
-
 export function ProjectsScreen({
   projects,
   activeProjectId,
