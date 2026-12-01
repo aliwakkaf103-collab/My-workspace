@@ -546,14 +546,14 @@ A daily A30 continuation automation has been created for 08:00 Asia/Damascus and
 
 No application source code, production database data, account settings, paid services, or secrets were changed during this verification. Remaining gates: SMTP domain/key activation; authenticated first-project creation; durable event consumer acknowledgement/replay; live knowledge retrieval through agent tools; Android release signing and physical Galaxy A30 tests; monitoring/security/load/release acceptance; branch protection; and the Render Free PostgreSQL expiry decision before 2026-12-24.
 
-## Continuation checkpoint — 2026-12-01 14:16 UTC
+## Continuation checkpoint — 2026-12-01 14:19 UTC
 
 ### Canonical Git state
 
 - Canonical repository: `aliwakkaf103-collab/My-workspace`, private, default branch `main`.
 - Current `main` head: `90271c14cbd1bb642d9377fe056a95719552ba74`. Main validation run [46650194976](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46650194976) passed all six jobs. Main remains unprotected.
 - Open PR [#47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47), head `bbb12f9c7cc779cae33c186703b4c81292662083`: project-scoped `knowledge_search` and `document_reader` handlers, tenant/project filtering, and untrusted-content labels. Latest PR run [46658589295](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46658589295) passed all six jobs. It is not merged or deployed.
-- Open PR [#48](https://github.com/aliwakkaf103-collab/My-workspace/pull/48), branch `feat/a30-outbox-ack-replay`, latest head `7695b571d16f7e05c6fb4a8cf28bd2b0c2d679fc). It is not merged or deployed. Latest run [46664480941](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46664480941), attempt 2, passed all six jobs.
+- Open PR [#48](https://github.com/aliwakkaf103-collab/My-workspace/pull/48), branch `feat/a30-outbox-ack-replay`, application-code head `7695b571d16f7e05c6fb4a8cf28bd2b0c2d679fc`. It is not merged or deployed. Code validation run [46664480941](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46664480941), attempt 2, passed all six jobs. The subsequent handoff/roadmap/README checkpoint commit `b05b5f4415ecf0ded020439c5797153171fc536b` also passed all six jobs in run [46665721722](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46665721722).
 
 ### PR #48 — verified implementation and validation
 
