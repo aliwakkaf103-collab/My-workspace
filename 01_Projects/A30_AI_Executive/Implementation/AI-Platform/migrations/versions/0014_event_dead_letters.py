@@ -59,6 +59,8 @@ def upgrade() -> None:
         """
     )
     # The worker can append records but cannot read or delete potentially sensitive payloads.
+    # The core migration grants broad default privileges; keep dead-letter payloads unreadable.
+    op.execute("REVOKE ALL PRIVILEGES ON event_dead_letters FROM ai_app_user")
     op.execute("GRANT INSERT ON event_dead_letters TO ai_app_user")
 
 

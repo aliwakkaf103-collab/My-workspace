@@ -469,6 +469,16 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 (consumer_name, event_id),
             ).fetchall()
             self.assertEqual(len(own_rows), 1)
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                conn.execute(
+                    "UPDATE inbox_events SET subject = ? WHERE consumer_name = ? AND event_id = ?",
+                    ("tampered", consumer_name, event_id),
+                )
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                conn.execute(
+                    "DELETE FROM inbox_events WHERE consumer_name = ? AND event_id = ?",
+                    (consumer_name, event_id),
+                )
 
         with db_session(TEST_PG_URL, tenant_id=tenant_b) as conn:
             foreign_rows = conn.execute(
@@ -567,6 +577,21 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 error_type="ValueError",
                 delivery_count=5,
             ))
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                conn.execute(
+                    "SELECT payload FROM event_dead_letters WHERE tenant_id = ? AND dedupe_key = ?",
+                    (tenant_a, "event-a"),
+                )
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                conn.execute(
+                    "UPDATE event_dead_letters SET payload = ? WHERE tenant_id = ? AND dedupe_key = ?",
+                    ('{"tampered": true}', tenant_a, "event-a"),
+                )
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                conn.execute(
+                    "DELETE FROM event_dead_letters WHERE tenant_id = ? AND dedupe_key = ?",
+                    (tenant_a, "event-a"),
+                )
             self.assertFalse(record_dead_letter_event(
                 conn,
                 consumer_name="a30-outbox-inbox-v1",
