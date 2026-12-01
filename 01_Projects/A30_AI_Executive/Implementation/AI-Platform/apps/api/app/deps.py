@@ -64,6 +64,8 @@ def get_current_context(
         raise ApiError(401, "UNAUTHENTICATED", "Malformed token claims")
 
     with db_session() as conn:
+        # Membership discovery is allowed only for the authenticated user under FORCE RLS.
+        conn.set_user_context(str(user_id))
         row = conn.execute(
             """
             SELECT tm.role, u.status AS user_status, u.token_version AS token_version, t.status AS tenant_status
