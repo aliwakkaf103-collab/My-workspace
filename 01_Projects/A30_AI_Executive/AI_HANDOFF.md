@@ -559,3 +559,17 @@ No application source code, production database data, account settings, paid ser
 - Render administrative service/deployment state was not checked: the connector requires explicit workspace selection, and no workspace selection was authorized in this run. Do not infer service state from the direct API readiness check.
 - Related gap confirmed for the next safe engineering pass: `document_reader` is still a placeholder and must be wired to a tenant/project-scoped document lookup before it can be treated as functional. Durable outbox consumer acknowledgement/replay, SMTP sender configuration, first-project creation for the existing tenant, Android release signing/device acceptance, and production security/load acceptance remain open. Render PostgreSQL Free expiry remains 2026-12-24. Independent off-site encrypted backup/restore remains owner-deferred.
 - No production data, deployment configuration, credentials, paid resources, or subscriptions were changed.
+
+
+## PR #47 retrieval follow-up — 2026-12-01 13:08 UTC
+
+This update supersedes the earlier PR #47 checkpoint statement that `document_reader` remained a placeholder.
+
+- PR [#47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47) now implements both task retrieval tools. The latest implementation commit is `87cdecf33ae39a5be9b39b6ddda319ef2946903e`; the PR remains open and unmerged.
+- `knowledge_search` is tenant- and project-scoped and uses local keyword-only retrieval in the worker path, without invoking a paid embedding provider.
+- `document_reader` now requires an explicit document ID from task input and returns at most five indexed chunks, filtered by tenant, project, document ID, and indexed status. A missing ID or cross-project document fails closed. Returned content is explicitly marked untrusted.
+- Both handlers fail closed when no scoped context handler is configured. The worker passes its active database session and task tenant/project IDs. Tool allowlists, rate limits, authorization, and approval gates remain unchanged.
+- Regression coverage now includes the two retrieval paths, fail-closed defaults, cross-project isolation, untrusted content, and no embedding-provider invocation. Python suite: 92 tests passed.
+- Latest PR CI run [46652843735](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46652843735) passed all six jobs: Python, PostgreSQL/RLS, Android, web/Playwright, dependency/secret/container security, and workspace source validation.
+- This PR is not deployed. Cloudflare Pages production remains at deployment [f3b7d65e](https://f3b7d65e.a30-ai-executive.pages.dev) from main commit `90271c14cbd1bb642d9377fe056a95719552ba74`; preview deployments are disabled. Render administrative state remains unverified because the required workspace selection was not authorized.
+- No production data, deployment configuration, credentials, paid resources, or subscriptions were changed.
