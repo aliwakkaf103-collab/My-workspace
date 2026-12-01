@@ -190,3 +190,8 @@ The production infrastructure checkpoint has advanced since the earlier Render-o
 ### Account recovery session-hardening follow-up — 2026-12-01 UTC
 
 The password-reset flow in PR #42 revokes all refresh-token rows, but access JWTs are stateless. Follow-up branch `fix/a30-immediate-session-revocation` adds a per-user token version so password reset also invalidates all existing access JWTs immediately. Migration `0011_user_token_version`, login claim issuance, request-time validation, and regression coverage are included. Await CI/merge/deploy before treating this hardening as active.
+
+
+### Password reset release checkpoint — 2026-12-01 UTC
+
+PR #42 is merged and deployed from main commit `c159b085d4e7aa7f316dc10953259f61f7a20ad4`. Six CI jobs, post-merge uptime, and PostHog verification passed. Cloudflare Pages and Render API are live; direct and proxy readiness returned HTTP 200. Production Neon is at Alembic `0010_password_reset_tokens` and the token table exists. SMTP credentials/sender are still absent, so reset requests fail closed with 503 and real email delivery is not accepted. PR #43 adds immediate access-token invalidation via per-user token version; awaiting CI and rollout.
