@@ -1,0 +1,164 @@
+from __future__ import annotations
+
+import asyncio
+import os
+from typing import Any, Awaitable, Callable
+from uuid import UUID
+
+import nats
+from nats.errors import TimeoutError as NatsTimeoutError
+from nats.js.api import AckPolicy, ConsumerConfig, RetentionPolicy, StorageType, StreamConfig
+
+from app.observability import log_event, metrics
+
+
+class NatsJetStreamEventBus:
+    """Durable internal event transport with an explicit-ack pull consumer."""
+
+    def __init__(
+        self,
+        url: str | None = None,
+        *,
+        stream_name: str = "A30_EVENTS",
+        subject_prefix: str = "a30.events",
+        consumer_name: str = "a30-outbox-inbox-v1",
+    ) -> None:
+        self.url = (url or os.getenv("NATS_URL", "")).strip()
+        self.stream_name = stream_name
+        self.subject_prefix = subject_prefix
+        self.subject_wildcard = f"{subject_prefix}.*"
+        self.consumer_name = consumer_name
+        self._nc: Any | None = None
+        self._js: Any | None = None
+        self._sub: Any | None = None
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.url)
+
+    @property
+    def connected(self) -> bool:
+        return bool(self._nc is not None and self._nc.is_connected)
+
+    async def connect(self, *, create_stream: bool = False) -> None:
+        if not self.configured:
+            raise RuntimeError("NATS_URL is not configured")
+        if self.connected:
+            return
+
+        try:
+            self._nc = await nats.connect(
+                self.url,
+                connect_timeout=2,
+                max_reconnect_attempts=1,
+                reconnect_time_wait=1,
+            )
+            self._js = self._nc.jetstream()
+            try:
+                info = await self._js.stream_info(self.stream_name)
+            except Exception:
+                if not create_stream:
+                    raise RuntimeError("Required NATS JetStream stream is not provisioned")
+                await self._js.add_stream(
+                    config=StreamConfig(
+                        name=self.stream_name,
+                        subjects=[self.subject_wildcard],
+                        retention=RetentionPolicy.LIMITS,
+                        storage=StorageType.FILE,
+                    )
+                )
+            else:
+                subjects = list(info.config.subjects or [])
+                if self.subject_wildcard not in subjects:
+                    raise RuntimeError("NATS JetStream stream does not include the A30 tenant event subject")
+            self._sub = None
+        except Exception:
+            await self.close()
+            raise
+
+    async def publish_event(
+        self,
+        *,
+        tenant_id: str,
+        event_id: str,
+        event_type: str,
+        payload_json: str,
+    ) -> str:
+        if not self.connected or self._js is None:
+            raise RuntimeError("NATS JetStream is not connected")
+        tenant_ref = str(UUID(tenant_id))
+        event_ref = str(UUID(event_id))
+        subject = f"{self.subject_prefix}.{tenant_ref}"
+        acknowledgement = await self._js.publish(
+            subject,
+            payload_json.encode("utf-8"),
+            headers={
+                "Nats-Msg-Id": event_ref,
+                "A30-Event-Type": event_type,
+            },
+            timeout=3,
+        )
+        return f"{acknowledgement.stream}:{acknowledgement.seq}"
+
+    async def consume_batch(
+        self,
+        handler: Callable[[Any], Awaitable[None]],
+        *,
+        limit: int = 10,
+    ) -> int:
+        if not self.connected or self._js is None:
+            return 0
+        if self._sub is None:
+            self._sub = await self._js.pull_subscribe(
+                self.subject_wildcard,
+                durable=self.consumer_name,
+                stream=self.stream_name,
+                config=ConsumerConfig(
+                    durable_name=self.consumer_name,
+                    filter_subject=self.subject_wildcard,
+                    ack_policy=AckPolicy.EXPLICIT,
+                    ack_wait=60,
+                    max_deliver=-1,
+                ),
+            )
+
+        try:
+            messages = await self._sub.fetch(batch=max(1, min(limit, 100)), timeout=0.5)
+        except (asyncio.TimeoutError, NatsTimeoutError):
+            return 0
+
+        consumed = 0
+        for message in messages:
+            try:
+                await handler(message)
+            except Exception as exc:
+                log_event(
+                    "outbox.consumer_failed",
+                    subject=str(message.subject),
+                    error_type=type(exc).__name__,
+                )
+                metrics.inc("outbox.consume_errors")
+                try:
+                    await message.nak()
+                except Exception:
+                    # If the NAK cannot reach the broker, JetStream redelivers after ack_wait.
+                    pass
+                continue
+
+            # The handler commits the tenant-scoped inbox receipt before this broker acknowledgement.
+            await message.ack()
+            consumed += 1
+            metrics.inc("outbox.consumed")
+        return consumed
+
+    async def close(self) -> None:
+        if self._nc is not None:
+            try:
+                if self._nc.is_connected:
+                    await self._nc.drain()
+                else:
+                    await self._nc.close()
+            finally:
+                self._nc = None
+                self._js = None
+                self._sub = None
