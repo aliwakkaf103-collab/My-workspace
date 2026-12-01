@@ -119,7 +119,8 @@ class AIPlatformTestSuite(unittest.TestCase):
                     (str(uuid4()), tenant["id"], memory_owner, f"privacy-scope {label}", f"privacy-scope content {label}", now, now),
                 )
 
-        member_headers = self._login(member_email, "MemoryMember123!")
+        with patch("app.main.auth_rate_limiter.allow", return_value=(True, 0)):
+            member_headers = self._login(member_email, "MemoryMember123!")
         memory_response = self.client.get(
             "/api/v1/memory/search",
             params={"query": "privacy-scope"},
