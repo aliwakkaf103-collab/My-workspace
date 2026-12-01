@@ -421,3 +421,30 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - No merge, production deployment, production schema/data mutation, provider provisioning, paid resource, credential change, Android release signing, or physical-device acceptance occurred.
 - Operational release gates remain: production-grade persistent NATS/JetStream and live event-path acceptance; privileged dead-letter review/replay; verified email sender and delivery; first-project workflow acceptance; independent always-on worker; owner-controlled Android signing and physical Galaxy A30/Android 11 validation; monitoring, security, load and restore acceptance; and the Render PostgreSQL expiry decision before 2026-12-24. The owner-deferred independent off-site encrypted backup/restore remains deferred.
 - Continue only with safe code/review/validation work until external provisioning, device access, provider verification, independent review, rollback and production acceptance evidence exist. Do not merge or deploy while these gates are open.
+
+## Latest continuation checkpoint — 2026-12-01
+
+### Code and CI
+- PR [#49](https://github.com/aliwakkaf103-collab/My-workspace/pull/49) remains open and unmerged. Production `main` remains `90271c14cbd1bb642d9377fe056a95719552ba74`. No PR code, migration, or production data has been deployed.
+- Latest code commit `151fb2bc813f98acbbb5c96dbae58751e70536bc` passed all six CI jobs in [run 46705856764](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46705856764).
+- Follow-up commit `8af84aedc55fe5fc63ccfaf0f06e73c8a0e8ee11` prepares encrypted R2 backup/restore. In [run 46707118756](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46707118756), Python, web/Playwright, PostgreSQL migration/RLS/backup-restore, and dependency/secret/container security jobs passed; Android Gradle/APK build was still in progress at the last check. The Android source was unchanged in this follow-up commit.
+- Additional safe fixes on the PR branch: immediate task cancellation now emits `task.cancelled.v1`; the local outbox sink is disabled unless explicitly enabled; the worker handles SIGTERM/SIGINT and closes NATS during shutdown; the verified Neon migration marker now allows startup without the old Render source URL and synchronizes the restricted runtime-role password on each boot.
+- The encrypted backup workflow is `.github/workflows/a30-encrypted-offsite-backup.yml`. It is gated by `A30_R2_BACKUP_ENABLED=true`, runs only on `main`, encrypts with age before R2 upload, and verifies the uploaded object. The restore script accepts age-encrypted dumps and restores only into an isolated `a30_restore_*` database. No R2 backup has run because R2 is not enabled and credentials are not provisioned.
+
+### Live deployment and data checks
+- Cloudflare Pages project `a30-ai-executive` is connected to `main`. Its latest production deployment `f3b7d65e-0746-4fa8-a22d-21f54367602b` succeeded on commit `90271c14...` at 2026-12-01 12:50 UTC.
+- Live frontend homepage returned HTTP 200 and served the Arabic/English login interface. Render API `/api/v1/readyz` and the Pages `/api/v1/readyz` proxy both returned HTTP 200 after an initial Render loading-page 503. This is consistent with Render Free cold-start behavior; do not treat a cold start as always-on availability.
+- Render Free web services spin down after 15 minutes idle and take about a minute to wake. The current API service runs the worker as a child process, so both sleep together. A paid always-on web service starts at $7/month; separate background workers also require paid compute. No plan or paid resource was changed.
+- Read-only Neon check confirms migration marker completed for source `a30_ai_platform_db`, Alembic revision `0011_user_token_version`, 1 user, 1 tenant, 1 membership, and 0 projects/tasks/outbox events. `notifications` exists; PR migrations `0012`–`0014` are not applied to production. `notifications` and `outbox_events` retain FORCE RLS and tenant policies. No production data/schema was changed.
+- Neon snapshot schedule is empty; one manual snapshot exists. Cloudflare R2 is disabled (the API requires activation in the dashboard); the account has no DNS zones. No off-site backup has been created.
+- Render connector lists one workspace, `My Workspace`, but no workspace is selected. Render service logs/settings cannot be read or changed until the owner explicitly selects that workspace.
+
+### Remaining release gates
+- Diagnose/monitor Render service through the selected workspace; decide whether to upgrade the Free web service for always-on behavior.
+- Provision production NATS/JetStream with persistent storage, TLS, and credentials; complete live event delivery and privileged dead-letter recovery.
+- Configure verified email sender/domain and Resend HTTPS credentials. Prefer Resend over SMTP on Render Free because outbound SMTP ports 25/465/587 are blocked.
+- Enable R2, create a private bucket and bucket-scoped token, generate/store the age private identity offline, create a read-only BYPASSRLS backup role, add the documented GitHub variables/secrets, and set an explicit object-retention policy before enabling the schedule.
+- Configure owner-controlled Android release signing and perform physical Galaxy A30 / Android 11 acceptance.
+- Create the first project through the authenticated UI after the API is available; production currently has zero projects.
+- Obtain an independent review of PR #49 and complete rollback/monitoring/load/security acceptance before merge or production deployment.
+- The old Render Postgres Free source expires on 2026-12-24. The PR branch now removes it as a runtime dependency after the verified Neon migration marker, but that fix is not deployed until merged. Preserve the source until off-site backup/restore is verified.

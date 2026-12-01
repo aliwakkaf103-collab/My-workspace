@@ -224,3 +224,10 @@ Consumers must acknowledge durable messages and be idempotent. Treat event deliv
 - Support user export and deletion.
 - Back up PostgreSQL and object storage consistently; keep versioned encrypted copies.
 - Test restores into a clean environment and verify object references, ownership, checksums, and permissions.
+
+## Event delivery and backup operational safeguards
+
+- The development-only local outbox sink is disabled by default. Set `A30_ALLOW_LOCAL_EVENT_SINK=true` explicitly only for local testing; without a broker, events remain unacknowledged and replayable.
+- Worker shutdown handles SIGTERM/SIGINT, waits for the current synchronous processing iteration to finish, and closes the NATS connection so unacknowledged JetStream messages can be redelivered.
+- After the verified Neon migration marker exists, Render startup no longer requires the old Render source database URL; before that marker exists, the original source is still required for the initial cutover.
+- Off-site backup uses age client-side encryption and private R2 storage. The workflow is disabled until the owner enables R2 and provisions a dedicated read-only backup role with BYPASSRLS, bucket-scoped R2 credentials, and an offline age identity. Restore verification must target an isolated `a30_restore_*` database, never production.
