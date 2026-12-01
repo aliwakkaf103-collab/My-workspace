@@ -20,7 +20,6 @@ class TestPostgresRLSIsolation(unittest.TestCase):
     def test_ai_app_user_and_force_rls_block_cross_tenant_reads_and_writes(self) -> None:
         import psycopg
         from psycopg.rows import dict_row
-        from unittest.mock import patch
         from app.db import db_session
 
         t1 = str(uuid4())
@@ -438,6 +437,7 @@ class TestPostgresRLSIsolation(unittest.TestCase):
     def test_postgres_outbox_dispatch_uses_row_lock_and_persists_stream_id(self) -> None:
         import psycopg
         from psycopg.rows import dict_row
+        from unittest.mock import patch
         from app.db import db_session
         from app.helpers import enqueue_outbox_event
 
