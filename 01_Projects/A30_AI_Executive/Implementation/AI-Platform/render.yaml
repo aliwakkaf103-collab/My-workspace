@@ -49,6 +49,12 @@ services:
         value: "true"
       - key: PUBLIC_APP_URL
         value: https://a30-ai-executive.pages.dev
+      - key: EMAIL_PROVIDER
+        value: smtp
+      - key: EMAIL_FROM_EMAIL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT

@@ -347,3 +347,12 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Critical deployment guard: Render API auto-deploys from `main` when GitHub checks pass. Merging PR #49 would therefore trigger a production API deployment automatically. Do not merge until production NATS is provisioned and tested, migrations 0012–0014 are reviewed for rollout, and the production event path has an accepted rollback plan.
 - Render PostgreSQL `a30-ai-platform-db` (`dpg-dc2po5jm8hqs73881lvg-a`) remains Free and available, expiring `2026-12-24T14:15:50.775702Z`. Neon remains the documented active application database. Do not delete the Render source or start the owner-deferred off-site backup/restore work without the required recovery evidence.
 - Render API service allows public ingress (`0.0.0.0/0`); no IP restriction change was made. No service, deployment, database, environment variable, or production data was modified during this read-only audit.
+
+
+## HTTPS transactional email adapter — 2026-12-01 UTC
+
+- Added a provider-selectable email sender: existing TLS SMTP remains supported, and a Resend HTTPS API adapter is available for Render Free where SMTP ports 25/465/587 are blocked.
+- Resend requests use a bearer key from environment secrets, a verified sender, HTTPS, plain-text content, and a SHA-256 token-derived idempotency key. Provider response bodies are never included in raised errors/logs.
+- Added tests for Resend configuration, HTTPS request construction, idempotency header, production HTTPS origin enforcement, and redaction of provider error bodies.
+- Updated `.env.example`, Render Blueprint environment declarations, and the production deployment guide. No Resend account was created, no API key was generated, no provider terms were accepted, and no reset email/token was sent to a third party.
+- Resend's free tier is a candidate only; the reset link token is credential-equivalent data processed by the provider. Domain verification, data-processing review, and owner acceptance remain required. Delivery remains best-effort and not backed by a durable email queue.
