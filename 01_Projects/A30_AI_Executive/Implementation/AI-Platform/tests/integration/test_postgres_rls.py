@@ -434,5 +434,65 @@ class TestPostgresRLSIsolation(unittest.TestCase):
             self.assertIsNotNone(acknowledged["consumer_acknowledged_at"])
 
 
+    def test_postgres_outbox_dispatch_uses_row_lock_and_persists_stream_id(self) -> None:
+        import psycopg
+        from psycopg.rows import dict_row
+        from app.db import db_session
+        from app.helpers import enqueue_outbox_event
+
+        sys.path.insert(0, str(ROOT_DIR / "apps/worker"))
+        from worker.main import dispatch_outbox_events
+
+        tenant_id = str(uuid4())
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+            admin_conn.execute(
+                "INSERT INTO tenants (id, slug, name) VALUES (%s, %s, %s)",
+                (tenant_id, f"outbox-dispatch-{tenant_id[:8]}", "Outbox Dispatch Test"),
+            )
+            admin_conn.commit()
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_id) as conn:
+            event_id = enqueue_outbox_event(
+                conn,
+                tenant_id=tenant_id,
+                source="ai.integration-test",
+                event_type="outbox.dispatch.test.v1",
+                aggregate_type="task",
+                aggregate_id=str(uuid4()),
+                correlation_id=str(uuid4()),
+                data={"scope": "postgres-dispatch"},
+            )
+
+        class FakeBroker:
+            def __init__(self) -> None:
+                self.events: list[dict[str, str]] = []
+
+            def is_available(self) -> bool:
+                return True
+
+            def publish_event(self, **kwargs: str) -> str:
+                self.events.append(dict(kwargs))
+                return "1740000000000-0"
+
+        broker = FakeBroker()
+        with patch.dict(os.environ, {"DATABASE_URL": TEST_PG_URL}), patch(
+            "worker.main._active_tenant_ids", return_value=[tenant_id]
+        ):
+            dispatched = dispatch_outbox_events(queue=broker, require_broker=True)
+
+        self.assertEqual(dispatched, 1)
+        self.assertEqual(broker.events[0]["event_id"], event_id)
+        with db_session(TEST_PG_URL, tenant_id=tenant_id) as conn:
+            row = conn.execute(
+                "SELECT published_at, stream_message_id, attempts, consumer_acknowledged_at "
+                "FROM outbox_events WHERE id = ?",
+                (event_id,),
+            ).fetchone()
+            self.assertIsNotNone(row["published_at"])
+            self.assertEqual(row["stream_message_id"], "1740000000000-0")
+            self.assertEqual(row["attempts"], 1)
+            self.assertIsNone(row["consumer_acknowledged_at"])
+
+
 if __name__ == "__main__":
     unittest.main()
