@@ -115,7 +115,7 @@ Incident sequence: contain affected identity/device/agent, revoke tokens/keys, p
 
 ## 11. Internal event transport
 
-- NATS JetStream is the durable internal event broker. Redis is not the durable event store and must not be used as the sole source of event truth.
+- NATS JetStream is the durable internal event broker. Redis is not the durable event store and must not be used as the sole source of event truth. Production clients require `tls://` and exactly one authentication mode: the `NATS_USER`/`NATS_PASSWORD` pair or `NATS_TOKEN`. Embedded URL credentials, partial username/password pairs, and multiple simultaneous auth modes are rejected; unauthenticated connections are permitted only outside production. The deployment manifest exposes these values as unsynchronized inputs, never as repository secrets.
 - The worker rejects plaintext NATS URLs in production; production `NATS_URL` must use `tls://` with certificate verification. The NATS server must also require authenticated access and least-privilege publish/consume permissions.
 - Broker URLs or credentials must be injected through deployment secrets and must never appear in logs, source control, or error messages.
 - The tenant UUID in the NATS subject must match the CloudEvent tenant. The consumer also verifies the received payload against the durable outbox row.
