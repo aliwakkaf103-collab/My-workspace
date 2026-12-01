@@ -391,5 +391,48 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 401,
             )
 
+    def test_outbox_acknowledgement_is_tenant_scoped_and_idempotent(self) -> None:
+        import psycopg
+        from psycopg.rows import dict_row
+        from app.db import db_session
+        from app.helpers import acknowledge_outbox_event, enqueue_outbox_event
+
+        tenant_a = str(uuid4())
+        tenant_b = str(uuid4())
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+            admin_conn.execute(
+                "INSERT INTO tenants (id, slug, name) VALUES (%s, %s, %s), (%s, %s, %s)",
+                (
+                    tenant_a, f"outbox-a-{tenant_a[:8]}", "Outbox Tenant A",
+                    tenant_b, f"outbox-b-{tenant_b[:8]}", "Outbox Tenant B",
+                ),
+            )
+            admin_conn.commit()
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
+            event_id = enqueue_outbox_event(
+                conn,
+                tenant_id=tenant_a,
+                source="ai.integration-test",
+                event_type="outbox.ack.test.v1",
+                aggregate_type="task",
+                aggregate_id=str(uuid4()),
+                correlation_id=str(uuid4()),
+                data={"scope": "tenant-a"},
+            )
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_b) as conn:
+            self.assertFalse(acknowledge_outbox_event(conn, tenant_id=tenant_b, event_id=event_id))
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
+            self.assertTrue(acknowledge_outbox_event(conn, tenant_id=tenant_a, event_id=event_id))
+            self.assertFalse(acknowledge_outbox_event(conn, tenant_id=tenant_a, event_id=event_id))
+            acknowledged = conn.execute(
+                "SELECT consumer_acknowledged_at FROM outbox_events WHERE id = ?",
+                (event_id,),
+            ).fetchone()
+            self.assertIsNotNone(acknowledged["consumer_acknowledged_at"])
+
+
 if __name__ == "__main__":
     unittest.main()
