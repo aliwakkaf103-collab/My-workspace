@@ -88,3 +88,30 @@ Update this file whenever a future project encounters a meaningful build, test, 
   - Use neutral labels such as `Backend service ID`, `Deployment ID`, or `Database ID`.
   - Never add broad Gitleaks allowlists for generic API-key findings merely to silence a scan; verify the value's origin first.
   - If a real credential is detected, treat it as exposed and follow the secret-rotation/incident process rather than renaming the label.
+
+
+### 2026-12-01 — A30 multi-project UI duplicate imports
+
+**Project:** `01_Projects/A30_AI_Executive/Implementation/AI-Platform`  
+**Stage:** TypeScript compilation  
+**Failed CI:** [Run #46631339315](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46631339315)  
+**Successful validation after fix:** [Run #46631585764](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46631585764)
+
+- **Symptom:** TypeScript reported `TS2300: Duplicate identifier` for `React`, `useEffect`, `useState`, `apiFetch`, UI components, and `useI18n` in `CoreScreens.tsx`.
+- **Verified cause:** A new screen insertion copied the file's import block into the middle of the existing module instead of reusing the imports already at the top.
+- **Fix:** Removed the second import block and kept a single canonical import section.
+- **Validation:** The subsequent Web production build and Playwright job passed.
+- **Prevention:** When adding a component to an existing source file, insert only the component body at the intended anchor. Inspect the first 20 lines and run the TypeScript build before committing.
+
+### 2026-12-01 — A30 knowledge screen JSX wrapper closure
+
+**Project:** `01_Projects/A30_AI_Executive/Implementation/AI-Platform`  
+**Stage:** TypeScript/JSX compilation  
+**Failed CI:** [Run #46634473133](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46634473133)  
+**Validation after fix:** [Run #46634595166](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46634595166)
+
+- **Symptom:** TypeScript reported `TS2657: JSX expressions must have one parent element` and `TS1005: '}' expected` in `KnowledgeAndGovernanceScreens.tsx`.
+- **Verified cause:** A conditional `StateBanner` inserted above the Memory screen's Card was missing its closing `}`, leaving the wrapper JSX malformed.
+- **Fix:** Closed the conditional component expression and reran the Web production build.
+- **Validation:** Web production build and Playwright passed in the follow-up run.
+- **Prevention:** After adding conditional JSX, inspect the full parent return tree and verify every `{condition && <Component />}` expression closes both the component and the JavaScript expression. Compile immediately after wrapper changes.
