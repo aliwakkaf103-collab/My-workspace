@@ -85,6 +85,7 @@ class TestPasswordResetFlow(unittest.TestCase):
         )
         self.assertEqual(login.status_code, 200)
         old_refresh = login.json()["data"]["refresh_token"]
+        old_access = login.json()["data"]["access_token"]
 
         requested = self.client.post(
             "/api/v1/auth/password-reset/request",
@@ -114,6 +115,10 @@ class TestPasswordResetFlow(unittest.TestCase):
         )
         self.assertEqual(old_login.status_code, 401)
         self.assertEqual(new_login.status_code, 200)
+        stale_access = self.client.get("/api/v1/me", headers={"Authorization": f"Bearer {old_access}"})
+        fresh_access = self.client.get("/api/v1/me", headers={"Authorization": f"Bearer {new_login.json()['data']['access_token']}"})
+        self.assertEqual(stale_access.status_code, 401)
+        self.assertEqual(fresh_access.status_code, 200)
 
         replay = self.client.post(
             "/api/v1/auth/password-reset/confirm",
