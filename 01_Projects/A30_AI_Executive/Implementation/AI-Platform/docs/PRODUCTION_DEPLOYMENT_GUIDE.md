@@ -97,3 +97,16 @@ Synadia Cloud Personal is an advertised $0/month managed NATS option with no cre
 - Official FAQ: https://docs.synadia.com/cloud/faq
 - Decision: candidate only for synthetic staging validation after the account owner accepts the provider terms. Do not send production task, approval, agent, or memory events to this plan until data residency, data-processing terms, security posture, and account ownership are explicitly reviewed and accepted. It is not approved as the production broker.
 - No Synadia account was created, no terms were accepted, no credentials were generated, and no event data was transmitted.
+
+
+## 5. Render Free runtime constraints and always-on worker
+
+The confirmed Render API service is a Free web service. Its `render_entrypoint.py` starts the API and the queue worker as child processes in the same container; this is not an independently scheduled or independently scaled worker.
+
+- Render documents that Free web services spin down after 15 minutes without inbound HTTP/WebSocket traffic, take about one minute to wake, may restart at any time, and have ephemeral filesystems.
+- Render's Free plan does not provide separate Background Worker services, persistent disks, or scaling beyond one instance. A worker process co-hosted inside the web service stops when that service spins down or restarts.
+- Render Free blocks outbound SMTP ports 25, 465, and 587. The existing SMTP sender therefore cannot deliver from the current Free service; the new HTTPS email API adapter is the compatible code path, subject to provider approval and verified sender setup.
+- Do not use keep-alive pings as a production reliability substitute. An always-on API and independent durable worker require an explicitly approved runtime that supports those guarantees. Do not upgrade or create paid services without the owner's explicit financial approval.
+- Official limitations: https://render.com/docs/free
+
+**Current state:** API and worker are co-hosted on the Free service; no independent always-on worker or production SLA is in place. This is a hard production-readiness gap, not a code-only issue.
