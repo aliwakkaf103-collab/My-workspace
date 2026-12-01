@@ -425,7 +425,7 @@ def create_session(request: Request, body: SessionCreateRequest):
         role = str(membership["role"])
         conn.set_tenant_context(tenant_id)
 
-        access_token = create_access_token({"sub": user_id, "tenant_id": tenant_id, "role": role})
+        access_token = create_access_token({"sub": user_id, "tenant_id": tenant_id, "role": role, "ver": int(user["token_version"] or 0)})
         raw_refresh = generate_refresh_token(user_id=user_id, tenant_id=tenant_id, ttl_seconds=settings.refresh_token_ttl_seconds)
         csrf_token = generate_csrf_token()
         now = utc_now()
@@ -770,7 +770,7 @@ def confirm_password_reset(request: Request, body: PasswordResetConfirmRequest):
             raise ApiError(400, "INVALID_RESET_TOKEN", "The reset link is invalid, expired, or already used")
 
         conn.execute(
-            "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
+            "UPDATE users SET password_hash = ?, updated_at = ?, token_version = token_version + 1 WHERE id = ?",
             (hash_password(body.password), now, user_id),
         )
         memberships = conn.execute(

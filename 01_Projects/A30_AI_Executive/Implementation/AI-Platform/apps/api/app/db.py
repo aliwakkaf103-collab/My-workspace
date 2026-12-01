@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL UNIQUE,
     display_name TEXT NOT NULL,
     password_hash TEXT NOT NULL,
+    token_version INTEGER NOT NULL DEFAULT 0,
     mfa_enabled INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'active',
     created_at TEXT NOT NULL,
@@ -582,6 +583,10 @@ def init_db(db_url: str | None = None) -> None:
 
     with db_session(url) as conn:
         conn.executescript(SQLITE_DDL)
+        # Apply additive compatibility changes to existing local SQLite databases.
+        user_columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "token_version" not in user_columns:
+            conn.execute("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0")
         if os.getenv("APP_ENV", settings.app_env).lower() in {"development", "test"}:
             _seed_defaults(conn)
 

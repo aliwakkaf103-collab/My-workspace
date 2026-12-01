@@ -64,9 +64,11 @@ def get_current_context(
         raise ApiError(401, "UNAUTHENTICATED", "Malformed token claims")
 
     with db_session() as conn:
+        # Membership discovery is allowed only for the authenticated user under FORCE RLS.
+        conn.set_user_context(str(user_id))
         row = conn.execute(
             """
-            SELECT tm.role, u.status AS user_status, t.status AS tenant_status
+            SELECT tm.role, u.status AS user_status, u.token_version AS token_version, t.status AS tenant_status
             FROM tenant_memberships tm
             JOIN users u ON u.id = tm.user_id
             JOIN tenants t ON t.id = tm.tenant_id
@@ -77,6 +79,8 @@ def get_current_context(
 
     if not row or row["user_status"] != "active" or row["tenant_status"] != "active":
         raise ApiError(403, "POLICY_DENIED", "Active tenant membership required")
+    if int(claims.get("ver", 0)) != int(row["token_version"] or 0):
+        raise ApiError(401, "UNAUTHENTICATED", "Session has been revoked")
 
     correlation_id = x_correlation_id or getattr(request.state, "request_id", str(uuid4()))
     trace_id = x_trace_id or str(uuid4())
