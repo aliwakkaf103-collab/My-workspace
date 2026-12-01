@@ -379,6 +379,12 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
         class UnconfiguredBus:
             configured = False
             connected = False
+            closed = False
+
+            async def close(self) -> None:
+                self.closed = True
+
+        unconfigured_bus = UnconfiguredBus()
 
         async def capture_dispatch(*, event_bus=None, require_broker: bool = False) -> int:
             observed.append(require_broker)
@@ -390,7 +396,7 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             patch("worker.main.validate_security_config"),
             patch("worker.main.init_db"),
             patch("worker.main.RedisTaskQueue", return_value=object()),
-            patch("worker.main.NatsJetStreamEventBus", return_value=UnconfiguredBus()),
+            patch("worker.main.NatsJetStreamEventBus", return_value=unconfigured_bus),
             patch("worker.main.process_pending_tasks", return_value=0),
             patch("worker.main.dispatch_outbox_events_async", side_effect=capture_dispatch),
             patch("worker.main.check_stale_agent_heartbeats", side_effect=KeyboardInterrupt),
@@ -399,6 +405,7 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
                 asyncio.run(run_forever())
 
         self.assertEqual(observed, [True])
+        self.assertTrue(unconfigured_bus.closed, "Worker shutdown must close the NATS connection")
 
 
 
