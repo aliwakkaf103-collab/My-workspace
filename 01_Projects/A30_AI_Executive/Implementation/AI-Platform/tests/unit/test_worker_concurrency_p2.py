@@ -447,6 +447,58 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             self.assertEqual(notification["title"], "Approval required")
             self.assertNotIn("private reason", notification["body"])
 
+    def test_11_agent_and_memory_events_notify_only_their_owner(self) -> None:
+        agent_definition_id = str(uuid4())
+        agent_instance_id = str(uuid4())
+        memory_id = str(uuid4())
+        with db_session(tenant_id=self.tenant_id) as conn:
+            conn.execute(
+                """INSERT INTO agent_definitions
+                   (id, tenant_id, project_id, key, name, created_by, created_at, updated_at)
+                   VALUES (?, ?, ?, 'test-agent', 'Test agent', ?, '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')""",
+                (agent_definition_id, self.tenant_id, self.project_id, self.user_id),
+            )
+            conn.execute(
+                """INSERT INTO agent_instances
+                   (id, tenant_id, project_id, definition_id, definition_version, state, autonomy_level, config, operation_id, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, 1, 'queued', 1, '{}', ?, '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')""",
+                (agent_instance_id, self.tenant_id, self.project_id, agent_definition_id, str(uuid4())),
+            )
+            conn.execute(
+                """INSERT INTO memory_items
+                   (id, tenant_id, project_id, owner_user_id, subject, memory_type, status, content, sensitivity, confidence, source, provenance, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, 'private subject', 'fact', 'candidate', 'private memory content', 'internal', 0.8, 'test', '{}', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')""",
+                (memory_id, self.tenant_id, self.project_id, self.user_id),
+            )
+            agent_event_id = enqueue_outbox_event(
+                conn, tenant_id=self.tenant_id, source='ai.agents', event_type='agent.state_changed.v1',
+                aggregate_type='agent_instance', aggregate_id=agent_instance_id, correlation_id=str(uuid4()),
+                data={'instance_id': agent_instance_id, 'from': 'created', 'to': 'queued'},
+            )
+            memory_event_id = enqueue_outbox_event(
+                conn, tenant_id=self.tenant_id, source='ai.memory', event_type='memory.candidate_created.v1',
+                aggregate_type='memory_item', aggregate_id=memory_id, correlation_id=str(uuid4()),
+                data={'memory_item_id': memory_id, 'subject': 'private subject', 'category': 'fact'},
+            )
+            agent_event = json.loads(conn.execute('SELECT payload FROM outbox_events WHERE id = ?', (agent_event_id,)).fetchone()['payload'])
+            memory_event = json.loads(conn.execute('SELECT payload FROM outbox_events WHERE id = ?', (memory_event_id,)).fetchone()['payload'])
+        for event in (agent_event, memory_event):
+            message = SimpleNamespace(subject=f'a30.events.{self.tenant_id}', data=json.dumps(event).encode('utf-8'))
+            asyncio.run(consume_outbox_message(message))
+        with db_session(tenant_id=self.tenant_id) as conn:
+            rows = conn.execute(
+                'SELECT id, user_id, notification_type, body FROM notifications WHERE id IN (?, ?) AND tenant_id = ?',
+                (agent_event_id, memory_event_id, self.tenant_id),
+            ).fetchall()
+            self.assertEqual(len(rows), 2)
+            by_id = {row['id']: row for row in rows}
+            self.assertEqual(by_id[agent_event_id]['user_id'], self.user_id)
+            self.assertEqual(by_id[memory_event_id]['user_id'], self.user_id)
+            self.assertEqual(by_id[agent_event_id]['notification_type'], 'agent.state_changed.v1')
+            self.assertEqual(by_id[memory_event_id]['notification_type'], 'memory.candidate_created.v1')
+            self.assertNotIn('private memory content', by_id[memory_event_id]['body'])
+            self.assertNotIn('private subject', by_id[memory_event_id]['body'])
+
 
 if __name__ == "__main__":
     unittest.main()
