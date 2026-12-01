@@ -552,11 +552,16 @@ async def consume_outbox_message(message: Any) -> None:
     payload_json = json.dumps(event, ensure_ascii=False, separators=(",", ":"))
     with db_session(tenant_id=tenant_id) as conn:
         outbox = conn.execute(
-            "SELECT consumer_acknowledged_at FROM outbox_events WHERE id = ? AND tenant_id = ?",
+            "SELECT payload, consumer_acknowledged_at FROM outbox_events WHERE id = ? AND tenant_id = ?",
             (event_id, tenant_id),
         ).fetchone()
         if outbox is None:
             raise ValueError("NATS event has no matching tenant outbox record")
+        stored_payload = outbox["payload"]
+        if isinstance(stored_payload, str):
+            stored_payload = json.loads(stored_payload)
+        if stored_payload != event:
+            raise ValueError("NATS event payload does not match its durable outbox record")
 
         record_inbox_event(
             conn,
