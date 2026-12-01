@@ -31,6 +31,14 @@ if (requireReleaseSigning && !hasReleaseSigning) {
 }
 
 tasks.configureEach {
+    // PostHog symbolication is optional. Never fail an otherwise valid APK build
+    // when a PR or an owner environment has no PostHog personal API key.
+    if (name == "uploadPostHogProguardMappingsRelease") {
+        onlyIf("PostHog mapping upload requires POSTHOG_CLI_API_KEY") {
+            !providers.environmentVariable("POSTHOG_CLI_API_KEY").orNull.isNullOrBlank()
+        }
+    }
+
     if (name.contains("Release", ignoreCase = true)) {
         doFirst {
             if (releaseApiBaseUrl.isNullOrBlank() || !releaseApiBaseUrl.startsWith("https://")) {
