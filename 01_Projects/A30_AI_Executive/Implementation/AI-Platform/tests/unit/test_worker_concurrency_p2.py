@@ -282,9 +282,6 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
     def test_07_production_worker_requires_broker_for_outbox_dispatch(self) -> None:
         observed: list[bool] = []
 
-        class StopWorkerLoop(Exception):
-            pass
-
         class UnconfiguredBus:
             configured = False
             connected = False
@@ -302,40 +299,14 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             patch("worker.main.NatsJetStreamEventBus", return_value=UnconfiguredBus()),
             patch("worker.main.process_pending_tasks", return_value=0),
             patch("worker.main.dispatch_outbox_events_async", side_effect=capture_dispatch),
-            patch("worker.main.check_stale_agent_heartbeats", return_value=0),
-            patch("worker.main.asyncio.sleep", side_effect=StopWorkerLoop),
+            patch("worker.main.check_stale_agent_heartbeats", side_effect=KeyboardInterrupt),
         ):
-            with self.assertRaises(StopWorkerLoop):
+            with self.assertRaises(KeyboardInterrupt):
                 asyncio.run(run_forever())
 
         self.assertEqual(observed, [True])
 
 
-    def test_06_production_worker_requires_broker_for_outbox_dispatch(self) -> None:
-        observed: list[bool] = []
-
-        class StopWorkerLoop(Exception):
-            pass
-
-        def capture_dispatch(*, queue=None, require_broker: bool = False) -> int:
-            observed.append(require_broker)
-            return 0
-
-        production_settings = SimpleNamespace(is_production=True, model_provider="auto", worker_poll_interval=0)
-        with (
-            patch("worker.main.settings", production_settings),
-            patch("worker.main.validate_security_config"),
-            patch("worker.main.init_db"),
-            patch("worker.main.RedisTaskQueue", return_value=object()),
-            patch("worker.main.process_pending_tasks", return_value=0),
-            patch("worker.main.dispatch_outbox_events", side_effect=capture_dispatch),
-            patch("worker.main.check_stale_agent_heartbeats", return_value=0),
-            patch("worker.main.time.sleep", side_effect=StopWorkerLoop),
-        ):
-            with self.assertRaises(StopWorkerLoop):
-                run_forever()
-
-        self.assertEqual(observed, [True])
 
 
 if __name__ == "__main__":
