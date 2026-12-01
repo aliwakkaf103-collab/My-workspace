@@ -489,6 +489,52 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 )
 
 
+    def test_notifications_are_tenant_scoped_and_idempotent_by_event_id(self) -> None:
+        import psycopg
+        from psycopg.rows import dict_row
+        from app.db import db_session
+
+        tenant_a, tenant_b = str(uuid4()), str(uuid4())
+        user_a, user_b = str(uuid4()), str(uuid4())
+        event_id = str(uuid4())
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+            admin_conn.execute(
+                "INSERT INTO tenants (id, slug, name) VALUES (%s, %s, %s), (%s, %s, %s)",
+                (tenant_a, f"notification-a-{tenant_a[:8]}", "Notification Tenant A",
+                 tenant_b, f"notification-b-{tenant_b[:8]}", "Notification Tenant B"),
+            )
+            admin_conn.execute(
+                "INSERT INTO users (id, email, display_name, password_hash) VALUES (%s, %s, %s, %s), (%s, %s, %s, %s)",
+                (user_a, f"n-{user_a[:8]}@test.local", "Notification User A", "hash",
+                 user_b, f"n-{user_b[:8]}@test.local", "Notification User B", "hash"),
+            )
+            admin_conn.execute(
+                "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (%s, %s, %s, 'owner', 'active', now()), (%s, %s, %s, 'owner', 'active', now())",
+                (str(uuid4()), tenant_a, user_a, str(uuid4()), tenant_b, user_b),
+            )
+            admin_conn.commit()
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
+            notification = (event_id, tenant_a, user_a, "task.completed.v1", "Task completed", "Completed", "{}")
+            conn.execute(
+                "INSERT INTO notifications (id, tenant_id, user_id, notification_type, title, body, payload) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                notification,
+            )
+            conn.execute(
+                "INSERT INTO notifications (id, tenant_id, user_id, notification_type, title, body, payload) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+                notification,
+            )
+            own_rows = conn.execute("SELECT id FROM notifications WHERE id = ?", (event_id,)).fetchall()
+            self.assertEqual(len(own_rows), 1)
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_b) as conn:
+            self.assertEqual(conn.execute("SELECT id FROM notifications WHERE id = ?", (event_id,)).fetchall(), [])
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                conn.execute(
+                    "INSERT INTO notifications (id, tenant_id, user_id, notification_type, title, body, payload) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (str(uuid4()), tenant_a, user_a, "task.completed.v1", "Forged", "Cross tenant", "{}"),
+                )
+
     def test_event_dead_letters_are_insert_only_and_tenant_scoped(self) -> None:
         import psycopg
         from psycopg.rows import dict_row
