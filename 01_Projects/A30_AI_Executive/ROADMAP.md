@@ -220,3 +220,8 @@ Main commit `e417de80e1266474f26e9f7c17d840509c2c2400` includes PRs #42–#44. M
 - PR validation run [46634999812](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46634999812) passed all six CI jobs. Main push validation [46645291756](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291756) and uptime [46645291851](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291851) were still running at the time this checkpoint was written; verify before claiming main CI or live deployment success.
 - The new integration test uses a deterministic 1536-dimensional embedding provider only under test patching. It does not provision a paid provider or change production data.
 - This is not a production release acceptance. SMTP delivery, first-project creation for the existing tenant, durable worker/outbox, end-to-end tenant knowledge retrieval, Android release signing and physical-device validation, and production security/load acceptance remain open. Independent off-site encrypted backup/restore remains owner-deferred.
+
+
+### Main validation refresh — 2026-12-01 UTC
+
+Latest main source-validation run [46645545597](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645545597) passed all six jobs on commit `55a0b45f962babb92efdaf078fe33d7b9d81f38d`. An earlier run failed on a transient TLS EOF while downloading the PostgreSQL apt signing key; the newer full run, including PostgreSQL/RLS integration, passed. Do not confuse a green CI run with a verified production deployment: latest-head Render/Pages deployment IDs and direct/proxy smoke checks remain to be confirmed.
