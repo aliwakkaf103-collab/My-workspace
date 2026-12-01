@@ -17,6 +17,7 @@ def hybrid_knowledge_search(
     document_id: str | None = None,
     category: str | None = None,
     owner_user_id: str | None = None,
+    memory_owner_user_id: str | None = None,
     limit: int = 20,
     embedding_provider: EmbeddingProvider | None = None,
     use_embeddings: bool = True,
@@ -93,9 +94,10 @@ def hybrid_knowledge_search(
         if category:
             mem_sql += " AND category = ?"
             mem_params.append(category)
-        if owner_user_id:
+        memory_owner = memory_owner_user_id if memory_owner_user_id is not None else owner_user_id
+        if memory_owner:
             mem_sql += " AND (owner_user_id = ? OR owner_user_id IS NULL)"
-            mem_params.append(owner_user_id)
+            mem_params.append(memory_owner)
 
         for row in conn.execute(mem_sql, mem_params).fetchall():
             content = str(row["content"])
