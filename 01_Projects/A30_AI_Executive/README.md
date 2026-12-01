@@ -70,3 +70,8 @@ PR [#42](https://github.com/aliwakkaf103-collab/My-workspace/pull/42) is merged 
 ## Multi-project UI follow-up — 2026-12-01 UTC
 
 Branch `feat/a30-multi-project-ui` adds the global active-project selector and bilingual project management (create/rename), scopes project-owned records across the main workspace screens, and prevents creating tasks/conversations without an active project. Archived projects cannot be selected; no destructive deletion or production-account backfill is included. CI and live acceptance are pending.
+
+
+## Latest authentication hardening deployment — 2026-12-01 UTC
+
+PR [#43](https://github.com/aliwakkaf103-collab/My-workspace/pull/43) is merged as `6b48cdd8052fa66605c6d49adf478fd16eaa0d1d`. Main CI [46630231255](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46630231255), uptime, and PostHog verification passed. Render API deployment `dep-dc7acvks728c73bh3ka0` and Cloudflare Pages deployment `5c8bdc4a-ae1f-4834-9737-67de897094cb` are live. Neon confirms Alembic `0011_user_token_version` and `users.token_version`. Direct API and Pages proxy readiness returned HTTP 200. PostgreSQL integration now verifies authenticated `/api/v1/me` under FORCE RLS; access JWT version checks are deployed. SMTP credentials remain unconfigured, so real password-reset email delivery remains disabled.
