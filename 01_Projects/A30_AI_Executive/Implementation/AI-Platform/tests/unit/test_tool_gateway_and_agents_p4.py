@@ -155,6 +155,17 @@ class TestToolGatewayAndAgentsP4(unittest.TestCase):
                     (str(uuid4()), tenant["id"], document_id, content, now),
                 )
 
+            memory_id = str(uuid4())
+            conn.execute(
+                """
+                INSERT INTO memory_items
+                    (id, tenant_id, project_id, subject, memory_type, status, content, source, created_at, updated_at)
+                VALUES (?, ?, ?, 'A30 project-scope memory', 'semantic', 'active',
+                        'A30 project-scope needle memory content', 'test fixture', ?, ?)
+                """,
+                (memory_id, tenant["id"], project["id"], now, now),
+            )
+
             gateway = ProductionToolGateway(knowledge_search_handler=_knowledge_search_tool)
             with patch("app.services.knowledge.get_embedding_provider", side_effect=AssertionError("embedding provider must not be called")):
                 result = gateway.execute(
@@ -175,6 +186,9 @@ class TestToolGatewayAndAgentsP4(unittest.TestCase):
         self.assertTrue(any(item.get("document_id") == expected_document_id for item in matches))
         self.assertFalse(any(item.get("document_id") == hidden_document_id for item in matches))
         self.assertTrue(all(item.get("untrusted_content") is True for item in matches))
+        memory_matches = [item for item in matches if item.get("source_type") == "memory"]
+        self.assertTrue(any(item.get("id") == memory_id for item in memory_matches))
+        self.assertTrue(all(item.get("untrusted_content") is True for item in memory_matches))
 
 
     def test_07_document_reader_returns_only_project_authorized_chunks(self) -> None:
