@@ -4,6 +4,8 @@ import asyncio
 import json
 import os
 import sys
+import nats
+from nats.js.api import RetentionPolicy, StorageType, StreamConfig
 import unittest
 from pathlib import Path
 from uuid import uuid4
@@ -128,6 +130,43 @@ class TestNatsJetStreamEventBus(unittest.TestCase):
                 self.assertEqual(dead_letters, [("ValueError", 2)])
             finally:
                 await bus.close()
+
+        asyncio.run(scenario())
+
+
+    def test_existing_stream_must_use_file_storage_and_limits_retention(self) -> None:
+        async def scenario() -> None:
+            suffix = uuid4().hex[:10]
+            nc = await nats.connect(os.environ["NATS_URL"])
+            js = nc.jetstream()
+            cases = [
+                (f"A30_MEMORY_{suffix.upper()}", StorageType.MEMORY, RetentionPolicy.LIMITS, "file storage"),
+                (f"A30_WORKQ_{suffix.upper()}", StorageType.FILE, RetentionPolicy.WORK_QUEUE, "limits retention"),
+            ]
+            try:
+                for stream_name, storage, retention, expected_error in cases:
+                    subject_prefix = f"a30.config.{suffix}.{stream_name.lower()}"
+                    await js.add_stream(
+                        config=StreamConfig(
+                            name=stream_name,
+                            subjects=[f"{subject_prefix}.*"],
+                            storage=storage,
+                            retention=retention,
+                        )
+                    )
+                    bus = NatsJetStreamEventBus(
+                        stream_name=stream_name,
+                        subject_prefix=subject_prefix,
+                        consumer_name=f"consumer-{suffix}",
+                    )
+                    try:
+                        with self.assertRaisesRegex(RuntimeError, expected_error):
+                            await bus.connect(create_stream=False)
+                    finally:
+                        await bus.close()
+                        await js.delete_stream(stream_name)
+            finally:
+                await nc.close()
 
         asyncio.run(scenario())
 
