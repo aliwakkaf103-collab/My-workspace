@@ -3,7 +3,7 @@ import { apiFetch, ApiList } from "./api/client";
 import { Button, StateBanner } from "./components/ui";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 import { AuthScreen } from "./screens/AuthScreen";
-import { AgentsScreen, ConversationsScreen, DashboardScreen, TasksScreen } from "./screens/CoreScreens";
+import { AgentsScreen, ConversationsScreen, DashboardScreen, ProjectsScreen, TasksScreen } from "./screens/CoreScreens";
 import {
   AuditAndAdminScreens,
   BudgetsUsageScreen,
@@ -17,6 +17,7 @@ import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
 
 type ScreenId =
   | "dashboard"
+  | "projects"
   | "conversations"
   | "tasks"
   | "agents"
@@ -43,6 +44,7 @@ function DashboardApp() {
 
   const [me, setMe] = useState<Record<string, unknown> | null>(null);
   const [projects, setProjects] = useState<Record<string, unknown>[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState("");
   const [conversations, setConversations] = useState<Record<string, unknown>[]>([]);
   const [tasks, setTasks] = useState<Record<string, unknown>[]>([]);
   const [agentCatalog, setAgentCatalog] = useState<Record<string, unknown>[]>([]);
@@ -140,6 +142,16 @@ function DashboardApp() {
   }, [authenticated, loadAll]);
 
   useEffect(() => {
+    const currentIsActive = projects.some(
+      (project) => String(project.id) === activeProjectId && String(project.status || "active") === "active",
+    );
+    if (!currentIsActive) {
+      const firstActive = projects.find((project) => String(project.status || "active") === "active");
+      setActiveProjectId(firstActive ? String(firstActive.id) : "");
+    }
+  }, [projects, activeProjectId]);
+
+  useEffect(() => {
     if (authenticated) captureEvent("app_screen_viewed", { screen });
   }, [authenticated, screen]);
 
@@ -167,6 +179,7 @@ function DashboardApp() {
 
   const navItems: { id: ScreenId; labelKey: TranslationKey }[] = [
     { id: "dashboard", labelKey: "navDashboard" },
+    { id: "projects", labelKey: "navProjects" },
     { id: "conversations", labelKey: "navConversations" },
     { id: "tasks", labelKey: "navTasks" },
     { id: "agents", labelKey: "navAgents" },
@@ -182,7 +195,18 @@ function DashboardApp() {
     { id: "preferences", labelKey: "navPreferences" },
   ];
 
-  const activeProjectId = projects.length > 0 ? String(projects[0].id) : "";
+  const inActiveProject = (items: Record<string, unknown>[]) => items.filter((item) => {
+    const projectId = item.project_id;
+    return projectId === undefined || projectId === null || String(projectId) === activeProjectId;
+  });
+  const activeTasks = inActiveProject(tasks);
+  const activeConversations = inActiveProject(conversations);
+  const activeAgentCatalog = inActiveProject(agentCatalog);
+  const activeAgentInstances = inActiveProject(agentInstances);
+  const activeMemories = inActiveProject(memories);
+  const activeDocuments = inActiveProject(documents);
+  const activeProjects = projects.filter((project) => String(project.status || "active") === "active");
+
 
   return (
     <div className="app-shell">
@@ -195,6 +219,19 @@ function DashboardApp() {
             ⇄
           </Button>
           <strong>{t("appTitle")}</strong>
+          <select
+            className="input"
+            style={{ width: 190, maxWidth: "34vw" }}
+            aria-label={t("projectSelect")}
+            value={activeProjectId}
+            disabled={activeProjects.length === 0}
+            onChange={(event) => setActiveProjectId(event.target.value)}
+          >
+            {activeProjects.length === 0 && <option value="">{t("noProjects")}</option>}
+            {activeProjects.map((project) => (
+              <option key={String(project.id)} value={String(project.id)}>{String(project.name)}</option>
+            ))}
+          </select>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <Button variant="secondary" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
@@ -227,15 +264,18 @@ function DashboardApp() {
           {loading && <StateBanner tone="info" message={t("loadingData")} />}
 
           {screen === "dashboard" && (
-            <DashboardScreen projects={projects} agents={agentInstances} tasks={tasks} approvals={approvals} budget={budget} />
+            <DashboardScreen projects={projects} agents={activeAgentInstances} tasks={activeTasks} approvals={approvals} budget={budget} />
+          )}
+          {screen === "projects" && (
+            <ProjectsScreen projects={projects} activeProjectId={activeProjectId} onSelectProject={setActiveProjectId} onReload={loadAll} />
           )}
           {screen === "conversations" && (
-            <ConversationsScreen projectId={activeProjectId} conversations={conversations} onReload={loadAll} />
+            <ConversationsScreen projectId={activeProjectId} conversations={activeConversations} onReload={loadAll} />
           )}
-          {screen === "tasks" && <TasksScreen projectId={activeProjectId} tasks={tasks} onReload={loadAll} />}
-          {screen === "agents" && <AgentsScreen catalog={agentCatalog} instances={agentInstances} />}
-          {screen === "memory" && <MemoryScreen memories={memories} onReload={loadAll} />}
-          {screen === "knowledge" && <KnowledgeScreen documents={documents} onReload={loadAll} />}
+          {screen === "tasks" && <TasksScreen projectId={activeProjectId} tasks={activeTasks} onReload={loadAll} />}
+          {screen === "agents" && <AgentsScreen catalog={activeAgentCatalog} instances={activeAgentInstances} />}
+          {screen === "memory" && <MemoryScreen memories={activeMemories} onReload={loadAll} />}
+          {screen === "knowledge" && <KnowledgeScreen documents={activeDocuments} onReload={loadAll} />}
           {screen === "toolsApprovals" && <ToolsAndApprovalsScreen tools={tools} approvals={approvals} onReload={loadAll} />}
           {screen === "budgets" && <BudgetsUsageScreen budget={budget} usage={usage} onReload={loadAll} />}
           {screen === "soc" && (
