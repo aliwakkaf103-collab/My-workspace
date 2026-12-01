@@ -104,7 +104,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
       }
     } catch (err) {
       if (err instanceof ApiClientError) {
-        setError(err.message);
+        setError(err.code === "SERVICE_UNAVAILABLE" && mode === "reset" ? t("authResetUnavailable") : err.message);
       } else {
         setError(t("offlineRetry"));
       }
