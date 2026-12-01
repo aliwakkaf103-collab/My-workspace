@@ -17,29 +17,38 @@ export function MemoryScreen({
   const [category, setCategory] = useState("fact");
   const [content, setContent] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setSubject("");
     setContent("");
     setDeleteId(null);
+    setError(null);
   }, [projectId]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!projectId || !subject.trim() || !content.trim()) return;
-    const created = await apiFetch<{ id: string }>("/memory/items", {
-      method: "POST",
-      body: JSON.stringify({ project_id: projectId, subject: subject.trim(), memory_type: "semantic", category, content: content.trim(), source: "web_ui" }),
-    });
-    await apiFetch(`/memory/items/${created.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "active" }) });
-    setSubject("");
-    setContent("");
-    await onReload();
+    setError(null);
+    try {
+      const created = await apiFetch<{ id: string }>("/memory/items", {
+        method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({ project_id: projectId, subject: subject.trim(), memory_type: "semantic", category, content: content.trim(), source: "web_ui" }),
+      });
+      await apiFetch(`/memory/items/${created.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "active" }) });
+      setSubject("");
+      setContent("");
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    }
   }
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
-      {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
+      {error && <StateBanner tone="error" message={error} />}
+      {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />
       <Card title={t("navMemory")}>
       <form onSubmit={handleSave} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
         <input className="input" style={{ flex: "1 1 160px" }} value={subject} disabled={!projectId} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" />
@@ -132,8 +141,13 @@ export function KnowledgeScreen({
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     if (!projectId) return;
-    const res = await apiFetch<ApiList>(`/knowledge/search?query=${encodeURIComponent(query)}&project_id=${encodeURIComponent(projectId)}`);
-    setResults(res.items);
+    setError(null);
+    try {
+      const res = await apiFetch<ApiList>(`/knowledge/search?query=${encodeURIComponent(query)}&project_id=${encodeURIComponent(projectId)}`);
+      setResults(res.items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    }
   }
 
   return (
