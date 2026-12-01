@@ -1,7 +1,162 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { apiFetch, ApiList } from "../api/client";
 import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
+
+import React, { useEffect, useState } from "react";
+import { apiFetch, ApiList } from "../api/client";
+import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
+import { useI18n } from "../i18n/I18nContext";
+
+export function ProjectsScreen({
+  projects,
+  activeProjectId,
+  onSelectProject,
+  onReload,
+}: {
+  projects: Record<string, unknown>[];
+  activeProjectId: string;
+  onSelectProject: (id: string) => void;
+  onReload: () => Promise<void>;
+}) {
+  const { t } = useI18n();
+  const [name, setName] = useState("");
+  const [key, setKey] = useState("");
+  const [description, setDescription] = useState("");
+  const [editingId, setEditingId] = useState("");
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  async function createProject(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    const normalizedKey = key.trim().toLowerCase();
+    if (!/^[a-z0-9_-]{2,64}$/.test(normalizedKey)) {
+      setError(t("projectKeyInvalid"));
+      return;
+    }
+    try {
+      const created = await apiFetch<{ id: string }>("/projects", {
+        method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({ key: normalizedKey, name: name.trim(), description: description.trim() }),
+      });
+      setName("");
+      setKey("");
+      setDescription("");
+      onSelectProject(created.id);
+      await onReload();
+      setSuccess(t("projectCreated"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    }
+  }
+
+  function beginEdit(project: Record<string, unknown>) {
+    setEditingId(String(project.id));
+    setEditName(String(project.name || ""));
+    setEditDescription(String(project.description || ""));
+    setError(null);
+    setSuccess(null);
+  }
+
+  async function saveProject(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingId || !editName.trim()) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      await apiFetch(`/projects/${editingId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name: editName.trim(), description: editDescription.trim() }),
+      });
+      setEditingId("");
+      await onReload();
+      setSuccess(t("projectUpdated"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    }
+  }
+
+  const activeProjects = projects.filter((project) => String(project.status || "active") === "active");
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {error && <StateBanner tone="error" message={error} />}
+      {success && <StateBanner tone="success" message={success} />}
+      <Card title={t("createProject")}>
+        <form onSubmit={createProject} style={{ display: "grid", gap: 10 }}>
+          <label>
+            <span>{t("projectName")}</span>
+            <input className="input" required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label>
+            <span>{t("projectKey")}</span>
+            <input className="input" dir="ltr" required minLength={2} maxLength={64} pattern="[a-zA-Z0-9_-]+" value={key} onChange={(e) => setKey(e.target.value)} />
+          </label>
+          <label>
+            <span>{t("projectDescription")}</span>
+            <textarea className="input" rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </label>
+          <div><Button type="submit">{t("createProject")}</Button></div>
+        </form>
+      </Card>
+
+      <Card title={t("projectManagement")}>
+        {projects.length === 0 ? (
+          <p style={{ color: "var(--text-secondary)" }}>{t("noProjects")}</p>
+        ) : (
+          <div style={{ display: "grid", gap: 12 }}>
+            {projects.map((project) => {
+              const id = String(project.id);
+              const isActive = String(project.status || "active") === "active";
+              const selected = id === activeProjectId;
+              return (
+                <div key={id} style={{ border: "1px solid var(--border-subtle)", borderRadius: 10, padding: 12, display: "grid", gap: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
+                    <div style={{ display: "grid", gap: 5 }}>
+                      <strong>{String(project.name || "")}</strong>
+                      <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                        <Badge>{String(project.key || "")}</Badge>
+                        {selected && <Badge tone="success">{t("activeProject")}</Badge>}
+                        {!isActive && <Badge tone="warning">{t("archivedProject")}</Badge>}
+                      </div>
+                      {project.description ? <span style={{ color: "var(--text-secondary)", fontSize: 13 }}>{String(project.description)}</span> : null}
+                    </div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <Button variant="secondary" disabled={!isActive || selected} onClick={() => onSelectProject(id)}>{t("setActiveProject")}</Button>
+                      <Button variant="secondary" onClick={() => beginEdit(project)}>{t("editProject")}</Button>
+                    </div>
+                  </div>
+                  {editingId === id && (
+                    <form onSubmit={saveProject} style={{ display: "grid", gap: 8, borderTop: "1px solid var(--border-subtle)", paddingTop: 10 }}>
+                      <label>
+                        <span>{t("projectName")}</span>
+                        <input className="input" required maxLength={200} value={editName} onChange={(e) => setEditName(e.target.value)} />
+                      </label>
+                      <label>
+                        <span>{t("projectDescription")}</span>
+                        <textarea className="input" rows={3} maxLength={2000} value={editDescription} onChange={(e) => setEditDescription(e.target.value)} />
+                      </label>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <Button type="submit">{t("saveProject")}</Button>
+                        <Button variant="secondary" type="button" onClick={() => setEditingId("")}>{t("cancel")}</Button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+      <p style={{ color: "var(--text-secondary)", fontSize: 12 }}>{activeProjects.length} / {projects.length} {t("activeProject")}</p>
+    </div>
+  );
+}
 
 export function DashboardScreen({
   projects,
