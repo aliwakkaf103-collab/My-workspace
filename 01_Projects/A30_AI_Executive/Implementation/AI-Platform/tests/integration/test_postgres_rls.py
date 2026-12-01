@@ -592,6 +592,12 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 error_type="ValueError",
                 delivery_count=6,
             ))
+        with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
+            metadata = conn.execute(
+                "SELECT dedupe_key FROM event_dead_letters WHERE tenant_id = ? AND dedupe_key = ?",
+                (tenant_a, "event-a"),
+            ).fetchone()
+            self.assertEqual(metadata["dedupe_key"], "event-a")
         with self.assertRaises(psycopg.errors.InsufficientPrivilege):
             with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
                 conn.execute(

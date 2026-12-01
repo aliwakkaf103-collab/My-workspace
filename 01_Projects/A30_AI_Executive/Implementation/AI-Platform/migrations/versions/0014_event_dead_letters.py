@@ -62,6 +62,9 @@ def upgrade() -> None:
     # The core migration grants broad default privileges; keep dead-letter payloads unreadable.
     op.execute("REVOKE ALL PRIVILEGES ON event_dead_letters FROM ai_app_user")
     op.execute("GRANT INSERT ON event_dead_letters TO ai_app_user")
+    # PostgreSQL requires SELECT on the conflict key for INSERT ... ON CONFLICT DO NOTHING.
+    # Keep that metadata visible while the potentially sensitive payload remains unreadable.
+    op.execute("GRANT SELECT (consumer_name, tenant_id, dedupe_key) ON event_dead_letters TO ai_app_user")
 
 
 def downgrade() -> None:
