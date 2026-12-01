@@ -59,6 +59,7 @@ def _knowledge_search_tool(payload: dict[str, Any], context: dict[str, Any]) -> 
         tenant_id=str(tenant_id),
         project_id=str(project_id),
         memory_owner_user_id=str(context.get("memory_owner_user_id") or "") or None,
+        excluded_memory_sensitivities=("restricted",),
         query=str(payload["query"]),
         limit=10,
         use_embeddings=False,
