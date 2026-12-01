@@ -271,6 +271,22 @@ CREATE TABLE IF NOT EXISTS outbox_events (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS inbox_events (
+    consumer_name TEXT NOT NULL,
+    event_id TEXT NOT NULL,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    event_type TEXT NOT NULL,
+    source TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    correlation_id TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    received_at TEXT NOT NULL,
+    PRIMARY KEY (consumer_name, tenant_id, event_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_inbox_events_tenant_received
+    ON inbox_events (tenant_id, received_at);
+
 CREATE TABLE IF NOT EXISTS idempotency_records (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL REFERENCES tenants(id),
