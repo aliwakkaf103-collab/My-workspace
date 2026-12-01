@@ -646,3 +646,12 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - The worker wires both scoped tools into the JetStream-enabled path: knowledge_search uses tenant/project-filtered local keyword retrieval without an external embedding call; document_reader requires an explicit document ID and returns only indexed chunks for the task tenant/project. Retrieved document and memory content remains untrusted.
 - PR #47 retrieval tests and gateway/sandbox regression tests are carried forward alongside PR #48 JetStream, inbox, replay, dead-letter, PostgreSQL/RLS, and NATS integration work. No production deployment or migration is included.
 - PR #47 and PR #48 remain open pending review of the consolidated branch and its latest-head CI. Production NATS provisioning, domain-specific event handling, dead-letter operations access, SMTP, authenticated first-project creation, Android signing/device acceptance, production security/load/release acceptance, branch protection, and the Render PostgreSQL expiry decision remain open. Owner-deferred off-site encrypted backup/restore remains deferred.
+
+
+## Domain-event notification handlers — 2026-12-01 UTC
+
+- The consolidated worker now applies idempotent in-app notification effects for task created/planned/completed/failed/cancelled/expired events, approval requested/decided events, agent state changes, and memory candidate creation.
+- Recipient resolution is tenant-scoped: task creator, approval's task/agent owner or project owner, agent definition creator, or memory owner. Notification ID equals the stable CloudEvent ID, and insertion occurs in the same DB transaction as inbox receipt and outbox acknowledgement; broker redelivery cannot duplicate the notification.
+- Notification text deliberately excludes approval reasons, task input/output, exception details, and memory content. Events without a defined user-facing effect are still recorded in the inbox without inventing a side effect.
+- Added regression coverage for duplicate task-event delivery and approval notification recipient/privacy. CI must pass on the new head before any merge or deployment.
+- Production NATS is still not provisioned. This code is not deployed, and no production schema/data was changed.
