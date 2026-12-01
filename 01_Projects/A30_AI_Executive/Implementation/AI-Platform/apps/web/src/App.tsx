@@ -205,6 +205,7 @@ function DashboardApp() {
   const activeAgentInstances = inActiveProject(agentInstances);
   const activeMemories = inActiveProject(memories);
   const activeDocuments = inActiveProject(documents);
+  const activeApprovals = inActiveProject(approvals);
   const activeProjects = projects.filter((project) => String(project.status || "active") === "active");
 
 
@@ -264,7 +265,7 @@ function DashboardApp() {
           {loading && <StateBanner tone="info" message={t("loadingData")} />}
 
           {screen === "dashboard" && (
-            <DashboardScreen projects={projects} agents={activeAgentInstances} tasks={activeTasks} approvals={approvals} budget={budget} />
+            <DashboardScreen projects={projects} agents={activeAgentInstances} tasks={activeTasks} approvals={activeApprovals} budget={budget} />
           )}
           {screen === "projects" && (
             <ProjectsScreen projects={projects} activeProjectId={activeProjectId} onSelectProject={setActiveProjectId} onReload={loadAll} />
@@ -276,7 +277,7 @@ function DashboardApp() {
           {screen === "agents" && <AgentsScreen catalog={activeAgentCatalog} instances={activeAgentInstances} />}
           {screen === "memory" && <MemoryScreen memories={activeMemories} onReload={loadAll} />}
           {screen === "knowledge" && <KnowledgeScreen documents={activeDocuments} onReload={loadAll} />}
-          {screen === "toolsApprovals" && <ToolsAndApprovalsScreen tools={tools} approvals={approvals} onReload={loadAll} />}
+          {screen === "toolsApprovals" && <ToolsAndApprovalsScreen tools={tools} approvals={activeApprovals} onReload={loadAll} />}
           {screen === "budgets" && <BudgetsUsageScreen budget={budget} usage={usage} onReload={loadAll} />}
           {screen === "soc" && (
             <SocSecurityScreen assets={socAssets} events={socEvents} rules={socRules} incidents={socIncidents} onReload={loadAll} />
