@@ -1626,6 +1626,9 @@ def search_memory(
     with db_session(tenant_id=ctx.tenant_id) as conn:
         sql = "SELECT * FROM memory_items WHERE tenant_id = ? AND status IN ('active', 'candidate')"
         params: list[Any] = [ctx.tenant_id]
+        if ctx.role.value not in {"owner", "admin"}:
+            sql += " AND (owner_user_id = ? OR owner_user_id IS NULL)"
+            params.append(ctx.user_id)
         if subject:
             sql += " AND subject = ?"
             params.append(subject)
@@ -2406,6 +2409,7 @@ def search_knowledge(
             project_id=project_id,
             document_id=document_id,
             category=category,
+            memory_owner_user_id=None if ctx.role.value in {"owner", "admin"} else ctx.user_id,
             limit=limit,
         )
     return ok_response(request, {"items": items, "next_cursor": None})
