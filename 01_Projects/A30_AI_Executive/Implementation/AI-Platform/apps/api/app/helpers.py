@@ -142,6 +142,41 @@ def acknowledge_outbox_event(conn: DBConnection, *, tenant_id: str, event_id: st
     return result.rowcount == 1
 
 
+def record_inbox_event(
+    conn: DBConnection,
+    *,
+    consumer_name: str,
+    tenant_id: str,
+    event_id: str,
+    event_type: str,
+    source: str,
+    subject: str,
+    correlation_id: str,
+    payload_json: str,
+) -> bool:
+    """Persist an idempotent tenant-scoped event receipt before acknowledging the broker."""
+    result = conn.execute(
+        """
+        INSERT INTO inbox_events
+            (consumer_name, event_id, tenant_id, event_type, source, subject, correlation_id, payload, received_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (consumer_name, tenant_id, event_id) DO NOTHING
+        """,
+        (
+            consumer_name,
+            event_id,
+            tenant_id,
+            event_type,
+            source,
+            subject,
+            correlation_id,
+            payload_json,
+            utc_now(),
+        ),
+    )
+    return result.rowcount == 1
+
+
 def get_idempotency_record(
     conn: DBConnection,
     *,
