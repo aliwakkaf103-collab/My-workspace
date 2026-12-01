@@ -176,37 +176,36 @@ class TestResendEmailAdapter(unittest.TestCase):
         from unittest.mock import MagicMock
         import json
         response = MagicMock()
-        response.status = 200
-        response.__enter__.return_value = response
+        response.status_code = 200
+        response.raise_for_status.return_value = None
         with patch.dict(os.environ, {
             "EMAIL_PROVIDER": "resend",
             "RESEND_API_KEY": "re_test_key",
             "EMAIL_FROM_EMAIL": "A30 <no-reply@example.test>",
             "PUBLIC_APP_URL": "https://app.example.test",
             "APP_ENV": "production",
-        }, clear=False), patch("app.email.urlopen", return_value=response) as open_url:
+        }, clear=False), patch("app.email.httpx.post", return_value=response) as post:
             send_password_reset_email(recipient="owner@example.test", display_name="Owner", token="T" * 48)
-        request = open_url.call_args.args[0]
-        self.assertEqual(request.full_url, "https://api.resend.com/emails")
-        self.assertEqual(request.get_header("Authorization"), "Bearer re_test_key")
-        self.assertTrue(request.get_header("Idempotency-key"))
-        payload = json.loads(request.data.decode("utf-8"))
+        self.assertEqual(post.call_args.args[0], "https://api.resend.com/emails")
+        headers = post.call_args.kwargs["headers"]
+        self.assertEqual(headers["Authorization"], "Bearer re_test_key")
+        self.assertTrue(headers["Idempotency-Key"])
+        payload = post.call_args.kwargs["json"]
         self.assertEqual(payload["to"], ["owner@example.test"])
         self.assertIn("T" * 48, payload["text"])
 
     def test_resend_error_does_not_expose_provider_response_body(self) -> None:
-        import io
-        from urllib.error import HTTPError
+        import httpx
+        request = httpx.Request("POST", "https://api.resend.com/emails")
+        response = httpx.Response(401, request=request, text="secret provider detail")
+        failure = httpx.HTTPStatusError("Unauthorized", request=request, response=response)
         with patch.dict(os.environ, {
             "EMAIL_PROVIDER": "resend",
             "RESEND_API_KEY": "re_test_key",
             "EMAIL_FROM_EMAIL": "A30 <no-reply@example.test>",
             "PUBLIC_APP_URL": "https://app.example.test",
             "APP_ENV": "production",
-        }, clear=False), patch(
-            "app.email.urlopen",
-            side_effect=HTTPError("https://api.resend.com/emails", 401, "Unauthorized", {}, io.BytesIO(b"secret provider detail")),
-        ):
+        }, clear=False), patch("app.email.httpx.post", side_effect=failure):
             with self.assertRaisesRegex(RuntimeError, "HTTP 401") as error:
                 send_password_reset_email(recipient="owner@example.test", display_name="Owner", token="T" * 48)
         self.assertNotIn("secret provider detail", str(error.exception))
