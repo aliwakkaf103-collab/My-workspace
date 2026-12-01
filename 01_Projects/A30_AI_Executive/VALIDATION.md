@@ -503,10 +503,10 @@ The database cutover and basic production frontend/API connectivity are verified
 
 ### Code and CI
 - PR [#49](https://github.com/aliwakkaf103-collab/My-workspace/pull/49) remains open and unmerged. Production `main` remains `90271c14cbd1bb642d9377fe056a95719552ba74`. No PR code, migration, or production data has been deployed.
-- Latest code commit `151fb2bc813f98acbbb5c96dbae58751e70536bc` passed all six CI jobs in [run 46705856764](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46705856764).
-- Follow-up commit `8af84aedc55fe5fc63ccfaf0f06e73c8a0e8ee11` prepares encrypted R2 backup/restore. In [run 46707118756](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46707118756), Python, web/Playwright, PostgreSQL migration/RLS/backup-restore, and dependency/secret/container security jobs passed; Android Gradle/APK build was still in progress at the last check. The Android source was unchanged in this follow-up commit.
+- Latest code commit `8af84aedc55fe5fc63ccfaf0f06e73c8a0e8ee11` passed all six CI jobs in [run 46707118756](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46707118756): Python unit/contract/security, dependency/secret/container security, Web build and Playwright E2E, PostgreSQL migrations/RLS/backup-restore, Android Kotlin tests/APK build, and workspace source validation.
+- The optional Android release-keystore restore step was skipped. Debug/release APK build artifacts and R8 mapping were uploaded; production release signing is not configured.
 - Additional safe fixes on the PR branch: immediate task cancellation now emits `task.cancelled.v1`; the local outbox sink is disabled unless explicitly enabled; the worker handles SIGTERM/SIGINT and closes NATS during shutdown; the verified Neon migration marker now allows startup without the old Render source URL and synchronizes the restricted runtime-role password on each boot.
-- The encrypted backup workflow is `.github/workflows/a30-encrypted-offsite-backup.yml`. It is gated by `A30_R2_BACKUP_ENABLED=true`, runs only on `main`, encrypts with age before R2 upload, and verifies the uploaded object. The restore script accepts age-encrypted dumps and restores only into an isolated `a30_restore_*` database. No R2 backup has run because R2 is not enabled and credentials are not provisioned.
+- The encrypted backup workflow is `.github/workflows/a30-encrypted-offsite-backup.yml`. It is gated by `A30_R2_BACKUP_ENABLED=true`, runs only on `main`, encrypts with age before R2 upload, and verifies the uploaded object. The restore script accepts age-encrypted dumps and restores only into an isolated `a30_restore_*` database. The local backup/restore path passed PostgreSQL CI; the actual R2 upload path has not run because R2 is not enabled and credentials are not provisioned.
 
 ### Live deployment and data checks
 - Cloudflare Pages project `a30-ai-executive` is connected to `main`. Its latest production deployment `f3b7d65e-0746-4fa8-a22d-21f54367602b` succeeded on commit `90271c14...` at 2026-12-01 12:50 UTC.
@@ -517,9 +517,9 @@ The database cutover and basic production frontend/API connectivity are verified
 - Render connector lists one workspace, `My Workspace`, but no workspace is selected. Render service logs/settings cannot be read or changed until the owner explicitly selects that workspace.
 
 ### Remaining release gates
-- Diagnose/monitor Render service through the selected workspace; decide whether to upgrade the Free web service for always-on behavior.
+- Select the Render workspace and inspect service logs/settings; decide whether to upgrade the Free web service for always-on behavior.
 - Provision production NATS/JetStream with persistent storage, TLS, and credentials; complete live event delivery and privileged dead-letter recovery.
-- Configure verified email sender/domain and Resend HTTPS credentials. Prefer Resend over SMTP on Render Free because outbound SMTP ports 25/465/587 are blocked.
+- Configure a verified email sender/domain and Resend HTTPS credentials. Prefer Resend over SMTP on Render Free because outbound SMTP ports 25/465/587 are blocked.
 - Enable R2, create a private bucket and bucket-scoped token, generate/store the age private identity offline, create a read-only BYPASSRLS backup role, add the documented GitHub variables/secrets, and set an explicit object-retention policy before enabling the schedule.
 - Configure owner-controlled Android release signing and perform physical Galaxy A30 / Android 11 acceptance.
 - Create the first project through the authenticated UI after the API is available; production currently has zero projects.
