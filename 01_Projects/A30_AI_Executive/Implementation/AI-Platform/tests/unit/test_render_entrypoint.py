@@ -12,6 +12,7 @@ if api_path not in sys.path:
 
 from render_entrypoint import _resolve_database_config  # noqa: E402
 from infra.backup import migrate_render_to_neon  # noqa: E402
+from infra.backup.migrate_render_to_neon import _assert_source_and_target_are_distinct  # noqa: E402
 
 
 class TestRenderEntrypointMigrationCutover(unittest.TestCase):
@@ -43,6 +44,17 @@ class TestRenderEntrypointMigrationCutover(unittest.TestCase):
                 "runtime-password-that-is-long-enough",
             )
         ensure_role.assert_called_once_with(target_url, "runtime-password-that-is-long-enough")
+
+    def test_migration_refuses_source_and_target_on_same_database(self) -> None:
+        source_url = "postgresql://render:source-secret@DB.EXAMPLE:5432/a30_ai_platform_db?sslmode=require"
+        target_url = "postgres://neon:target-secret@db.example/a30_ai_platform_db?sslmode=verify-full"
+        with self.assertRaisesRegex(RuntimeError, "same PostgreSQL database"):
+            _assert_source_and_target_are_distinct(source_url, target_url)
+
+    def test_migration_allows_distinct_database_on_same_postgres_host(self) -> None:
+        source_url = "postgresql://render:source-secret@db.example:5432/a30_ai_platform_db"
+        target_url = "postgresql://neon:target-secret@db.example:5432/a30_ai_platform_migrated?sslmode=require"
+        _assert_source_and_target_are_distinct(source_url, target_url)
 
     def test_uncompleted_migration_still_requires_the_render_source(self) -> None:
         target_url = "postgresql://migration:secret@ep-example.neon.tech:5432/a30_ai_platform_migrated?sslmode=require"
