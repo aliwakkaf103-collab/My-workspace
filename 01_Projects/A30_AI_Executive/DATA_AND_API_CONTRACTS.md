@@ -194,7 +194,8 @@ Consumers must acknowledge durable messages and be idempotent. Treat event deliv
 - The consumer verifies the subject tenant, CloudEvent tenant, and payload against the source outbox row. It commits the inbox receipt and outbox acknowledgement in one database transaction, then acknowledges JetStream only after that transaction succeeds.
 - Redis remains the task queue/short-lived coordination layer; it is not the durable event transport.
 - Development may create the local stream. Production requires a pre-provisioned stream and a `tls://` NATS URL; the broker must require authentication and keep credentials in the deployment secret store.
-- Current failed deliveries are NAKed for retry. A permanent-failure dead-letter path and domain-specific event handlers remain outstanding; this is not production event-path acceptance.
+- Failed deliveries are NAKed for retry until the fifth delivery attempt. The worker then writes the payload, SHA-256, tenant, event ID/deduplication key, delivery count, and exception class to `event_dead_letters` before acknowledging JetStream. The application role has INSERT-only access to this FORCE-RLS table; it cannot read or delete the stored payload. The source outbox row receives `dead_lettered_at` and is excluded from further dispatch. If the dead-letter transaction or broker acknowledgement fails, the message remains eligible for retry. Exception messages are not persisted.
+- This consumer currently provides durable inbox receipt/acknowledgement and terminal-failure capture; domain-specific event handlers remain outstanding. The event path is not yet accepted for production.
 
 ## 8. Communication patterns
 
