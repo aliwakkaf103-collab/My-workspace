@@ -579,6 +579,19 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 error_type="ValueError",
                 delivery_count=5,
             ))
+            self.assertFalse(record_dead_letter_event(
+                conn,
+                consumer_name="a30-outbox-inbox-v1",
+                tenant_id=tenant_a,
+                dedupe_key="event-a",
+                event_id=str(uuid4()),
+                event_type="test.dead-letter.v1",
+                subject=f"a30.events.{tenant_a}",
+                payload_text='{"safe": true}',
+                payload_sha256="a" * 64,
+                error_type="ValueError",
+                delivery_count=6,
+            ))
         with self.assertRaises(psycopg.errors.InsufficientPrivilege):
             with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
                 conn.execute(
@@ -597,19 +610,6 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                     "DELETE FROM event_dead_letters WHERE tenant_id = ? AND dedupe_key = ?",
                     (tenant_a, "event-a"),
                 )
-            self.assertFalse(record_dead_letter_event(
-                conn,
-                consumer_name="a30-outbox-inbox-v1",
-                tenant_id=tenant_a,
-                dedupe_key="event-a",
-                event_id=str(uuid4()),
-                event_type="test.dead-letter.v1",
-                subject=f"a30.events.{tenant_a}",
-                payload_text='{"safe": true}',
-                payload_sha256="a" * 64,
-                error_type="ValueError",
-                delivery_count=6,
-            ))
 
         with self.assertRaises(psycopg.errors.InsufficientPrivilege):
             with db_session(TEST_PG_URL, tenant_id=tenant_b) as conn:
