@@ -200,13 +200,13 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
                 """INSERT INTO agent_definitions
                    (id, tenant_id, project_id, key, name, created_by, created_at, updated_at)
                    VALUES (?, ?, ?, 'heartbeat-test', 'Heartbeat Test', ?, ?, ?)""",
-                (definition_id, self.tenant_id, self.project_id, self.user_id, utc_now(), utc_now()),
+                (definition_id, self.tenant_id, self.project_id, self.user_id, "2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z"),
             )
             conn.execute(
                 """INSERT INTO agent_instances
                    (id, tenant_id, project_id, definition_id, definition_version, state, autonomy_level, config, operation_id, last_heartbeat_at, created_at, updated_at)
                    VALUES (?, ?, ?, ?, 1, 'running', 1, '{}', ?, '2020-01-01T00:00:00Z', ?, ?)""",
-                (instance_id, self.tenant_id, self.project_id, definition_id, operation_id, utc_now(), utc_now()),
+                (instance_id, self.tenant_id, self.project_id, definition_id, operation_id, "2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z"),
             )
 
         marked = check_stale_agent_heartbeats()
