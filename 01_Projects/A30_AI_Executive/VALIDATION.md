@@ -452,3 +452,11 @@ The database cutover and basic production frontend/API connectivity are verified
 - The current production tenant has no project record. Multi-project UI is deployed, but the first project must be created through the Projects screen before project-scoped work can begin.
 - Main remains unprotected because GitHub Rulesets enforcement for this private repository requires GitHub Team. Repository visibility remains private.
 - Physical Galaxy A30 / Android 11 acceptance, Android release signing, durable independent worker/event delivery, external knowledge-provider integrations, measured RPO/RTO, and independent penetration/load testing remain incomplete.
+
+
+## PR #49 consolidated branch validation — 2026-12-01 UTC
+
+- Code head `400a74722845287ada4588d1f5f08bb3b2d3c669`, workflow run [46689524825](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46689524825): Python unit/contract/security suite passed 112 tests; NATS JetStream integration passed 4 tests; PostgreSQL migration/RLS suite passed 16 tests; Web production build and Playwright E2E passed; dependency/secret/container security gate passed. Android build was still in progress at the time of the handoff checkpoint.
+- The preceding full six-job run [46688338504](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46688338504) passed all jobs on `94d82904251913abb6aeb3bf0a1deb47a1bf1435`. Android source did not change between that full pass and code head `400a747...`.
+- PostgreSQL regressions assert inbox SELECT/INSERT-only privileges and dead-letter INSERT-only privileges; the app role cannot SELECT payloads or UPDATE/DELETE either event table. Cross-tenant writes remain rejected by FORCE RLS.
+- These are CI validations, not production acceptance. No production NATS, live broker event path, mail provider, always-on worker, or physical Android device has been validated.
