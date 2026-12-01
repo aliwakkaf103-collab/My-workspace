@@ -118,14 +118,23 @@ export function KnowledgeScreen({
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    if (!projectId) return;\n    const res = await apiFetch<ApiList>(`/knowledge/search?query=${encodeURIComponent(query)}&project_id=${encodeURIComponent(projectId)}`);
+    if (!projectId) return;
+    const res = await apiFetch<ApiList>(`/knowledge/search?query=${encodeURIComponent(query)}&project_id=${encodeURIComponent(projectId)}`);
     setResults(res.items);
   }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {error && <StateBanner tone="error" message={error} />}
-      {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}\n      <Card title={t("navKnowledge")}>\n        <div style={{ marginBottom: 14 }}>\n          <label style={{ display: "block", marginBottom: 6 }}>{t("uploadDocTitle")}</label>\n          <input type="file" onChange={handleFileUpload} disabled={!projectId} />\n        </div>\n        <form onSubmit={handleSearch} style={{ display: "flex", gap: 8, marginBottom: 14 }}>\n          <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} disabled={!projectId} />\n          <Button type="submit" disabled={!projectId}>{t("search")}</Button>
+      {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
+      <Card title={t("navKnowledge")}>
+        <div style={{ marginBottom: 14 }}>
+          <label style={{ display: "block", marginBottom: 6 }}>{t("uploadDocTitle")}</label>
+          <input type="file" onChange={handleFileUpload} disabled={!projectId} />
+        </div>
+        <form onSubmit={handleSearch} style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+          <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} disabled={!projectId} />
+          <Button type="submit" disabled={!projectId}>{t("search")}</Button>
         </form>
         {results.map((r, idx) => (
           <div key={idx} style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, marginBottom: 8 }}>
