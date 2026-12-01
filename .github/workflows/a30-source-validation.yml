@@ -42,6 +42,27 @@ jobs:
       - name: Run full Python test suite
         run: |
           PYTHONPATH=apps/api:apps/worker:packages/domain:packages/contracts:packages/policies:packages/providers python -m unittest tests/test_platform.py tests/unit/test_*.py tests/security/test_*.py -v
+      - name: Start ephemeral NATS JetStream
+        run: |
+          docker run -d --name a30-nats -p 4222:4222 nats:2.10-alpine -js -m 8222
+          python - <<'PY'
+          import socket
+          import time
+
+          for _ in range(30):
+              with socket.socket() as connection:
+                  connection.settimeout(1)
+                  if connection.connect_ex(("127.0.0.1", 4222)) == 0:
+                      break
+              time.sleep(1)
+          else:
+              raise SystemExit("NATS JetStream did not become ready")
+          PY
+      - name: Verify NATS JetStream durable publish/consumer behavior
+        env:
+          NATS_URL: nats://127.0.0.1:4222
+        run: |
+          PYTHONPATH=apps/api:apps/worker:packages/domain:packages/contracts:packages/policies:packages/providers python -m unittest tests.integration.test_nats_event_bus -v
 
   security-scans:
     name: Dependency, Secret & Container Security Gate
