@@ -18,6 +18,12 @@ export function MemoryScreen({
   const [content, setContent] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
+  useEffect(() => {
+    setSubject("");
+    setContent("");
+    setDeleteId(null);
+  }, [projectId]);
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!projectId || !subject.trim() || !content.trim()) return;
@@ -94,6 +100,8 @@ export function KnowledgeScreen({
   useEffect(() => {
     setResults([]);
     setQuery("");
+    setDeleteDocId(null);
+    setError(null);
   }, [projectId]);
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
