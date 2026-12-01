@@ -238,7 +238,8 @@ class AIPlatformTestSuite(unittest.TestCase):
         self.assertNotIn("email", properties)
 
     def test_07_cancelled_task_cannot_be_approved(self) -> None:
-        headers = self._login("owner@ai-platform.local", "Admin123!")
+        with patch("app.main.auth_rate_limiter.allow", return_value=(True, 0)):
+            headers = self._login("owner@ai-platform.local", "Admin123!")
         project_id = self.client.get("/api/v1/projects", headers=headers).json()["data"]["items"][0]["id"]
         created = self.client.post(
             "/api/v1/tasks",
@@ -276,7 +277,8 @@ class AIPlatformTestSuite(unittest.TestCase):
         self.assertEqual(stored["status"], "expired")
 
     def test_08_expired_approval_expires_waiting_task(self) -> None:
-        headers = self._login("owner@ai-platform.local", "Admin123!")
+        with patch("app.main.auth_rate_limiter.allow", return_value=(True, 0)):
+            headers = self._login("owner@ai-platform.local", "Admin123!")
         project_id = self.client.get("/api/v1/projects", headers=headers).json()["data"]["items"][0]["id"]
         created = self.client.post(
             "/api/v1/tasks",
