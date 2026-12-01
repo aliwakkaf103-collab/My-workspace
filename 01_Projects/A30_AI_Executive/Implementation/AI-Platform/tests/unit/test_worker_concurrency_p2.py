@@ -26,7 +26,7 @@ from app.db import db_session, init_db  # noqa: E402
 from app.helpers import acknowledge_outbox_event, enqueue_outbox_event  # noqa: E402
 from providers import ToolGateway, ToolResult  # noqa: E402
 from worker.event_bus import NatsJetStreamEventBus  # noqa: E402
-from worker.main import _claim_task_ids, consume_outbox_message, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
+from worker.main import _claim_task_ids, consume_outbox_message, dead_letter_outbox_message, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
 from worker.queue import RedisTaskQueue  # noqa: E402
 
 
@@ -350,6 +350,56 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             ).fetchone()
             self.assertEqual(inbox_rows, [])
             self.assertIsNone(outbox["consumer_acknowledged_at"])
+
+
+    def test_10_dead_letter_persists_once_and_stops_outbox_replay(self) -> None:
+        with db_session(tenant_id=self.tenant_id) as conn:
+            event_id = enqueue_outbox_event(
+                conn,
+                tenant_id=self.tenant_id,
+                source="ai.test",
+                event_type="test.permanent-failure.v1",
+                aggregate_type="task",
+                aggregate_id=str(uuid4()),
+                correlation_id=str(uuid4()),
+                data={"review": "required"},
+            )
+            event_row = conn.execute("SELECT payload FROM outbox_events WHERE id = ?", (event_id,)).fetchone()
+            event = json.loads(event_row["payload"])
+
+        message = SimpleNamespace(
+            subject=f"a30.events.{self.tenant_id}",
+            data=json.dumps(event, ensure_ascii=False).encode("utf-8"),
+        )
+        # Exception text is deliberately not copied into the durable review record.
+        failure = RuntimeError("do-not-store-this-sensitive-exception-detail")
+        asyncio.run(dead_letter_outbox_message(message, failure, 5))
+        asyncio.run(dead_letter_outbox_message(message, failure, 6))
+
+        with db_session(tenant_id=self.tenant_id) as conn:
+            outbox = conn.execute(
+                "SELECT consumer_acknowledged_at, dead_lettered_at, last_error FROM outbox_events WHERE id = ?",
+                (event_id,),
+            ).fetchone()
+            dead_letters = conn.execute(
+                "SELECT event_id, error_type, delivery_count, payload_sha256, payload "
+                "FROM event_dead_letters WHERE consumer_name = ? AND tenant_id = ? AND dedupe_key = ?",
+                ("a30-outbox-inbox-v1", self.tenant_id, event_id),
+            ).fetchall()
+            self.assertIsNone(outbox["consumer_acknowledged_at"])
+            self.assertIsNotNone(outbox["dead_lettered_at"])
+            self.assertEqual(outbox["last_error"], "consumer_permanent_failure")
+            self.assertEqual(len(dead_letters), 1)
+            self.assertEqual(dead_letters[0]["event_id"], event_id)
+            self.assertEqual(dead_letters[0]["error_type"], "RuntimeError")
+            self.assertEqual(dead_letters[0]["delivery_count"], 5)
+            self.assertTrue(dead_letters[0]["payload_sha256"])
+            self.assertNotIn("do-not-store-this-sensitive-exception-detail", dead_letters[0]["payload"])
+            self.assertFalse(acknowledge_outbox_event(conn, tenant_id=self.tenant_id, event_id=event_id))
+
+        broker = _FakeEventBus(alive=True)
+        dispatch_outbox_events(event_bus=broker, require_broker=True)
+        self.assertNotIn(event_id, [item["event_id"] for item in broker.events])
 
 
 if __name__ == "__main__":
