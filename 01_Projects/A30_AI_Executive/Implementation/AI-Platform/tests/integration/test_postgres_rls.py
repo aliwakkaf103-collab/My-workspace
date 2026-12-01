@@ -469,12 +469,14 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 (consumer_name, event_id),
             ).fetchall()
             self.assertEqual(len(own_rows), 1)
-            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
                 conn.execute(
                     "UPDATE inbox_events SET subject = ? WHERE consumer_name = ? AND event_id = ?",
                     ("tampered", consumer_name, event_id),
                 )
-            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
                 conn.execute(
                     "DELETE FROM inbox_events WHERE consumer_name = ? AND event_id = ?",
                     (consumer_name, event_id),
@@ -577,17 +579,20 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 error_type="ValueError",
                 delivery_count=5,
             ))
-            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
                 conn.execute(
                     "SELECT payload FROM event_dead_letters WHERE tenant_id = ? AND dedupe_key = ?",
                     (tenant_a, "event-a"),
                 )
-            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
                 conn.execute(
                     "UPDATE event_dead_letters SET payload = ? WHERE tenant_id = ? AND dedupe_key = ?",
                     ('{"tampered": true}', tenant_a, "event-a"),
                 )
-            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
                 conn.execute(
                     "DELETE FROM event_dead_letters WHERE tenant_id = ? AND dedupe_key = ?",
                     (tenant_a, "event-a"),
