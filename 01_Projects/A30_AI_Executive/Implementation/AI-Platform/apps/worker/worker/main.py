@@ -583,7 +583,8 @@ async def dispatch_outbox_events_async(
     dispatched = 0
     broker_up = event_bus is not None and event_bus.connected
     local_sink_allowed = (
-        not settings.is_production
+        event_bus is None
+        and not settings.is_production
         and not require_broker
         and not os.getenv("NATS_URL", "").strip()
     )
