@@ -125,6 +125,23 @@ def enqueue_outbox_event(
     return event.id
 
 
+def acknowledge_outbox_event(conn: DBConnection, *, tenant_id: str, event_id: str) -> bool:
+    """Persist a consumer acknowledgement after its idempotent event handler succeeds.
+
+    Outbox delivery is at-least-once. Consumers must deduplicate by the stable event ID
+    and call this only after completing their durable handling successfully.
+    """
+    result = conn.execute(
+        """
+        UPDATE outbox_events
+        SET consumer_acknowledged_at = ?, last_error = NULL
+        WHERE id = ? AND tenant_id = ? AND consumer_acknowledged_at IS NULL
+        """,
+        (utc_now(), event_id, tenant_id),
+    )
+    return result.rowcount == 1
+
+
 def get_idempotency_record(
     conn: DBConnection,
     *,

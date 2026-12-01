@@ -22,7 +22,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_FILE.name}"
 os.environ["APP_ENV"] = "development"
 
 from app.db import db_session, init_db  # noqa: E402
-from app.helpers import enqueue_outbox_event  # noqa: E402
+from app.helpers import acknowledge_outbox_event, enqueue_outbox_event  # noqa: E402
 from providers import ToolGateway, ToolResult  # noqa: E402
 from worker.main import _claim_task_ids, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
 from worker.queue import RedisTaskQueue  # noqa: E402
@@ -164,7 +164,7 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             row = conn.execute("SELECT status FROM tasks WHERE id = ?", (tid,)).fetchone()
             self.assertEqual(row["status"], "expired")
 
-    def test_05_outbox_survives_redis_outage_and_publishes_on_recovery(self) -> None:
+    def test_05_outbox_replays_until_consumer_acknowledges_after_redis_loss(self) -> None:
         with db_session() as conn:
             ev_id = enqueue_outbox_event(
                 conn,
@@ -181,9 +181,13 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
         q_down = RedisTaskQueue(client=down_redis)
         self.assertEqual(dispatch_outbox_events(queue=q_down, require_broker=True), 0)
 
-        with db_session() as conn:
-            ev = conn.execute("SELECT published_at, attempts, last_error FROM outbox_events WHERE id = ?", (ev_id,)).fetchone()
+        with db_session(tenant_id=self.tenant_id) as conn:
+            ev = conn.execute(
+                "SELECT published_at, attempts, last_error, consumer_acknowledged_at FROM outbox_events WHERE id = ?",
+                (ev_id,),
+            ).fetchone()
             self.assertIsNone(ev["published_at"])
+            self.assertIsNone(ev["consumer_acknowledged_at"])
             self.assertGreaterEqual(ev["attempts"], 1)
             self.assertEqual(ev["last_error"], "redis_broker_unavailable")
             conn.execute("UPDATE outbox_events SET next_attempt_at = '2020-01-01T00:00:00Z' WHERE id = ?", (ev_id,))
@@ -191,10 +195,55 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
         up_redis = _FakeRedis(alive=True)
         q_up = RedisTaskQueue(client=up_redis)
         self.assertGreaterEqual(dispatch_outbox_events(queue=q_up, require_broker=True), 1)
-        with db_session() as conn:
-            ev2 = conn.execute("SELECT published_at, last_error FROM outbox_events WHERE id = ?", (ev_id,)).fetchone()
+        first_delivery = [
+            item for item in up_redis.streams.get(f"ai:events:{self.tenant_id}", [])
+            if item.get("event_id") == ev_id
+        ]
+        self.assertEqual(len(first_delivery), 1)
+        with db_session(tenant_id=self.tenant_id) as conn:
+            ev2 = conn.execute(
+                "SELECT published_at, stream_message_id, attempts, last_error, consumer_acknowledged_at "
+                "FROM outbox_events WHERE id = ?",
+                (ev_id,),
+            ).fetchone()
             self.assertIsNotNone(ev2["published_at"])
+            self.assertIsNotNone(ev2["stream_message_id"])
+            self.assertGreaterEqual(ev2["attempts"], 2)
             self.assertIsNone(ev2["last_error"])
+            self.assertIsNone(ev2["consumer_acknowledged_at"])
+            conn.execute("UPDATE outbox_events SET next_attempt_at = '2020-01-01T00:00:00Z' WHERE id = ?", (ev_id,))
+
+        # Simulate volatile Redis data loss: the durable outbox replays the same stable event ID.
+        recovered_redis = _FakeRedis(alive=True)
+        q_recovered = RedisTaskQueue(client=recovered_redis)
+        self.assertGreaterEqual(dispatch_outbox_events(queue=q_recovered, require_broker=True), 1)
+        replayed = [
+            item for item in recovered_redis.streams.get(f"ai:events:{self.tenant_id}", [])
+            if item.get("event_id") == ev_id
+        ]
+        self.assertEqual(len(replayed), 1)
+        self.assertEqual(replayed[0]["event_id"], first_delivery[0]["event_id"])
+
+        with db_session(tenant_id=self.tenant_id) as conn:
+            self.assertFalse(acknowledge_outbox_event(conn, tenant_id="wrong-tenant", event_id=ev_id))
+            self.assertTrue(acknowledge_outbox_event(conn, tenant_id=self.tenant_id, event_id=ev_id))
+            self.assertFalse(acknowledge_outbox_event(conn, tenant_id=self.tenant_id, event_id=ev_id))
+            conn.execute("UPDATE outbox_events SET next_attempt_at = '2020-01-01T00:00:00Z' WHERE id = ?", (ev_id,))
+
+        after_ack_redis = _FakeRedis(alive=True)
+        q_after_ack = RedisTaskQueue(client=after_ack_redis)
+        dispatch_outbox_events(queue=q_after_ack, require_broker=True)
+        after_ack_deliveries = [
+            item for item in after_ack_redis.streams.get(f"ai:events:{self.tenant_id}", [])
+            if item.get("event_id") == ev_id
+        ]
+        self.assertEqual(after_ack_deliveries, [])
+        with db_session(tenant_id=self.tenant_id) as conn:
+            acknowledged = conn.execute(
+                "SELECT consumer_acknowledged_at FROM outbox_events WHERE id = ?",
+                (ev_id,),
+            ).fetchone()
+            self.assertIsNotNone(acknowledged["consumer_acknowledged_at"])
 
 
     def test_06_production_worker_requires_broker_for_outbox_dispatch(self) -> None:

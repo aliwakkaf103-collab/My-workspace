@@ -266,6 +266,8 @@ CREATE TABLE IF NOT EXISTS outbox_events (
     next_attempt_at TEXT NOT NULL,
     published_at TEXT,
     last_error TEXT,
+    consumer_acknowledged_at TEXT,
+    stream_message_id TEXT,
     created_at TEXT NOT NULL
 );
 
@@ -587,6 +589,18 @@ def init_db(db_url: str | None = None) -> None:
         user_columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
         if "token_version" not in user_columns:
             conn.execute("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0")
+
+        outbox_columns = {row["name"] for row in conn.execute("PRAGMA table_info(outbox_events)").fetchall()}
+        if "consumer_acknowledged_at" not in outbox_columns:
+            conn.execute("ALTER TABLE outbox_events ADD COLUMN consumer_acknowledged_at TEXT")
+        if "stream_message_id" not in outbox_columns:
+            conn.execute("ALTER TABLE outbox_events ADD COLUMN stream_message_id TEXT")
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_outbox_unacked_due "
+            "ON outbox_events (tenant_id, next_attempt_at, created_at) "
+            "WHERE consumer_acknowledged_at IS NULL"
+        )
+
         if os.getenv("APP_ENV", settings.app_env).lower() in {"development", "test"}:
             _seed_defaults(conn)
 
