@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { apiFetch, ApiList } from "../api/client";
 import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
@@ -72,9 +72,11 @@ export function MemoryScreen({
 }
 
 export function KnowledgeScreen({
+  projectId,
   documents,
   onReload,
 }: {
+  projectId: string;
   documents: Record<string, unknown>[];
   onReload: () => Promise<void>;
 }) {
@@ -84,9 +86,14 @@ export function KnowledgeScreen({
   const [deleteDocId, setDeleteDocId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setResults([]);
+    setQuery("");
+  }, [projectId]);
+
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !projectId) return;
     setError(null);
     try {
       const buf = await file.arrayBuffer();
@@ -97,6 +104,7 @@ export function KnowledgeScreen({
       await apiFetch("/documents/upload", {
         method: "POST",
         body: JSON.stringify({
+          project_id: projectId,
           filename: file.name,
           mime_type: file.type || "text/plain",
           content_base64: b64,
@@ -110,21 +118,14 @@ export function KnowledgeScreen({
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    const res = await apiFetch<ApiList>(`/knowledge/search?query=${encodeURIComponent(query)}`);
+    if (!projectId) return;\n    const res = await apiFetch<ApiList>(`/knowledge/search?query=${encodeURIComponent(query)}&project_id=${encodeURIComponent(projectId)}`);
     setResults(res.items);
   }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {error && <StateBanner tone="error" message={error} />}
-      <Card title={t("navKnowledge")}>
-        <div style={{ marginBottom: 14 }}>
-          <label style={{ display: "block", marginBottom: 6 }}>{t("uploadDocTitle")}</label>
-          <input type="file" onChange={handleFileUpload} />
-        </div>
-        <form onSubmit={handleSearch} style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-          <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} />
-          <Button type="submit">{t("search")}</Button>
+      {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}\n      <Card title={t("navKnowledge")}>\n        <div style={{ marginBottom: 14 }}>\n          <label style={{ display: "block", marginBottom: 6 }}>{t("uploadDocTitle")}</label>\n          <input type="file" onChange={handleFileUpload} disabled={!projectId} />\n        </div>\n        <form onSubmit={handleSearch} style={{ display: "flex", gap: 8, marginBottom: 14 }}>\n          <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} disabled={!projectId} />\n          <Button type="submit" disabled={!projectId}>{t("search")}</Button>
         </form>
         {results.map((r, idx) => (
           <div key={idx} style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, marginBottom: 8 }}>
