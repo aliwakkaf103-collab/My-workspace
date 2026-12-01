@@ -19,34 +19,51 @@ def _stop_process(process: subprocess.Popen[bytes] | None) -> None:
         process.wait(timeout=5)
 
 
-def main() -> None:
-    migration_url = os.environ.get("MIGRATION_DATABASE_URL", "").strip()
-    password = os.environ.get("POSTGRES_APP_PASSWORD", "")
-    host = os.environ.get("DB_HOST", "").strip()
-    port = os.environ.get("DB_PORT", "5432").strip()
-    database = os.environ.get("DB_NAME", "").strip()
-    neon_migration_url = os.environ.get("A30_NEON_MIGRATION_URL", "").strip()
+def _resolve_database_config(environ: dict[str, str]) -> tuple[str, str, str, str, str, str, bool]:
+    """Resolve migration and restricted-runtime URLs without requiring the retired source DB after cutover."""
+    password = environ.get("POSTGRES_APP_PASSWORD", "")
+    if len(password) < 24:
+        raise SystemExit("POSTGRES_APP_PASSWORD must be configured before starting the API")
 
-    if not migration_url.startswith(("postgres://", "postgresql://")):
-        raise SystemExit("MIGRATION_DATABASE_URL must be a Render PostgreSQL connection string")
-    if len(password) < 24 or not host or not database:
-        raise SystemExit("Database runtime credentials are incomplete")
-
-    app_host = host
-    app_port = port
-    if neon_migration_url:
-        from infra.backup.migrate_render_to_neon import migrate_render_to_neon
-
-        migrate_render_to_neon(migration_url, neon_migration_url, password)
-        parsed = urlsplit(neon_migration_url)
+    neon_url = environ.get("A30_NEON_MIGRATION_URL", "").strip()
+    if neon_url:
+        parsed = urlsplit(neon_url)
         if parsed.scheme not in {"postgres", "postgresql"} or not parsed.hostname:
             raise SystemExit("A30_NEON_MIGRATION_URL is not a valid PostgreSQL URL")
-        migration_url = neon_migration_url
-        app_host = parsed.hostname
-        app_port = str(parsed.port or 5432)
         database = unquote(parsed.path.lstrip("/"))
         if not database:
             raise SystemExit("A30_NEON_MIGRATION_URL must include a database name")
+        return (
+            environ.get("MIGRATION_DATABASE_URL", "").strip(),
+            neon_url,
+            parsed.hostname,
+            str(parsed.port or 5432),
+            database,
+            password,
+            True,
+        )
+
+    # Legacy single-database mode is retained for non-Neon environments only.
+    source_url = environ.get("MIGRATION_DATABASE_URL", "").strip()
+    host = environ.get("DB_HOST", "").strip()
+    port = environ.get("DB_PORT", "5432").strip()
+    database = environ.get("DB_NAME", "").strip()
+    if not source_url.startswith(("postgres://", "postgresql://")):
+        raise SystemExit("MIGRATION_DATABASE_URL must be a PostgreSQL connection string")
+    if not host or not database:
+        raise SystemExit("Database runtime host/name are incomplete")
+    return source_url, source_url, host, port, database, password, False
+
+
+def main() -> None:
+    source_url, migration_url, app_host, app_port, database, password, neon_mode = _resolve_database_config(os.environ)
+
+    if neon_mode:
+        from infra.backup.migrate_render_to_neon import migrate_render_to_neon
+
+        # This is a no-op after the verified migration marker exists; the source
+        # URL may then be absent because the old Render database has expired.
+        migrate_render_to_neon(source_url, migration_url, password)
 
     parsed_migration = urlsplit(migration_url)
     app_netloc = (
@@ -59,8 +76,8 @@ def main() -> None:
     )
     app_url = urlunsplit(("postgresql", app_netloc, "/" + quote(database, safe=""), parsed_migration.query, ""))
 
-    # Apply schema changes with the managed database owner, then run both
-    # API and queue consumer with the restricted ai_app_user role.
+    # Apply schema changes with the managed migration role, then run the API and
+    # queue consumer with the restricted ai_app_user role.
     os.environ["DATABASE_URL"] = migration_url
     subprocess.run(
         ["alembic", "-c", "migrations/alembic.ini", "upgrade", "head"],
@@ -84,7 +101,6 @@ def main() -> None:
             "uvicorn",
             "app.main:app",
             "--host",
-            # Render routes ingress to the container; loopback would make the API unreachable.
             "0.0.0.0",  # nosec B104 - intentional container bind behind Render ingress.
             "--port",
             os.environ.get("PORT", "10000"),

@@ -222,17 +222,17 @@ def _grant_runtime_role(target_url: str) -> None:
 
 
 def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) -> None:
-    if not source_url.startswith(("postgres://", "postgresql://")):
-        raise RuntimeError("Render source database URL is missing or invalid")
     if not target_url.startswith(("postgres://", "postgresql://")):
         raise RuntimeError("Neon destination database URL is missing or invalid")
     if len(app_password) < 24:
         raise RuntimeError("POSTGRES_APP_PASSWORD must be configured before migration")
 
-# The Render Postgres instance is named a30_ai_platform_db; never self-copy Neon.
-    source_database = urlsplit(source_url).path.lstrip("/")
+    # The Render source is needed only for the first migration. Once the verified
+    # marker exists in Neon, the expiring Render database is no longer a startup
+    # dependency; keep the runtime role password synchronized on every boot.
     expected_source_database = "a30_ai_platform_db"
     if _migration_completed(target_url, expected_source_database):
+        _ensure_runtime_role(target_url, app_password)
         print(
             "A30 migration marker matches the configured Render source database; "
             "using the previously verified Neon snapshot.",
@@ -240,6 +240,11 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
         )
         return
 
+    if not source_url.startswith(("postgres://", "postgresql://")):
+        raise RuntimeError("Render source database URL is missing or invalid")
+
+    # The Render Postgres instance is named a30_ai_platform_db; never self-copy Neon.
+    source_database = urlsplit(source_url).path.lstrip("/")
     if source_database != expected_source_database:
         raise RuntimeError(
             "MIGRATION_DATABASE_URL must point to the Render source database "
