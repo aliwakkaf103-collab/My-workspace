@@ -306,3 +306,11 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Notification text deliberately excludes approval reasons, task input/output, exception details, and memory content. Events without a defined user-facing effect are still recorded in the inbox without inventing a side effect.
 - Added regression coverage for duplicate task-event delivery and approval notification recipient/privacy. CI must pass on the new head before any merge or deployment.
 - Production NATS is still not provisioned. This code is not deployed, and no production schema/data was changed.
+
+
+## Domain-event notification handler checkpoint — 2026-12-01 UTC
+
+- PR #49 head advanced to 60731c6a56012b32317c0b70ad9ad2dba443bd34. Added transactional, idempotent in-app notification handlers for task lifecycle, approval request/decision, agent state-change, and memory-candidate events. Notification writes share the tenant-scoped transaction with inbox receipt and outbox acknowledgement; event ID is the notification ID.
+- Tests cover duplicate task-event delivery and approval notification recipient/privacy. A fresh six-job validation run was triggered for this exact head; check its final status before review/merge.
+- Updated DATA_AND_API_CONTRACTS.md and project README to replace the obsolete statement that domain handlers are wholly absent. Events without a defined user-facing effect are still recorded without generating an invented side effect.
+- No production deployment, NATS provisioning, secret change, database migration, or live-data change was performed. PR #49 remains unmerged; main is unchanged.
