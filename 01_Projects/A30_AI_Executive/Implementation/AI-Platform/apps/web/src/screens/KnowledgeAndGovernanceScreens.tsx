@@ -48,7 +48,7 @@ export function MemoryScreen({
   return (
     <div style={{ display: "grid", gap: 12 }}>
       {error && <StateBanner tone="error" message={error} />}
-      {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />
+      {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navMemory")}>
       <form onSubmit={handleSave} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
         <input className="input" style={{ flex: "1 1 160px" }} value={subject} disabled={!projectId} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" />
