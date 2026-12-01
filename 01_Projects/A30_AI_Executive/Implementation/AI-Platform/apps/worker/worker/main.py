@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import os
+import signal
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -1036,11 +1037,22 @@ def check_stale_agent_heartbeats() -> int:
     return marked
 
 
-async def run_forever() -> None:
+async def run_forever(stop_event: asyncio.Event | None = None) -> None:
     validate_security_config()
     init_db()
     q = RedisTaskQueue()
     event_bus = NatsJetStreamEventBus(require_tls=settings.is_production)
+    stop = stop_event or asyncio.Event()
+    loop = asyncio.get_running_loop()
+    installed_signals: list[signal.Signals] = []
+    for signum in (signal.SIGTERM, signal.SIGINT):
+        try:
+            loop.add_signal_handler(signum, stop.set)
+            installed_signals.append(signum)
+        except (NotImplementedError, RuntimeError):
+            # Tests and non-POSIX event loops can stop the worker through stop_event.
+            pass
+
     provider_name = os.getenv("MODEL_PROVIDER", settings.model_provider).strip().lower()
     log_event(
         "worker.started",
@@ -1052,58 +1064,75 @@ async def run_forever() -> None:
     )
     last_heartbeat = 0.0
     last_nats_connect_attempt = -30.0
-    while True:
-        try:
-            now_monotonic = time.monotonic()
-            if (
-                event_bus.configured
-                and not event_bus.connected
-                and now_monotonic - last_nats_connect_attempt >= 30
-            ):
-                last_nats_connect_attempt = now_monotonic
-                try:
-                    await event_bus.connect(create_stream=not settings.is_production)
-                except Exception as exc:
-                    log_event("worker.nats_connect_failed", error_type=type(exc).__name__)
+    try:
+        while not stop.is_set():
+            try:
+                now_monotonic = time.monotonic()
+                if (
+                    event_bus.configured
+                    and not event_bus.connected
+                    and now_monotonic - last_nats_connect_attempt >= 30
+                ):
+                    last_nats_connect_attempt = now_monotonic
+                    try:
+                        await event_bus.connect(create_stream=not settings.is_production)
+                    except Exception as exc:
+                        log_event("worker.nats_connect_failed", error_type=type(exc).__name__)
 
-            processed = process_pending_tasks(queue=q)
-            if event_bus.connected:
-                dispatched = await dispatch_outbox_events_async(
-                    event_bus=event_bus,
-                    require_broker=settings.is_production,
-                )
-                consumed = await event_bus.consume_batch(
-                    consume_outbox_message,
-                    limit=10,
-                    dead_letter_handler=dead_letter_outbox_message,
-                    max_delivery_attempts=5,
-                )
-            else:
-                dispatched = await dispatch_outbox_events_async(
-                    event_bus=None,
-                    require_broker=settings.is_production,
-                )
-                consumed = 0
+                processed = process_pending_tasks(queue=q)
+                if event_bus.connected:
+                    dispatched = await dispatch_outbox_events_async(
+                        event_bus=event_bus,
+                        require_broker=settings.is_production,
+                    )
+                    consumed = await event_bus.consume_batch(
+                        consume_outbox_message,
+                        limit=10,
+                        dead_letter_handler=dead_letter_outbox_message,
+                        max_delivery_attempts=5,
+                    )
+                else:
+                    dispatched = await dispatch_outbox_events_async(
+                        event_bus=None,
+                        require_broker=settings.is_production,
+                    )
+                    consumed = 0
 
-            stale_agents = check_stale_agent_heartbeats()
-            now = time.monotonic()
-            if processed or dispatched or consumed or stale_agents or now - last_heartbeat >= 60:
+                stale_agents = check_stale_agent_heartbeats()
+                now = time.monotonic()
+                if processed or dispatched or consumed or stale_agents or now - last_heartbeat >= 60:
+                    log_event(
+                        "worker.heartbeat",
+                        worker_id=f"worker-{os.getpid()}",
+                        processed_tasks=processed,
+                        dispatched_events=dispatched,
+                        consumed_events=consumed,
+                        stale_agents_marked=stale_agents,
+                    )
+                    last_heartbeat = now
+            except Exception as exc:
                 log_event(
-                    "worker.heartbeat",
+                    "worker.loop_failed",
                     worker_id=f"worker-{os.getpid()}",
-                    processed_tasks=processed,
-                    dispatched_events=dispatched,
-                    consumed_events=consumed,
-                    stale_agents_marked=stale_agents,
+                    error_type=type(exc).__name__,
                 )
-                last_heartbeat = now
+
+            if not stop.is_set():
+                try:
+                    await asyncio.wait_for(
+                        stop.wait(),
+                        timeout=max(0.05, float(settings.worker_poll_interval)),
+                    )
+                except asyncio.TimeoutError:
+                    pass
+    finally:
+        for signum in installed_signals:
+            loop.remove_signal_handler(signum)
+        try:
+            await event_bus.close()
         except Exception as exc:
-            log_event(
-                "worker.loop_failed",
-                worker_id=f"worker-{os.getpid()}",
-                error_type=type(exc).__name__,
-            )
-        await asyncio.sleep(settings.worker_poll_interval)
+            log_event("worker.shutdown_failed", error_type=type(exc).__name__)
+        log_event("worker.stopped", worker_id=f"worker-{os.getpid()}")
 
 
 if __name__ == "__main__":
