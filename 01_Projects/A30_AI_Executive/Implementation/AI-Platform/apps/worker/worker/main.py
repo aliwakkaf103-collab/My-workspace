@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
 import sys
@@ -19,7 +20,7 @@ for pkg in ("apps/api", "packages/domain", "packages/contracts", "packages/polic
 from app.config import settings, validate_security_config
 from app.analytics import capture_event
 from app.db import DBConnection, db_session, init_db
-from app.helpers import acknowledge_outbox_event, enqueue_outbox_event, hash_payload, parse_json_field, record_audit_event, record_inbox_event, utc_after, utc_now
+from app.helpers import acknowledge_outbox_event, enqueue_outbox_event, hash_payload, parse_json_field, record_audit_event, record_dead_letter_event, record_inbox_event, utc_after, utc_now
 from app.observability import log_event, metrics
 from app.services.budget import BudgetExceededError, check_budget_before_execution, record_actual_usage
 from app.services.planner import build_execution_plan, replan_on_failure
@@ -579,6 +580,71 @@ async def consume_outbox_message(message: Any) -> None:
                 raise RuntimeError("Outbox acknowledgement could not be committed")
 
 
+async def dead_letter_outbox_message(message: Any, error: Exception, delivery_count: int) -> None:
+    """Persist a terminal consumer failure before allowing JetStream to acknowledge it."""
+    parts = str(message.subject).split(".")
+    if len(parts) != 3 or parts[:2] != ["a30", "events"]:
+        raise ValueError("NATS event subject is outside the A30 tenant event namespace")
+
+    tenant_id = str(UUID(parts[2]))
+    payload_bytes = bytes(message.data)
+    payload_text = payload_bytes.decode("utf-8", errors="replace")
+    payload_sha256 = hashlib.sha256(payload_bytes).hexdigest()
+    try:
+        event = json.loads(payload_text)
+    except (TypeError, ValueError):
+        event = {}
+    if not isinstance(event, dict):
+        event = {}
+
+    event_id = None
+    try:
+        event_id = str(UUID(str(event.get("id", ""))))
+    except (TypeError, ValueError, AttributeError):
+        event_id = None
+
+    event_type = str(event.get("type", "")).strip()[:255]
+    dedupe_key = event_id or f"sha256:{payload_sha256}"
+    with db_session(tenant_id=tenant_id) as conn:
+        outbox = None
+        if event_id:
+            query = (
+                "SELECT consumer_acknowledged_at, dead_lettered_at "
+                "FROM outbox_events WHERE id = ? AND tenant_id = ?"
+            )
+            if conn.dialect == "postgresql":
+                query += " FOR UPDATE"
+            outbox = conn.execute(query, (event_id, tenant_id)).fetchone()
+            if outbox and (outbox["consumer_acknowledged_at"] is not None or outbox["dead_lettered_at"] is not None):
+                return
+
+        record_dead_letter_event(
+            conn,
+            consumer_name="a30-outbox-inbox-v1",
+            tenant_id=tenant_id,
+            dedupe_key=dedupe_key,
+            event_id=event_id,
+            event_type=event_type,
+            subject=str(message.subject),
+            payload_text=payload_text,
+            payload_sha256=payload_sha256,
+            error_type=type(error).__name__,
+            delivery_count=delivery_count,
+        )
+        if outbox is not None:
+            updated = conn.execute(
+                """
+                UPDATE outbox_events
+                SET dead_lettered_at = ?, last_error = ?
+                WHERE id = ? AND tenant_id = ?
+                  AND consumer_acknowledged_at IS NULL AND dead_lettered_at IS NULL
+                """,
+                (utc_now(), "consumer_permanent_failure", event_id, tenant_id),
+            )
+            if updated.rowcount != 1:
+                raise RuntimeError("Outbox dead-letter state could not be committed")
+
+
 async def dispatch_outbox_events_async(
     event_bus: NatsJetStreamEventBus | None = None,
     *,
@@ -599,7 +665,8 @@ async def dispatch_outbox_events_async(
             now = utc_now()
             query = """
                 SELECT * FROM outbox_events
-                WHERE tenant_id = ? AND consumer_acknowledged_at IS NULL AND next_attempt_at <= ?
+                WHERE tenant_id = ? AND consumer_acknowledged_at IS NULL
+                  AND dead_lettered_at IS NULL AND next_attempt_at <= ?
                 ORDER BY created_at ASC LIMIT 50
             """
             if conn.dialect == "postgresql":
@@ -632,7 +699,8 @@ async def dispatch_outbox_events_async(
                         UPDATE outbox_events
                         SET published_at = ?, stream_message_id = ?, attempts = ?,
                             next_attempt_at = ?, last_error = NULL
-                        WHERE id = ? AND tenant_id = ? AND consumer_acknowledged_at IS NULL
+                        WHERE id = ? AND tenant_id = ?
+                          AND consumer_acknowledged_at IS NULL AND dead_lettered_at IS NULL
                         """,
                         (now, message_id, attempts, next_attempt_at, ev["id"], tenant_id),
                     )
@@ -647,7 +715,8 @@ async def dispatch_outbox_events_async(
                         UPDATE outbox_events
                         SET published_at = ?, consumer_acknowledged_at = ?, attempts = attempts + 1,
                             stream_message_id = NULL, last_error = NULL
-                        WHERE id = ? AND tenant_id = ? AND consumer_acknowledged_at IS NULL
+                        WHERE id = ? AND tenant_id = ?
+                          AND consumer_acknowledged_at IS NULL AND dead_lettered_at IS NULL
                         """,
                         (now, now, ev["id"], tenant_id),
                     )
@@ -660,7 +729,8 @@ async def dispatch_outbox_events_async(
                     """
                     UPDATE outbox_events
                     SET attempts = ?, next_attempt_at = ?, last_error = ?
-                    WHERE id = ? AND tenant_id = ? AND consumer_acknowledged_at IS NULL
+                    WHERE id = ? AND tenant_id = ?
+                          AND consumer_acknowledged_at IS NULL AND dead_lettered_at IS NULL
                     """,
                     (
                         attempts,
@@ -739,7 +809,12 @@ async def run_forever() -> None:
                     event_bus=event_bus,
                     require_broker=settings.is_production,
                 )
-                consumed = await event_bus.consume_batch(consume_outbox_message, limit=10)
+                consumed = await event_bus.consume_batch(
+                    consume_outbox_message,
+                    limit=10,
+                    dead_letter_handler=dead_letter_outbox_message,
+                    max_delivery_attempts=5,
+                )
             else:
                 dispatched = await dispatch_outbox_events_async(
                     event_bus=None,
