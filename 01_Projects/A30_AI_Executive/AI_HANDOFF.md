@@ -705,3 +705,12 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Added tests for Resend configuration, HTTPS request construction, idempotency header, production HTTPS origin enforcement, and redaction of provider error bodies.
 - Updated `.env.example`, Render Blueprint environment declarations, and the production deployment guide. No Resend account was created, no API key was generated, no provider terms were accepted, and no reset email/token was sent to a third party.
 - Resend's free tier is a candidate only; the reset link token is credential-equivalent data processed by the provider. Domain verification, data-processing review, and owner acceptance remain required. Delivery remains best-effort and not backed by a durable email queue.
+
+
+## Render Free runtime limitation — 2026-12-01 UTC
+
+- Confirmed `render_entrypoint.py` launches both API and worker as child processes in one Render Free web service. Render's official Free-plan documentation states that web services spin down after 15 minutes without inbound HTTP/WebSocket traffic, may restart, have ephemeral filesystems, and cannot use separate Background Worker services or persistent disks on Free.
+- Therefore the worker is not continuously available 24/7: it stops when the web service spins down/restarts and wakes only when the web service receives inbound traffic. No keep-alive workaround was configured.
+- Render Free also blocks outbound SMTP ports 25/465/587. Added a Resend HTTPS adapter as a compatible code path, but no account/key/domain was provisioned and no reset token was sent externally.
+- A truly always-on independent worker and reliable production API require an approved runtime/plan that supports them. No paid upgrade or service was created.
+- Source: https://render.com/docs/free
