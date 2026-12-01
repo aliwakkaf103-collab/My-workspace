@@ -263,3 +263,13 @@ This note supersedes the earlier 12:46 statement that a fresh proxy check was no
 
 No production database, Render service, Cloudflare configuration, credentials, paid resource, or subscription was changed in this work.
 
+
+
+## Continuation checkpoint — 2026-12-01 UTC
+
+- PR #48 now includes terminal event-failure handling in addition to JetStream outbox/inbox acknowledgement and replay. Migration `0014_event_dead_letters` adds a tenant FORCE-RLS dead-letter table and `outbox_events.dead_lettered_at`; after five failed deliveries the worker persists the payload/hash and safe failure metadata before broker ACK, and excludes the source row from further replay.
+- The app role can INSERT dead-letter records but cannot read/delete payloads. Exception text is not persisted. Database or broker-ACK failure leaves the message eligible for retry.
+- Latest-head run [46674728731](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46674728731): Python/NATS, PostgreSQL migration/RLS, Web/Playwright, and dependency/secret/container security passed; Android build was still running at this checkpoint.
+- PR #48 remains open and unmerged. PR #47 remains open with all six listed checks passing. The branches both change worker code and must be reconciled before merge.
+- Production remains unchanged: Cloudflare Pages still serves main commit `90271c14cbd1bb642d9377fe056a95719552ba74`; Neon remains at Alembic `0011_user_token_version` with 30 tenant tables under FORCE RLS; no production `inbox_events` or `event_dead_letters` tables exist. Render state is not verified because no workspace is selected.
+- Remaining release gates: reconcile PRs; provision production NATS securely; implement business event handlers and dead-letter review access; live event-path acceptance; first-project creation through the UI; SMTP delivery; Android signing/device testing; monitoring/security/load/release acceptance; main branch protection; Render PostgreSQL expiry decision before 2026-12-24. Owner-deferred off-site encrypted backup/restore remains deferred.
