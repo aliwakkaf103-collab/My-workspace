@@ -188,6 +188,14 @@ Events include:
 
 Consumers must acknowledge durable messages and be idempotent. Treat event delivery as at-least-once unless a specific path proves otherwise. Dead-letter failed messages for review; do not silently discard them.
 
+**Current implementation checkpoint (PR #48; unmerged and not production-deployed):**
+- The `A30_EVENTS` JetStream stream receives subjects `a30.events.<tenant UUID>`; the CloudEvent ID is sent as the stable `Nats-Msg-Id` deduplication key.
+- Durable pull consumer `a30-outbox-inbox-v1` records each delivery in PostgreSQL `inbox_events`, unique on `(consumer_name, tenant_id, event_id)` and protected by FORCE RLS.
+- The consumer verifies the subject tenant, CloudEvent tenant, and payload against the source outbox row. It commits the inbox receipt and outbox acknowledgement in one database transaction, then acknowledges JetStream only after that transaction succeeds.
+- Redis remains the task queue/short-lived coordination layer; it is not the durable event transport.
+- Development may create the local stream. Production requires a pre-provisioned stream and a `tls://` NATS URL; the broker must require authentication and keep credentials in the deployment secret store.
+- Current failed deliveries are NAKed for retry. A permanent-failure dead-letter path and domain-specific event handlers remain outstanding; this is not production event-path acceptance.
+
 ## 8. Communication patterns
 
 - HTTPS REST for commands and queries.
