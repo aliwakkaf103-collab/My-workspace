@@ -442,3 +442,8 @@ Branch `feat/a30-password-reset` implements the previously missing reset API and
 Render manifests now declare `PUBLIC_APP_URL` and the SMTP variables as optional unsynced configuration. Set `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and `SMTP_FROM_EMAIL` only after selecting and verifying a transactional email provider; keep TLS enabled. `SMTP_PORT` defaults to 587 with STARTTLS. Do not put credentials in GitHub files.
 
 Next: complete CI on this branch, review and merge the PR if all gates pass, verify the migration/deployment, then configure a verified transactional mail provider and test delivery with a dedicated test account. Continue with durable worker/event delivery, tenant knowledge retrieval, multi-project UI, Android signing/device tests, and final security/load acceptance. Keep production data unchanged. Owner-deferred independent off-site backup and restore remain out of scope.
+
+
+## Immediate access-token revocation follow-up — 2026-12-01 UTC
+
+Branch `fix/a30-immediate-session-revocation` closes the residual session gap in PR #42: a stateless access JWT could otherwise remain usable until its 15-minute expiry even after refresh-token revocation. New access JWTs include a per-user `ver` claim; authenticated requests compare it with `users.token_version`; password reset increments that version atomically with the password change. This invalidates existing access tokens immediately across all tenants. Migration `0011_user_token_version` is additive; the SQLite initializer upgrades existing local databases. Tests assert that the old access JWT is rejected and a new login token succeeds. This follow-up is not yet merged or deployed; await CI and post-deployment verification.
