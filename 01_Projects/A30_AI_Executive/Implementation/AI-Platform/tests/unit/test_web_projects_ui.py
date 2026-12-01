@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "apps/web/src/App.tsx"
 SCREENS = ROOT / "apps/web/src/screens/CoreScreens.tsx"
 TRANSLATIONS = ROOT / "apps/web/src/i18n/translations.ts"
+KNOWLEDGE = ROOT / "apps/web/src/screens/KnowledgeAndGovernanceScreens.tsx"
 
 
 class TestMultiProjectWorkspaceUI(unittest.TestCase):
@@ -25,6 +26,12 @@ class TestMultiProjectWorkspaceUI(unittest.TestCase):
         self.assertIn('method: "PATCH"', screens)
         self.assertIn('disabled={!projectId}', screens)
         self.assertIn('t("selectProjectFirst")', screens)
+
+    def test_knowledge_upload_and_search_are_project_scoped(self) -> None:
+        knowledge = KNOWLEDGE.read_text(encoding="utf-8")
+        self.assertIn("project_id: projectId", knowledge)
+        self.assertIn("project_id=${encodeURIComponent(projectId)}", knowledge)
+        self.assertIn("disabled={!projectId}", knowledge)
 
     def test_project_management_copy_exists_in_both_languages(self) -> None:
         translations = TRANSLATIONS.read_text(encoding="utf-8")
