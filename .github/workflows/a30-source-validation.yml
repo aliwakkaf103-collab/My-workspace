@@ -174,11 +174,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Restore optional Android release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "No owner release keystore configured; release build remains unsigned."
+            exit 0
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/a30-release.jks"
+          chmod 600 "$RUNNER_TEMP/a30-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/a30-release.jks" >> "$GITHUB_ENV"
       - name: Run Gradle Unit Tests & Assemble APKs
         env:
           POSTHOG_CLI_HOST: https://us.i.posthog.com
           POSTHOG_CLI_PROJECT_ID: '778682'
           POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          A30_REQUIRE_RELEASE_SIGNING: ${{ vars.A30_REQUIRE_RELEASE_SIGNING }}
         working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android
         run: |
           chmod +x gradlew || true
