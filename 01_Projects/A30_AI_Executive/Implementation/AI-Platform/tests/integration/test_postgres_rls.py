@@ -465,21 +465,20 @@ class TestPostgresRLSIsolation(unittest.TestCase):
             )
 
         class FakeBroker:
+            connected = True
+
             def __init__(self) -> None:
                 self.events: list[dict[str, str]] = []
 
-            def is_available(self) -> bool:
-                return True
-
-            def publish_event(self, **kwargs: str) -> str:
+            async def publish_event(self, **kwargs: str) -> str:
                 self.events.append(dict(kwargs))
-                return "1740000000000-0"
+                return "A30_EVENTS:1"
 
         broker = FakeBroker()
         with patch.dict(os.environ, {"DATABASE_URL": TEST_PG_URL}), patch(
             "worker.main._active_tenant_ids", return_value=[tenant_id]
         ):
-            dispatched = dispatch_outbox_events(queue=broker, require_broker=True)
+            dispatched = dispatch_outbox_events(event_bus=broker, require_broker=True)
 
         self.assertEqual(dispatched, 1)
         self.assertEqual(broker.events[0]["event_id"], event_id)
@@ -490,7 +489,7 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 (event_id,),
             ).fetchone()
             self.assertIsNotNone(row["published_at"])
-            self.assertEqual(row["stream_message_id"], "1740000000000-0")
+            self.assertEqual(row["stream_message_id"], "A30_EVENTS:1")
             self.assertEqual(row["attempts"], 1)
             self.assertIsNone(row["consumer_acknowledged_at"])
 
