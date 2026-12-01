@@ -466,3 +466,9 @@ The database cutover and basic production frontend/API connectivity are verified
 
 - Latest CI run [46690646558](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46690646558) validated the trusted-main-only secret boundary: Python, PostgreSQL/security scans were progressing successfully, but Web build/unit tests passed and the job failed only when `upload-artifact` omitted the hidden `.posthog-sourcemaps` directory. The source-map generator creates that directory intentionally; `upload-artifact@v4` excludes hidden files by default.
 - Updated the no-PostHog-credentials artifact step to set `include-hidden-files: true`, preserving the private source-map artifact while keeping maps out of the deployable `dist` folder. Re-run full CI on the new head before considering the workflow fixed.
+
+## PR #49 Android optional symbol-upload gate — 2026-12-01 UTC
+
+- Validation run [46691258626](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46691258626) failed in the Android job after `assembleRelease` completed. The failing task was `uploadPostHogProguardMappingsRelease`; PostHog CLI reported an empty personal API key in the pull-request context. Python, PostgreSQL/RLS, Web/Playwright, and security jobs passed.
+- Updated `apps/android/app/build.gradle.kts` to skip this optional mapping-upload task unless `POSTHOG_CLI_API_KEY` is nonblank. No credential was added. The APK build and unit tests still run without PostHog credentials.
+- Fix commit: `8c8e38aa9da7cb68cdc5762328f9917d3c2a1f54`. Full CI run [46692535764](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46692535764) is validating the fix; record its final job conclusions before treating the correction as accepted.
