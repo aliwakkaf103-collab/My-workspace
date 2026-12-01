@@ -460,3 +460,9 @@ The database cutover and basic production frontend/API connectivity are verified
 - The preceding full six-job run [46688338504](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46688338504) passed all jobs on `94d82904251913abb6aeb3bf0a1deb47a1bf1435`. Android source did not change between that full pass and code head `400a747...`.
 - PostgreSQL regressions assert inbox SELECT/INSERT-only privileges and dead-letter INSERT-only privileges; the app role cannot SELECT payloads or UPDATE/DELETE either event table. Cross-tenant writes remain rejected by FORCE RLS.
 - These are CI validations, not production acceptance. No production NATS, live broker event path, mail provider, always-on worker, or physical Android device has been validated.
+
+
+## Source-map artifact upload correction — 2026-12-01 UTC
+
+- Latest CI run [46690646558](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46690646558) validated the trusted-main-only secret boundary: Python, PostgreSQL/security scans were progressing successfully, but Web build/unit tests passed and the job failed only when `upload-artifact` omitted the hidden `.posthog-sourcemaps` directory. The source-map generator creates that directory intentionally; `upload-artifact@v4` excludes hidden files by default.
+- Updated the no-PostHog-credentials artifact step to set `include-hidden-files: true`, preserving the private source-map artifact while keeping maps out of the deployable `dist` folder. Re-run full CI on the new head before considering the workflow fixed.
