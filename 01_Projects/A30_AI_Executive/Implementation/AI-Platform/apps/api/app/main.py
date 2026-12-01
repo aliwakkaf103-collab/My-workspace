@@ -1649,11 +1649,16 @@ def decide_approval(
     ctx: TenantContext = Depends(require_perm("approval:decide")),
 ):
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        lock_suffix = " FOR UPDATE" if conn.dialect == "postgresql" else ""
-        req = conn.execute(
-            "SELECT * FROM approval_requests WHERE id = ? AND tenant_id = ?" + lock_suffix,
-            (approval_id, ctx.tenant_id),
-        ).fetchone()
+        if conn.dialect == "postgresql":
+            req = conn.execute(
+                "SELECT * FROM approval_requests WHERE id = ? AND tenant_id = ? FOR UPDATE",
+                (approval_id, ctx.tenant_id),
+            ).fetchone()
+        else:
+            req = conn.execute(
+                "SELECT * FROM approval_requests WHERE id = ? AND tenant_id = ?",
+                (approval_id, ctx.tenant_id),
+            ).fetchone()
         if not req:
             raise ApiError(404, "NOT_FOUND", "Approval request not found")
         if req["status"] != "pending":
@@ -1662,10 +1667,16 @@ def decide_approval(
         now = utc_now()
         task = None
         if req["task_id"]:
-            task = conn.execute(
-                "SELECT * FROM tasks WHERE id = ? AND tenant_id = ?" + lock_suffix,
-                (req["task_id"], ctx.tenant_id),
-            ).fetchone()
+            if conn.dialect == "postgresql":
+                task = conn.execute(
+                    "SELECT * FROM tasks WHERE id = ? AND tenant_id = ? FOR UPDATE",
+                    (req["task_id"], ctx.tenant_id),
+                ).fetchone()
+            else:
+                task = conn.execute(
+                    "SELECT * FROM tasks WHERE id = ? AND tenant_id = ?",
+                    (req["task_id"], ctx.tenant_id),
+                ).fetchone()
             if (
                 not task
                 or task["status"] != TaskStatus.AWAITING_APPROVAL.value
