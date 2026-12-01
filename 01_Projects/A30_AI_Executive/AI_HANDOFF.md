@@ -738,3 +738,9 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 
 - Restricted Android release keystore secrets and PostHog personal API keys to trusted non-PR runs on `main`. PR validation continues without those secrets and builds unsigned release artifacts; the required-signing flag is likewise restricted to trusted main runs.
 - This avoids exposing owner signing keys or analytics credentials to pull-request workflow code. Latest-head CI must validate the workflow change before merge.
+
+
+## Source-map artifact upload correction — 2026-12-01 UTC
+
+- Latest CI run [46690646558](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46690646558) validated the trusted-main-only secret boundary: Python, PostgreSQL/security scans were progressing successfully, but Web build/unit tests passed and the job failed only when `upload-artifact` omitted the hidden `.posthog-sourcemaps` directory. The source-map generator creates that directory intentionally; `upload-artifact@v4` excludes hidden files by default.
+- Updated the no-PostHog-credentials artifact step to set `include-hidden-files: true`, preserving the private source-map artifact while keeping maps out of the deployable `dist` folder. Re-run full CI on the new head before considering the workflow fixed.
