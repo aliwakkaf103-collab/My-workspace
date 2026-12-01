@@ -178,6 +178,17 @@ class TestToolGatewayAndAgentsP4(unittest.TestCase):
                 (private_memory_id, tenant["id"], project["id"], other_user_id, now, now),
             )
 
+            restricted_memory_id = str(uuid4())
+            conn.execute(
+                """
+                INSERT INTO memory_items
+                    (id, tenant_id, project_id, owner_user_id, subject, memory_type, status, content, sensitivity, source, created_at, updated_at)
+                VALUES (?, ?, ?, ?, 'Restricted project memory', 'semantic', 'active',
+                        'A30 project-scope needle restricted memory content', 'restricted', 'test fixture', ?, ?)
+                """,
+                (restricted_memory_id, tenant["id"], project["id"], owner["id"], now, now),
+            )
+
             gateway = ProductionToolGateway(knowledge_search_handler=_knowledge_search_tool)
             with patch("app.services.knowledge.get_embedding_provider", side_effect=AssertionError("embedding provider must not be called")):
                 result = gateway.execute(
@@ -202,6 +213,7 @@ class TestToolGatewayAndAgentsP4(unittest.TestCase):
         memory_matches = [item for item in matches if item.get("source_type") == "memory"]
         self.assertTrue(any(item.get("id") == memory_id for item in memory_matches))
         self.assertFalse(any(item.get("id") == private_memory_id for item in memory_matches))
+        self.assertFalse(any(item.get("id") == restricted_memory_id for item in memory_matches))
         self.assertTrue(all(item.get("untrusted_content") is True for item in memory_matches))
 
 
