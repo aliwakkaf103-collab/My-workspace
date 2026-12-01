@@ -177,6 +177,7 @@ class TestResendEmailAdapter(unittest.TestCase):
         import json
         response = MagicMock()
         response.status = 200
+        response.__enter__.return_value = response
         with patch.dict(os.environ, {
             "EMAIL_PROVIDER": "resend",
             "RESEND_API_KEY": "re_test_key",
