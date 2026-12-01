@@ -1648,32 +1648,103 @@ def decide_approval(
     ctx: TenantContext = Depends(require_perm("approval:decide")),
 ):
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        req = conn.execute("SELECT * FROM approval_requests WHERE id = ? AND tenant_id = ?", (approval_id, ctx.tenant_id)).fetchone()
+        lock_suffix = " FOR UPDATE" if conn.dialect == "postgresql" else ""
+        req = conn.execute(
+            "SELECT * FROM approval_requests WHERE id = ? AND tenant_id = ?" + lock_suffix,
+            (approval_id, ctx.tenant_id),
+        ).fetchone()
         if not req:
             raise ApiError(404, "NOT_FOUND", "Approval request not found")
         if req["status"] != "pending":
             raise ApiError(409, "CONFLICT", f"Approval already {req['status']}")
 
         now = utc_now()
+        task = None
+        if req["task_id"]:
+            task = conn.execute(
+                "SELECT * FROM tasks WHERE id = ? AND tenant_id = ?" + lock_suffix,
+                (req["task_id"], ctx.tenant_id),
+            ).fetchone()
+            if (
+                not task
+                or task["status"] != TaskStatus.AWAITING_APPROVAL.value
+                or task["cancel_requested_at"] is not None
+            ):
+                conn.execute(
+                    """
+                    UPDATE approval_requests
+                    SET status = 'expired', decision_reason = ?
+                    WHERE id = ? AND tenant_id = ? AND status = 'pending'
+                    """,
+                    ("Task is no longer awaiting approval", approval_id, ctx.tenant_id),
+                )
+                conn.commit()
+                raise ApiError(409, "CONFLICT", "Task is no longer eligible for approval")
+
+            current_payload_hash = hash_payload(parse_json_field(task["input"], default={}))
+            if current_payload_hash != req["payload_hash"]:
+                conn.execute(
+                    """
+                    UPDATE approval_requests
+                    SET status = 'expired', decision_reason = ?
+                    WHERE id = ? AND tenant_id = ? AND status = 'pending'
+                    """,
+                    ("Task input changed after approval was requested", approval_id, ctx.tenant_id),
+                )
+                conn.execute(
+                    """
+                    UPDATE tasks SET status = 'failed', error_detail = ?, updated_at = ?
+                    WHERE id = ? AND tenant_id = ? AND status = 'awaiting_approval'
+                    """,
+                    (json.dumps({"reason": "approval_payload_mismatch"}), now, req["task_id"], ctx.tenant_id),
+                )
+                conn.commit()
+                raise ApiError(409, "CONFLICT", "Task parameters changed; a new approval is required")
+
         if str(req["expires_at"]) < now:
-            conn.execute("UPDATE approval_requests SET status = 'expired' WHERE id = ? AND tenant_id = ?", (approval_id, ctx.tenant_id))
+            conn.execute(
+                """
+                UPDATE approval_requests SET status = 'expired', decision_reason = ?
+                WHERE id = ? AND tenant_id = ? AND status = 'pending'
+                """,
+                ("Approval request expired", approval_id, ctx.tenant_id),
+            )
+            if req["task_id"]:
+                conn.execute(
+                    """
+                    UPDATE tasks SET status = 'expired', updated_at = ?
+                    WHERE id = ? AND tenant_id = ? AND status = 'awaiting_approval'
+                    """,
+                    (now, req["task_id"], ctx.tenant_id),
+                )
             conn.commit()
             raise ApiError(409, "CONFLICT", "Approval request has expired")
 
-        conn.execute(
+        updated = conn.execute(
             """
             UPDATE approval_requests
             SET status = ?, decision_reason = ?, decided_by = ?, decided_at = ?
-            WHERE id = ? AND tenant_id = ?
+            WHERE id = ? AND tenant_id = ? AND status = 'pending' AND expires_at >= ?
             """,
-            (body.decision, body.reason, ctx.user_id, now, approval_id, ctx.tenant_id),
+            (body.decision, body.reason, ctx.user_id, now, approval_id, ctx.tenant_id, now),
         )
+        if updated.rowcount != 1:
+            raise ApiError(409, "CONFLICT", "Approval request was already decided or has expired")
+
         if req["task_id"]:
             new_task_status = TaskStatus.RUNNING.value if body.decision == "approved" else TaskStatus.FAILED.value
-            conn.execute(
-                "UPDATE tasks SET status = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            task_update = conn.execute(
+                """
+                UPDATE tasks SET status = ?, updated_at = ?
+                WHERE id = ? AND tenant_id = ? AND status = 'awaiting_approval'
+                  AND cancel_requested_at IS NULL
+                """,
                 (new_task_status, now, req["task_id"], ctx.tenant_id),
             )
+            if task_update.rowcount != 1:
+                conn.rollback()
+                raise ApiError(409, "CONFLICT", "Task is no longer eligible for this approval")
+
         audit_id = record_audit_event(
             conn,
             tenant_id=ctx.tenant_id,
