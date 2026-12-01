@@ -135,3 +135,11 @@ Unknown values fail closed when they affect cost, privacy, authorization, or ext
 ## 4. Decision maintenance
 
 A future change must record the decision ID, prior state, new state, rationale, affected documents, migration impact, tests, and date. Historical user decisions must not be silently rewritten.
+
+
+### ADR-037 — Defer off-site backup implementation until owner request
+- **Status:** Accepted — explicit owner decision on 2026-12-01.
+- **Decision:** Keep the existing Neon recovery branch clone and manual Neon snapshot. Do not create an external backup destination, enable backup automation/schedules, purchase an upgraded plan, or run an off-site restore drill until the owner explicitly requests it.
+- **Scope:** This defers execution of the backup architecture in ADR-036; it does not mark the backup requirement complete or cancel the need for independent encrypted backups before production release.
+- **Reason:** The owner chose to postpone this work and will reactivate it later.
+- **Revisit:** Only when the owner requests implementation.
