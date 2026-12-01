@@ -153,6 +153,12 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             row = conn.execute("SELECT status, locked_by FROM tasks WHERE id = ?", (tid,)).fetchone()
             self.assertEqual(row["status"], "failed")
             self.assertIsNone(row["locked_by"])
+            failed_event = conn.execute(
+                "SELECT event_type, payload FROM outbox_events WHERE aggregate_id = ? AND tenant_id = ?",
+                (tid, self.tenant_id),
+            ).fetchone()
+            self.assertEqual(failed_event["event_type"], "task.failed.v1")
+            self.assertEqual(json.loads(failed_event["payload"])["data"]["failure_class"], "worker_lease_expired")
         self.assertIn(f"ai:dlq:{self.tenant_id}:tasks", fake_redis.lists)
 
     def test_03_cooperative_cancellation_saves_partial_steps(self) -> None:
@@ -184,6 +190,28 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
         with db_session() as conn:
             row = conn.execute("SELECT status FROM tasks WHERE id = ?", (tid,)).fetchone()
             self.assertEqual(row["status"], "expired")
+
+    def test_12_terminal_tool_failure_emits_failed_domain_event(self) -> None:
+        plan = {"steps": [{"step_id": "step-1", "order": 1, "tool_name": "calculator"}]}
+        task_id = self._insert_task(title="Terminal failure notification", plan_json=plan)
+        with db_session() as conn:
+            conn.execute("UPDATE tasks SET max_attempts = 1 WHERE id = ?", (task_id,))
+
+        class FailingGateway(ToolGateway):
+            def execute(self, tool_name: str, payload: dict, allowed_tools=None) -> ToolResult:
+                return ToolResult(tool_name=tool_name, ok=False, output={}, error="forced test failure")
+
+        fake_redis = _FakeRedis(alive=True)
+        process_pending_tasks(tool_gateway=FailingGateway(), queue=RedisTaskQueue(client=fake_redis))
+        with db_session() as conn:
+            task = conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,)).fetchone()
+            self.assertEqual(task["status"], "failed")
+            event = conn.execute(
+                "SELECT event_type, payload FROM outbox_events WHERE aggregate_id = ? AND tenant_id = ?",
+                (task_id, self.tenant_id),
+            ).fetchone()
+            self.assertEqual(event["event_type"], "task.failed.v1")
+            self.assertEqual(json.loads(event["payload"])["data"]["failure_class"], "execution_error")
 
     def test_05_outbox_replays_until_nats_inbox_commits_acknowledgement(self) -> None:
         with db_session(tenant_id=self.tenant_id) as conn:

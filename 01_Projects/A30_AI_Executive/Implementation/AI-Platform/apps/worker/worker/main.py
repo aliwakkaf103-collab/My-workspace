@@ -136,6 +136,16 @@ def reclaim_expired_locks(tenant_id: str, queue: RedisTaskQueue | None = None) -
                     (attempts, json.dumps({"reason": "max_attempts_exceeded_after_lock_expiry"}), now, row["id"], tenant_id),
                 )
                 q.push_dlq(tenant_id=tenant_id, task_id=str(row["id"]), reason="max_attempts_exceeded_after_lock_expiry")
+                enqueue_outbox_event(
+                    conn,
+                    tenant_id=tenant_id,
+                    source="ai.tasks",
+                    event_type="task.failed.v1",
+                    aggregate_type="task",
+                    aggregate_id=str(row["id"]),
+                    correlation_id=str(row["operation_id"] or uuid4()),
+                    data={"task_id": str(row["id"]), "failure_class": "worker_lease_expired", "attempt_count": attempts},
+                )
                 metrics.inc("tasks.failed")
             else:
                 backoff = compute_backoff_seconds(attempts)
@@ -297,6 +307,16 @@ def process_pending_tasks(
                     conn.execute(
                         "UPDATE tasks SET status = 'failed', locked_by = NULL, lock_expires_at = NULL, error_detail = ?, updated_at = ? WHERE id = ?",
                         (json.dumps({"reason": decision.reason}), now, task_id),
+                    )
+                    enqueue_outbox_event(
+                        conn,
+                        tenant_id=tenant_id,
+                        source="ai.tasks",
+                        event_type="task.failed.v1",
+                        aggregate_type="task",
+                        aggregate_id=task_id,
+                        correlation_id=str(task["operation_id"]),
+                        data={"task_id": task_id, "failure_class": "policy_denied"},
                     )
                     metrics.inc("tasks.denied")
                     continue
@@ -464,7 +484,17 @@ def process_pending_tasks(
                             """,
                             (attempts, json.dumps(plan, ensure_ascii=False), json.dumps({"error": step_failed_error}), utc_now(), task_id),
                         )
-                        q.push_dlq(tenant_id=tenant_id, task_id=task_id, reason=step_failed_error, payload={"step_results": step_results})
+                        q.push_dlq(tenant_id=tenant_id, task_id=task_id, reason="execution_error", payload={"step_results": step_results})
+                        enqueue_outbox_event(
+                            conn,
+                            tenant_id=tenant_id,
+                            source="ai.tasks",
+                            event_type="task.failed.v1",
+                            aggregate_type="task",
+                            aggregate_id=task_id,
+                            correlation_id=str(task["operation_id"]),
+                            data={"task_id": task_id, "failure_class": "execution_error", "attempt_count": attempts},
+                        )
                         metrics.inc("tasks.failed")
                         capture_event(
                             "task_failed",
@@ -495,6 +525,16 @@ def process_pending_tasks(
                     conn.execute(
                         "UPDATE tasks SET status = 'failed', error_detail = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ?",
                         (json.dumps({"reason": str(b_exc)}), utc_now(), task_id),
+                    )
+                    enqueue_outbox_event(
+                        conn,
+                        tenant_id=tenant_id,
+                        source="ai.tasks",
+                        event_type="task.failed.v1",
+                        aggregate_type="task",
+                        aggregate_id=task_id,
+                        correlation_id=str(task["operation_id"]),
+                        data={"task_id": task_id, "failure_class": "budget_exceeded"},
                     )
                     metrics.inc("tasks.budget_blocked")
                     capture_event(
