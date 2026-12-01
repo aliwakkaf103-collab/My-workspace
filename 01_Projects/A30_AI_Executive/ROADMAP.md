@@ -289,3 +289,11 @@ This entry supersedes the preceding continuation checkpoint where details differ
 - Remaining gates: reconcile PRs; provision production NATS URL, TLS, authentication, and least-privilege permissions; implement domain-specific handlers and dead-letter review access; perform live broker/database acceptance; activate SMTP; create the first project through the authenticated UI; complete Android release signing/device tests; complete monitoring/security/load/release acceptance; address main branch protection and the Render PostgreSQL Free expiry before 2026-12-24. Owner-deferred off-site encrypted backup/restore remains deferred.
 
 No production data, schema, credentials, paid services, subscriptions, or hosting settings were changed.
+
+
+## Integrated retrieval and event-delivery continuation — 2026-12-01 UTC
+
+- Consolidation branch feat/a30-integrated-retrieval-event-delivery is based on the validated JetStream delivery branch and carries the project-scoped retrieval implementation from PR #47. It is intended to supersede the two overlapping worker branches only after review and latest-head CI pass.
+- The worker wires both scoped tools into the JetStream-enabled path: knowledge_search uses tenant/project-filtered local keyword retrieval without an external embedding call; document_reader requires an explicit document ID and returns only indexed chunks for the task tenant/project. Retrieved document and memory content remains untrusted.
+- PR #47 retrieval tests and gateway/sandbox regression tests are carried forward alongside PR #48 JetStream, inbox, replay, dead-letter, PostgreSQL/RLS, and NATS integration work. No production deployment or migration is included.
+- PR #47 and PR #48 remain open pending review of the consolidated branch and its latest-head CI. Production NATS provisioning, domain-specific event handling, dead-letter operations access, SMTP, authenticated first-project creation, Android signing/device acceptance, production security/load/release acceptance, branch protection, and the Render PostgreSQL expiry decision remain open. Owner-deferred off-site encrypted backup/restore remains deferred.

@@ -19,10 +19,17 @@ def hybrid_knowledge_search(
     owner_user_id: str | None = None,
     limit: int = 20,
     embedding_provider: EmbeddingProvider | None = None,
+    use_embeddings: bool = True,
 ) -> list[dict[str, Any]]:
-    """Hybrid semantic (vector) + keyword search across documents and active memories."""
-    provider = embedding_provider or get_embedding_provider()
-    q_vec = provider.embed_text(query).vector if query.strip() else []
+    """Hybrid semantic (vector) + keyword search across documents and active memories.
+
+    Set use_embeddings=False for bounded, local keyword retrieval where invoking an
+    external embedding provider is not authorized or budgeted.
+    """
+    q_vec: list[float] = []
+    if use_embeddings and query.strip():
+        provider = embedding_provider or get_embedding_provider()
+        q_vec = provider.embed_text(query).vector
     q_terms = [t.lower() for t in query.split() if t.strip()]
 
     results: list[dict[str, Any]] = []
@@ -111,6 +118,7 @@ def hybrid_knowledge_search(
                         "confidence": float(row["confidence"]),
                         "snippet": content[:320],
                         "score": score,
+                        "untrusted_content": True,
                         "created_at": str(row["created_at"]),
                     }
                 )
