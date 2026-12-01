@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import unittest
+from uuid import uuid4
+
+from worker.event_bus import NatsJetStreamEventBus
+
+
+@unittest.skipUnless(os.getenv("NATS_URL"), "NATS_URL not configured")
+class TestNatsJetStreamEventBus(unittest.TestCase):
+    def test_durable_pull_consumer_naks_failure_and_acks_after_success(self) -> None:
+        async def scenario() -> None:
+            suffix = uuid4().hex[:10]
+            bus = NatsJetStreamEventBus(
+                stream_name=f"A30_TEST_{suffix.upper()}",
+                subject_prefix=f"a30.test.{suffix}",
+                consumer_name=f"a30-test-{suffix}",
+            )
+            try:
+                await bus.connect(create_stream=True)
+                tenant_id = str(uuid4())
+                event_id = str(uuid4())
+                payload = {
+                    "specversion": "1.0",
+                    "id": event_id,
+                    "source": "a30.test",
+                    "type": "test.event.v1",
+                    "subject": "test/1",
+                    "tenantid": tenant_id,
+                    "correlationid": str(uuid4()),
+                    "data": {"safe": True},
+                }
+                await bus.publish_event(
+                    tenant_id=tenant_id,
+                    event_id=event_id,
+                    event_type="test.event.v1",
+                    payload_json=json.dumps(payload),
+                )
+
+                attempts = 0
+                received: list[dict[str, object]] = []
+
+                async def handle(message) -> None:
+                    nonlocal attempts
+                    attempts += 1
+                    if attempts == 1:
+                        raise RuntimeError("simulated handler failure")
+                    received.append(json.loads(message.data.decode("utf-8")))
+
+                first = await bus.consume_batch(handle, limit=1)
+                second = await bus.consume_batch(handle, limit=1)
+                third = await bus.consume_batch(handle, limit=1)
+                self.assertEqual(first, 0)
+                self.assertEqual(second, 1)
+                self.assertEqual(third, 0)
+                self.assertEqual(attempts, 2)
+                self.assertEqual(received[0]["id"], event_id)
+            finally:
+                await bus.close()
+
+        asyncio.run(scenario())
+
+
+if __name__ == "__main__":
+    unittest.main()
