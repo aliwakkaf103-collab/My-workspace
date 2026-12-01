@@ -714,3 +714,11 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Render Free also blocks outbound SMTP ports 25/465/587. Added a Resend HTTPS adapter as a compatible code path, but no account/key/domain was provisioned and no reset token was sent externally.
 - A truly always-on independent worker and reliable production API require an approved runtime/plan that supports them. No paid upgrade or service was created.
 - Source: https://render.com/docs/free
+
+
+## JetStream bounded-capacity hardening — 2026-12-01 UTC
+
+- Added mandatory finite stream limits to the A30 JetStream transport: 512 MiB total, 7-day max age, 1,000,000 messages, and 1 MiB per message. The worker validates pre-provisioned production streams and fails closed if any limit is unbounded or exceeds the configured budget.
+- Development stream creation now applies those limits and a 120-second duplicate window. Environment defaults are documented in `.env.example` and the Render Blueprint; the production runbook records the exact broker configuration.
+- Added a NATS integration test proving an otherwise-correct file/limits stream is rejected when capacity limits are unbounded.
+- This prevents an unbounded third-party broker bill/storage footprint and preserves PostgreSQL outbox replay as the recovery source. Production NATS remains unprovisioned.

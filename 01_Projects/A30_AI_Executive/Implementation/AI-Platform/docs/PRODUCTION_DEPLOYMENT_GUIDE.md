@@ -63,7 +63,7 @@ The worker uses PostgreSQL as the authoritative outbox, NATS JetStream for durab
 ### Broker requirements
 
 - Provision a dedicated authenticated NATS endpoint with TLS and certificate verification. The application requires `NATS_URL` to use `tls://` in production.
-- Provision the `A30_EVENTS` stream with subject `a30.events.*`, file storage, and limits retention. Production startup does not create a missing stream; provision it before enabling the worker's NATS connection.
+- Provision the `A30_EVENTS` stream with subject `a30.events.*`, file storage, and limits retention. Production startup does not create a missing stream; provision it before enabling the worker's NATS connection. Configure finite capacity limits: `max_bytes=536870912` (512 MiB), `max_age=604800` (7 days), `max_msgs=1000000`, and `max_msg_size=1048576` (1 MiB). The worker refuses unbounded or over-budget stream settings. The PostgreSQL outbox remains the replay source if JetStream reaches a retention/capacity limit.
 - The worker uses a durable explicit-ack pull consumer named `a30-outbox-inbox-v1`, with a 60-second acknowledgement wait. The application applies its five-delivery terminal-failure threshold and stores dead letters before acknowledging the broker.
 - Grant the worker identity only the publish and consume permissions required for `a30.events.<tenant UUID>` subjects and the `A30_EVENTS` stream. Do not grant administrative account permissions to the application identity.
 - Set exactly one authentication method on the API/worker deployment: `NATS_USER` plus `NATS_PASSWORD`, or `NATS_TOKEN`. Do not set both methods, set a partial username/password pair, or embed credentials in `NATS_URL`.

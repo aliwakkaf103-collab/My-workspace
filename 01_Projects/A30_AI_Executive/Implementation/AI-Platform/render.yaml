@@ -33,6 +33,14 @@ services:
         sync: false
       - key: NATS_TOKEN
         sync: false
+      - key: NATS_STREAM_MAX_BYTES
+        value: "536870912"
+      - key: NATS_STREAM_MAX_AGE_SECONDS
+        value: "604800"
+      - key: NATS_STREAM_MAX_MESSAGES
+        value: "1000000"
+      - key: NATS_STREAM_MAX_MESSAGE_SIZE
+        value: "1048576"
       - key: APP_SECRET_KEY
         generateValue: true
       - key: OAUTH_TOKEN_ENCRYPTION_KEY

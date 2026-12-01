@@ -134,6 +134,34 @@ class TestNatsJetStreamEventBus(unittest.TestCase):
         asyncio.run(scenario())
 
 
+    def test_existing_stream_must_have_finite_capacity_limits(self) -> None:
+        async def scenario() -> None:
+            suffix = uuid4().hex[:10]
+            stream_name = f"A30_UNBOUNDED_{suffix.upper()}"
+            subject_prefix = f"a30.unbounded.{suffix}"
+            nc = await nats.connect(os.environ["NATS_URL"])
+            js = nc.jetstream()
+            try:
+                await js.add_stream(
+                    config=StreamConfig(
+                        name=stream_name,
+                        subjects=[f"{subject_prefix}.*"],
+                        storage=StorageType.FILE,
+                        retention=RetentionPolicy.LIMITS,
+                    )
+                )
+                bus = NatsJetStreamEventBus(stream_name=stream_name, subject_prefix=subject_prefix)
+                try:
+                    with self.assertRaisesRegex(RuntimeError, "finite max_bytes"):
+                        await bus.connect(create_stream=False)
+                finally:
+                    await bus.close()
+                    await js.delete_stream(stream_name)
+            finally:
+                await nc.close()
+
+        asyncio.run(scenario())
+
     def test_existing_stream_must_use_file_storage_and_limits_retention(self) -> None:
         async def scenario() -> None:
             suffix = uuid4().hex[:10]
