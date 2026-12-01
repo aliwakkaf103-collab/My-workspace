@@ -47,8 +47,8 @@ export function ProjectsScreen({
       setName("");
       setKey("");
       setDescription("");
-      onSelectProject(created.id);
       await onReload();
+      onSelectProject(created.id);
       setSuccess(t("projectCreated"));
     } catch (err) {
       setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
