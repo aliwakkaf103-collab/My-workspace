@@ -31,6 +31,12 @@ class NatsJetStreamEventBus:
         self.subject_wildcard = f"{subject_prefix}.*"
         self.consumer_name = consumer_name
         self.require_tls = require_tls
+        self.stream_max_bytes = int(os.getenv("NATS_STREAM_MAX_BYTES", str(512 * 1024 * 1024)))
+        self.stream_max_age = float(os.getenv("NATS_STREAM_MAX_AGE_SECONDS", "604800"))
+        self.stream_max_messages = int(os.getenv("NATS_STREAM_MAX_MESSAGES", "1000000"))
+        self.stream_max_message_size = int(os.getenv("NATS_STREAM_MAX_MESSAGE_SIZE", str(1024 * 1024)))
+        if min(self.stream_max_bytes, self.stream_max_age, self.stream_max_messages, self.stream_max_message_size) <= 0:
+            raise ValueError("NATS JetStream capacity limits must all be positive finite values")
         self._nc: Any | None = None
         self._js: Any | None = None
         self._sub: Any | None = None
@@ -96,6 +102,11 @@ class NatsJetStreamEventBus:
                         subjects=[self.subject_wildcard],
                         retention=RetentionPolicy.LIMITS,
                         storage=StorageType.FILE,
+                        max_bytes=self.stream_max_bytes,
+                        max_age=self.stream_max_age,
+                        max_msgs=self.stream_max_messages,
+                        max_msg_size=self.stream_max_message_size,
+                        duplicate_window=120,
                     )
                 )
             else:
@@ -106,6 +117,22 @@ class NatsJetStreamEventBus:
                     raise RuntimeError("NATS JetStream event stream must use file storage")
                 if info.config.retention != RetentionPolicy.LIMITS:
                     raise RuntimeError("NATS JetStream event stream must use limits retention")
+                if info.config.max_bytes <= 0:
+                    raise RuntimeError("NATS JetStream event stream must have a finite max_bytes limit")
+                if info.config.max_bytes > self.stream_max_bytes:
+                    raise RuntimeError("NATS JetStream event stream max_bytes exceeds the configured budget")
+                if info.config.max_age <= 0:
+                    raise RuntimeError("NATS JetStream event stream must have a finite max_age limit")
+                if info.config.max_age > self.stream_max_age:
+                    raise RuntimeError("NATS JetStream event stream max_age exceeds the configured retention window")
+                if info.config.max_msgs <= 0:
+                    raise RuntimeError("NATS JetStream event stream must have a finite max_msgs limit")
+                if info.config.max_msgs > self.stream_max_messages:
+                    raise RuntimeError("NATS JetStream event stream max_msgs exceeds the configured budget")
+                if info.config.max_msg_size <= 0:
+                    raise RuntimeError("NATS JetStream event stream must have a finite max_msg_size limit")
+                if info.config.max_msg_size > self.stream_max_message_size:
+                    raise RuntimeError("NATS JetStream event stream max_msg_size exceeds the configured limit")
             self._sub = None
         except Exception:
             await self.close()
