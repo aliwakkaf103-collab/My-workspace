@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,8 +11,8 @@ from uuid import uuid4
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
     p = str(ROOT_DIR / pkg)
-    if p not in os.sys.path:
-        os.sys.path.insert(0, p)
+    if p not in sys.path:
+        sys.path.insert(0, p)
 
 TEST_DB_FILE = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 TEST_DB_FILE.close()
