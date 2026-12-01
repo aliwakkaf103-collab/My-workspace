@@ -25,6 +25,7 @@ os.environ["APP_ENV"] = "development"
 from app.db import db_session, init_db  # noqa: E402
 from app.helpers import acknowledge_outbox_event, enqueue_outbox_event  # noqa: E402
 from providers import ToolGateway, ToolResult  # noqa: E402
+from worker.event_bus import NatsJetStreamEventBus  # noqa: E402
 from worker.main import _claim_task_ids, consume_outbox_message, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
 from worker.queue import RedisTaskQueue  # noqa: E402
 
@@ -307,6 +308,12 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
         self.assertEqual(observed, [True])
 
 
+
+
+    def test_08_production_nats_transport_rejects_plaintext_url(self) -> None:
+        bus = NatsJetStreamEventBus(url="nats://localhost:4222", require_tls=True)
+        with self.assertRaisesRegex(RuntimeError, "must use tls://"):
+            asyncio.run(bus.connect(create_stream=False))
 
 
 if __name__ == "__main__":
