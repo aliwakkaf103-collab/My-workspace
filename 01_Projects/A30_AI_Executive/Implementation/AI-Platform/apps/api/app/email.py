@@ -6,9 +6,9 @@ import os
 import smtplib
 import ssl
 from email.message import EmailMessage
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+
+import httpx
 
 
 RESEND_EMAILS_URL = "https://api.resend.com/emails"
@@ -95,25 +95,17 @@ def _send_resend_email(*, recipient: str, display_name: str, token: str) -> None
         separators=(",", ":"),
     ).encode("utf-8")
     idempotency_key = hashlib.sha256(token.encode("utf-8")).hexdigest()
-    request = Request(
-        RESEND_EMAILS_URL,
-        data=request_body,
-        method="POST",
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-            "Idempotency-Key": idempotency_key,
-        },
-    )
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Idempotency-Key": idempotency_key,
+    }
     try:
-        with urlopen(request, timeout=10) as response:
-            status = int(getattr(response, "status", 200))
-            if not 200 <= status < 300:
-                raise RuntimeError(f"Resend API returned HTTP {status}.")
-    except HTTPError as exc:
+        response = httpx.post(RESEND_EMAILS_URL, json=json.loads(request_body), headers=headers, timeout=10)
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
         # Never include the provider response body: it may contain user data or diagnostic secrets.
-        raise RuntimeError(f"Resend API returned HTTP {exc.code}.") from None
-    except URLError:
+        raise RuntimeError(f"Resend API returned HTTP {exc.response.status_code}.") from None
+    except httpx.RequestError:
         raise RuntimeError("Resend API connection failed.") from None
 
 
