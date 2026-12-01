@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import sys
@@ -7,7 +8,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
 for pkg in ("apps/api", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -18,7 +19,7 @@ for pkg in ("apps/api", "packages/domain", "packages/contracts", "packages/polic
 from app.config import settings, validate_security_config
 from app.analytics import capture_event
 from app.db import DBConnection, db_session, init_db
-from app.helpers import enqueue_outbox_event, hash_payload, parse_json_field, record_audit_event, utc_after, utc_now
+from app.helpers import acknowledge_outbox_event, enqueue_outbox_event, hash_payload, parse_json_field, record_audit_event, record_inbox_event, utc_after, utc_now
 from app.observability import log_event, metrics
 from app.services.budget import BudgetExceededError, check_budget_before_execution, record_actual_usage
 from app.services.planner import build_execution_plan, replan_on_failure
@@ -29,6 +30,7 @@ from domain import AutonomyLevel, RiskLevel
 from domain.intent import parse_intent
 from policies import authorize_action
 from providers import MockModelProvider, ToolGateway
+from worker.event_bus import NatsJetStreamEventBus
 from worker.queue import RedisTaskQueue, compute_backoff_seconds
 
 
@@ -524,11 +526,67 @@ def process_pending_tasks(
     return processed
 
 
-def dispatch_outbox_events(queue: RedisTaskQueue | None = None, *, require_broker: bool = False) -> int:
-    """Publish due outbox rows and replay them until a consumer durably acknowledges the event."""
+async def consume_outbox_message(message: Any) -> None:
+    """Persist a tenant-scoped inbox receipt and outbox acknowledgement atomically."""
+    parts = str(message.subject).split(".")
+    if len(parts) != 3 or parts[:2] != ["a30", "events"]:
+        raise ValueError("NATS event subject is outside the A30 tenant event namespace")
+
+    tenant_id = str(UUID(parts[2]))
+    event = json.loads(message.data.decode("utf-8"))
+    if not isinstance(event, dict):
+        raise ValueError("CloudEvent payload must be a JSON object")
+
+    event_id = str(UUID(str(event.get("id", ""))))
+    event_tenant_id = str(UUID(str(event.get("tenantid", ""))))
+    if event_tenant_id != tenant_id:
+        raise ValueError("CloudEvent tenant does not match its NATS subject")
+
+    event_type = str(event.get("type", "")).strip()
+    source = str(event.get("source", "")).strip()
+    subject = str(event.get("subject", "")).strip()
+    correlation_id = str(event.get("correlationid", "")).strip()
+    if not all((event_type, source, subject, correlation_id)):
+        raise ValueError("CloudEvent is missing required routing metadata")
+
+    payload_json = json.dumps(event, ensure_ascii=False, separators=(",", ":"))
+    with db_session(tenant_id=tenant_id) as conn:
+        outbox = conn.execute(
+            "SELECT consumer_acknowledged_at FROM outbox_events WHERE id = ? AND tenant_id = ?",
+            (event_id, tenant_id),
+        ).fetchone()
+        if outbox is None:
+            raise ValueError("NATS event has no matching tenant outbox record")
+
+        record_inbox_event(
+            conn,
+            consumer_name="a30-outbox-inbox-v1",
+            tenant_id=tenant_id,
+            event_id=event_id,
+            event_type=event_type,
+            source=source,
+            subject=subject,
+            correlation_id=correlation_id,
+            payload_json=payload_json,
+        )
+        if outbox["consumer_acknowledged_at"] is None:
+            if not acknowledge_outbox_event(conn, tenant_id=tenant_id, event_id=event_id):
+                raise RuntimeError("Outbox acknowledgement could not be committed")
+
+
+async def dispatch_outbox_events_async(
+    event_bus: NatsJetStreamEventBus | None = None,
+    *,
+    require_broker: bool = False,
+) -> int:
+    """Publish due outbox rows to JetStream, replaying until the inbox commits an acknowledgement."""
     dispatched = 0
-    q = queue or RedisTaskQueue()
-    broker_up = q.is_available()
+    broker_up = event_bus is not None and event_bus.connected
+    local_sink_allowed = (
+        not settings.is_production
+        and not require_broker
+        and not os.getenv("NATS_URL", "").strip()
+    )
 
     for tenant_id in _active_tenant_ids():
         with db_session(tenant_id=tenant_id) as conn:
@@ -539,35 +597,45 @@ def dispatch_outbox_events(queue: RedisTaskQueue | None = None, *, require_broke
                 ORDER BY created_at ASC LIMIT 50
             """
             if conn.dialect == "postgresql":
-                # Multiple worker processes must not publish the same due row concurrently.
                 query += " FOR UPDATE SKIP LOCKED"
             events = conn.execute(query, (tenant_id, now)).fetchall()
             for ev in events:
                 payload_str = ev["payload"] if isinstance(ev["payload"], str) else json.dumps(ev["payload"], ensure_ascii=False)
+                message_id = None
                 if broker_up:
-                    stream_id = q.publish_event(
-                        tenant_id=tenant_id,
-                        event_id=str(ev["id"]),
-                        event_type=ev["event_type"],
-                        payload_json=payload_str,
-                    )
-                    if stream_id:
-                        attempts = int(ev["attempts"]) + 1
-                        next_attempt_at = _utc_plus_seconds(compute_backoff_seconds(attempts))
-                        updated = conn.execute(
-                            """
-                            UPDATE outbox_events
-                            SET published_at = ?, stream_message_id = ?, attempts = ?,
-                                next_attempt_at = ?, last_error = NULL
-                            WHERE id = ? AND tenant_id = ? AND consumer_acknowledged_at IS NULL
-                            """,
-                            (now, stream_id, attempts, next_attempt_at, ev["id"], tenant_id),
+                    try:
+                        message_id = await event_bus.publish_event(
+                            tenant_id=tenant_id,
+                            event_id=str(ev["id"]),
+                            event_type=str(ev["event_type"]),
+                            payload_json=payload_str,
                         )
-                        if updated.rowcount == 1:
-                            dispatched += 1
-                        continue
-                elif not require_broker and not settings.is_production:
-                    # Local development sink only. Production never treats a missing broker as an acknowledgement.
+                    except Exception as exc:
+                        log_event(
+                            "outbox.nats_publish_failed",
+                            tenant_id=tenant_id,
+                            event_type=str(ev["event_type"]),
+                            error_type=type(exc).__name__,
+                        )
+
+                if message_id:
+                    attempts = int(ev["attempts"]) + 1
+                    next_attempt_at = _utc_plus_seconds(compute_backoff_seconds(attempts))
+                    updated = conn.execute(
+                        """
+                        UPDATE outbox_events
+                        SET published_at = ?, stream_message_id = ?, attempts = ?,
+                            next_attempt_at = ?, last_error = NULL
+                        WHERE id = ? AND tenant_id = ? AND consumer_acknowledged_at IS NULL
+                        """,
+                        (now, message_id, attempts, next_attempt_at, ev["id"], tenant_id),
+                    )
+                    if updated.rowcount == 1:
+                        dispatched += 1
+                        metrics.inc("outbox.published")
+                    continue
+
+                if local_sink_allowed:
                     updated = conn.execute(
                         """
                         UPDATE outbox_events
@@ -581,20 +649,34 @@ def dispatch_outbox_events(queue: RedisTaskQueue | None = None, *, require_broke
                         dispatched += 1
                     continue
 
-                # Broker unavailable or publish failed: retain the durable row and schedule a retry.
                 attempts = int(ev["attempts"]) + 1
-                backoff = compute_backoff_seconds(attempts)
                 conn.execute(
                     """
                     UPDATE outbox_events
                     SET attempts = ?, next_attempt_at = ?, last_error = ?
                     WHERE id = ? AND tenant_id = ? AND consumer_acknowledged_at IS NULL
                     """,
-                    (attempts, _utc_plus_seconds(backoff), "redis_broker_unavailable", ev["id"], tenant_id),
+                    (
+                        attempts,
+                        _utc_plus_seconds(compute_backoff_seconds(attempts)),
+                        "nats_jetstream_unavailable",
+                        ev["id"],
+                        tenant_id,
+                    ),
                 )
                 metrics.inc("outbox.retry_scheduled")
     return dispatched
 
+
+def dispatch_outbox_events(
+    queue: RedisTaskQueue | None = None,
+    *,
+    event_bus: NatsJetStreamEventBus | None = None,
+    require_broker: bool = False,
+) -> int:
+    """Synchronous test/maintenance wrapper around the async JetStream dispatcher."""
+    _ = queue  # Redis remains the task queue; it is no longer the event transport.
+    return asyncio.run(dispatch_outbox_events_async(event_bus=event_bus, require_broker=require_broker))
 
 def check_stale_agent_heartbeats() -> int:
     marked = 0
@@ -615,31 +697,59 @@ def check_stale_agent_heartbeats() -> int:
     return marked
 
 
-def run_forever() -> None:
+async def run_forever() -> None:
     validate_security_config()
     init_db()
     q = RedisTaskQueue()
+    event_bus = NatsJetStreamEventBus()
     provider_name = os.getenv("MODEL_PROVIDER", settings.model_provider).strip().lower()
     log_event(
         "worker.started",
         worker_id=f"worker-{os.getpid()}",
         provider=provider_name,
         redis_configured=bool(os.getenv("REDIS_URL", "").strip()),
+        nats_configured=event_bus.configured,
         poll_interval_seconds=settings.worker_poll_interval,
     )
     last_heartbeat = 0.0
+    last_nats_connect_attempt = -30.0
     while True:
         try:
+            now_monotonic = time.monotonic()
+            if (
+                event_bus.configured
+                and not event_bus.connected
+                and now_monotonic - last_nats_connect_attempt >= 30
+            ):
+                last_nats_connect_attempt = now_monotonic
+                try:
+                    await event_bus.connect(create_stream=not settings.is_production)
+                except Exception as exc:
+                    log_event("worker.nats_connect_failed", error_type=type(exc).__name__)
+
             processed = process_pending_tasks(queue=q)
-            dispatched = dispatch_outbox_events(queue=q, require_broker=settings.is_production)
+            if event_bus.connected:
+                dispatched = await dispatch_outbox_events_async(
+                    event_bus=event_bus,
+                    require_broker=settings.is_production,
+                )
+                consumed = await event_bus.consume_batch(consume_outbox_message, limit=10)
+            else:
+                dispatched = await dispatch_outbox_events_async(
+                    event_bus=None,
+                    require_broker=settings.is_production,
+                )
+                consumed = 0
+
             stale_agents = check_stale_agent_heartbeats()
             now = time.monotonic()
-            if processed or dispatched or stale_agents or now - last_heartbeat >= 60:
+            if processed or dispatched or consumed or stale_agents or now - last_heartbeat >= 60:
                 log_event(
                     "worker.heartbeat",
                     worker_id=f"worker-{os.getpid()}",
                     processed_tasks=processed,
                     dispatched_events=dispatched,
+                    consumed_events=consumed,
                     stale_agents_marked=stale_agents,
                 )
                 last_heartbeat = now
@@ -649,8 +759,8 @@ def run_forever() -> None:
                 worker_id=f"worker-{os.getpid()}",
                 error_type=type(exc).__name__,
             )
-        time.sleep(settings.worker_poll_interval)
+        await asyncio.sleep(settings.worker_poll_interval)
 
 
 if __name__ == "__main__":
-    run_forever()
+    asyncio.run(run_forever())
