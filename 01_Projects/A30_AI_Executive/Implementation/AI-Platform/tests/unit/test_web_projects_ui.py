@@ -1,0 +1,47 @@
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+APP = ROOT / "apps/web/src/App.tsx"
+SCREENS = ROOT / "apps/web/src/screens/CoreScreens.tsx"
+TRANSLATIONS = ROOT / "apps/web/src/i18n/translations.ts"
+
+
+class TestMultiProjectWorkspaceUI(unittest.TestCase):
+    def test_project_selection_is_shared_across_project_scoped_screens(self) -> None:
+        app = APP.read_text(encoding="utf-8")
+        self.assertIn("const [activeProjectId, setActiveProjectId] = useState", app)
+        self.assertIn('aria-label={t("projectSelect")}', app)
+        self.assertIn("activeConversations", app)
+        self.assertIn("activeTasks", app)
+        self.assertIn("activeAgentInstances", app)
+        self.assertIn("<ProjectsScreen", app)
+
+    def test_project_management_uses_existing_authenticated_api(self) -> None:
+        screens = SCREENS.read_text(encoding="utf-8")
+        self.assertIn('apiFetch<{ id: string }>("/projects"', screens)
+        self.assertIn('method: "PATCH"', screens)
+        self.assertIn('disabled={!projectId}', screens)
+        self.assertIn('t("selectProjectFirst")', screens)
+
+    def test_project_management_copy_exists_in_both_languages(self) -> None:
+        translations = TRANSLATIONS.read_text(encoding="utf-8")
+        for key in (
+            "navProjects",
+            "projectManagement",
+            "projectSelect",
+            "createProject",
+            "editProject",
+            "setActiveProject",
+            "projectCreated",
+            "projectUpdated",
+            "noProjects",
+            "selectProjectFirst",
+        ):
+            self.assertGreaterEqual(translations.count(f"{key}:"), 2, key)
+
+
+if __name__ == "__main__":
+    unittest.main()
