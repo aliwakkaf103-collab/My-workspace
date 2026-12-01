@@ -21,6 +21,7 @@ from app.db import DBConnection, db_session, init_db
 from app.helpers import enqueue_outbox_event, hash_payload, parse_json_field, record_audit_event, utc_after, utc_now
 from app.observability import log_event, metrics
 from app.services.budget import BudgetExceededError, check_budget_before_execution, record_actual_usage
+from app.services.knowledge import hybrid_knowledge_search
 from app.services.planner import build_execution_plan, replan_on_failure
 from worker.agents import resolve_agent_for_task, synthesize_with_agent
 from providers.router import ModelRouter
@@ -40,6 +41,25 @@ def _active_tenant_ids() -> list[str]:
 
 def _utc_plus_seconds(seconds: float) -> str:
     return (datetime.now(timezone.utc) + timedelta(seconds=seconds)).isoformat().replace("+00:00", "Z")
+
+
+def _knowledge_search_tool(payload: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
+    """Search only the tenant/project attached to the task; never call a paid embedding API here."""
+    conn = context.get("db_connection")
+    tenant_id = context.get("tenant_id")
+    project_id = context.get("project_id")
+    if conn is None or not tenant_id or not project_id:
+        raise ValueError("Knowledge search requires an active tenant database session and project scope")
+
+    matches = hybrid_knowledge_search(
+        conn,
+        tenant_id=str(tenant_id),
+        project_id=str(project_id),
+        query=str(payload["query"]),
+        limit=10,
+        use_embeddings=False,
+    )
+    return {"query": payload["query"], "matches": matches, "retrieval_mode": "project_scoped_keyword"}
 
 
 def reclaim_expired_locks(tenant_id: str, queue: RedisTaskQueue | None = None) -> int:
@@ -173,7 +193,7 @@ def process_pending_tasks(
     model_router: ModelRouter | None = None,
 ) -> int:
     router = model_router or (None if model_provider is not None else ModelRouter())
-    prod_gateway = ProductionToolGateway() if tool_gateway is None else None
+    prod_gateway = ProductionToolGateway(knowledge_search_handler=_knowledge_search_tool) if tool_gateway is None else None
     w_id = worker_id or f"worker-{os.getpid()}"
     q = queue or RedisTaskQueue()
     processed = 0
@@ -324,6 +344,11 @@ def process_pending_tasks(
                                 autonomy_level=autonomy,
                                 remaining_budget_usd=float(task["budget_max_usd"]) - float(task["cost_usd"]),
                                 approval_valid=approved_row is not None,
+                                context={
+                                    "db_connection": conn,
+                                    "tenant_id": tenant_id,
+                                    "project_id": str(task["project_id"]),
+                                },
                             )
                         else:
                             tool_res = tool_gateway.execute(tool_name, tool_payload)
