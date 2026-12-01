@@ -116,6 +116,13 @@ class TestToolGatewayAndAgentsP4(unittest.TestCase):
         self.assertFalse(document_result.ok)
         self.assertIn("not configured", document_result.error or "")
 
+    def test_06a_knowledge_search_fails_closed_without_task_owner_scope(self) -> None:
+        with self.assertRaisesRegex(ValueError, "task owner"):
+            _knowledge_search_tool(
+                {"query": "private memory"},
+                {"db_connection": object(), "tenant_id": "tenant-1", "project_id": "project-1"},
+            )
+
     def test_06_knowledge_search_is_project_scoped_without_embedding_api(self) -> None:
         now = "2026-12-01T00:00:00Z"
         with db_session() as conn:
