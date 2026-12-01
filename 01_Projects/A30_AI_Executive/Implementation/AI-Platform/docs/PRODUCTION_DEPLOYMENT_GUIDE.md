@@ -33,15 +33,27 @@
 
 ## 3. Password reset email delivery
 
-The password reset API remains disabled until a transactional mail sender is configured. Set these API-service environment variables in the deployment platform (never commit credentials):
+The password reset API remains disabled until a transactional mail sender is configured. The code supports two transports:
 
+**HTTPS API (recommended for the current Render Free service):**
+- `EMAIL_PROVIDER=resend`
+- `RESEND_API_KEY` — secret API key
+- `EMAIL_FROM_EMAIL` — verified sender identity
 - `PUBLIC_APP_URL=https://a30-ai-executive.pages.dev`
-- `SMTP_HOST` — provider SMTP hostname
-- `SMTP_PORT=587` and `SMTP_STARTTLS=true` (or configure implicit TLS with `SMTP_USE_SSL=true`)
-- `SMTP_USERNAME` and `SMTP_PASSWORD` — provider credentials, when required
-- `SMTP_FROM_EMAIL` — verified sender address
 
-Use a verified sender/domain and TLS. The app creates 30-minute, single-use links and returns a generic response that does not disclose whether an email is registered. After configuring credentials, test delivery and token expiry/replay using a dedicated test account before enabling self-service recovery for production users. Current delivery is a best-effort FastAPI background task; it is not a durable mail queue.
+The Resend adapter sends a minimal plain-text message over HTTPS, uses a token-derived idempotency key, and does not log provider response bodies. The reset token is necessarily present in the email body, so the provider processes credential-equivalent reset-link data; review and accept the provider's data-processing terms before enabling it.
+
+**SMTP (only where outbound SMTP is permitted):**
+- `EMAIL_PROVIDER=smtp`
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_STARTTLS=true` (or `SMTP_USE_SSL=true`)
+- `SMTP_USERNAME` and `SMTP_PASSWORD`, when required
+- `SMTP_FROM_EMAIL` (or shared `EMAIL_FROM_EMAIL`)
+
+**Current Render limitation:** Render Free web services block outbound ports 25, 465, and 587. Therefore the existing SMTP route cannot deliver mail from the current Free API service even when credentials are present; use an HTTPS API provider or move to a plan/provider that permits SMTP. See [Render Free instance limitations](https://render.com/docs/free).
+
+Resend advertises a $0 plan with 3,000 emails/month and a 100/day limit; this is only a provider candidate, not an account that has been created or approved. A verified sender domain and owner acceptance of provider terms/data handling are still required. See [Resend pricing](https://resend.com/pricing).
+
+The app creates 30-minute, single-use links and returns a generic response that does not disclose whether an email is registered. After configuring a provider, test delivery and token expiry/replay using a dedicated test account before enabling self-service recovery for production users. Current delivery is a best-effort FastAPI background task; it is not a durable mail queue.
 
 
 ## 4. Durable internal event transport (NATS JetStream)
