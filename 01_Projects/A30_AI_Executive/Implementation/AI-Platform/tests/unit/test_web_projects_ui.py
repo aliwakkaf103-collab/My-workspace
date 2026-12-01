@@ -33,6 +33,12 @@ class TestMultiProjectWorkspaceUI(unittest.TestCase):
         self.assertIn("project_id=${encodeURIComponent(projectId)}", knowledge)
         self.assertIn("disabled={!projectId}", knowledge)
 
+    def test_memory_creation_is_project_scoped(self) -> None:
+        knowledge = KNOWLEDGE.read_text(encoding="utf-8")
+        memory_screen = knowledge[knowledge.index("export function MemoryScreen"):knowledge.index("export function KnowledgeScreen")]
+        self.assertIn("project_id: projectId", memory_screen)
+        self.assertIn("disabled={!projectId}", memory_screen)
+
     def test_project_management_copy_exists_in_both_languages(self) -> None:
         translations = TRANSLATIONS.read_text(encoding="utf-8")
         for key in (
