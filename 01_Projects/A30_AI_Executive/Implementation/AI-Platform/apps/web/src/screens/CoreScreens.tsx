@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { apiFetch, ApiList } from "../api/client";
 import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
@@ -256,10 +256,11 @@ export function ConversationsScreen({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {error && <StateBanner tone="error" message={error} />}
+      {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navConversations")}>
         <form onSubmit={handleCreateConv} style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("newConvTitle")} />
-          <Button type="submit">{t("create")}</Button>
+          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("newConvTitle")} disabled={!projectId} />
+          <Button type="submit" disabled={!projectId}>{t("create")}</Button>
         </form>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
           {conversations.map((c) => (
@@ -347,14 +348,15 @@ export function TasksScreen({
       {clarifications.length > 0 && (
         <StateBanner tone="info" message={`${t("clarificationNeeded")} ${clarifications.join(" | ")}`} />
       )}
+      {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navTasks")}>
         <form onSubmit={handlePlan} style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-          <input className="input" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={t("promptPlaceholder")} />
-          <Button type="submit">{t("planAndRun")}</Button>
+          <input className="input" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={t("promptPlaceholder")} disabled={!projectId} />
+          <Button type="submit" disabled={!projectId}>{t("planAndRun")}</Button>
         </form>
         <form onSubmit={handleManualCreate} style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-          <input className="input" value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} placeholder={t("manualTaskPlaceholder")} />
-          <Button variant="secondary" type="submit">{t("create")}</Button>
+          <input className="input" value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} placeholder={t("manualTaskPlaceholder")} disabled={!projectId} />
+          <Button variant="secondary" type="submit" disabled={!projectId}>{t("create")}</Button>
         </form>
 
         <div className="table-wrap">
