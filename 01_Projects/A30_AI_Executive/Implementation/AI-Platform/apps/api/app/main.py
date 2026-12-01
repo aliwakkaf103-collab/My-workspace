@@ -31,6 +31,7 @@ from app.helpers import (
     enqueue_outbox_event,
     get_idempotency_record,
     hash_payload,
+    parse_json_field,
     record_audit_event,
     save_idempotency_record,
     utc_after,
