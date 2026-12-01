@@ -784,3 +784,11 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - No merge, production deployment, production schema/data mutation, provider provisioning, paid resource, credential change, Android release signing, or physical-device acceptance occurred.
 - Operational release gates remain: production-grade persistent NATS/JetStream and live event-path acceptance; privileged dead-letter review/replay; verified email sender and delivery; first-project workflow acceptance; independent always-on worker; owner-controlled Android signing and physical Galaxy A30/Android 11 validation; monitoring, security, load and restore acceptance; and the Render PostgreSQL expiry decision before 2026-12-24. The owner-deferred independent off-site encrypted backup/restore remains deferred.
 - Continue only with safe code/review/validation work until external provisioning, device access, provider verification, independent review, rollback and production acceptance evidence exist. Do not merge or deploy while these gates are open.
+
+
+## Live Neon production read-only verification — 2026-12-01 17:20 UTC
+
+- Read-only inspection of Neon project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated` confirms Alembic revision `0011_user_token_version`. PR #49 migrations `0012`–`0014` are not applied to production.
+- Current counts: 1 user, 1 tenant, 1 membership, 0 projects, 0 tasks, and 0 outbox events. The `notifications` table exists; `inbox_events` and `event_dead_letters` do not yet exist.
+- Read-only catalog inspection confirms FORCE RLS and the tenant-isolation policy on existing `notifications` and `outbox_events`. Runtime-role checks with `ai_app_user` returned zero rows without tenant context; with the active tenant context, the visible notification/outbox counts were also zero. No data or schema was changed.
+- Consequence: the current production tenant still needs its first project through the supported authenticated UI flow; durable event inbox/dead-letter handling remains PR-only until a controlled release applies the migrations.
