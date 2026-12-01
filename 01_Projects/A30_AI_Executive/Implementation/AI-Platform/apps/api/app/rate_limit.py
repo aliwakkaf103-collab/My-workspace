@@ -43,3 +43,6 @@ auth_rate_limiter = SlidingWindowRateLimiter(
     max_requests=int(os.getenv("AUTH_RATE_LIMIT_PER_MINUTE", "20")),
     window_seconds=60,
 )
+
+password_reset_request_limiter = SlidingWindowRateLimiter(max_requests=5, window_seconds=900)
+password_reset_confirm_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=900)
