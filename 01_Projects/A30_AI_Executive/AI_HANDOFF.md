@@ -431,3 +431,14 @@ My-workspace visibility is now private. `main` remains unprotected: GitHub's Rul
 **Continue from this source.** Do not rebuild the project or duplicate its existing docs/sections. Next priorities: (1) verify Render API rollout/readiness, (2) implement password-reset API with a secure one-time token and configured transactional email delivery (do not claim delivery until provider credentials exist), (3) assess durable worker/event delivery without purchasing paid infrastructure, (4) complete the multi-project and knowledge/research vertical slices, (5) Android release signing and physical Galaxy A30 acceptance, then (6) security/load/release acceptance. Keep production data untouched unless a specific migration and rollback plan is reviewed. Do not backfill the pre-PR #32 account as part of an unrelated task.
 
 **Owner-deferred:** independent off-site encrypted backup and clean restore automation. Do not start this until the owner explicitly asks.
+
+
+## Password reset implementation checkpoint — 2026-12-01 UTC
+
+Branch `feat/a30-password-reset` implements the previously missing reset API and Arabic/English UI. It adds Alembic `0010_password_reset_tokens`, SHA-256-only token storage, 30-minute expiry, single-use consumption, generic account-independent request responses, rate limiting, password hashing through the existing Argon2 path, refresh-session revocation across active memberships, audit events, and token invalidation after successful reset. Reset email delivery uses TLS SMTP and a configured trusted Pages origin; the raw token is sent only in the email background task and is never persisted.
+
+**External activation gate:** SMTP host, sender identity, and credentials are not configured. The request endpoint deliberately returns `503 SERVICE_UNAVAILABLE` until the required mail settings exist. The background task is best-effort and not durable; replace it with the existing durable outbox/worker path before claiming reliable delivery. No live reset email was sent, and no production account or password was modified.
+
+Render manifests now declare `PUBLIC_APP_URL` and the SMTP variables as optional unsynced configuration. Set `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and `SMTP_FROM_EMAIL` only after selecting and verifying a transactional email provider; keep TLS enabled. `SMTP_PORT` defaults to 587 with STARTTLS. Do not put credentials in GitHub files.
+
+Next: complete CI on this branch, review and merge the PR if all gates pass, verify the migration/deployment, then configure a verified transactional mail provider and test delivery with a dedicated test account. Continue with durable worker/event delivery, tenant knowledge retrieval, multi-project UI, Android signing/device tests, and final security/load acceptance. Keep production data unchanged. Owner-deferred independent off-site backup and restore remain out of scope.
