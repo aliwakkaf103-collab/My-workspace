@@ -93,7 +93,7 @@ class TestPostgresRLSIsolation(unittest.TestCase):
             "documents", "document_chunks", "skills", "notifications",
             "usage_records", "tenant_budgets", "skill_runs", "oauth_states",
             "oauth_tokens", "authorized_assets", "detection_rules",
-            "security_events", "security_incidents", "incident_responses",
+            "security_events", "security_incidents", "incident_responses", "event_dead_letters",
         )
         with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as conn:
             rows = conn.execute(
@@ -487,6 +487,78 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                     """,
                     (consumer_name, str(uuid4()), tenant_a, "test.inbox.v1", "ai.test", "task/forged", correlation_id, '{"safe": false}'),
                 )
+
+
+    def test_event_dead_letters_are_insert_only_and_tenant_scoped(self) -> None:
+        import psycopg
+        from psycopg.rows import dict_row
+        from app.db import db_session
+        from app.helpers import record_dead_letter_event
+
+        tenant_a = str(uuid4())
+        tenant_b = str(uuid4())
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+            admin_conn.execute(
+                "INSERT INTO tenants (id, slug, name) VALUES (%s, %s, %s), (%s, %s, %s)",
+                (
+                    tenant_a, f"dlq-a-{tenant_a[:8]}", "DLQ Tenant A",
+                    tenant_b, f"dlq-b-{tenant_b[:8]}", "DLQ Tenant B",
+                ),
+            )
+            admin_conn.commit()
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
+            self.assertTrue(record_dead_letter_event(
+                conn,
+                consumer_name="a30-outbox-inbox-v1",
+                tenant_id=tenant_a,
+                dedupe_key="event-a",
+                event_id=str(uuid4()),
+                event_type="test.dead-letter.v1",
+                subject=f"a30.events.{tenant_a}",
+                payload_text='{"safe": true}',
+                payload_sha256="a" * 64,
+                error_type="ValueError",
+                delivery_count=5,
+            ))
+            self.assertFalse(record_dead_letter_event(
+                conn,
+                consumer_name="a30-outbox-inbox-v1",
+                tenant_id=tenant_a,
+                dedupe_key="event-a",
+                event_id=str(uuid4()),
+                event_type="test.dead-letter.v1",
+                subject=f"a30.events.{tenant_a}",
+                payload_text='{"safe": true}',
+                payload_sha256="a" * 64,
+                error_type="ValueError",
+                delivery_count=6,
+            ))
+
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with db_session(TEST_PG_URL, tenant_id=tenant_b) as conn:
+                record_dead_letter_event(
+                    conn,
+                    consumer_name="a30-outbox-inbox-v1",
+                    tenant_id=tenant_a,
+                    dedupe_key="forged-event",
+                    event_id=None,
+                    event_type="test.dead-letter.v1",
+                    subject=f"a30.events.{tenant_a}",
+                    payload_text='{"safe": false}',
+                    payload_sha256="b" * 64,
+                    error_type="ValueError",
+                    delivery_count=5,
+                )
+
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+            row = admin_conn.execute(
+                "SELECT delivery_count, error_type FROM event_dead_letters WHERE tenant_id = %s AND dedupe_key = %s",
+                (tenant_a, "event-a"),
+            ).fetchone()
+            self.assertIsNotNone(row)
+            self.assertEqual(row["delivery_count"], 5)
+            self.assertEqual(row["error_type"], "ValueError")
 
 
     def test_postgres_outbox_dispatch_uses_row_lock_and_persists_stream_id(self) -> None:
