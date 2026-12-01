@@ -598,6 +598,145 @@ def process_pending_tasks(
     return processed
 
 
+def _handle_outbox_domain_event(conn: DBConnection, *, tenant_id: str, event: dict[str, Any], event_id: str) -> bool:
+    """Apply the local, idempotent user-facing effect for a supported domain event.
+
+    Notification creation shares the inbox/outbox transaction, so a broker redelivery
+    cannot create duplicate notifications or acknowledge an event before its effect commits.
+    """
+    event_type = str(event.get("type", "")).strip()
+    data = event.get("data") if isinstance(event.get("data"), dict) else {}
+    correlation_id = str(event.get("correlationid", ""))
+    user_id: str | None = None
+    resource_type = ""
+    resource_id = ""
+    title = ""
+    body = ""
+
+    task_titles = {
+        "task.created.v1": "Task created",
+        "task.planned.v1": "Task planned",
+        "task.completed.v1": "Task completed",
+        "task.failed.v1": "Task failed",
+        "task.cancelled.v1": "Task cancelled",
+        "task.expired.v1": "Task expired",
+    }
+    if event_type in task_titles:
+        resource_type = "task"
+        resource_id = str(data.get("task_id") or str(event.get("subject", "")).removeprefix("task/"))
+        task = conn.execute(
+            "SELECT id, created_by, title FROM tasks WHERE id = ? AND tenant_id = ?",
+            (resource_id, tenant_id),
+        ).fetchone()
+        if task is None:
+            raise ValueError("Task event references no task in its tenant")
+        user_id = str(task["created_by"])
+        title = task_titles[event_type]
+        task_title = str(task["title"])[:180]
+        if event_type == "task.failed.v1":
+            body = f"Your task '{task_title}' failed. Open it to review the details."
+        elif event_type == "task.completed.v1":
+            body = f"Your task '{task_title}' completed successfully."
+        elif event_type == "task.cancelled.v1":
+            body = f"Your task '{task_title}' was cancelled."
+        elif event_type == "task.expired.v1":
+            body = f"Your task '{task_title}' expired."
+        elif event_type == "task.planned.v1":
+            body = f"Your task '{task_title}' has been planned."
+        else:
+            body = f"Your task '{task_title}' was created."
+    elif event_type in {"approval.requested.v1", "approval.decided.v1"}:
+        resource_type = "approval_request"
+        resource_id = str(data.get("approval_id") or str(event.get("subject", "")).removeprefix("approval_request/"))
+        approval = conn.execute(
+            "SELECT id, project_id, task_id, agent_instance_id, risk_level FROM approval_requests WHERE id = ? AND tenant_id = ?",
+            (resource_id, tenant_id),
+        ).fetchone()
+        if approval is None:
+            raise ValueError("Approval event references no approval request in its tenant")
+        user_id = None
+        if approval["task_id"]:
+            task = conn.execute(
+                "SELECT created_by FROM tasks WHERE id = ? AND tenant_id = ?",
+                (approval["task_id"], tenant_id),
+            ).fetchone()
+            user_id = str(task["created_by"]) if task else None
+        if user_id is None and approval["agent_instance_id"]:
+            agent = conn.execute(
+                """SELECT d.created_by FROM agent_instances i
+                   JOIN agent_definitions d ON d.id = i.definition_id AND d.tenant_id = i.tenant_id
+                   WHERE i.id = ? AND i.tenant_id = ?""",
+                (approval["agent_instance_id"], tenant_id),
+            ).fetchone()
+            user_id = str(agent["created_by"]) if agent else None
+        if user_id is None:
+            project = conn.execute(
+                "SELECT owner_id FROM projects WHERE id = ? AND tenant_id = ?",
+                (approval["project_id"], tenant_id),
+            ).fetchone()
+            user_id = str(project["owner_id"]) if project else None
+        if user_id is None:
+            raise ValueError("Approval event has no valid tenant-scoped notification recipient")
+        if event_type == "approval.requested.v1":
+            title = "Approval required"
+            body = f"An action requires your approval (risk: {str(approval['risk_level'])[:32]})."
+        else:
+            decision = str(data.get("decision", "recorded"))[:32]
+            title = "Approval decision recorded"
+            body = f"Your approval request was {decision}."
+    elif event_type == "agent.state_changed.v1":
+        resource_type = "agent_instance"
+        resource_id = str(data.get("instance_id") or str(event.get("subject", "")).removeprefix("agent_instance/"))
+        agent = conn.execute(
+            """SELECT d.created_by FROM agent_instances i
+               JOIN agent_definitions d ON d.id = i.definition_id AND d.tenant_id = i.tenant_id
+               WHERE i.id = ? AND i.tenant_id = ?""",
+            (resource_id, tenant_id),
+        ).fetchone()
+        if agent is None:
+            raise ValueError("Agent event references no agent instance in its tenant")
+        user_id = str(agent["created_by"])
+        old_state = str(data.get("from", "unknown"))[:32]
+        new_state = str(data.get("to", "unknown"))[:32]
+        title = "Agent state changed"
+        body = f"Your agent changed state from {old_state} to {new_state}."
+    elif event_type == "memory.candidate_created.v1":
+        resource_type = "memory_item"
+        resource_id = str(data.get("memory_item_id") or str(event.get("subject", "")).removeprefix("memory_item/"))
+        memory = conn.execute(
+            "SELECT owner_user_id FROM memory_items WHERE id = ? AND tenant_id = ?",
+            (resource_id, tenant_id),
+        ).fetchone()
+        if memory is None:
+            raise ValueError("Memory event references no memory item in its tenant")
+        user_id = str(memory["owner_user_id"]) if memory["owner_user_id"] else None
+        if user_id is None:
+            return False
+        title = "Memory candidate created"
+        body = "A new memory candidate is ready for your review."
+    else:
+        # The inbox still records other versioned events; no user-facing effect is defined for them yet.
+        return False
+
+    payload = json.dumps(
+        {
+            "event_id": event_id,
+            "event_type": event_type,
+            "correlation_id": correlation_id,
+            "resource_type": resource_type,
+            "resource_id": resource_id,
+        },
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    conn.execute(
+        """INSERT INTO notifications
+           (id, tenant_id, user_id, notification_type, title, body, payload, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING""",
+        (event_id, tenant_id, user_id, event_type, title, body, payload, utc_now()),
+    )
+    return True
+
 async def consume_outbox_message(message: Any) -> None:
     """Persist a tenant-scoped inbox receipt and outbox acknowledgement atomically."""
     parts = str(message.subject).split(".")
@@ -634,6 +773,8 @@ async def consume_outbox_message(message: Any) -> None:
             stored_payload = json.loads(stored_payload)
         if stored_payload != event:
             raise ValueError("NATS event payload does not match its durable outbox record")
+
+        _handle_outbox_domain_event(conn, tenant_id=tenant_id, event=event, event_id=event_id)
 
         record_inbox_event(
             conn,

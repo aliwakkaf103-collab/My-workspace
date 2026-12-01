@@ -26,7 +26,7 @@ from app.db import db_session, init_db  # noqa: E402
 from app.helpers import acknowledge_outbox_event, enqueue_outbox_event  # noqa: E402
 from providers import ToolGateway, ToolResult  # noqa: E402
 from worker.event_bus import NatsJetStreamEventBus  # noqa: E402
-from worker.main import _claim_task_ids, consume_outbox_message, dead_letter_outbox_message, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
+from worker.main import _claim_task_ids, _handle_outbox_domain_event, consume_outbox_message, dead_letter_outbox_message, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
 from worker.queue import RedisTaskQueue  # noqa: E402
 
 
@@ -400,6 +400,52 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
         broker = _FakeEventBus(alive=True)
         dispatch_outbox_events(event_bus=broker, require_broker=True)
         self.assertNotIn(event_id, [item["event_id"] for item in broker.events])
+
+    def test_09_task_event_creates_one_notification_across_redelivery(self) -> None:
+        task_id = self._insert_task(title="Notify on completion", status="completed")
+        with db_session(tenant_id=self.tenant_id) as conn:
+            event_id = enqueue_outbox_event(
+                conn, tenant_id=self.tenant_id, source="ai.tasks", event_type="task.completed.v1",
+                aggregate_type="task", aggregate_id=task_id, correlation_id=str(uuid4()),
+                data={"task_id": task_id},
+            )
+            event_row = conn.execute("SELECT payload FROM outbox_events WHERE id = ?", (event_id,)).fetchone()
+            event = json.loads(event_row["payload"])
+        message = SimpleNamespace(subject=f"a30.events.{self.tenant_id}", data=json.dumps(event).encode("utf-8"))
+        asyncio.run(consume_outbox_message(message))
+        asyncio.run(consume_outbox_message(message))
+        with db_session(tenant_id=self.tenant_id) as conn:
+            rows = conn.execute("SELECT id, user_id, notification_type, title FROM notifications WHERE id = ? AND tenant_id = ?", (event_id, self.tenant_id)).fetchall()
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["user_id"], self.user_id)
+            self.assertEqual(rows[0]["notification_type"], "task.completed.v1")
+            self.assertEqual(rows[0]["title"], "Task completed")
+
+    def test_10_approval_event_notifies_task_owner_without_exposing_reason(self) -> None:
+        task_id = self._insert_task(title="Approval notification", status="awaiting_approval")
+        approval_id = str(uuid4())
+        with db_session(tenant_id=self.tenant_id) as conn:
+            conn.execute(
+                """INSERT INTO approval_requests
+                   (id, tenant_id, project_id, task_id, action_type, risk_level, payload, payload_hash, reason, status, expires_at, created_at)
+                   VALUES (?, ?, ?, ?, 'test.action', 'high', '{}', 'hash', 'private reason', 'pending', '2099-01-01T00:00:00Z', '2026-12-01T00:00:00Z')""",
+                (approval_id, self.tenant_id, self.project_id, task_id),
+            )
+            event_id = enqueue_outbox_event(
+                conn, tenant_id=self.tenant_id, source="ai.policies", event_type="approval.requested.v1",
+                aggregate_type="approval_request", aggregate_id=approval_id, correlation_id=str(uuid4()),
+                data={"approval_id": approval_id, "task_id": task_id, "risk_level": "high"},
+            )
+            event_row = conn.execute("SELECT payload FROM outbox_events WHERE id = ?", (event_id,)).fetchone()
+            event = json.loads(event_row["payload"])
+        message = SimpleNamespace(subject=f"a30.events.{self.tenant_id}", data=json.dumps(event).encode("utf-8"))
+        asyncio.run(consume_outbox_message(message))
+        with db_session(tenant_id=self.tenant_id) as conn:
+            notification = conn.execute("SELECT user_id, title, body FROM notifications WHERE id = ? AND tenant_id = ?", (event_id, self.tenant_id)).fetchone()
+            self.assertIsNotNone(notification)
+            self.assertEqual(notification["user_id"], self.user_id)
+            self.assertEqual(notification["title"], "Approval required")
+            self.assertNotIn("private reason", notification["body"])
 
 
 if __name__ == "__main__":
