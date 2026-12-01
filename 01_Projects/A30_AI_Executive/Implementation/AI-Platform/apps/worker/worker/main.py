@@ -51,14 +51,15 @@ def _knowledge_search_tool(payload: dict[str, Any], context: dict[str, Any]) -> 
     conn = context.get("db_connection")
     tenant_id = context.get("tenant_id")
     project_id = context.get("project_id")
-    if conn is None or not tenant_id or not project_id:
-        raise ValueError("Knowledge search requires an active tenant database session and project scope")
+    memory_owner_user_id = context.get("memory_owner_user_id")
+    if conn is None or not tenant_id or not project_id or not memory_owner_user_id:
+        raise ValueError("Knowledge search requires an active tenant database session, project scope, and task owner")
 
     matches = hybrid_knowledge_search(
         conn,
         tenant_id=str(tenant_id),
         project_id=str(project_id),
-        memory_owner_user_id=str(context.get("memory_owner_user_id") or "") or None,
+        memory_owner_user_id=str(memory_owner_user_id),
         excluded_memory_sensitivities=("restricted",),
         query=str(payload["query"]),
         limit=10,
