@@ -755,3 +755,11 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - An intermediate run [46690385532](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46690385532) passed Web build/Playwright, Python, PostgreSQL and security jobs; Android was still running at last inspection. Latest code-head run [46690945343](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46690945343), on `6c54b04f495c7bdd5df6e1bd44e2e0c542171fdb`, was in progress at this checkpoint. The subsequent `de54a0e` change only updates these two documentation files. Do not treat latest code CI as passed until every job completes successfully.
 - No PR merge, production deployment, production database migration/data mutation, external provider signup, credential creation, or paid-service provisioning occurred in this checkpoint.
 - Continue from live GitHub state: recheck PR #49 head and run [46690945343](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46690945343), inspect any failing job logs, and update this handoff and roadmap after each material change. Preserve all release blockers and owner-approval boundaries already recorded above.
+
+## PR #49 Android CI correction — 2026-12-01 UTC
+
+- Live inspection of PR #49 showed the code head remains unmerged and production `main` remains unchanged. The latest validation run on the prior head failed only in Android's optional PostHog ProGuard mapping upload: Gradle completed `assembleRelease`, then the PostHog CLI exited because `POSTHOG_CLI_API_KEY` was empty in the pull-request context.
+- Updated the existing Android app Gradle configuration so `uploadPostHogProguardMappingsRelease` runs only when `POSTHOG_CLI_API_KEY` is nonblank. This preserves APK unit-test/build execution for PRs and owner environments without PostHog credentials; symbol upload remains enabled when a valid key is supplied.
+- Fix commit: `8c8e38aa9da7cb68cdc5762328f9917d3c2a1f54`. This change is on `feat/a30-integrated-retrieval-event-delivery`, not `main`.
+- Validation must be rerun on the new code head. Do not describe PR #49 as green until all required jobs, including Android and the aggregate source-validation gate, complete successfully.
+- No PostHog credential was added, no production configuration was changed, and no APK was deployed or released.
