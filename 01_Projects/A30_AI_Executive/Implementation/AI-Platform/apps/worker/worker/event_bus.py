@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 from typing import Any, Awaitable, Callable
+from urllib.parse import urlparse
 from uuid import UUID
 
 import nats
@@ -42,6 +43,30 @@ class NatsJetStreamEventBus:
     def connected(self) -> bool:
         return bool(self._nc is not None and self._nc.is_connected)
 
+    def _auth_options(self) -> dict[str, str]:
+        parsed_url = urlparse(self.url)
+        if parsed_url.username is not None or parsed_url.password is not None:
+            raise RuntimeError("Do not embed NATS credentials in NATS_URL; use NATS_USER/NATS_PASSWORD or NATS_TOKEN")
+
+        user = os.getenv("NATS_USER", "").strip()
+        password_value = os.getenv("NATS_PASSWORD", "")
+        password = password_value if password_value.strip() else ""
+        token = os.getenv("NATS_TOKEN", "").strip()
+
+        has_user_password = bool(user or password)
+        if has_user_password and not (user and password):
+            raise RuntimeError("NATS_USER and NATS_PASSWORD must be configured together")
+        if has_user_password and token:
+            raise RuntimeError("Configure only one NATS authentication method")
+        if self.require_tls and not (has_user_password or token):
+            raise RuntimeError("Production NATS authentication is required; configure NATS_USER/NATS_PASSWORD or NATS_TOKEN")
+
+        if has_user_password:
+            return {"user": user, "password": password}
+        if token:
+            return {"token": token}
+        return {}
+
     async def connect(self, *, create_stream: bool = False) -> None:
         if not self.configured:
             raise RuntimeError("NATS_URL is not configured")
@@ -51,11 +76,13 @@ class NatsJetStreamEventBus:
             return
 
         try:
+            auth_options = self._auth_options()
             self._nc = await nats.connect(
                 self.url,
                 connect_timeout=2,
                 max_reconnect_attempts=1,
                 reconnect_time_wait=1,
+                **auth_options,
             )
             self._js = self._nc.jetstream()
             try:
