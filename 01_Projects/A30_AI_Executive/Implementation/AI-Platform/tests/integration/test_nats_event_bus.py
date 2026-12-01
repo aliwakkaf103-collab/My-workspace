@@ -72,5 +72,65 @@ class TestNatsJetStreamEventBus(unittest.TestCase):
         asyncio.run(scenario())
 
 
+    def test_permanent_failure_is_dead_lettered_before_ack(self) -> None:
+        async def scenario() -> None:
+            suffix = uuid4().hex[:10]
+            bus = NatsJetStreamEventBus(
+                stream_name=f"A30_TEST_{suffix.upper()}",
+                subject_prefix=f"a30.test.{suffix}",
+                consumer_name=f"a30-test-{suffix}",
+            )
+            try:
+                await bus.connect(create_stream=True)
+                tenant_id = str(uuid4())
+                event_id = str(uuid4())
+                payload = {
+                    "specversion": "1.0",
+                    "id": event_id,
+                    "source": "a30.test",
+                    "type": "test.permanent-failure.v1",
+                    "subject": "test/poison",
+                    "tenantid": tenant_id,
+                    "correlationid": str(uuid4()),
+                    "data": {"safe": True},
+                }
+                await bus.publish_event(
+                    tenant_id=tenant_id,
+                    event_id=event_id,
+                    event_type="test.permanent-failure.v1",
+                    payload_json=json.dumps(payload),
+                )
+
+                attempts = 0
+                dead_letters: list[tuple[str, int]] = []
+
+                async def always_fail(message) -> None:
+                    nonlocal attempts
+                    attempts += 1
+                    raise ValueError("simulated permanent handler failure")
+
+                async def persist_dead_letter(message, error, delivery_count: int) -> None:
+                    dead_letters.append((type(error).__name__, delivery_count))
+
+                first = await bus.consume_batch(
+                    always_fail, limit=1, dead_letter_handler=persist_dead_letter, max_delivery_attempts=2
+                )
+                second = await bus.consume_batch(
+                    always_fail, limit=1, dead_letter_handler=persist_dead_letter, max_delivery_attempts=2
+                )
+                third = await bus.consume_batch(
+                    always_fail, limit=1, dead_letter_handler=persist_dead_letter, max_delivery_attempts=2
+                )
+                self.assertEqual(first, 0)
+                self.assertEqual(second, 1)
+                self.assertEqual(third, 0)
+                self.assertEqual(attempts, 2)
+                self.assertEqual(dead_letters, [("ValueError", 2)])
+            finally:
+                await bus.close()
+
+        asyncio.run(scenario())
+
+
 if __name__ == "__main__":
     unittest.main()
