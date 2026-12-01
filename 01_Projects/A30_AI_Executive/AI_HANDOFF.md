@@ -414,3 +414,20 @@ This section supersedes earlier status statements where later read-only evidence
 - This checkpoint is read-only verification plus documentation. No production database data, service settings, credentials, paid services, or repository visibility were changed.
 
 - Render manifest consistency audit found that the nested implementation `render.yaml` still referenced the deleted `AI-Platform` repository and old delivery branch. It has now been aligned with the canonical project-level `01_Projects/A30_AI_Executive/render.yaml`: both point to My-workspace `main`, use the nested source root paths, and declare the Neon migration URL as an unsynced secret. This is a source-file correction only; no Render Blueprint sync, service setting change, database operation, or deployment was manually triggered.
+
+
+## Latest continuation checkpoint — 2026-12-01 UTC
+
+**Canonical main commit:** `276021dcd2ac0cce079e9a61df3b0f738d88c63f`  
+**Merged change:** [PR #40 — Fix approval lifecycle race and stale task approvals](https://github.com/aliwakkaf103-collab/My-workspace/pull/40)  
+**Main CI:** [run 46624647866](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46624647866), all six jobs passed.
+
+The API approval decision path now locks approval/task rows on PostgreSQL, verifies that the task is still in `awaiting_approval` and not cancelled, verifies the current task input hash against the approval payload hash, uses a conditional pending/expiry update, and expires tasks when their approval expires. Regression coverage was added for late approval after cancellation and expiry propagation. Python suite: 81 tests passed.
+
+Cloudflare Pages production deployment `374a4a39-4469-48dd-b011-ab1388357c92` is live from the canonical main commit. Post-merge checks verified Pages HTTP 200, Render API readiness HTTP 200, Pages proxy readiness HTTP 200, and PostHog live browser/direct ingestion HTTP 200. One transient Render readiness timeout recovered on retry. Render API image build for commit `276021dcd2ac0cce079e9a61df3b0f738d88c63f` succeeded and the Render deployment had entered `update_in_progress`; verify a fresh readiness check before treating the new API image as fully live. Render Web was not changed by this API-only PR.
+
+My-workspace visibility is now private. `main` remains unprotected: GitHub's Rulesets UI says enforcement on this private repository requires a GitHub Team organization account. Keep this as an explicit governance blocker; do not claim protection is active.
+
+**Continue from this source.** Do not rebuild the project or duplicate its existing docs/sections. Next priorities: (1) verify Render API rollout/readiness, (2) implement password-reset API with a secure one-time token and configured transactional email delivery (do not claim delivery until provider credentials exist), (3) assess durable worker/event delivery without purchasing paid infrastructure, (4) complete the multi-project and knowledge/research vertical slices, (5) Android release signing and physical Galaxy A30 acceptance, then (6) security/load/release acceptance. Keep production data untouched unless a specific migration and rollback plan is reviewed. Do not backfill the pre-PR #32 account as part of an unrelated task.
+
+**Owner-deferred:** independent off-site encrypted backup and clean restore automation. Do not start this until the owner explicitly asks.
