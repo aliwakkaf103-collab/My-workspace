@@ -426,3 +426,17 @@ The database cutover and basic production frontend/API connectivity are verified
 - Post-deployment Firecrawl checks returned HTTP 200 and `status=ready` from both direct Render `/api/v1/readyz` and the Pages same-origin proxy. The deployed API OpenAPI document contains `/api/v1/auth/password-reset/request` and `/api/v1/auth/password-reset/confirm`.
 - Read-only Neon verification on production confirmed Alembic `0010_password_reset_tokens` and `password_reset_tokens` table existence. The next migration `0011_user_token_version` is not yet deployed.
 - No production password was changed and no reset email was sent. SMTP host, sender identity, and credentials are not configured; the endpoint returns 503 until configured. Real transactional email delivery remains unverified.
+
+
+## Multi-project UI implementation branch — 2026-12-01 UTC
+
+Branch `feat/a30-multi-project-ui` adds an active-project selector in the global header and a bilingual Projects screen to create and rename projects using the existing authenticated API. The active project now scopes the dashboard's task/agent counts and the conversations, tasks, agents, memory, and document lists. Archived projects remain visible but cannot be selected as active; there is no project deletion action in this UI. Empty-project states direct the user to create a project before creating tasks or conversations. Regression checks cover selector wiring, API calls, and Arabic/English copy. CI and live acceptance are pending; no production project records have been created or changed.
+
+
+## PR #43 deployment verification — 2026-12-01 UTC
+
+- PR [#43](https://github.com/aliwakkaf103-collab/My-workspace/pull/43) merged as `6b48cdd8052fa66605c6d49adf478fd16eaa0d1d`. Main CI [46630231255](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46630231255), A30 uptime, and PostHog live verification all passed.
+- Render API deployment `dep-dc7acvks728c73bh3ka0` and Cloudflare Pages deployment `5c8bdc4a-ae1f-4834-9737-67de897094cb` reached live/success states.
+- Neon read-only verification confirms Alembic `0011_user_token_version` and `users.token_version` are present. Direct API and Pages proxy readiness both returned HTTP 200.
+- PostgreSQL RLS integration now calls authenticated `GET /api/v1/me` after login; the full integration job passed. Password reset increments the per-user token version, and every authenticated request checks it, so old access JWTs are rejected immediately in addition to refresh-token revocation.
+- No live reset email was sent; SMTP remains unconfigured. No production password or project record was changed.
