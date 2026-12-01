@@ -210,3 +210,13 @@ PR #43 is merged/deployed from main commit `6b48cdd8052fa66605c6d49adf478fd16eaa
 ### Latest verified state — 2026-12-01 UTC
 
 Main commit `e417de80e1266474f26e9f7c17d840509c2c2400` includes PRs #42–#44. Main CI [46632645855](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46632645855) passed all six jobs. Cloudflare Pages production deployment is live and the API proxy is ready. Android debug APK artifact is available; release signing and physical Galaxy A30 testing remain open. SMTP delivery, first project creation in the existing tenant, durable worker/outbox delivery, tenant knowledge retrieval acceptance, and production security/load testing remain open. Off-site encrypted backup/restore remains owner-deferred.
+
+
+## PR #46 project-scoped workflow verification — 2026-12-01 UTC
+
+- PR [#46](https://github.com/aliwakkaf103-collab/My-workspace/pull/46) merged to `main` as `0d9d84625ce0fcdce5bd1a3b9d2293c726a58891`.
+- Added PostgreSQL integration coverage for tenant registration, two-project create/rename/list, project-specific memory creation/approval, and knowledge-search isolation across projects.
+- Improved Memory and Knowledge UI error handling; documented two verified TypeScript/JSX build failure causes and prevention steps in the existing Build Lessons log.
+- PR validation run [46634999812](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46634999812) passed all six CI jobs. Main push validation [46645291756](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291756) and uptime [46645291851](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291851) were still running at the time this checkpoint was written; verify before claiming main CI or live deployment success.
+- The new integration test uses a deterministic 1536-dimensional embedding provider only under test patching. It does not provision a paid provider or change production data.
+- This is not a production release acceptance. SMTP delivery, first-project creation for the existing tenant, durable worker/outbox, end-to-end tenant knowledge retrieval, Android release signing and physical-device validation, and production security/load acceptance remain open. Independent off-site encrypted backup/restore remains owner-deferred.
