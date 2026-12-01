@@ -22,12 +22,14 @@ class NatsJetStreamEventBus:
         stream_name: str = "A30_EVENTS",
         subject_prefix: str = "a30.events",
         consumer_name: str = "a30-outbox-inbox-v1",
+        require_tls: bool = False,
     ) -> None:
         self.url = (url or os.getenv("NATS_URL", "")).strip()
         self.stream_name = stream_name
         self.subject_prefix = subject_prefix
         self.subject_wildcard = f"{subject_prefix}.*"
         self.consumer_name = consumer_name
+        self.require_tls = require_tls
         self._nc: Any | None = None
         self._js: Any | None = None
         self._sub: Any | None = None
@@ -43,6 +45,8 @@ class NatsJetStreamEventBus:
     async def connect(self, *, create_stream: bool = False) -> None:
         if not self.configured:
             raise RuntimeError("NATS_URL is not configured")
+        if self.require_tls and not self.url.startswith("tls://"):
+            raise RuntimeError("Production NATS_URL must use tls://")
         if self.connected:
             return
 
