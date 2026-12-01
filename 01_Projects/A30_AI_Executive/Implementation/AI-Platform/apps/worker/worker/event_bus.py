@@ -109,6 +109,8 @@ class NatsJetStreamEventBus:
         handler: Callable[[Any], Awaitable[None]],
         *,
         limit: int = 10,
+        dead_letter_handler: Callable[[Any, Exception, int], Awaitable[None]] | None = None,
+        max_delivery_attempts: int = 5,
     ) -> int:
         if not self.connected or self._js is None:
             return 0
@@ -136,10 +138,44 @@ class NatsJetStreamEventBus:
             try:
                 await handler(message)
             except Exception as exc:
+                metadata = getattr(message, "metadata", None)
+                try:
+                    delivery_count = max(1, int(getattr(metadata, "num_delivered", 1) or 1))
+                except (TypeError, ValueError):
+                    delivery_count = 1
+
+                if dead_letter_handler is not None and delivery_count >= max(1, int(max_delivery_attempts)):
+                    try:
+                        await dead_letter_handler(message, exc, delivery_count)
+                        # The dead-letter record must commit before the source message is acknowledged.
+                        await message.ack()
+                        consumed += 1
+                        metrics.inc("outbox.dead_lettered")
+                        log_event(
+                            "outbox.dead_lettered",
+                            subject=str(message.subject),
+                            error_type=type(exc).__name__,
+                            delivery_count=delivery_count,
+                        )
+                    except Exception as dead_letter_exc:
+                        log_event(
+                            "outbox.dead_letter_failed",
+                            subject=str(message.subject),
+                            error_type=type(dead_letter_exc).__name__,
+                        )
+                        metrics.inc("outbox.dead_letter_errors")
+                        try:
+                            await message.nak()
+                        except Exception:
+                            # If the NAK cannot reach the broker, JetStream redelivers after ack_wait.
+                            pass
+                    continue
+
                 log_event(
                     "outbox.consumer_failed",
                     subject=str(message.subject),
                     error_type=type(exc).__name__,
+                    delivery_count=delivery_count,
                 )
                 metrics.inc("outbox.consume_errors")
                 try:
