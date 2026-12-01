@@ -707,7 +707,7 @@ async def run_forever() -> None:
     validate_security_config()
     init_db()
     q = RedisTaskQueue()
-    event_bus = NatsJetStreamEventBus()
+    event_bus = NatsJetStreamEventBus(require_tls=settings.is_production)
     provider_name = os.getenv("MODEL_PROVIDER", settings.model_provider).strip().lower()
     log_event(
         "worker.started",
