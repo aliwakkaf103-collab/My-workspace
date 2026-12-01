@@ -454,3 +454,15 @@ Branch `fix/a30-immediate-session-revocation` closes the residual session gap in
 PR [#42](https://github.com/aliwakkaf103-collab/My-workspace/pull/42) merged to main as `c159b085d4e7aa7f316dc10953259f61f7a20ad4`. Main CI [46628937638](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46628937638) passed all six jobs; post-merge uptime and PostHog workflows passed. Cloudflare Pages deployment `4aef9f5b-e10d-474d-9d56-2e292cd0b6f7` and Render API deployment `dep-dc7a94ajnfac739lvi20` are live from this commit. Direct API and Pages proxy readiness both returned HTTP 200, and deployed OpenAPI exposes the two password-reset routes. Read-only Neon inspection confirms Alembic `0010_password_reset_tokens` and the reset-token table are present.
 
 SMTP host, verified sender, and credentials are not configured. The endpoint intentionally returns 503 until they are set; no live email or production password change occurred. PR [#43](https://github.com/aliwakkaf103-collab/My-workspace/pull/43) adds per-user token-version checks for immediate access-token revocation after password reset; its CI and deployment are pending. Keep production database changes limited to additive Alembic migrations and verify the marker after each rollout.
+
+
+## Multi-project workspace UI follow-up — 2026-12-01 UTC
+
+Branch `feat/a30-multi-project-ui` implements the missing project selector and management surface. It supports create, rename, and active-project selection via existing API endpoints; filters project-scoped conversations, tasks, agents, memory items, and documents; keeps tenant-level records visible; and prevents task/conversation creation without an active project. Archived projects are read-only in this UI; no destructive delete control is added. The current production account still has no project, so the new UI will let its owner create one; this branch does not backfill or modify production data. Await CI and review before merge.
+
+
+## PR #43 merged and deployed — 2026-12-01 UTC
+
+PR #43 is merged to main as `6b48cdd8052fa66605c6d49adf478fd16eaa0d1d`; CI run [46630231255](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46630231255), uptime, and PostHog verification passed. Render API `dep-dc7acvks728c73bh3ka0` and Pages `5c8bdc4a-ae1f-4834-9737-67de897094cb` are live. Neon is at Alembic `0011_user_token_version`; the column exists. Direct and proxy readiness are HTTP 200. The PostgreSQL RLS integration test now verifies `/api/v1/me` after login; it passes. Per-user token version is checked on authenticated requests and incremented on password reset, invalidating old access JWTs immediately.
+
+SMTP host/sender/credentials remain absent, so password-reset email delivery is still disabled with a fail-closed 503. PR #44 is the pending multi-project UI slice; do not merge until its CI passes. No production project data has been created or modified.

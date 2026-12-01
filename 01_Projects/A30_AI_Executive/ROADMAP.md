@@ -195,3 +195,13 @@ The password-reset flow in PR #42 revokes all refresh-token rows, but access JWT
 ### Password reset release checkpoint — 2026-12-01 UTC
 
 PR #42 is merged and deployed from main commit `c159b085d4e7aa7f316dc10953259f61f7a20ad4`. Six CI jobs, post-merge uptime, and PostHog verification passed. Cloudflare Pages and Render API are live; direct and proxy readiness returned HTTP 200. Production Neon is at Alembic `0010_password_reset_tokens` and the token table exists. SMTP credentials/sender are still absent, so reset requests fail closed with 503 and real email delivery is not accepted. PR #43 adds immediate access-token invalidation via per-user token version; awaiting CI and rollout.
+
+
+### Multi-project UI slice — 2026-12-01 UTC
+
+Branch `feat/a30-multi-project-ui` adds active-project selection, create/rename management, and project-scoped filtering across key workspace screens. It deliberately omits destructive project deletion and does not mutate the existing production account. CI and live acceptance remain pending.
+
+
+### Authentication hardening release — 2026-12-01 UTC
+
+PR #43 is merged/deployed from main commit `6b48cdd8052fa66605c6d49adf478fd16eaa0d1d`; all six CI jobs, uptime, and PostHog checks passed. Neon migration `0011_user_token_version` is live. API and Pages proxy readiness both return HTTP 200. PostgreSQL integration now validates `/api/v1/me` under FORCE RLS. Old access JWTs are invalidated immediately on password reset through the user token version. SMTP activation remains blocked on provider credentials/sender verification; multi-project UI is pending in PR #44.
