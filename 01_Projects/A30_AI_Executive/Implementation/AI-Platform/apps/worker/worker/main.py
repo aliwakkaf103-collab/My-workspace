@@ -58,6 +58,7 @@ def _knowledge_search_tool(payload: dict[str, Any], context: dict[str, Any]) -> 
         conn,
         tenant_id=str(tenant_id),
         project_id=str(project_id),
+        memory_owner_user_id=str(context.get("memory_owner_user_id") or "") or None,
         query=str(payload["query"]),
         limit=10,
         use_embeddings=False,
@@ -418,6 +419,7 @@ def process_pending_tasks(
                                     "db_connection": conn,
                                     "tenant_id": tenant_id,
                                     "project_id": str(task["project_id"]),
+                                    "memory_owner_user_id": str(task["created_by"]),
                                 },
                             )
                         else:
