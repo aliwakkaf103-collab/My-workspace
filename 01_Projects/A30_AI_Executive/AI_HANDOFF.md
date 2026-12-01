@@ -507,3 +507,12 @@ This handoff is the current continuation point for a new chat or another AI mode
 ### Continuity documentation synchronization — 2026-12-01 UTC
 
 The PR #46 merge and the latest project status were synchronized into the existing canonical documents: this `AI_HANDOFF.md`, `README.md`, and `ROADMAP.md`. No duplicate handoff/status document was created. The README now points new assistants to this handoff and the required operating instructions. When resuming, fetch the current `main` head and read this handoff before taking action; do not assume the PR merge SHA is still the branch tip.
+
+
+## Latest main-branch validation refresh — 2026-12-01 UTC
+
+- Latest canonical `main` source-validation run [46645545597](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645545597) completed with **all six jobs successful** on commit `55a0b45f962babb92efdaf078fe33d7b9d81f38d`: PostgreSQL migrations/tenant RLS integration, Android unit tests/APK build, Python unit/contract/security tests, Web production build/Playwright E2E, dependency/secret/container security, and workspace source validation.
+- The earlier post-merge run [46645291756](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291756) failed only while downloading the PostgreSQL apt signing key: `curl` ended with an unexpected TLS EOF and `gpg` received no valid data. The latest run on the newer main commit passed the PostgreSQL integration job; this is treated as a transient external download failure, not an unresolved test failure.
+- A30 Uptime Monitor run [46645291851](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291851) completed successfully on the PR #46 merge commit. It does not by itself prove the latest documentation commit was deployed.
+- Current main head at this refresh: `55a0b45f962babb92efdaf078fe33d7b9d81f38d`. The branch remains unprotected.
+- Latest source validation is green. Deployment of this latest head and fresh production smoke tests are still not verified.
