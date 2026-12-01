@@ -2,14 +2,15 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from fastapi import Body, Depends, FastAPI, Header, Query, Request, Response
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, Header, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -22,6 +23,7 @@ for pkg in ("apps/worker", "packages/domain", "packages/contracts", "packages/po
         sys.path.insert(0, pkg_path)
 
 from app.config import settings, validate_security_config
+from app.email import is_email_configured, send_password_reset_email
 from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
 from app.db import db_session, init_db
 from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
@@ -76,6 +78,8 @@ from contracts import (
     ProjectCreateRequest,
     ProjectUpdateRequest,
     RefreshTokenRequest,
+    PasswordResetRequest,
+    PasswordResetConfirmRequest,
     RegisterRequest,
     SessionCreateRequest,
     SkillCreateRequest,
@@ -85,7 +89,12 @@ from contracts import (
     TaskCreateRequest,
 )
 from app.observability import extract_trace_id, log_event, metrics
-from app.rate_limit import api_rate_limiter, auth_rate_limiter
+from app.rate_limit import (
+    api_rate_limiter,
+    auth_rate_limiter,
+    password_reset_confirm_limiter,
+    password_reset_request_limiter,
+)
 from app.services.budget import check_budget_before_execution, get_or_create_budget, get_spend_summary
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from app.services.knowledge import hybrid_knowledge_search
@@ -215,7 +224,7 @@ async def rate_limit_and_trace_middleware(request: Request, call_next):
     metrics.inc("http_requests_total")
     client_ip = request.client.host if request.client else "unknown"
 
-    if request.url.path in ("/api/v1/auth/session", "/api/v1/auth/register") and request.method == "POST":
+    if request.url.path in ("/api/v1/auth/session", "/api/v1/auth/register", "/api/v1/auth/password-reset/request", "/api/v1/auth/password-reset/confirm") and request.method == "POST":
         allowed, retry_after = auth_rate_limiter.allow(f"auth:{client_ip}")
         if not allowed:
             metrics.inc("auth_rate_limited_total")
@@ -657,6 +666,144 @@ def logout_session(request: Request, body: LogoutRequest | None = Body(default=N
     resp = ok_response(request, {"status": "logged_out"})
     _clear_auth_cookies(resp)
     return resp
+
+
+def _deliver_password_reset_email(user_id: str, recipient: str, display_name: str, raw_token: str, token_digest: str) -> None:
+    """Send the reset link after the generic response; invalidate the token if delivery fails."""
+    try:
+        send_password_reset_email(recipient=recipient, display_name=display_name, token=raw_token)
+    except Exception:
+        try:
+            with db_session() as conn:
+                conn.set_user_context(user_id)
+                conn.execute(
+                    "UPDATE password_reset_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL",
+                    (utc_now(), token_digest),
+                )
+        except Exception:
+            pass
+        metrics.inc("password_reset_email_failures_total")
+
+
+@app.post("/api/v1/auth/password-reset/request", status_code=202, summary="Request a password reset link", tags=["Auth"])
+def request_password_reset(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    body: PasswordResetRequest,
+):
+    email = body.email.strip().lower()
+    client_ip = request.client.host if request.client else "unknown"
+    generic = {"status": "accepted", "message": "If the address is registered, a password reset link will be sent."}
+
+    # Keep abuse controls independent of account existence. Email-key throttling is
+    # deliberately silent so it cannot become an account-enumeration oracle.
+    ip_allowed, _ = password_reset_request_limiter.allow(f"ip:{client_ip}", limit=10)
+    email_allowed, _ = password_reset_request_limiter.allow(f"email:{hash_token(email)}", limit=5)
+    if not ip_allowed or not email_allowed:
+        return ok_response(request, generic, status_code=202)
+
+    if not is_email_configured():
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Password reset email delivery is not configured")
+
+    delivery: tuple[str, str, str, str, str] | None = None
+    with db_session() as conn:
+        user = conn.execute(
+            "SELECT id, email, display_name, status FROM users WHERE email = ?",
+            (email,),
+        ).fetchone()
+        if user and user["status"] == "active":
+            user_id = str(user["id"])
+            conn.set_user_context(user_id)
+            now = utc_now()
+            conn.execute(
+                "UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL",
+                (now, user_id),
+            )
+            raw_token = secrets.token_urlsafe(32)
+            token_digest = hash_token(raw_token)
+            expires_at = (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat().replace("+00:00", "Z")
+            conn.execute(
+                """
+                INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (str(uuid4()), user_id, token_digest, expires_at, now),
+            )
+            delivery = (user_id, str(user["email"]), str(user["display_name"]), raw_token, token_digest)
+
+    if delivery:
+        background_tasks.add_task(_deliver_password_reset_email, *delivery)
+    return ok_response(request, generic, status_code=202)
+
+
+@app.post("/api/v1/auth/password-reset/confirm", summary="Set a new password using a reset token", tags=["Auth"])
+def confirm_password_reset(request: Request, body: PasswordResetConfirmRequest):
+    if body.password != body.password_confirmation:
+        raise ApiError(422, "VALIDATION_ERROR", "Password confirmation does not match")
+
+    client_ip = request.client.host if request.client else "unknown"
+    allowed, retry_after = password_reset_confirm_limiter.allow(f"ip:{client_ip}", limit=10)
+    if not allowed:
+        raise ApiError(429, "RATE_LIMITED", f"Too many reset attempts. Retry after {retry_after} seconds.")
+
+    token_digest = hash_token(body.token)
+    now = utc_now()
+    with db_session() as conn:
+        query = "SELECT id, user_id FROM password_reset_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?"
+        if conn.dialect == "postgresql":
+            query += " FOR UPDATE"
+        token_row = conn.execute(query, (token_digest, now)).fetchone()
+        if not token_row:
+            raise ApiError(400, "INVALID_RESET_TOKEN", "The reset link is invalid, expired, or already used")
+
+        user_id = str(token_row["user_id"])
+        conn.set_user_context(user_id)
+        user = conn.execute("SELECT id, status FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not user or user["status"] != "active":
+            raise ApiError(400, "INVALID_RESET_TOKEN", "The reset link is invalid, expired, or already used")
+
+        consumed = conn.execute(
+            "UPDATE password_reset_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL AND expires_at > ?",
+            (now, token_row["id"], now),
+        )
+        if consumed.rowcount != 1:
+            raise ApiError(400, "INVALID_RESET_TOKEN", "The reset link is invalid, expired, or already used")
+
+        conn.execute(
+            "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
+            (hash_password(body.password), now, user_id),
+        )
+        memberships = conn.execute(
+            "SELECT tenant_id FROM tenant_memberships WHERE user_id = ? AND status = 'active'",
+            (user_id,),
+        ).fetchall()
+        for membership in memberships:
+            tenant_id = str(membership["tenant_id"])
+            conn.set_tenant_context(tenant_id)
+            conn.execute(
+                "UPDATE refresh_tokens SET revoked_at = ? WHERE tenant_id = ? AND user_id = ? AND revoked_at IS NULL",
+                (now, tenant_id, user_id),
+            )
+            record_audit_event(
+                conn,
+                tenant_id=tenant_id,
+                actor_type="user",
+                actor_id=user_id,
+                action="auth.password_reset",
+                resource_type="user",
+                resource_id=user_id,
+                outcome="success",
+            )
+
+        conn.execute(
+            "UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL",
+            (now, user_id),
+        )
+
+    capture_event("user_password_reset", user_id, {"session_revocation": "refresh_tokens"})
+    response = ok_response(request, {"status": "password_updated", "message": "Password updated. Please sign in again."})
+    _clear_auth_cookies(response)
+    return response
 
 
 @app.get("/api/v1/me", summary="Current user profile and memberships", tags=["Auth"])
