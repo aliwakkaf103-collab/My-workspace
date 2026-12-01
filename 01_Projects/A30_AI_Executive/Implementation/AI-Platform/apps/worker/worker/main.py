@@ -568,7 +568,7 @@ def dispatch_outbox_events(queue: RedisTaskQueue | None = None, *, require_broke
                         continue
                 elif not require_broker and not settings.is_production:
                     # Local development sink only. Production never treats a missing broker as an acknowledgement.
-                    conn.execute(
+                    updated = conn.execute(
                         """
                         UPDATE outbox_events
                         SET published_at = ?, consumer_acknowledged_at = ?, attempts = attempts + 1,
@@ -577,7 +577,8 @@ def dispatch_outbox_events(queue: RedisTaskQueue | None = None, *, require_broke
                         """,
                         (now, now, ev["id"], tenant_id),
                     )
-                    dispatched += 1
+                    if updated.rowcount == 1:
+                        dispatched += 1
                     continue
 
                 # Broker unavailable or publish failed: retain the durable row and schedule a retry.
