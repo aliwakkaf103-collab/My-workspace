@@ -329,3 +329,11 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Reviewed Synadia Cloud Personal as a possible no-cost staging broker. Official pricing lists $0/month, no credit card, 2 accounts, 10 connections, 5 GiB storage, and 10 GiB network data. Official FAQ states GDPR compliance is not guaranteed on the free plan and inactive accounts may be deleted; there is no support SLA.
 - Decision: staging-only candidate, not approved for production data. Provider terms, data residency, and data-processing/security posture must be reviewed by the account owner before any signup or event transmission. No account, credentials, or data transfer were created.
 - Updated the existing production deployment guide with the candidate and constraints. Production NATS remains unprovisioned.
+
+
+## Android release-signing preparation — 2026-12-01 UTC
+
+- Corrected the Android README: current CI's release artifact is unsigned and is only for build validation, not distribution.
+- Added an optional Gradle signing configuration driven by environment variables and a strict `A30_REQUIRE_RELEASE_SIGNING=true` gate. Without owner-controlled signing material, CI can continue to build unsigned artifacts for validation.
+- Documented owner-side keystore generation, secure offline backup, environment-variable injection, and verification. No signing key or password was generated, accessed, or committed.
+- The release signing gate remains blocked on a durable owner-controlled signing key; physical Galaxy A30 installation/acceptance remains unverified.

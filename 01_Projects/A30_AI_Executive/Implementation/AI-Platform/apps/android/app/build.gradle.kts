@@ -15,17 +15,46 @@ val releaseApiBaseUrlForBuild = releaseApiBaseUrl
     ?.replace("\"", "\\\"")
     ?: "https://api.example.invalid/api/v1/"
 
+val releaseStoreFile = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { !it.isNullOrBlank() }
+val requireReleaseSigning = providers.environmentVariable("A30_REQUIRE_RELEASE_SIGNING").orNull == "true"
+if (requireReleaseSigning && !hasReleaseSigning) {
+    throw GradleException("Release signing is required but ANDROID_KEYSTORE_PATH/PASSWORD, ANDROID_KEY_ALIAS, or ANDROID_KEY_PASSWORD is missing.")
+}
+
 tasks.configureEach {
     if (name.contains("Release", ignoreCase = true)) {
         doFirst {
             if (releaseApiBaseUrl.isNullOrBlank() || !releaseApiBaseUrl.startsWith("https://")) {
                 throw GradleException("Set A30_API_BASE_URL to the production HTTPS API URL before building a release APK.")
             }
+            if (requireReleaseSigning && !hasReleaseSigning) {
+                throw GradleException("A30_REQUIRE_RELEASE_SIGNING=true but release signing credentials are incomplete.")
+            }
         }
     }
 }
 
 android {
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     namespace = "com.a30.executive"
     compileSdk = 35
 
@@ -56,6 +85,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

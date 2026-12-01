@@ -11,19 +11,40 @@
 | `SyncWorker` (`WorkManager`) | مزامنة دورية وموثوقة وفق قيود الشبكة والبطارية |
 | `Shizuku` (اختياري) | معطل افتراضياً؛ يُفعّل بطلب صريح من المستخدم لفحوصات قراءة آمنة فقط |
 
-## بناء APK التجريبي والإنتاجي
+## بناء APK التجريبي ونسخة Release
 ```bash
 cd apps/android
-# 1. تشغيل اختبارات الوحدة وبناء APK التجريبي
+# 1. اختبارات الوحدة وبناء APK تجريبي
 ./gradlew testDebugUnitTest assembleDebug
-# المسار الناتج: app/build/outputs/apk/debug/app-debug.apk
 
-# 2. تثبيت على Samsung Galaxy A30 عبر ADB
+# 2. تثبيت نسخة الاختبار على Samsung Galaxy A30 عبر ADB
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
-# 3. بناء نسخة Release موقعة
-./gradlew bundleRelease
+# 3. بناء Release للتحقق البنيوي (غير موقّع ما لم تُمرر مفاتيح التوقيع)
+./gradlew assembleRelease
 ```
+
+**حالة التوقيع:** إعداد CI الحالي يبني Release غير موقّع للاختبار فقط. لا توزّع هذا الملف باعتباره إصداراً نهائياً. لا يصبح Release موقّعاً إلا عند توفير Keystore يملكه صاحب المشروع.
+
+### إعداد توقيع Release بأمان
+1. أنشئ مفتاحاً خاصاً طويل الصلاحية على جهاز موثوق، وليس داخل Git أو المحادثة:
+   ```bash
+   keytool -genkeypair -v -keystore a30-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias a30-release
+   ```
+2. احتفظ بنسختين مشفرتين وآمنتين من ملف `a30-release.jks` وكلمات مروره. فقدان المفتاح قد يمنع تحديث التطبيق المثبّت بالمفتاح نفسه لاحقاً.
+3. مرّر القيم إلى بيئة البناء الآمنة فقط:
+   - `ANDROID_KEYSTORE_PATH`
+   - `ANDROID_KEYSTORE_PASSWORD`
+   - `ANDROID_KEY_ALIAS`
+   - `ANDROID_KEY_PASSWORD`
+   - `A30_REQUIRE_RELEASE_SIGNING=true`
+4. ابنِ الحزمة الموقّعة:
+   ```bash
+   ./gradlew bundleRelease
+   ```
+5. تحقّق من توقيع APK باستخدام `apksigner verify --verbose app-release.apk` قبل التوزيع.
+
+لا تضع ملف Keystore أو كلمات المرور في المستودع أو سجل البناء أو المحادثة. استخدم أسرار GitHub Actions فقط إذا تم إعدادها وحمايتها، واحتفظ بنسخة استعادة مستقلة للمفتاح.
 
 ## إعداد Firebase Cloud Messaging (اختياري للإشعارات السحابية)
 1. أنشئ مشروع Firebase وأضف تطبيق Android بالمعرّف `com.a30.executive`.
