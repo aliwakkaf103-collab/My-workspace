@@ -118,6 +118,7 @@ def hybrid_knowledge_search(
                         "confidence": float(row["confidence"]),
                         "snippet": content[:320],
                         "score": score,
+                        "untrusted_content": True,
                         "created_at": str(row["created_at"]),
                     }
                 )
