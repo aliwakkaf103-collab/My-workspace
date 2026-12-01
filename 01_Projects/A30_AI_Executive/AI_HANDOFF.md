@@ -545,3 +545,41 @@ A daily A30 continuation automation has been created for 08:00 Asia/Damascus and
 - A daily A30 continuation automation is enabled for approximately 08:00 Asia/Damascus; its first run was requested immediately. It is a scheduled daily continuation, not a persistent 24/7 worker.
 
 No application source code, production database data, account settings, paid services, or secrets were changed during this verification. Remaining gates: SMTP domain/key activation; authenticated first-project creation; durable event consumer acknowledgement/replay; live knowledge retrieval through agent tools; Android release signing and physical Galaxy A30 tests; monitoring/security/load/release acceptance; branch protection; and the Render Free PostgreSQL expiry decision before 2026-12-24.
+
+## Continuation checkpoint — 2026-12-01 14:16 UTC
+
+### Canonical Git state
+
+- Canonical repository: `aliwakkaf103-collab/My-workspace`, private, default branch `main`.
+- Current `main` head: `90271c14cbd1bb642d9377fe056a95719552ba74`. Main validation run [46650194976](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46650194976) passed all six jobs. Main remains unprotected.
+- Open PR [#47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47), head `bbb12f9c7cc779cae33c186703b4c81292662083`: project-scoped `knowledge_search` and `document_reader` handlers, tenant/project filtering, and untrusted-content labels. Latest PR run [46658589295](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46658589295) passed all six jobs. It is not merged or deployed.
+- Open PR [#48](https://github.com/aliwakkaf103-collab/My-workspace/pull/48), branch `feat/a30-outbox-ack-replay`, latest head `7695b571d16f7e05c6fb4a8cf28bd2b0c2d679fc). It is not merged or deployed. Latest run [46664480941](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46664480941), attempt 2, passed all six jobs.
+
+### PR #48 — verified implementation and validation
+
+- Added additive migration `0012_outbox_consumer_ack` for `consumer_acknowledged_at` and `stream_message_id`, plus an index for due unacknowledged events. SQLite initialization now upgrades an existing local database safely by adding missing columns and the index.
+- Redis stream records now carry the stable outbox event ID. The dispatcher retries unacknowledged rows using the existing exponential backoff, updates the latest broker publish metadata, and uses PostgreSQL `FOR UPDATE SKIP LOCKED` to prevent multiple workers claiming the same due row concurrently.
+- Added `acknowledge_outbox_event`, which is tenant-scoped and idempotent. Regression coverage verifies broker outage recovery, simulated Redis loss and replay with the same event ID, acknowledgement stopping replay, tenant isolation, PostgreSQL dispatch locking, and SQLite upgrade compatibility.
+- Python suite: 90 tests passed. PostgreSQL migration/RLS integration passed, including the new acknowledgement and dispatch tests. Web production build/Playwright E2E, Android unit tests/APK build, dependency/secret/container security, and workspace source validation all passed.
+- The first PostgreSQL job attempt failed only when an external TLS connection ended unexpectedly while downloading the PostgreSQL signing key. Rerunning that failed job succeeded; the final workflow run is green. No code failure remained.
+- **Not a complete consumer implementation:** no event consumer group or business event handler is wired yet. Redis remains a transport and is not treated as durable storage; the database outbox is authoritative and replays until acknowledgement. The logical contract in `DATA_AND_API_CONTRACTS.md` names NATS JetStream for durable internal events, so the durable broker/consumer design still requires end-to-end acceptance. Do not merge or deploy PR #48 until an idempotent consumer is connected and tested.
+
+### Hosting and database state
+
+- Cloudflare Pages project `a30-ai-executive` remains connected to My-workspace `main`. Latest production deployment `f3b7d65e-0746-4fa8-a22d-21f54367602b` completed successfully from main commit `90271c14cbd1bb642d9377fe056a95719552ba74`; canonical URL: https://a30-ai-executive.pages.dev. Preview deployments are disabled; the PR #47 preview deployment is idle and no PR #48 preview is available. Neither open PR has been deployed to production.
+- Neon production: project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated`, state `ready`, Alembic revision `0011_user_token_version`. Read-only counts under tenant/user RLS context: 1 user, 1 tenant, 1 membership, 0 projects, 0 tasks, 0 outbox events. Thirty tenant-scoped tables have RLS enabled and forced. The new PR #48 acknowledgement columns are absent in production; migration `0012` has not been applied. No production rows or schema were changed.
+- Render admin service/deployment metadata was not queried because the Render connector has no selected workspace. No workspace was selected and no Render settings or services were changed. The Render PostgreSQL Free-plan expiry remains recorded in the existing migration history as 2026-12-24; it was not reverified in this pass.
+- No credentials, secrets, paid services, subscriptions, or production changes were created.
+
+### Remaining gates and next actions
+
+1. Continue PR #48 with the actual idempotent event consumer/consumer-group and acknowledgement integration; retain the database outbox as source of truth and validate replay after broker loss. Keep Redis persistence-off limitations explicit and reconcile the implementation with the durable event contract before deployment.
+2. Keep PR #47 and PR #48 unmerged until the implementation review and production-impact boundary are satisfied. Their CI is green, but neither is a production release approval.
+3. The existing production tenant still has no project; first-project creation must occur through the authenticated Projects UI, not direct SQL.
+4. SMTP host, verified sender, and credentials remain unconfigured; password-reset email delivery is not accepted.
+5. Android release signing and physical Galaxy A30 / Android 11 testing remain open. Production monitoring, security/load testing, release acceptance, and main branch protection also remain open.
+6. Recheck Render only after the owner selects the correct workspace. Review the recorded 2026-12-24 PostgreSQL expiry before that date; do not delete or cut over the source without an authorized recovery plan.
+7. **Owner-deferred:** independent off-site encrypted backup and clean restore automation remain out of scope until explicitly requested.
+
+This checkpoint supersedes earlier status statements where they conflict. Always re-read the live branch/PR/CI/deployment state before continuing; this record is a verified handoff, not a substitute for live checks.
+
