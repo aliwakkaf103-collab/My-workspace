@@ -181,7 +181,7 @@ class TestPostgresRLSIsolation(unittest.TestCase):
         self.assertIn(project_b, listed)
 
         query_token = f"a30projectscopetoken{uuid4().hex[:8]}"
-        provider = DeterministicDevEmbeddingProvider()
+        provider = DeterministicDevEmbeddingProvider(dimensions=1536)
         with (
             patch("app.main.get_embedding_provider", return_value=provider),
             patch("app.services.knowledge.get_embedding_provider", return_value=provider),
