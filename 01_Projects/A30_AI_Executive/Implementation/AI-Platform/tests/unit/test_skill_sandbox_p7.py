@@ -92,6 +92,9 @@ class TestSkillSandboxP7(unittest.TestCase):
     def test_03_skill_lifecycle_draft_test_publish_execute_and_runs_history(self) -> None:
         hdrs = self._login()
         manifest = _valid_manifest(f"sk-{str(uuid4())[:6]}")
+        # Keep this lifecycle test on the deterministic local calculator; knowledge_search now fails closed without project scope.
+        manifest["allowed_tools"] = ["calculator"]
+        manifest["execution_policy"]["steps"] = [{"tool": "calculator", "payload": {"expression": "1 + 1"}}]
         created = self.client.post(
             "/api/v1/skills",
             json={"name": manifest["name"], "version": "1.0.0", "description": "Test", "manifest": manifest, "checksum": "1234567890ab"},
