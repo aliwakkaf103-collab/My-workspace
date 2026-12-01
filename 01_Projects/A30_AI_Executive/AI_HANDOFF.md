@@ -471,3 +471,35 @@ SMTP host/sender/credentials remain absent, so password-reset email delivery is 
 ## Current continuation point — 2026-12-01 UTC
 
 Continue from main commit `e417de80e1266474f26e9f7c17d840509c2c2400`. PRs #42, #43, and #44 are merged. Password reset API/UI, immediate access-token revocation, RLS-aware membership discovery, and multi-project UI are deployed. Do not claim email delivery until SMTP credentials and a verified sender are configured. The production tenant has no project yet; the new Projects screen enables first-project creation. Next engineering priorities: durable worker/outbox delivery without provisioning paid infrastructure, end-to-end tenant knowledge retrieval acceptance, Android release signing and physical-device validation, and production monitoring/security/load acceptance. Keep the owner-deferred independent off-site backup/restore work deferred. Main remains unprotected due the private-repository GitHub Team enforcement requirement.
+
+
+## Latest continuation checkpoint — 2026-12-01 12:22 UTC
+
+**Canonical workspace:** `aliwakkaf103-collab/My-workspace`, private repository, default branch `main`.  
+**Current main commit:** `0d9d84625ce0fcdce5bd1a3b9d2293c726a58891`.  
+**PR #46:** [merged](https://github.com/aliwakkaf103-collab/My-workspace/pull/46) at 2026-12-01 12:21:15 UTC using squash merge. Merge commit: `0d9d84625ce0fcdce5bd1a3b9d2293c726a58891`.
+
+### What PR #46 delivered
+
+- Added a PostgreSQL integration test that registers an isolated tenant, creates two projects through the authenticated API, renames one, checks project listing, creates and approves separate memory records, and verifies knowledge search returns only the selected project's record.
+- The test uses a deterministic embedding provider with the production pgvector dimension (1536), patched only inside the test; it does not require an external embedding API or production secret.
+- Memory-save and knowledge-search UI operations now catch API failures and display an error banner rather than leaving unhandled promise rejections.
+- Added the verified TypeScript duplicate-import and JSX wrapper-closure failures, their fixes, and prevention guidance to the existing `00_System/Build_Lessons.md`.
+
+### Validation and deployment state
+
+- PR head `7ea9cb8e119cfd44da006074b2f200f3e0f34fdf` passed all six PR CI jobs in run [46634999812](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46634999812): Python unit/contract/security, PostgreSQL migrations and tenant RLS integration, Android unit tests/APK build, Web production build/Playwright E2E, dependency/secret/container security, and workspace source validation.
+- After squash merge, GitHub started main push workflows on `0d9d84625ce0fcdce5bd1a3b9d2293c726a58891`: [A30 Source Validation run 46645291756](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291756) and [A30 Uptime Monitor run 46645291851](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291851). They were still in progress at this checkpoint. Recheck their final conclusions before claiming main-branch validation.
+- No post-merge production deployment or fresh live smoke check has been confirmed yet. The last previously verified Render/Pages deployment evidence remains in the historical sections below; do not infer that the new commit is deployed.
+- Repository metadata reports `main` is not protected and has no required status checks. GitHub's private-repository ruleset enforcement requires a Team plan; protection was not changed in this task.
+
+### Next continuation actions
+
+1. Check the two main-branch runs above and inspect all jobs if any fail; fix failures through a branch and PR, not by silently bypassing checks.
+2. Verify whether Cloudflare Pages and Render automatically deploy the new main commit; confirm deployment commit IDs and direct/proxy readiness before updating deployment status.
+3. Continue from the existing source at `Implementation/AI-Platform/`; do not rebuild or duplicate project documentation.
+4. Remaining acceptance work: configure verified SMTP credentials/sender and test password-reset email; safely create the first project for the existing production tenant through the supported UI (do not backfill directly in SQL); complete durable worker/outbox delivery and tenant knowledge/document retrieval acceptance; sign and physically test the Android app on Galaxy A30/Android 11; complete monitoring, rate-limit, security/load tests, and release approval.
+5. Keep the Render PostgreSQL source intact until its 2026-12-24 Free-plan expiry decision is resolved. Do not create paid services or perform destructive production-data changes without the required authorization and rollback plan.
+6. **Owner-deferred:** independent off-site encrypted backup and clean restore automation remain out of scope until explicitly requested.
+
+This handoff is the current continuation point for a new chat or another AI model. Read the root `AGENTS.md`, the required `00_System` files, this file, and `IMPLEMENTATION_MIGRATION.md` before changing the project.
