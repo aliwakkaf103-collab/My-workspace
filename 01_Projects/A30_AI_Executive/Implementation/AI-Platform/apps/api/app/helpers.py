@@ -199,7 +199,7 @@ def record_dead_letter_event(
             (consumer_name, tenant_id, dedupe_key, event_id, event_type, subject, payload,
              payload_sha256, error_type, delivery_count, dead_lettered_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT (consumer_name, tenant_id, dedupe_key) DO NOTHING
+        ON CONFLICT DO NOTHING
         """,
         (
             consumer_name,
