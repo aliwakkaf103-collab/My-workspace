@@ -410,3 +410,10 @@ The database cutover and basic production frontend/API connectivity are verified
 - The web auth screen now supports reset-link requests and password replacement in Arabic and English. Reset tokens are placed in the URL fragment and removed from the address bar after capture; the page sets `Referrer-Policy: no-referrer`.
 - SMTP delivery uses configurable TLS SMTP settings and a trusted `PUBLIC_APP_URL`; reset email sending runs as a FastAPI background task and a failed send invalidates the token. This is best-effort in-process delivery, not a durable mail queue.
 - **Not yet production-enabled:** no SMTP host, sender identity, or credentials have been supplied to Render. The endpoint fails closed with `503 SERVICE_UNAVAILABLE` until those settings are configured. No live email was sent and no production user/password was changed. The branch's migration, tests, and deployment checks must pass before merge/deploy.
+
+
+## Immediate access-session revocation — 2026-12-01 UTC
+
+- Follow-up branch `fix/a30-immediate-session-revocation` adds Alembic revision `0011_user_token_version` and the matching SQLite compatibility migration.
+- Login access JWTs now carry the current per-user `ver` claim. Every authenticated API request compares it with `users.token_version`; password reset increments that value in the same transaction that updates the password and revokes refresh tokens. This invalidates existing access JWTs immediately, rather than waiting for their 15-minute expiry.
+- Regression coverage now checks old access JWT rejection and new access JWT acceptance after reset. CI evidence is pending for this follow-up branch; do not deploy or describe this additional hardening as active until its checks pass and the PR is merged.
