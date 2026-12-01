@@ -89,7 +89,7 @@ class TestPostgresRLSIsolation(unittest.TestCase):
             "tenant_memberships", "projects", "agent_definitions", "agent_instances", "tasks",
             "task_dependencies", "conversations", "messages", "memory_items",
             "tool_connections", "approval_requests", "audit_events",
-            "outbox_events", "idempotency_records", "refresh_tokens", "devices",
+            "outbox_events", "inbox_events", "idempotency_records", "refresh_tokens", "devices",
             "documents", "document_chunks", "skills", "notifications",
             "usage_records", "tenant_budgets", "skill_runs", "oauth_states",
             "oauth_tokens", "authorized_assets", "detection_rules",
