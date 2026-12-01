@@ -112,6 +112,16 @@ Record authentication, enrollment/revocation, policy decisions, approvals, agent
 
 Incident sequence: contain affected identity/device/agent, revoke tokens/keys, pause impacted workflows, preserve evidence, assess exposure, restore known-good state if needed, rotate secrets, validate fixes, and document lessons. Do not destroy evidence during containment.
 
+
+## 12. Internal event transport
+
+- NATS JetStream is the durable internal event broker. Redis is not the durable event store and must not be used as the sole source of event truth.
+- The worker rejects plaintext NATS URLs in production; production `NATS_URL` must use `tls://` with certificate verification. The NATS server must also require authenticated access and least-privilege publish/consume permissions.
+- Broker URLs or credentials must be injected through deployment secrets and must never appear in logs, source control, or error messages.
+- The tenant UUID in the NATS subject must match the CloudEvent tenant. The consumer also verifies the received payload against the durable outbox row.
+- Inbox receipts are stored in a tenant-scoped FORCE-RLS table. The inbox insert and outbox acknowledgement commit together; the broker message is acknowledged only after the database transaction succeeds.
+- Failed transient deliveries remain eligible for redelivery. A permanent-failure dead-letter path is still required before production acceptance.
+
 ## 11. Security validation
 
 Use OWASP ASVS for web/API and OWASP MASVS for Android. Validate threat model, dependencies, containers, secrets, authorization, prompt-injection resistance, tenant isolation, replay/idempotency, device revocation, backup restoration, and scoped penetration testing before production.
