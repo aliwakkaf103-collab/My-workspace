@@ -434,6 +434,61 @@ class TestPostgresRLSIsolation(unittest.TestCase):
             self.assertIsNotNone(acknowledged["consumer_acknowledged_at"])
 
 
+    def test_inbox_events_enforce_tenant_scope(self) -> None:
+        import psycopg
+        from psycopg.rows import dict_row
+        from app.db import db_session
+
+        tenant_a = str(uuid4())
+        tenant_b = str(uuid4())
+        event_id = str(uuid4())
+        correlation_id = str(uuid4())
+        consumer_name = f"rls-test-{uuid4().hex[:8]}"
+
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+            admin_conn.execute(
+                "INSERT INTO tenants (id, slug, name) VALUES (%s, %s, %s), (%s, %s, %s)",
+                (
+                    tenant_a, f"inbox-a-{tenant_a[:8]}", "Inbox Tenant A",
+                    tenant_b, f"inbox-b-{tenant_b[:8]}", "Inbox Tenant B",
+                ),
+            )
+            admin_conn.execute(
+                """
+                INSERT INTO inbox_events
+                    (consumer_name, event_id, tenant_id, event_type, source, subject, correlation_id, payload)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                """,
+                (consumer_name, event_id, tenant_a, "test.inbox.v1", "ai.test", "task/1", correlation_id, '{"safe": true}'),
+            )
+            admin_conn.commit()
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
+            own_rows = conn.execute(
+                "SELECT event_id FROM inbox_events WHERE consumer_name = ? AND event_id = ?",
+                (consumer_name, event_id),
+            ).fetchall()
+            self.assertEqual(len(own_rows), 1)
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_b) as conn:
+            foreign_rows = conn.execute(
+                "SELECT event_id FROM inbox_events WHERE consumer_name = ? AND event_id = ?",
+                (consumer_name, event_id),
+            ).fetchall()
+            self.assertEqual(foreign_rows, [])
+
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with db_session(TEST_PG_URL, tenant_id=tenant_b) as conn:
+                conn.execute(
+                    """
+                    INSERT INTO inbox_events
+                        (consumer_name, event_id, tenant_id, event_type, source, subject, correlation_id, payload)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (consumer_name, str(uuid4()), tenant_a, "test.inbox.v1", "ai.test", "task/forged", correlation_id, '{"safe": false}'),
+                )
+
+
     def test_postgres_outbox_dispatch_uses_row_lock_and_persists_stream_id(self) -> None:
         import psycopg
         from psycopg.rows import dict_row
