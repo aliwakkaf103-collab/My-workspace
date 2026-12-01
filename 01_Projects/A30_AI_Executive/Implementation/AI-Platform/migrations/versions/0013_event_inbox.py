@@ -44,6 +44,8 @@ def upgrade() -> None:
             WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
         """
     )
+    # The core migration grants broad default privileges; reduce them explicitly.
+    op.execute("REVOKE ALL PRIVILEGES ON inbox_events FROM ai_app_user")
     op.execute("GRANT SELECT, INSERT ON inbox_events TO ai_app_user")
 
 
