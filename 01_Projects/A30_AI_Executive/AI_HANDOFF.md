@@ -447,3 +447,10 @@ Next: complete CI on this branch, review and merge the PR if all gates pass, ver
 ## Immediate access-token revocation follow-up — 2026-12-01 UTC
 
 Branch `fix/a30-immediate-session-revocation` closes the residual session gap in PR #42: a stateless access JWT could otherwise remain usable until its 15-minute expiry even after refresh-token revocation. New access JWTs include a per-user `ver` claim; authenticated requests compare it with `users.token_version`; password reset increments that version atomically with the password change. This invalidates existing access tokens immediately across all tenants. Migration `0011_user_token_version` is additive; the SQLite initializer upgrades existing local databases. Tests assert that the old access JWT is rejected and a new login token succeeds. This follow-up is not yet merged or deployed; await CI and post-deployment verification.
+
+
+## PR #42 merged and deployed — 2026-12-01 UTC
+
+PR [#42](https://github.com/aliwakkaf103-collab/My-workspace/pull/42) merged to main as `c159b085d4e7aa7f316dc10953259f61f7a20ad4`. Main CI [46628937638](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46628937638) passed all six jobs; post-merge uptime and PostHog workflows passed. Cloudflare Pages deployment `4aef9f5b-e10d-474d-9d56-2e292cd0b6f7` and Render API deployment `dep-dc7a94ajnfac739lvi20` are live from this commit. Direct API and Pages proxy readiness both returned HTTP 200, and deployed OpenAPI exposes the two password-reset routes. Read-only Neon inspection confirms Alembic `0010_password_reset_tokens` and the reset-token table are present.
+
+SMTP host, verified sender, and credentials are not configured. The endpoint intentionally returns 503 until they are set; no live email or production password change occurred. PR [#43](https://github.com/aliwakkaf103-collab/My-workspace/pull/43) adds per-user token-version checks for immediate access-token revocation after password reset; its CI and deployment are pending. Keep production database changes limited to additive Alembic migrations and verify the marker after each rollout.
