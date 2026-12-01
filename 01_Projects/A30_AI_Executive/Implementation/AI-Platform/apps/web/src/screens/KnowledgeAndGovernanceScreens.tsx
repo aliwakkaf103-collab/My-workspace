@@ -334,6 +334,36 @@ export function AuditAndAdminScreens({
   onReload: () => Promise<void>;
 }) {
   const { t, lang, setLang, theme, setTheme } = useI18n();
+  const getNotificationCopy = (notificationType: string, fallbackTitle: string, fallbackBody: string) => {
+    if (lang !== "ar") return { title: fallbackTitle, body: fallbackBody };
+    const titleKeys: Record<string, string> = {
+      "task.created.v1": "notificationTaskCreated",
+      "task.planned.v1": "notificationTaskPlanned",
+      "task.completed.v1": "notificationTaskCompleted",
+      "task.failed.v1": "notificationTaskFailed",
+      "task.cancelled.v1": "notificationTaskCancelled",
+      "task.expired.v1": "notificationTaskExpired",
+      "approval.requested.v1": "notificationApprovalRequested",
+      "approval.decided.v1": "notificationApprovalDecided",
+      "agent.state_changed.v1": "notificationAgentStateChanged",
+      "memory.candidate_created.v1": "notificationMemoryCandidateCreated",
+    };
+    const titleKey = titleKeys[notificationType];
+    if (!titleKey) return { title: fallbackTitle, body: fallbackBody };
+    const titles: Record<string, string> = {
+      "task.created.v1": t("notificationTaskCreated"),
+      "task.planned.v1": t("notificationTaskPlanned"),
+      "task.completed.v1": t("notificationTaskCompleted"),
+      "task.failed.v1": t("notificationTaskFailed"),
+      "task.cancelled.v1": t("notificationTaskCancelled"),
+      "task.expired.v1": t("notificationTaskExpired"),
+      "approval.requested.v1": t("notificationApprovalRequested"),
+      "approval.decided.v1": t("notificationApprovalDecided"),
+      "agent.state_changed.v1": t("notificationAgentStateChanged"),
+      "memory.candidate_created.v1": t("notificationMemoryCandidateCreated"),
+    };
+    return { title: titles[notificationType] ?? fallbackTitle, body: t("notificationOpenRelatedItem") };
+  };
   const [deviceName, setDeviceName] = useState("");
   const [deviceModel, setDeviceModel] = useState("SM-A305F");
 
@@ -362,16 +392,19 @@ export function AuditAndAdminScreens({
   if (mode === "notifications") {
     return (
       <Card title={t("navNotifications")}>
-        {notifications.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : notifications.map((n) => (
-          <div key={String(n.id)} style={{ display: "flex", justifyContent: "space-between", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
-            <div><strong>{String(n.title)}</strong> — {String(n.body)}</div>
-            {!n.read_at && (
-              <Button variant="secondary" onClick={async () => { await apiFetch(`/notifications/${n.id}/read`, { method: "POST" }); await onReload(); }}>
-                {t("markRead")}
-              </Button>
-            )}
-          </div>
-        ))}
+        {notifications.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : notifications.map((n) => {
+          const copy = getNotificationCopy(String(n.notification_type ?? ""), String(n.title), String(n.body));
+          return (
+            <div key={String(n.id)} style={{ display: "flex", justifyContent: "space-between", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
+              <div><strong>{copy.title}</strong> — {copy.body}</div>
+              {!n.read_at && (
+                <Button variant="secondary" onClick={async () => { await apiFetch(`/notifications/${n.id}/read`, { method: "POST" }); await onReload(); }}>
+                  {t("markRead")}
+                </Button>
+              )}
+            </div>
+          );
+        })}
       </Card>
     );
   }
