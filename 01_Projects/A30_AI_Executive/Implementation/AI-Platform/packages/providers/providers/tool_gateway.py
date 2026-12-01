@@ -46,6 +46,7 @@ class ToolDefinition:
     timeout_seconds: float = 10.0
     rate_limit_per_min: int = 30
     handler: Callable[[dict[str, Any]], dict[str, Any]] = field(repr=False, default=lambda _: {})
+    context_handler: Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]] | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -88,10 +89,15 @@ class ProductionToolGateway:
 
     FORBIDDEN_TOOL_NAMES = {"shell", "bash", "exec", "eval", "system", "subprocess"}
 
-    def __init__(self) -> None:
+    def __init__(self, *, knowledge_search_handler: Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]] | None = None) -> None:
         self._registry: dict[str, ToolDefinition] = {}
         self._rate_buckets: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+        self._knowledge_search_handler = knowledge_search_handler
         self._register_defaults()
+
+    @staticmethod
+    def _knowledge_search_not_configured(_: dict[str, Any]) -> dict[str, Any]:
+        raise RuntimeError("Tenant-scoped knowledge search handler is not configured")
 
     def _register_defaults(self) -> None:
         self.register(
@@ -107,7 +113,8 @@ class ProductionToolGateway:
                 output_schema={"type": "object"},
                 side_effect=False,
                 risk_level=RiskLevel.LOW,
-                handler=lambda p: {"query": p["query"], "matches": []},
+                handler=self._knowledge_search_not_configured,
+                context_handler=self._knowledge_search_handler,
             )
         )
         self.register(
@@ -191,6 +198,7 @@ class ProductionToolGateway:
         autonomy_level: AutonomyLevel = AutonomyLevel.L2_INTERNAL,
         remaining_budget_usd: float = 5.0,
         approval_valid: bool = False,
+        context: dict[str, Any] | None = None,
     ) -> ToolExecutionOutcome:
         if tool_name.lower() in self.FORBIDDEN_TOOL_NAMES or tool_name not in self._registry:
             return ToolExecutionOutcome(tool_name=tool_name, ok=False, output={}, error=f"Tool '{tool_name}' is not registered")
@@ -241,7 +249,10 @@ class ProductionToolGateway:
             )
 
         try:
-            out = tool.handler(payload)
+            if tool.context_handler is not None:
+                out = tool.context_handler(payload, context or {})
+            else:
+                out = tool.handler(payload)
             return ToolExecutionOutcome(tool_name=tool_name, ok=True, output=out)
         except Exception as exc:
             return ToolExecutionOutcome(tool_name=tool_name, ok=False, output={}, error=str(exc))
