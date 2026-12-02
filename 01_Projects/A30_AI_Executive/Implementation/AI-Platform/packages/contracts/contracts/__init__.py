@@ -58,6 +58,16 @@ class SessionCreateRequest(BaseModel):
     device_id: str | None = None
 
 
+class EmailCodeRequest(BaseModel):
+    email: str = Field(min_length=3)
+
+
+class EmailCodeVerifyRequest(BaseModel):
+    email: str = Field(min_length=3)
+    code: str = Field(min_length=6, max_length=6, pattern=r"^[0-9]{6}$")
+    device_id: str | None = None
+
+
 class GoogleSignInCallbackRequest(BaseModel):
     code: str = Field(min_length=1)
     state: str = Field(min_length=1)

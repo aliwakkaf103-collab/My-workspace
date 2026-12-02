@@ -4,6 +4,8 @@ import json
 import os
 import secrets
 import sys
+import hmac
+import logging
 from datetime import datetime, timedelta, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -67,6 +69,8 @@ from contracts import (
     DeviceEnrollRequest,
     DocumentCreateRequest,
     DocumentUploadRequest,
+    EmailCodeRequest,
+    EmailCodeVerifyRequest,
     GoogleSignInCallbackRequest,
     IntegrationCreateRequest,
     LogoutRequest,
@@ -101,6 +105,9 @@ from app.services.budget import check_budget_before_execution, get_or_create_bud
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from app.services.knowledge import hybrid_knowledge_search, recall_memories
 from app.services.memory_curation import auto_curate_enabled, decide_candidate
+from app.services.transactional_mail import deliver_login_code
+
+logger = logging.getLogger("a30.api")
 from app.services.google_signin import (
     STATE_TTL_SECONDS as GOOGLE_STATE_TTL_SECONDS,
 )
@@ -414,6 +421,78 @@ def create_session(request: Request, body: SessionCreateRequest):
             )
 
         return _issue_session(request, conn, dict(user), tenant_slug=body.tenant_slug, device_id=body.device_id, auth_method="password")
+
+
+def _deliver_login_code(email: str, display_name: str, code: str, code_id: str) -> None:
+    """Background delivery of a one-time login code; invalidates the code when no channel exists."""
+    try:
+        with db_session() as conn:
+            deliver_login_code(conn, recipient=email, display_name=display_name, code=code)
+    except Exception:
+        logger.exception("login code delivery failed")
+        with db_session() as conn:
+            conn.execute("UPDATE email_login_codes SET consumed_at = ? WHERE id = ?", (utc_now(), code_id))
+        metrics.inc("login_code_email_failures_total")
+
+
+@app.post("/api/v1/auth/email-code/request", status_code=202, summary="Request a one-time email sign-in code", tags=["Auth"])
+def request_email_code(request: Request, background_tasks: BackgroundTasks, body: EmailCodeRequest):
+    email = body.email.strip().lower()
+    client_ip = request.client.host if request.client else "unknown"
+    generic = {"status": "accepted", "message": "If the address is registered, a sign-in code will be sent."}
+
+    ip_allowed, _ = password_reset_request_limiter.allow(f"ip:{client_ip}", limit=10)
+    email_allowed_limit, _ = password_reset_request_limiter.allow(f"email:{hash_token(email)}", limit=5)
+    if not ip_allowed or not email_allowed_limit:
+        return ok_response(request, generic, status_code=202)
+
+    delivery: tuple[str, str, str, str] | None = None
+    with db_session() as conn:
+        user = conn.execute("SELECT id, email, display_name, status FROM users WHERE email = ?", (email,)).fetchone()
+        if user and user["status"] == "active" and email_allowed(str(user["email"])):
+            now = utc_now()
+            conn.execute("UPDATE email_login_codes SET consumed_at = ? WHERE email = ? AND consumed_at IS NULL", (now, email))
+            code = f"{secrets.randbelow(1000000):06d}"
+            code_id = str(uuid4())
+            expires_at = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat().replace("+00:00", "Z")
+            conn.execute(
+                "INSERT INTO email_login_codes (id, email, code_hash, attempts, expires_at, consumed_at, created_at) VALUES (?, ?, ?, 0, ?, NULL, ?)",
+                (code_id, email, hash_token(code), expires_at, now),
+            )
+            delivery = (email, str(user["display_name"]), code, code_id)
+
+    if delivery:
+        background_tasks.add_task(_deliver_login_code, *delivery)
+    return ok_response(request, generic, status_code=202)
+
+
+@app.post("/api/v1/auth/email-code/verify", summary="Sign in with a one-time email code", tags=["Auth"])
+def verify_email_code(request: Request, body: EmailCodeVerifyRequest):
+    email = body.email.strip().lower()
+    with db_session() as conn:
+        row = conn.execute(
+            "SELECT * FROM email_login_codes WHERE email = ? AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1",
+            (email,),
+        ).fetchone()
+        now = utc_now()
+        if not row or str(row["expires_at"]) < now:
+            raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired code")
+        if int(row["attempts"] or 0) >= 5:
+            raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired code")
+        if not hmac.compare_digest(str(row["code_hash"]), hash_token(body.code)):
+            # The failed attempt must persist even though this request raises,
+            # and db_session rolls back on exception - so count it separately.
+            with db_session() as count_conn:
+                count_conn.execute("UPDATE email_login_codes SET attempts = attempts + 1 WHERE id = ?", (row["id"],))
+            raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired code")
+        conn.execute("UPDATE email_login_codes SET consumed_at = ? WHERE id = ?", (now, row["id"]))
+
+        user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        if not user or user["status"] != "active":
+            raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired code")
+        if not email_allowed(user["email"]):
+            raise ApiError(403, "ACCESS_LOCKED", "Access is temporarily restricted")
+        return _issue_session(request, conn, dict(user), tenant_slug=None, device_id=body.device_id, auth_method="email_code")
 
 
 @app.get("/api/v1/auth/google/start", summary="Start Sign in with Google", tags=["Auth"])
