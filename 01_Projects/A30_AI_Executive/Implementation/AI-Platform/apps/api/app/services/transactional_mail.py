@@ -19,6 +19,8 @@ import urllib.request
 from email.message import EmailMessage
 from typing import Any
 
+from app.helpers import is_past, utc_now
+
 logger = logging.getLogger("a30.mail")
 
 GMAIL_SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
@@ -116,7 +118,7 @@ def _gmail_connection_token(conn: Any) -> str | None:
         expires_at = row["expires_at"] if "expires_at" in row.keys() else None
     except Exception:
         expires_at = None
-    if expires_at and str(expires_at) <= utc_now():
+    if expires_at and is_past(expires_at):
         if row["refresh_token_enc"]:
             return _refresh_gmail_token(conn, row)
         logger.error("gmail access token expired and no refresh token stored")
