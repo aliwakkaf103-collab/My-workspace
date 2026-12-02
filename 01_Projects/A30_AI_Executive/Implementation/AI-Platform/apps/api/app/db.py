@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS users (
     mfa_enabled INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'active',
     google_sub TEXT,
+    invited INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -399,6 +400,18 @@ CREATE TABLE IF NOT EXISTS oauth_states (
     scopes TEXT NOT NULL DEFAULT '[]',
     expires_at TEXT NOT NULL,
     used_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS invite_codes (
+    id TEXT PRIMARY KEY,
+    code_hash TEXT NOT NULL UNIQUE,
+    note TEXT NOT NULL DEFAULT '',
+    max_uses INTEGER NOT NULL DEFAULT 1,
+    uses INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT,
+    revoked_at TEXT,
+    created_by TEXT,
     created_at TEXT NOT NULL
 );
 
