@@ -1,4 +1,5 @@
 import React from "react";
+import { AuditExplorerPanel } from "./AuditExplorerPanel";
 import { EmailLogPanel } from "./EmailLogPanel";
 
 /**
@@ -8,6 +9,7 @@ import { EmailLogPanel } from "./EmailLogPanel";
 export function AdminSecurityPanels() {
   return (
     <div className="admin-security-panels">
+      <AuditExplorerPanel />
       <EmailLogPanel />
     </div>
   );
