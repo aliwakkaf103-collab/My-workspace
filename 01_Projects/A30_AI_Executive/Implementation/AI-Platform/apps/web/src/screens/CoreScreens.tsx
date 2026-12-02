@@ -153,6 +153,24 @@ export function ProjectsScreen({
   );
 }
 
+function PlatformHealthCard() {
+  const { t } = useI18n();
+  const [health, setHealth] = useState<Record<string, unknown> | null>(null);
+  useEffect(() => {
+    apiFetch<Record<string, unknown>>("/admin/health").then(setHealth).catch(() => setHealth(null));
+  }, []);
+  if (!health) return null;
+  const tasks = (health.tasks as Record<string, unknown>) || {};
+  return (
+    <Card title={t("healthTitle")}>
+      <p>{t("healthCommit")}: <strong>{String(health.git_commit || "-")}</strong></p>
+      <p>{t("healthCompleted24")}: <strong>{String(tasks.completed_24h ?? 0)}</strong> · {t("healthFailed24")}: <strong>{String(tasks.failed_24h ?? 0)}</strong></p>
+      <p>{t("healthMessages24")}: <strong>{String(health.messages_24h ?? 0)}</strong> · {t("healthOutbox")}: <strong>{String(health.outbox_pending ?? 0)}</strong></p>
+      <p>{t("healthAccounts")}: <strong>{String(health.accounts ?? 0)}</strong></p>
+    </Card>
+  );
+}
+
 export function DashboardScreen({
   projects,
   agents,
@@ -193,6 +211,7 @@ export function DashboardScreen({
           <p>{t("dailySpend")}: <strong>${String(budget?.daily_spend_usd ?? 0)}</strong> / ${String(budget?.daily_limit_usd ?? 10)}</p>
           <p>{t("monthlySpend")}: <strong>${String(budget?.monthly_spend_usd ?? 0)}</strong> / ${String(budget?.monthly_limit_usd ?? 200)}</p>
         </Card>
+        <PlatformHealthCard />
       </div>
     </div>
   );
