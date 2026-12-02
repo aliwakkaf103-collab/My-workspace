@@ -1,0 +1,15 @@
+import React from "react";
+import { SubscriberTasksPanel } from "./SubscriberTasksPanel";
+
+/**
+ * Lane C registry: subscriber-facing self-service panels mounted under the
+ * "My Space" screen. Each C-track adds its panel component here; App.tsx
+ * mounts this once.
+ */
+export function SubscriberPanels() {
+  return (
+    <div className="subscriber-panels">
+      <SubscriberTasksPanel />
+    </div>
+  );
+}

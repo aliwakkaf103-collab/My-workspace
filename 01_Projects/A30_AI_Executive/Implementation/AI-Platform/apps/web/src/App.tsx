@@ -13,6 +13,7 @@ import {
   ToolsAndApprovalsScreen,
 } from "./screens/KnowledgeAndGovernanceScreens";
 import { SocSecurityScreen } from "./screens/SocSecurityScreen";
+import { SubscriberPanels } from "./subscriber";
 import { AdminSecurityPanels } from "./admin/security";
 import { TranslationKey } from "./i18n/translations";
 import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
@@ -217,6 +218,7 @@ function DashboardApp() {
   const dashboardSubtitle = [activeProject ? String(activeProject.name) : "", lastUpdatedText].filter(Boolean).join(" · ");
   const screenTitleKey: Record<ScreenId, TranslationKey> = {
     dashboard: "navDashboard",
+    mySpace: "navMySpace",
     projects: "navProjects",
     conversations: "navConversations",
     tasks: "navTasks",
@@ -279,6 +281,7 @@ function DashboardApp() {
           {screen === "conversations" && (
             <ConversationsScreen projectId={activeProjectId} conversations={activeConversations} onReload={loadAll} />
           )}
+          {screen === "mySpace" && <SubscriberPanels />}
           {screen === "tasks" && <TasksScreen projectId={activeProjectId} tasks={activeTasks} onReload={loadAll} />}
           {screen === "agents" && <AgentsScreen catalog={activeAgentCatalog} instances={activeAgentInstances} />}
           {screen === "memory" && <MemoryScreen projectId={activeProjectId} memories={activeMemories} onReload={loadAll} />}
