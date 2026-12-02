@@ -4,6 +4,19 @@ import { Badge, Button, ConfirmDialog, StateBanner } from "../components/ui";
 import { IconCaret, IconChat, IconClose } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
 import { relativeTime } from "./CoreScreens";
+import { AttachButton } from "../attachments/AttachButton";
+import { AttachmentChips } from "../attachments/AttachmentChips";
+import { MessageAttachments } from "../attachments/MessageAttachments";
+import {
+  buildMessageAttachments,
+  classifyFile,
+  MAX_IMAGE_BYTES,
+  MAX_IMAGES_PER_MESSAGE,
+  nextLocalId,
+  uploadChatImage,
+  uploadDocumentAttachment,
+  type PendingAttachment,
+} from "../attachments/attachmentsApi";
 
 type Row = Record<string, unknown>;
 type SearchHit = {
@@ -82,6 +95,7 @@ export function ConversationsScreen({
   const [messages, setMessages] = useState<Row[]>([]);
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
+  const [pendingAtts, setPendingAtts] = useState<PendingAttachment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
@@ -211,10 +225,63 @@ export function ConversationsScreen({
     box.scrollTop = box.scrollHeight;
   }, [messages, highlightId, view]);
 
+  function updatePending(localId: string, patch: Partial<PendingAttachment>) {
+    setPendingAtts((prev) => prev.map((p) => (p.localId === localId ? { ...p, ...patch } : p)));
+  }
+
+  function removePending(localId: string) {
+    setPendingAtts((prev) => {
+      const item = prev.find((p) => p.localId === localId);
+      if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      return prev.filter((p) => p.localId !== localId);
+    });
+  }
+
+  function addAttachmentFiles(files: File[]) {
+    const imageCount = pendingAtts.filter((p) => p.kind === "image").length;
+    let imagesSeen = imageCount;
+    for (const file of files) {
+      const kind = classifyFile(file);
+      if (kind === "unsupported") {
+        setError(t("attachmentUnsupported"));
+        continue;
+      }
+      if (kind === "image") {
+        imagesSeen += 1;
+        if (imagesSeen > MAX_IMAGES_PER_MESSAGE) {
+          setError(t("attachmentTooManyImages"));
+          continue;
+        }
+        if (file.size > MAX_IMAGE_BYTES * 2) {
+          // Downscale usually halves size; only reject clearly unrecoverable files up front.
+        }
+      }
+      const localId = nextLocalId();
+      const pending: PendingAttachment = {
+        localId,
+        kind,
+        filename: file.name,
+        mime_type: file.type || "application/octet-stream",
+        size_bytes: file.size,
+        status: "uploading",
+        previewUrl: kind === "image" ? URL.createObjectURL(file) : undefined,
+      };
+      setPendingAtts((prev) => [...prev, pending]);
+      const upload = kind === "image"
+        ? uploadChatImage(file).then((r) => ({ attachment_id: r.attachment_id, mime_type: r.mime_type }))
+        : uploadDocumentAttachment(projectId, file).then((r) => ({ document_id: r.document_id }));
+      upload
+        .then((ids) => updatePending(localId, { ...ids, status: "ready" }))
+        .catch(() => updatePending(localId, { status: "error" }));
+    }
+  }
+
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
     const text = content.trim();
-    if (!text || !projectId || sending) return;
+    const readyAtts = pendingAtts.filter((p) => p.status === "ready");
+    const anyUploading = pendingAtts.some((p) => p.status === "uploading");
+    if ((!text && !readyAtts.length) || !projectId || sending || anyUploading) return;
     setSending(true);
     setError(null);
     try {
@@ -226,8 +293,14 @@ export function ConversationsScreen({
         setSelectedId(id);
       }
       setHighlightId(null);
-      await apiFetch(`/conversations/${id}/messages`, { method: "POST", body: JSON.stringify({ content: text }) });
+      // content requires min_length 1 server-side; an attachment-only message
+      // falls back to the first filename as its caption.
+      const body = text || String(readyAtts[0]?.filename || "مرفق");
+      const attachments = buildMessageAttachments(readyAtts);
+      await apiFetch(`/conversations/${id}/messages`, { method: "POST", body: JSON.stringify({ content: body, attachments }) });
       setContent("");
+      pendingAtts.forEach((p) => { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl); });
+      setPendingAtts([]);
       setMessages(await loadMessages(id));
       await onReload();
     } catch (err) {
@@ -332,15 +405,18 @@ export function ConversationsScreen({
                   <div key={String(m.id)} id={`msg-${String(m.id)}`} className={`msg ${mine ? "msg-mine" : "msg-agent"} ${highlightId === String(m.id) ? "msg-flash" : ""}`}>
                     <span className="msg-who">{mine ? t("senderYou") : t("senderA30")}</span>
                     <span dir="auto" className="msg-text">{String(m.content)}</span>
+                    <MessageAttachments attachments={atts} />
                     {sources.length > 0 && <MessageSources sources={sources} />}
                   </div>
                 );
               })
             )}
           </div>
+          <AttachmentChips items={pendingAtts} onRemove={removePending} />
           <form onSubmit={handleSend} className="conv-composer">
+            <AttachButton disabled={!projectId || sending} onFiles={addAttachmentFiles} />
             <input className="input" dir="auto" value={content} onChange={(e) => setContent(e.target.value)} placeholder={t("messagePlaceholder")} disabled={!projectId || sending} />
-            <Button type="submit" disabled={!projectId || sending || !content.trim()}>{t("send")}</Button>
+            <Button type="submit" disabled={!projectId || sending || (!content.trim() && !pendingAtts.some((p) => p.status === "ready")) || pendingAtts.some((p) => p.status === "uploading")}>{t("send")}</Button>
           </form>
         </section>
         {confirm}
