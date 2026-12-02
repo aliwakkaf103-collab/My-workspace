@@ -866,14 +866,37 @@ async def dead_letter_outbox_message(message: Any, error: Exception, delivery_co
         outbox = None
         if event_id:
             query = (
-                "SELECT consumer_acknowledged_at, dead_lettered_at "
+                "SELECT payload, consumer_acknowledged_at, dead_lettered_at "
                 "FROM outbox_events WHERE id = ? AND tenant_id = ?"
             )
             if conn.dialect == "postgresql":
                 query += " FOR UPDATE"
-            outbox = conn.execute(query, (event_id, tenant_id)).fetchone()
-            if outbox and (outbox["consumer_acknowledged_at"] is not None or outbox["dead_lettered_at"] is not None):
+            candidate = conn.execute(query, (event_id, tenant_id)).fetchone()
+            if candidate and (
+                candidate["consumer_acknowledged_at"] is not None
+                or candidate["dead_lettered_at"] is not None
+            ):
                 return
+
+            if candidate is not None:
+                stored_payload = candidate["payload"]
+                if isinstance(stored_payload, str):
+                    try:
+                        stored_payload = json.loads(stored_payload)
+                    except (TypeError, ValueError):
+                        stored_payload = None
+                if stored_payload == event:
+                    outbox = candidate
+                else:
+                    # A malformed or altered broker payload must never suppress the
+                    # canonical outbox event merely because it reuses its event ID.
+                    dedupe_key = f"sha256:{payload_sha256}"
+                    log_event(
+                        "outbox.dead_letter_source_mismatch",
+                        tenant_id=tenant_id,
+                        event_id=event_id,
+                        payload_sha256=payload_sha256,
+                    )
 
         record_dead_letter_event(
             conn,
