@@ -251,6 +251,15 @@ def process_pending_tasks(
                         "UPDATE tasks SET status = 'failed', locked_by = NULL, lock_expires_at = NULL, error_detail = ?, updated_at = ? WHERE id = ?",
                         (json.dumps({"reason": decision.reason}), now, task_id),
                     )
+                    _insert_task_notification(
+                        conn,
+                        tenant_id=tenant_id,
+                        user_id=str(task["created_by"]),
+                        title=f"❌ فشلت: {task['title']}",
+                        body=str(decision.reason)[:300],
+                        task_id=task_id,
+                        now=now,
+                    )
                     metrics.inc("tasks.denied")
                     continue
 
@@ -413,6 +422,15 @@ def process_pending_tasks(
                             (attempts, json.dumps(plan, ensure_ascii=False), json.dumps({"error": step_failed_error}), utc_now(), task_id),
                         )
                         q.push_dlq(tenant_id=tenant_id, task_id=task_id, reason=step_failed_error, payload={"step_results": step_results})
+                        _insert_task_notification(
+                            conn,
+                            tenant_id=tenant_id,
+                            user_id=str(task["created_by"]),
+                            title=f"❌ فشلت: {task['title']}",
+                            body=str(step_failed_error)[:300],
+                            task_id=task_id,
+                            now=utc_now(),
+                        )
                         metrics.inc("tasks.failed")
                         capture_event(
                             "task_failed",
@@ -443,6 +461,15 @@ def process_pending_tasks(
                     conn.execute(
                         "UPDATE tasks SET status = 'failed', error_detail = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ?",
                         (json.dumps({"reason": str(b_exc)}), utc_now(), task_id),
+                    )
+                    _insert_task_notification(
+                        conn,
+                        tenant_id=tenant_id,
+                        user_id=str(task["created_by"]),
+                        title=f"❌ فشلت: {task['title']}",
+                        body=str(b_exc)[:300],
+                        task_id=task_id,
+                        now=utc_now(),
                     )
                     metrics.inc("tasks.budget_blocked")
                     capture_event(
@@ -547,6 +574,20 @@ def process_pending_tasks(
     return processed
 
 
+def _insert_task_notification(conn: DBConnection, *, tenant_id: str, user_id: str, title: str, body: str, task_id: str, now: str) -> None:
+    """Create an in-app notification row; never breaks the worker loop."""
+    try:
+        conn.execute(
+            """
+            INSERT INTO notifications (id, tenant_id, user_id, notification_type, title, body, payload, created_at)
+            VALUES (?, ?, ?, 'task', ?, ?, ?, ?)
+            """,
+            (str(uuid4()), tenant_id, user_id, title, body, json.dumps({"task_id": task_id}, ensure_ascii=False), now),
+        )
+    except Exception:
+        log_event("task.notification_failed", tenant_id=tenant_id, task_id=task_id)
+
+
 def _deliver_task_result_to_chat(conn: DBConnection, *, tenant_id: str, task: Any, result_payload: dict[str, Any], done_at: str) -> None:
     """Post a completed task's result as an agent message in the creator's chat.
 
@@ -593,6 +634,15 @@ def _deliver_task_result_to_chat(conn: DBConnection, *, tenant_id: str, task: An
             (str(uuid4()), tenant_id, conv_id, int(seq_row["max_seq"]) + 1, content, done_at),
         )
         conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (done_at, conv_id))
+        _insert_task_notification(
+            conn,
+            tenant_id=tenant_id,
+            user_id=created_by,
+            title=f"✅ خلصت: {title}",
+            body=summary[:300],
+            task_id=str(task["id"]),
+            now=done_at,
+        )
         log_event("task.result_delivered_to_chat", tenant_id=tenant_id, task_id=str(task["id"]), conversation_id=conv_id)
     except Exception:
         log_event("task.chat_delivery_failed", tenant_id=tenant_id, task_id=str(task["id"]))
