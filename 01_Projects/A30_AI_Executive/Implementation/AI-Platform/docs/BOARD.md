@@ -21,16 +21,16 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 
 ## Lane B: Super-admin security dashboards  (owns: `apps/web/src/admin/security/*`)
 
-- [ ] B01 SOC incidents board polish — building (B3)
-- [ ] B02 Audit-event explorer with filters — building (B3)
-- [ ] B03 Login-attempt heatmap — building (B3)
-- [ ] B04 Rate-limit hit panel — building (B3)
-- [ ] B05 Email-delivery log panel (mail_deliveries) — building (B3)
-- [ ] B06 Integration health panel (Gmail token expiry) — building (B3)
-- [ ] B07 Budget/usage overview per tenant — building (B3)
+- [ ] B01 SOC incidents board polish — verify (merged+deployed 47f121c, B3)
+- [ ] B02 Audit-event explorer with filters — verify (merged+deployed 47f121c, B3)
+- [ ] B03 Login-attempt heatmap — verify (merged+deployed 47f121c, B3)
+- [ ] B04 Rate-limit hit panel — verify (merged+deployed 47f121c, B3)
+- [ ] B05 Email-delivery log panel (mail_deliveries) — verify (merged+deployed 47f121c, B3)
+- [ ] B06 Integration health panel (Gmail token expiry) — verify (merged+deployed 47f121c, B3)
+- [ ] B07 Budget/usage overview per tenant — verify (merged+deployed 47f121c, B3)
 - [ ] B08 Emergency-stop switch UI — building (B3)
-- [ ] B09 Rules editor (soc/rules) — building (B3)
-- [ ] B10 Weekly security digest generator — building (B3)
+- [ ] B09 Rules editor (soc/rules) — verify (merged+deployed 47f121c, B3)
+- [ ] B10 Weekly security digest generator — verify (merged+deployed 47f121c, B3)
 
 ## Lane C: Subscriber dashboards  (owns: `apps/web/src/subscriber/*`)
 
