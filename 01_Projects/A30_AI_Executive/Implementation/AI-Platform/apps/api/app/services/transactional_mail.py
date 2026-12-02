@@ -266,6 +266,49 @@ def deliver_login_code(conn: Any, *, recipient: str, display_name: str, code: st
     )
 
 
+def public_app_url() -> str:
+    """Absolute app origin used in mail links; empty string when unconfigured."""
+    return os.getenv("PUBLIC_APP_URL", "").strip().rstrip("/")
+
+
+def reset_delivery_configured() -> bool:
+    """True when at least one channel can deliver a password-reset mail (G03).
+
+    Either SMTP env config (off-Render / paid tiers) or the owner's Gmail
+    connection (the primary path on Render's free tier).
+    """
+    try:
+        from app.email import is_email_configured
+
+        if is_email_configured():
+            return True
+    except Exception:
+        pass
+    try:
+        return owner_gmail_token() is not None
+    except Exception:
+        return False
+
+
+def deliver_password_reset(conn: Any, *, recipient: str, display_name: str, reset_url: str) -> str:
+    """Send the password-reset link through the shared channel cascade (G03).
+
+    Strict like the login code: in staging/production a missing channel raises
+    so the caller can invalidate the token instead of leaving a dead link.
+    """
+    from app.services.mail_templates import render_template
+
+    rendered = render_template("password_reset", display_name=display_name, reset_url=reset_url)
+    return _send_with_channels(
+        conn,
+        recipient=recipient,
+        kind="password_reset",
+        build_message=lambda sender: build_plain_message(sender, recipient, rendered.subject, rendered.body),
+        strict=True,
+        log_context=reset_url,
+    )
+
+
 def deliver_welcome_email(conn: Any, *, recipient: str, display_name: str, tenant_name: str) -> str:
     """Send the post-registration welcome mail (G02, Arabic template).
 
