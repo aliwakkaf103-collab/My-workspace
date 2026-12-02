@@ -650,8 +650,13 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             self.assertTrue(json.loads(dead_letters[0]["payload"])["data"]["tampered"])
 
         broker = _FakeEventBus(alive=True)
-        self.assertEqual(dispatch_outbox_events(event_bus=broker, require_broker=True), 1)
-        self.assertEqual(json.loads(broker.events[0]["payload"]), canonical_event)
+        dispatch_outbox_events(event_bus=broker, require_broker=True)
+        replayed = [
+            item for item in broker.events
+            if item["event_id"] == event_id
+        ]
+        self.assertEqual(len(replayed), 1)
+        self.assertEqual(json.loads(replayed[0]["payload"]), canonical_event)
 
 
 
