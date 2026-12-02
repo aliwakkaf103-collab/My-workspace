@@ -491,6 +491,9 @@ export function TasksScreen({
                         {!TERMINAL.includes(String(tk.status)) && (
                           <Button variant="danger" onClick={(e) => { e.stopPropagation(); setCancelTarget(String(tk.id)); }}>{t("cancel")}</Button>
                         )}
+                        {["failed", "expired", "cancelled"].includes(String(tk.status)) && (
+                          <Button variant="secondary" onClick={async (e) => { e.stopPropagation(); setError(null); try { await apiFetch(`/tasks/${tk.id}/retry`, { method: "POST" }); await onReload(); } catch (err) { setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR")); } }}>{t("taskRetry")}</Button>
+                        )}
                       </td>
                     </tr>
                     {expanded && (
