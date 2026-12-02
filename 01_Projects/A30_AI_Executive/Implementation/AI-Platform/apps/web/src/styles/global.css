@@ -1294,3 +1294,8 @@ a {
   color: var(--text-muted);
   font-size: 12px;
 }
+
+.conv-new-btn,
+.nav-new-chat {
+  font-weight: 800;
+}
