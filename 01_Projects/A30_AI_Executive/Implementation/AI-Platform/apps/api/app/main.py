@@ -1199,6 +1199,28 @@ def admin_email_log(request: Request, ctx: TenantContext = Depends(get_current_c
     return ok_response(request, {"count": len(rows), "deliveries": [dict(r) for r in rows]})
 
 
+@app.delete("/api/v1/admin/accounts/{user_id}", summary="Delete an account and its memberships (lockdown allowlist only)", tags=["Admin"])
+def admin_delete_account(request: Request, user_id: str, ctx: TenantContext = Depends(get_current_context)):
+    """Owner-only account removal for probe/test cleanup. Refuses to delete an
+    allowlisted (owner) account so the owner can never lock themselves out."""
+    with db_session() as conn:
+        conn.set_user_context(ctx.user_id)
+        me = conn.execute("SELECT email FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
+        if not me or me["email"].strip().lower() not in allowed_emails():
+            raise ApiError(403, "POLICY_DENIED", "Owner account only")
+        target = conn.execute("SELECT id, email FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not target:
+            raise ApiError(404, "NOT_FOUND", "Account not found")
+        if str(target["email"]).strip().lower() in allowed_emails():
+            raise ApiError(409, "CONFLICT", "Cannot delete an owner-allowlisted account")
+        conn.execute("DELETE FROM tenant_memberships WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM notifications WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM email_login_codes WHERE email = ?", (str(target["email"]),))
+        conn.execute("DELETE FROM refresh_tokens WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    return ok_response(request, {"id": user_id, "email": target["email"], "deleted": True})
+
+
 # ============================================================
 # Projects
 # ============================================================
