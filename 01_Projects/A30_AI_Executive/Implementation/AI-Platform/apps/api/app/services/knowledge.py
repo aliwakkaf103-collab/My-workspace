@@ -117,3 +117,58 @@ def hybrid_knowledge_search(
 
     results.sort(key=lambda r: r["score"], reverse=True)
     return results[:limit]
+
+
+def recall_memories(
+    conn: DBConnection,
+    *,
+    tenant_id: str,
+    query: str,
+    limit: int = 5,
+    embedding_provider: EmbeddingProvider | None = None,
+) -> list[dict[str, Any]]:
+    """Memory-only hybrid recall: the owner-approved facts A30 grounds its chat replies in.
+
+    Same scoring as hybrid_knowledge_search's memory section (0.6 vector + 0.4
+    keyword, min vector similarity 0.15), but never touches document chunks:
+    only status='active' memory items are eligible, so nothing unapproved or
+    untrusted reaches the chat system prompt.
+    """
+    provider = embedding_provider or get_embedding_provider()
+    q_vec = provider.embed_text(query).vector if query.strip() else []
+    q_terms = [t.lower() for t in query.split() if t.strip()]
+
+    rows = conn.execute(
+        """
+        SELECT id, subject, memory_type, category, content, confidence, embedding
+        FROM memory_items
+        WHERE tenant_id = ? AND status = 'active'
+        """,
+        [tenant_id],
+    ).fetchall()
+
+    results: list[dict[str, Any]] = []
+    for row in rows:
+        content = str(row["content"])
+        kw_hits = sum(1 for t in q_terms if t in content.lower() or t in str(row["subject"]).lower())
+        kw_score = (kw_hits / len(q_terms)) if q_terms else 0.0
+
+        emb_raw = row["embedding"]
+        vec = parse_json_field(emb_raw, default=[]) if isinstance(emb_raw, str) else (list(emb_raw) if emb_raw else [])
+        vec_score = max(0.0, cosine_similarity(q_vec, vec)) if q_vec and vec else 0.0
+
+        score = round(0.6 * vec_score + 0.4 * kw_score, 4)
+        if not query.strip() or kw_hits > 0 or vec_score > 0.15:
+            results.append(
+                {
+                    "id": str(row["id"]),
+                    "subject": row["subject"],
+                    "category": row["category"],
+                    "confidence": float(row["confidence"]),
+                    "snippet": content[:320],
+                    "score": score,
+                }
+            )
+
+    results.sort(key=lambda r: r["score"], reverse=True)
+    return results[:limit]
