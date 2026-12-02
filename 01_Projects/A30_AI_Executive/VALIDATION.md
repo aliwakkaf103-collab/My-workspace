@@ -571,3 +571,22 @@ No production NATS/JetStream, event consumer, privileged dead-letter review path
 - Neon read-only state: Alembic 0011_user_token_version; 34 public tables; 30 RLS-enabled and FORCE-RLS tables; 31 policies; 6 users, 6 tenants, 6 memberships, 6 projects across 6 tenants, 4 tasks, 0 notifications, 8 outbox rows (all published). The production schema lacks inbox_events, event_dead_letters, and all three new outbox columns; migrations 0012–0014 are not applied. No production mutation occurred.
 - The PR branch is reconciled with current main's PostgreSQL context/audit fixes and chat reply code. The owner-deferred off-site backup workflow and R2/age script changes have been removed from the branch; no off-site resources or credentials exist.
 - Render was not inspected because no workspace was selected. No production NATS, provider approval/email delivery, independent worker, Android release signing/device acceptance, privileged dead-letter review, or full release acceptance is evidenced.
+
+
+## Exact-head validation — PR #49, 2026-12-02 06:21 UTC
+
+- Tested implementation head: `827a64659b2c3816ce25b5761f788cdc72267082` on `feat/a30-integrated-retrieval-event-delivery`; base main: `ce7f59421287c94012058e191fe02be298805698`.
+- Exact-head GitHub Actions run [46823395327](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46823395327) completed successfully with all six jobs: Python unit/contract/security, dependency/secret/container security, Web production build/Playwright, PostgreSQL migrations/tenant RLS, Android Kotlin tests/APK build, and workspace source validation.
+- Python suite: 137 tests passed. Ephemeral NATS JetStream suite: 4 tests passed. PostgreSQL migration/RLS suite: 16 tests passed, including tenant isolation and event inbox/dead-letter privilege tests. Web E2E: 2 Playwright tests passed. Android Gradle unit-test/build job succeeded and assembled debug/release APKs.
+- Artifacts: `a30-workspace-android-apks` ID `15577301263`; `a30-workspace-android-r8-mapping` ID `15576558561`; Web dist and PostHog source-map artifacts also uploaded. Retention ends 2027-03-02. Owner release-keystore restore was skipped; no owner-signed release or physical-device test is established.
+- New regressions passed: consumer skips a message whose canonical outbox row is already dead-lettered; stale-agent scan cannot overwrite a heartbeat refreshed after its initial scan. PostgreSQL consumption now locks the outbox row before applying the notification effect, serializing it against terminal dead-letter handling.
+- The six-job result validates this PR head only. It does not deploy or migrate production, provision NATS, approve email-provider terms, sign the Android release, or satisfy independent review/release gates.
+
+### Production checks at this checkpoint (read-only)
+- Cloudflare Pages production deployment `09fae583` succeeded from main `ce7f594...`; PR previews are disabled. Uptime run [46819652105](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46819652105) returned HTTP 200 for the homepage, direct API readiness, and same-origin API proxy.
+- Neon project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated`: migration marker completed, Alembic `0011_user_token_version`, 34 public tables, 30 FORCE-RLS tables, 31 policies; global counts 6 users, 6 tenants, 6 memberships, 6 projects, 4 tasks, 0 notifications, 8 outbox events.
+- Production has no `inbox_events` or `event_dead_letters` and no PR columns `consumer_acknowledged_at`, `stream_message_id`, or `dead_lettered_at`. Migrations 0012–0014 remain unapplied. No production data/schema was changed.
+- Render was not inspected because no workspace is selected. Last recorded Render PostgreSQL Free expiry: 2026-12-24; recheck through the authorized workspace.
+
+### Remaining acceptance gates
+Production NATS/JetStream provisioning and live event-path acceptance; privileged dead-letter review/replay; approved verified email sender and real delivery; independent always-on worker; active-tenant first-project workflow acceptance; owner-controlled Android release signing and physical Galaxy A30/Android 11 validation; monitoring/alerting and measured RPO/RTO; independent penetration/load testing; rollback evidence; independent PR review; and final production release approval. Off-site encrypted backup/restore remains owner-deferred. PR #49 remains unmerged and undeployed.
