@@ -1,23 +1,34 @@
 """AI auto-titles for conversations.
 
-After the first real exchange (one user message plus the assistant reply) a short title
-(max 3 words, same language as the conversation) is generated with one cheap model call.
+A short title (max 3 words, same language as the conversation) is generated with one cheap model
+call once the conversation has about 10 messages (a greeting-only opening gives a useless title).
 Rules:
-  * only while the title is still the default or empty (never overwrites a user-typed or edited title);
-  * the overwrite guard is also in the UPDATE statement itself, so a concurrent manual rename wins;
-  * one attempt per conversation: it is only tried when the conversation has exactly one user message,
-    so a failure keeps the default title and is never retried;
+  * before FIRST_TITLE_AT messages the default title stays (neutral placeholder);
+  * the first title is only set while the title is still the default or empty, and it is tried again
+    on later replies (up to RETRY_UNTIL messages) if the model call failed;
+  * a title this module set may be refreshed every REFRESH_EVERY messages, and only when the topic
+    clearly changed (the model is told to repeat the current title otherwise);
+  * a manually typed/edited title is never touched. Ownership is recorded as an audit event
+    (conversation.autotitled, metadata title + message count); the title counts as automatic only
+    while it still equals the last recorded one, so any manual rename makes it manual (no schema change);
+  * the overwrite guard is repeated inside the UPDATE statement, so a concurrent manual rename wins;
   * any error (provider, parsing, database) is swallowed and returns None.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, Callable
 
 DEFAULT_TITLES: tuple[str, ...] = ("", "محادثة جديدة", "New conversation", "New Conversation")
 MAX_WORDS = 3
 MAX_CHARS = 40
+FIRST_TITLE_AT = 10
+RETRY_UNTIL = 16
+REFRESH_EVERY = 20
+CONTEXT_MESSAGES = 10
+AUDIT_ACTION = "conversation.autotitled"
 
 TITLE_SYSTEM_PROMPT = (
     "أعطِ عنواناً قصيراً جداً لهذه المحادثة يلخص الفكرة الأساسية فيها، من كلمتين إلى ثلاث كلمات كحد أقصى. "
@@ -54,49 +65,128 @@ def clean_title(raw: Any) -> str:
     return text
 
 
+REFRESH_SYSTEM_PROMPT = (
+    "هذه محادثة لها عنوان حالي. إذا ما زال العنوان يصف موضوع المحادثة فأعد العنوان الحالي كما هو حرفياً. "
+    "غيّره فقط إذا تغيّر الموضوع بوضوح، وفي هذه الحالة أعطِ عنواناً جديداً من كلمتين إلى ثلاث كلمات بلغة المستخدم. "
+    "رد بالعنوان فقط بدون تنصيص ولا شرح. "
+    "If the current title still fits, repeat it exactly; change it only when the topic clearly changed (2-3 words, user's language). Reply with the title only."
+)
+
+
+def _latest_auto_record(conn: Any, tenant_id: str, conversation_id: str) -> dict[str, Any] | None:
+    from uuid import UUID
+
+    try:
+        rid = str(UUID(str(conversation_id)))
+    except (ValueError, AttributeError):
+        rid = str(conversation_id)
+    row = conn.execute(
+        "SELECT metadata FROM audit_events WHERE tenant_id = ? AND action = ? AND resource_id = ? ORDER BY occurred_at DESC LIMIT 1",
+        (tenant_id, AUDIT_ACTION, rid),
+    ).fetchone()
+    if not row:
+        return None
+    try:
+        meta = json.loads(row["metadata"]) if isinstance(row["metadata"], str) else dict(row["metadata"] or {})
+    except Exception:
+        return None
+    return meta if isinstance(meta, dict) else None
+
+
+def _record(conn: Any, tenant_id: str, conversation_id: str, title: str, total: int) -> None:
+    try:
+        from app.helpers import record_audit_event
+
+        record_audit_event(
+            conn,
+            tenant_id=tenant_id,
+            actor_type="system",
+            actor_id=None,
+            action=AUDIT_ACTION,
+            resource_type="conversation",
+            resource_id=conversation_id,
+            outcome="success",
+            metadata={"title": title, "messages": total},
+        )
+    except Exception:
+        pass
+
+
 def maybe_autotitle(
     conn: Any,
     tenant_id: str,
     conversation_id: str,
-    user_text: str,
-    reply_text: str,
     generate: Callable[[list[tuple[str, str]]], str],
 ) -> str | None:
-    """Try to auto-name the conversation. Returns the new title, or None if nothing was changed.
+    """Try to auto-name (or refresh the auto-name of) the conversation. Returns the new title, or None.
 
-    `generate` takes [(role, content), ...] and returns the model text; it may raise.
+    Call it after the assistant reply is stored. `generate` takes [(role, content), ...] and returns
+    the model text; it may raise.
     """
     try:
         conv = conn.execute(
             "SELECT title FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, tenant_id)
         ).fetchone()
-        if not conv or not is_default_title(conv["title"]):
+        if not conv:
             return None
-        counts = conn.execute(
-            "SELECT COUNT(*) AS n FROM messages WHERE tenant_id = ? AND conversation_id = ? AND sender_type = 'user'",
-            (tenant_id, conversation_id),
-        ).fetchone()
-        if int(counts["n"]) != 1:
-            return None  # first exchange only: a failed attempt is not retried on later messages
-        raw = generate(
-            [
-                ("system", TITLE_SYSTEM_PROMPT),
-                ("user", f"{user_text[:600]}\n---\n{reply_text[:600]}"),
-            ]
+        current = str(conv["title"] or "").strip()
+        total = int(
+            conn.execute(
+                "SELECT COUNT(*) AS n FROM messages WHERE tenant_id = ? AND conversation_id = ?",
+                (tenant_id, conversation_id),
+            ).fetchone()["n"]
         )
+        refresh = False
+        if is_default_title(current):
+            if total < FIRST_TITLE_AT or total > RETRY_UNTIL:
+                return None
+        else:
+            rec = _latest_auto_record(conn, tenant_id, conversation_id)
+            if not rec or str(rec.get("title", "")).strip() != current:
+                return None  # typed or edited by the user: never touched
+            if total < int(rec.get("messages") or 0) + REFRESH_EVERY:
+                return None
+            refresh = True
+
+        order = "DESC" if refresh else "ASC"
+        rows = conn.execute(
+            f"SELECT sender_type, content FROM messages WHERE tenant_id = ? AND conversation_id = ? ORDER BY sequence_no {order} LIMIT ?",
+            (tenant_id, conversation_id, CONTEXT_MESSAGES),
+        ).fetchall()
+        if refresh:
+            rows = list(reversed(rows))
+        transcript = "\n".join(
+            f"{'User' if r['sender_type'] == 'user' else 'Assistant'}: {str(r['content'])[:300]}" for r in rows
+        )
+        if refresh:
+            raw = generate([("system", REFRESH_SYSTEM_PROMPT), ("user", f"Current title: {current}\n---\n{transcript}")])
+        else:
+            raw = generate([("system", TITLE_SYSTEM_PROMPT), ("user", transcript)])
         title = clean_title(raw)
         if not title or is_default_title(title):
             return None
-        placeholders = ",".join("?" for _ in DEFAULT_TITLES)
-        # The guard repeats in SQL so a manual rename made meanwhile is never overwritten.
-        conn.execute(
-            f"UPDATE conversations SET title = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND title IN ({placeholders})",
-            (title, _now(), conversation_id, tenant_id, *DEFAULT_TITLES),
-        )
+        if refresh:
+            if title == current:
+                _record(conn, tenant_id, conversation_id, current, total)  # re-check only after another REFRESH_EVERY
+                return None
+            conn.execute(
+                "UPDATE conversations SET title = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND title = ?",
+                (title, _now(), conversation_id, tenant_id, current),
+            )
+        else:
+            placeholders = ",".join("?" for _ in DEFAULT_TITLES)
+            # The guard repeats in SQL so a manual rename made meanwhile is never overwritten.
+            conn.execute(
+                f"UPDATE conversations SET title = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND title IN ({placeholders})",
+                (title, _now(), conversation_id, tenant_id, *DEFAULT_TITLES),
+            )
         check = conn.execute(
             "SELECT title FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, tenant_id)
         ).fetchone()
-        return title if check and check["title"] == title else None
+        if check and check["title"] == title:
+            _record(conn, tenant_id, conversation_id, title, total)
+            return title
+        return None
     except Exception:
         return None
 
