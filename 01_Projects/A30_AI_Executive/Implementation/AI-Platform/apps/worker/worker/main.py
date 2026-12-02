@@ -164,6 +164,27 @@ def _default_model_provider() -> Any:
     return MockModelProvider()
 
 
+def _knowledge_search_handler(payload: dict, *, tenant_id: str) -> dict:
+    """Real tenant-scoped knowledge/memory search backing the knowledge_search tool."""
+    from app.services.knowledge import hybrid_knowledge_search
+
+    with db_session(tenant_id=tenant_id) as conn:
+        items = hybrid_knowledge_search(conn, tenant_id=tenant_id, query=str(payload.get("query", "")), limit=5)
+    return {"query": payload.get("query", ""), "matches": items}
+
+
+def _wire_knowledge_tool(gateway, tenant_id: str) -> None:
+    """Re-register knowledge_search with a handler bound to this tenant (ToolDefinition is frozen)."""
+    import dataclasses
+
+    tool = gateway._registry.get("knowledge_search")
+    if tool is None:
+        return
+    gateway._registry["knowledge_search"] = dataclasses.replace(
+        tool, handler=lambda p, _tid=tenant_id: _knowledge_search_handler(p, tenant_id=_tid)
+    )
+
+
 def process_pending_tasks(
     model_provider: Any | None = None,
     tool_gateway: Any | None = None,
@@ -316,6 +337,7 @@ def process_pending_tasks(
                             tool_payload = {"document_ref": task["title"][:200], "step_id": str(step.get("step_id", "step-1"))}
 
                         if prod_gateway is not None:
+                            _wire_knowledge_tool(prod_gateway, tenant_id)
                             tool_res = prod_gateway.execute(
                                 tool_name,
                                 tool_payload,
