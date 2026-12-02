@@ -107,5 +107,37 @@ class TestChatReply(unittest.TestCase):
         self.assertEqual([m["sender_type"] for m in msgs], ["user"])
 
 
+    def test_secret_like_message_is_rejected_before_storage_or_model_call(self) -> None:
+        import app.main as main_module
+
+        c = self.client
+        conv_id = self._new_conversation()
+        original = main_module._generate_chat_reply
+        called = False
+
+        def should_not_run(*args, **kwargs):
+            nonlocal called
+            called = True
+            raise AssertionError("secret-like content must be rejected before provider invocation")
+
+        main_module._generate_chat_reply = should_not_run
+        try:
+            posted = c.post(
+                f"/api/v1/conversations/{conv_id}/messages",
+                json={"content": "password=not-a-real-secret"},
+                headers=self.headers,
+            )
+        finally:
+            main_module._generate_chat_reply = original
+
+        self.assertEqual(posted.status_code, 400, posted.text)
+        self.assertFalse(called)
+        messages = c.get(
+            f"/api/v1/conversations/{conv_id}/messages",
+            headers=self.headers,
+        ).json()["data"]["items"]
+        self.assertEqual(messages, [])
+
+
 if __name__ == "__main__":
     unittest.main()
