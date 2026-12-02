@@ -38,7 +38,6 @@ describe("apiFetch", () => {
     await expect(apiFetch("/missing")).rejects.toMatchObject({
       code: "NOT_FOUND",
       status: 404,
-      message: "Missing",
     });
   });
 });

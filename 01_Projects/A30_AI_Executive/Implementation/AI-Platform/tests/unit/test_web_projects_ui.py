@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "apps/web/src/App.tsx"
 SCREENS = ROOT / "apps/web/src/screens/CoreScreens.tsx"
 TRANSLATIONS = ROOT / "apps/web/src/i18n/translations.ts"
+CHROME = ROOT / "apps/web/src/components/chrome.tsx"
 KNOWLEDGE = ROOT / "apps/web/src/screens/KnowledgeAndGovernanceScreens.tsx"
 
 
@@ -14,7 +15,9 @@ class TestMultiProjectWorkspaceUI(unittest.TestCase):
     def test_project_selection_is_shared_across_project_scoped_screens(self) -> None:
         app = APP.read_text(encoding="utf-8")
         self.assertIn("const [activeProjectId, setActiveProjectId] = useState", app)
-        self.assertIn('aria-label={t("projectSelect")}', app)
+        # The project switcher moved into the shared Topbar component (layout redesign).
+        self.assertIn('aria-label={t("projectSelect")}', CHROME.read_text(encoding="utf-8"))
+        self.assertIn("<Topbar", app)
         self.assertIn("activeConversations", app)
         self.assertIn("activeTasks", app)
         self.assertIn("activeAgentInstances", app)

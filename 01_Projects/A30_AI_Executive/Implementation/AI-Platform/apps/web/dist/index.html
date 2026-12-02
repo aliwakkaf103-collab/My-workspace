@@ -4,9 +4,38 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700;800&family=Noto+Kufi+Arabic:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("ai_pref_theme");
+          if (t === "dark") t = "night";
+          if (t === "light") t = "day";
+          if (t !== "day" && t !== "night") {
+            t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
+          }
+          var h = document.documentElement;
+          h.setAttribute("data-theme", t);
+          h.classList.add("no-transitions");
+          var l = localStorage.getItem("ai_pref_lang") === "en" ? "en" : "ar";
+          h.lang = l;
+          h.dir = l === "ar" ? "rtl" : "ltr";
+          window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(function () {
+              h.classList.remove("no-transitions");
+            });
+          });
+        } catch (e) {}
+      })();
+    </script>
     <title>A30 AI Executive — مركز القيادة</title>
-    <script type="module" crossorigin src="/assets/index-59ANrrcy.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-C92YypY5.css">
+    <script type="module" crossorigin src="/assets/index-DtfEC7ev.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-D00zZf7o.css">
   </head>
   <body>
     <div id="root"></div>
