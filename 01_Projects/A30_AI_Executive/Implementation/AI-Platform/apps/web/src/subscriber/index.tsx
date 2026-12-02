@@ -2,6 +2,7 @@ import React from "react";
 import { SubscriberBudgetCard } from "./SubscriberBudgetCard";
 import { SubscriberDocumentsList } from "./SubscriberDocumentsList";
 import { SubscriberIntegrationsPage } from "./SubscriberIntegrationsPage";
+import { SubscriberNotificationsCenter } from "./SubscriberNotificationsCenter";
 import { SubscriberMemoryBrowser } from "./SubscriberMemoryBrowser";
 import { SubscriberTasksPanel } from "./SubscriberTasksPanel";
 
@@ -18,6 +19,7 @@ export function SubscriberPanels() {
       <SubscriberMemoryBrowser />
       <SubscriberDocumentsList />
       <SubscriberIntegrationsPage />
+      <SubscriberNotificationsCenter />
     </div>
   );
 }
