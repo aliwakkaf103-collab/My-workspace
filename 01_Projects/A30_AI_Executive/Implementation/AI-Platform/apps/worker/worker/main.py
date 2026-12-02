@@ -541,9 +541,61 @@ def process_pending_tasks(
                         "tokens_used": total_tokens,
                     },
                 )
+                _deliver_task_result_to_chat(conn, tenant_id=tenant_id, task=task, result_payload=result_payload, done_at=done_at)
                 log_event("task.completed", tenant_id=tenant_id, task_id=task_id, worker_id=w_id, cost_usd=total_cost)
                 processed += 1
     return processed
+
+
+def _deliver_task_result_to_chat(conn: DBConnection, *, tenant_id: str, task: Any, result_payload: dict[str, Any], done_at: str) -> None:
+    """Post a completed task's result as an agent message in the creator's chat.
+
+    Ali complained that tasks showed only "completed" with no visible result;
+    delivering the summary into chat makes every finished task visible where he
+    actually looks. Uses the creator's most recent conversation, or creates a
+    "Task results" one. Never breaks task completion on failure.
+    """
+    try:
+        summary = str(result_payload.get("summary", "")).strip()
+        if not summary:
+            return
+        title = str(task["title"])
+        created_by = str(task["created_by"])
+        conv = conn.execute(
+            "SELECT id FROM conversations WHERE tenant_id = ? AND created_by = ? ORDER BY updated_at DESC LIMIT 1",
+            (tenant_id, created_by),
+        ).fetchone()
+        if conv:
+            conv_id = str(conv["id"])
+        else:
+            conv_id = str(uuid4())
+            conn.execute(
+                """
+                INSERT INTO conversations (id, tenant_id, project_id, title, created_by, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (conv_id, tenant_id, str(task["project_id"]), "Task results", created_by, done_at, done_at),
+            )
+        model = str(result_payload.get("model", "")).strip()
+        tokens = result_payload.get("tokens_used")
+        footer_parts = [part for part in (model, f"{tokens} tokens" if tokens else "") if part]
+        footer = "\n\n- " + " | ".join(footer_parts) if footer_parts else ""
+        content = f"✅ خلصت المهمة: {title}\n\n{summary}{footer}"
+        seq_row = conn.execute(
+            "SELECT COALESCE(MAX(sequence_no), 0) AS max_seq FROM messages WHERE tenant_id = ? AND conversation_id = ?",
+            (tenant_id, conv_id),
+        ).fetchone()
+        conn.execute(
+            """
+            INSERT INTO messages (id, tenant_id, conversation_id, sequence_no, sender_type, sender_id, content, attachments, created_at)
+            VALUES (?, ?, ?, ?, 'agent', NULL, ?, '[]', ?)
+            """,
+            (str(uuid4()), tenant_id, conv_id, int(seq_row["max_seq"]) + 1, content, done_at),
+        )
+        conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (done_at, conv_id))
+        log_event("task.result_delivered_to_chat", tenant_id=tenant_id, task_id=str(task["id"]), conversation_id=conv_id)
+    except Exception:
+        log_event("task.chat_delivery_failed", tenant_id=tenant_id, task_id=str(task["id"]))
 
 
 def dispatch_outbox_events(queue: RedisTaskQueue | None = None, *, require_broker: bool = False) -> int:
