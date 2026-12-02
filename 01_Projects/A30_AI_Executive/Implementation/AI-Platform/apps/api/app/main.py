@@ -3412,6 +3412,106 @@ def start_oauth_connect(
     return ok_response(request, {"authorization_url": auth_url, "state": state, "provider": body.provider})
 
 
+@app.get("/api/v1/integrations/google/callback", summary="Browser landing endpoint for the Google OAuth consent redirect", tags=["Integrations"])
+def google_oauth_browser_callback(code: str | None = None, state: str | None = None, error: str | None = None):
+    """Complete the OAuth flow started by /integrations/connect when Google's
+    consent screen redirects the user's browser here. Unauthenticated by
+    necessity (the browser carries no session headers cross-site); the opaque
+    state value is the proof, exactly as in any server-side OAuth callback.
+    """
+    import os
+
+    from fastapi.responses import HTMLResponse
+
+    def _page(title: str, detail: str, ok: bool) -> HTMLResponse:
+        color = "#1a7f37" if ok else "#b42318"
+        return HTMLResponse(
+            f"<html><body style='font-family:sans-serif;text-align:center;padding:60px'>"
+            f"<h2 style='color:{color}'>{title}</h2><p>{detail}</p></body></html>",
+            status_code=200 if ok else 400,
+        )
+
+    if error:
+        return _page("Connection cancelled", f"Google returned: {error}", False)
+    if not code or not state:
+        return _page("Invalid callback", "Missing code or state parameter.", False)
+
+    state_digest = hash_token(state)
+    now = utc_now()
+    # oauth_states is FORCE-RLS; locate the tenant that owns this state.
+    with db_session() as scan_conn:
+        tenant_rows = scan_conn.execute("SELECT id FROM tenants WHERE status = 'active'").fetchall()
+    for trow in tenant_rows:
+        tenant_id = str(trow["id"])
+        with db_session(tenant_id=tenant_id) as conn:
+            st = conn.execute(
+                "SELECT * FROM oauth_states WHERE tenant_id = ? AND state_hash = ?",
+                (tenant_id, state_digest),
+            ).fetchone()
+            if not st:
+                continue
+            if st["used_at"] is not None or str(st["expires_at"]) < now:
+                return _page("Link expired", "This consent link was already used or expired. Please start again from the app.", False)
+
+            client_id = os.getenv("GOOGLE_OAUTH_CLIENT_ID", "")
+            client_secret = os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", "")
+            if not client_id or not client_secret:
+                return _page("Server not configured", "Google OAuth credentials are not configured on the server.", False)
+
+            try:
+                adapter = get_oauth_adapter("google")
+                token_res = adapter.exchange_code(
+                    client_id=client_id,
+                    client_secret=client_secret,
+                    code=code,
+                    redirect_uri=st["redirect_uri"],
+                    code_verifier=decrypt_secret(st["code_verifier_enc"]),
+                )
+            except Exception:
+                log_event("integrations.google_callback.exchange_failed", tenant_id=tenant_id)
+                return _page("Connection failed", "Google did not complete the token exchange. Please try again.", False)
+
+            conn.execute("UPDATE oauth_states SET used_at = ? WHERE id = ?", (now, st["id"]))
+            conn_id = str(uuid4())
+            conn.execute(
+                """
+                INSERT INTO tool_connections (id, tenant_id, provider, name, credential_ref, scopes, status, created_at, updated_at)
+                VALUES (?, ?, 'google', 'Google Account', ?, ?, 'active', ?, ?)
+                """,
+                (conn_id, tenant_id, f"oauth_vault://{conn_id}", st["scopes"], now, now),
+            )
+            conn.execute(
+                """
+                INSERT INTO oauth_tokens (id, tenant_id, user_id, connection_id, provider, access_token_enc, refresh_token_enc, scopes, expires_at, rotated_at, created_at)
+                VALUES (?, ?, ?, ?, 'google', ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(uuid4()),
+                    tenant_id,
+                    str(st["user_id"]),
+                    conn_id,
+                    encrypt_secret(token_res["access_token"]),
+                    encrypt_secret(token_res["refresh_token"]) if token_res.get("refresh_token") else None,
+                    st["scopes"],
+                    utc_after(seconds=int(token_res["expires_in"])) if token_res.get("expires_in") else None,
+                    now,
+                    now,
+                ),
+            )
+            record_audit_event(
+                conn,
+                tenant_id=tenant_id,
+                actor_type="user",
+                actor_id=str(st["user_id"]),
+                action="integration.oauth_connected",
+                resource_type="tool_connection",
+                resource_id=conn_id,
+                outcome="success",
+            )
+            return _page("Gmail connected", "A30 can now send email from your Gmail address. You can close this tab.", True)
+    return _page("Unknown state", "This consent link is not recognized. Please start again from the app.", False)
+
+
 @app.post("/api/v1/integrations/callback", summary="Complete OAuth 2.0 callback and store encrypted tokens", tags=["Integrations"])
 def finish_oauth_callback(
     request: Request,
