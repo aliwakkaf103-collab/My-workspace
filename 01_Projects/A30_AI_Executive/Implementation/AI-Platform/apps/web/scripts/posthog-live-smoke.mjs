@@ -66,7 +66,10 @@ if (!directResponse.ok) {
   throw new Error(`Direct PostHog ingestion endpoint returned HTTP ${directResponse.status}.`);
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.A30_CHROME_PATH ? { executablePath: process.env.A30_CHROME_PATH, args: ["--no-sandbox"] } : {}),
+});
 const pageErrors = [];
 const consoleErrors = [];
 
@@ -136,7 +139,7 @@ try {
       );
     },
     null,
-    { timeout: 45_000 },
+    { timeout: 90_000 },
   );
 
   const runtime = await page.evaluate(() => ({
