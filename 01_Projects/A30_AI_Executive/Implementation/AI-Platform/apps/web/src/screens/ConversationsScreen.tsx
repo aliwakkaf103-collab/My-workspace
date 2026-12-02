@@ -1,0 +1,395 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { apiFetch, ApiList } from "../api/client";
+import { Badge, Button, ConfirmDialog, StateBanner } from "../components/ui";
+import { IconCaret, IconChat, IconClose } from "../components/icons";
+import { useI18n } from "../i18n/I18nContext";
+import { relativeTime } from "./CoreScreens";
+
+type Row = Record<string, unknown>;
+type SearchHit = {
+  conversation_id: string;
+  title: string;
+  snippet: string;
+  marks: number[][];
+  message_id: string | null;
+  title_match: boolean;
+};
+
+function Highlighted({ text, marks }: { text: string; marks: number[][] }) {
+  if (!marks.length) return <>{text}</>;
+  const parts: React.ReactNode[] = [];
+  let cursor = 0;
+  marks.forEach(([s, e], i) => {
+    if (s > cursor) parts.push(text.slice(cursor, s));
+    parts.push(<mark key={i} className="conv-mark">{text.slice(s, e)}</mark>);
+    cursor = e;
+  });
+  if (cursor < text.length) parts.push(text.slice(cursor));
+  return <>{parts}</>;
+}
+
+export function ConversationsScreen({
+  projectId,
+  conversations,
+  onReload,
+  startView = "chat",
+  resetKey = 0,
+}: {
+  projectId: string;
+  conversations: Row[];
+  onReload: () => Promise<void>;
+  startView?: "chat" | "list";
+  resetKey?: number;
+}) {
+  const { t, lang } = useI18n();
+  const [view, setView] = useState<"chat" | "list">(startView);
+  const [selectedId, setSelectedId] = useState("");
+  const [messages, setMessages] = useState<Row[]>([]);
+  const [content, setContent] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [renameTarget, setRenameTarget] = useState<{ id: string; value: string } | null>(null);
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [searchMode, setSearchMode] = useState("text");
+  const [searching, setSearching] = useState(false);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const messagesRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const startDraft = useCallback(() => {
+    setSelectedId("");
+    setMessages([]);
+    setContent("");
+    setError(null);
+    setRenameTarget(null);
+    setHighlightId(null);
+  }, []);
+
+  // Entering via the conversations tab (or sidebar) = fresh empty chat; via history = the list.
+  useEffect(() => {
+    startDraft();
+    setView(startView);
+    setQuery("");
+    setHits(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey, startView, projectId]);
+
+  useEffect(() => {
+    if (menuId === null) return undefined;
+    const onDown = (event: MouseEvent | TouchEvent) => {
+      if (listRef.current && !(event.target as HTMLElement).closest(".conv-menu, .conv-menu-btn")) setMenuId(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuId(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuId]);
+
+  // Debounced search (explicit typing pause; the server only spends a model call when plain matches are scarce).
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) {
+      setHits(null);
+      setSearching(false);
+      return undefined;
+    }
+    setSearching(true);
+    let alive = true;
+    const id = window.setTimeout(async () => {
+      try {
+        const res = await apiFetch<{ items: SearchHit[]; mode: string }>(
+          `/conversations/search?q=${encodeURIComponent(q)}${projectId ? `&project_id=${encodeURIComponent(projectId)}` : ""}`,
+        );
+        if (alive) {
+          setHits(res.items);
+          setSearchMode(res.mode);
+        }
+      } catch (err) {
+        if (alive) {
+          setHits([]);
+          setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+        }
+      } finally {
+        if (alive) setSearching(false);
+      }
+    }, 400);
+    return () => {
+      alive = false;
+      window.clearTimeout(id);
+    };
+  }, [query, projectId, t]);
+
+  async function loadMessages(id: string): Promise<Row[]> {
+    const all: Row[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < 5; page += 1) {
+      const res: ApiList = await apiFetch<ApiList>(`/conversations/${id}/messages?limit=100${cursor ? `&cursor=${cursor}` : ""}`);
+      all.push(...res.items);
+      if (!res.next_cursor) break;
+      cursor = res.next_cursor;
+    }
+    return all;
+  }
+
+  async function openConversation(id: string, targetMessageId: string | null = null) {
+    setError(null);
+    setSelectedId(id);
+    setRenameTarget(null);
+    setHighlightId(targetMessageId);
+    setView("chat");
+    try {
+      setMessages(await loadMessages(id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    }
+  }
+
+  // After messages render: jump to the matched message from search, else to the latest message.
+  useEffect(() => {
+    const box = messagesRef.current;
+    if (!box || messages.length === 0) return;
+    if (highlightId) {
+      const el = document.getElementById(`msg-${highlightId}`);
+      if (el) {
+        el.scrollIntoView({ block: "center" });
+        return;
+      }
+      box.scrollTop = 0; // match is beyond the loaded window: land on the conversation top
+      return;
+    }
+    box.scrollTop = box.scrollHeight;
+  }, [messages, highlightId, view]);
+
+  async function handleSend(e: React.FormEvent) {
+    e.preventDefault();
+    const text = content.trim();
+    if (!text || !projectId || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      let id = selectedId;
+      if (!id) {
+        // Create-on-first-message: no empty dead conversations pile up. No title -> the AI names it.
+        const created = await apiFetch<{ id: string }>("/conversations", { method: "POST", body: JSON.stringify({ project_id: projectId }) });
+        id = created.id;
+        setSelectedId(id);
+      }
+      setHighlightId(null);
+      await apiFetch(`/conversations/${id}/messages`, { method: "POST", body: JSON.stringify({ content: text }) });
+      setContent("");
+      setMessages(await loadMessages(id));
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function submitRename(e: React.FormEvent) {
+    e.preventDefault();
+    if (!renameTarget || !renameTarget.value.trim()) return;
+    setError(null);
+    try {
+      await apiFetch(`/conversations/${renameTarget.id}`, { method: "PATCH", body: JSON.stringify({ title: renameTarget.value.trim() }) });
+      setRenameTarget(null);
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    }
+  }
+
+  async function handleDelete() {
+    if (!confirmDeleteId) return;
+    setError(null);
+    try {
+      await apiFetch(`/conversations/${confirmDeleteId}`, { method: "DELETE" });
+      if (selectedId === confirmDeleteId) startDraft();
+      setConfirmDeleteId(null);
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    }
+  }
+
+  const current = conversations.find((c) => String(c.id) === selectedId);
+  const currentTitle = selectedId ? String(current?.title || t("newChat")) : t("newChat");
+
+  const banner = (
+    <>
+      {error && <StateBanner tone="error" message={error} />}
+      {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
+    </>
+  );
+
+  const confirm = (
+    <ConfirmDialog
+      open={confirmDeleteId !== null}
+      title={t("confirmSensitiveTitle")}
+      message={t("confirmDeleteMsg")}
+      confirmLabel={t("confirm")}
+      cancelLabel={t("cancel")}
+      onCancel={() => setConfirmDeleteId(null)}
+      onConfirm={handleDelete}
+    />
+  );
+
+  if (view === "chat") {
+    return (
+      <div className="conv-view">
+        {banner}
+        <section className="card conv-chat">
+          <div className="conv-header">
+            <button type="button" className="conv-back" onClick={() => setView("list")}>
+              <IconCaret className="conv-back-icon" />
+              <span>{t("back")}</span>
+            </button>
+            {renameTarget && renameTarget.id === selectedId ? (
+              <form onSubmit={submitRename} className="conv-rename-form">
+                <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id: selectedId, value: e.target.value })} aria-label={t("renameConv")} />
+                <Button type="submit" className="btn btn-primary btn-mini" disabled={!renameTarget.value.trim()}>{t("save")}</Button>
+                <Button type="button" variant="secondary" className="btn btn-secondary btn-mini" onClick={() => setRenameTarget(null)}>{t("cancel")}</Button>
+              </form>
+            ) : (
+              <>
+                <h2 className="conv-title" dir="auto">{currentTitle}</h2>
+                {selectedId && (
+                  <button type="button" className="icon-btn" aria-label={t("renameConv")} title={t("renameConv")} onClick={() => setRenameTarget({ id: selectedId, value: String(current?.title || "") })}>
+                    ✎
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+          <div className="conv-messages" ref={messagesRef}>
+            {messages.length === 0 ? (
+              <div className="conv-empty">
+                <IconChat width={28} height={28} />
+                <p>{t("startChatHint")}</p>
+              </div>
+            ) : (
+              messages.map((m) => {
+                const mine = m.sender_type === "user";
+                const atts = Array.isArray(m.attachments) ? (m.attachments as Row[]) : [];
+                const sources = atts.filter((a) => a && a.type === "grounding_source");
+                return (
+                  <div key={String(m.id)} id={`msg-${String(m.id)}`} className={`msg ${mine ? "msg-mine" : "msg-agent"} ${highlightId === String(m.id) ? "msg-flash" : ""}`}>
+                    <span className="msg-who">{mine ? t("senderYou") : t("senderA30")}</span>
+                    <span dir="auto" className="msg-text">{String(m.content)}</span>
+                    {sources.length > 0 && (
+                      <div className="msg-sources">
+                        {sources.map((s, i) => (
+                          <Badge key={i}>{s.kind === "document" ? t("sourceDoc") : t("sourceMemory")}: {String(s.label)}</Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+          <form onSubmit={handleSend} className="conv-composer">
+            <input className="input" dir="auto" value={content} onChange={(e) => setContent(e.target.value)} placeholder={t("messagePlaceholder")} disabled={!projectId || sending} />
+            <Button type="submit" disabled={!projectId || sending || !content.trim()}>{t("send")}</Button>
+          </form>
+        </section>
+        {confirm}
+      </div>
+    );
+  }
+
+  const searching_ = query.trim().length > 0;
+  return (
+    <div className="conv-view">
+      {banner}
+      <section className="card conv-list-card" ref={listRef}>
+        <div className="conv-toolbar">
+          <input
+            type="search"
+            className="input conv-search"
+            dir="auto"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("searchConvs")}
+            aria-label={t("searchConvs")}
+            disabled={!projectId}
+          />
+          <Button onClick={() => { startDraft(); setView("chat"); }} disabled={!projectId}>+ {t("newChat")}</Button>
+        </div>
+
+        {searching_ ? (
+          <div className="conv-list" aria-live="polite">
+            {searchMode === "text+ai" && hits && hits.length > 0 && <div className="conv-note"><Badge>{t("searchExpanded")}</Badge></div>}
+            {searching && !hits && <p className="muted-text">{t("loadingData")}</p>}
+            {hits && hits.length === 0 && !searching && <p className="muted-text conv-empty-note">{t("noResults")}</p>}
+            {(hits || []).map((h) => (
+              <button key={h.conversation_id} type="button" className="conv-row conv-row-btn" onClick={() => openConversation(h.conversation_id, h.message_id)}>
+                <span className="conv-avatar" aria-hidden="true">{(h.title.trim()[0] || "?").toUpperCase()}</span>
+                <span className="conv-main">
+                  <span className="conv-title-line" dir="auto">{h.title}</span>
+                  <span className="conv-snippet" dir="auto"><Highlighted text={h.snippet} marks={h.marks} /></span>
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="conv-list">
+            {conversations.length === 0 && <p className="muted-text conv-empty-note">{t("noConversations")}</p>}
+            {conversations.map((c) => {
+              const id = String(c.id);
+              const renaming = renameTarget?.id === id;
+              const preview = String(c.last_message || "");
+              const when = relativeTime(c.last_message_at || c.created_at, t, lang);
+              return (
+                <div key={id} className="conv-row">
+                  {renaming ? (
+                    <form onSubmit={submitRename} className="conv-rename-form conv-rename-row">
+                      <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id, value: e.target.value })} aria-label={t("renameConv")} />
+                      <Button type="submit" className="btn btn-primary btn-mini" disabled={!renameTarget.value.trim()}>{t("save")}</Button>
+                      <button type="button" className="icon-btn" aria-label={t("cancel")} onClick={() => setRenameTarget(null)}><IconClose /></button>
+                    </form>
+                  ) : (
+                    <>
+                      <button type="button" className="conv-row-btn" onClick={() => openConversation(id)}>
+                        <span className="conv-avatar" aria-hidden="true">{(String(c.title || "?").trim()[0] || "?").toUpperCase()}</span>
+                        <span className="conv-main">
+                          <span className="conv-title-line" dir="auto">{String(c.title)}</span>
+                          <span className="conv-preview" dir="auto">
+                            {preview ? (c.last_message_sender === "user" ? t("youPrefix") : "") + preview : "\u00a0"}
+                          </span>
+                        </span>
+                        <span className="conv-time">{when}</span>
+                      </button>
+                      <div className="conv-menu-wrap">
+                        <button type="button" className="conv-menu-btn" aria-label={t("rowMenu")} aria-haspopup="menu" aria-expanded={menuId === id} onClick={() => setMenuId(menuId === id ? null : id)}>
+                          ⋯
+                        </button>
+                        {menuId === id && (
+                          <div className="conv-menu" role="menu">
+                            <button type="button" role="menuitem" onClick={() => { setMenuId(null); setRenameTarget({ id, value: String(c.title || "") }); }}>{t("renameConv")}</button>
+                            <button type="button" role="menuitem" className="danger" onClick={() => { setMenuId(null); setConfirmDeleteId(id); }}>{t("delete")}</button>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+      {confirm}
+    </div>
+  );
+}
