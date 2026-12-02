@@ -3,6 +3,8 @@ import { apiFetch, ApiList } from "../api/client";
 import { Badge, Button, ConfirmDialog, StateBanner } from "../components/ui";
 import { IconCaret, IconChat, IconClose } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
+import { VoiceRecorderButton } from "../voice/VoiceRecorderButton";
+import { TtsPlayButton } from "../voice/TtsPlayButton";
 import { relativeTime } from "./CoreScreens";
 
 type Row = Record<string, unknown>;
@@ -82,6 +84,8 @@ export function ConversationsScreen({
   const [messages, setMessages] = useState<Row[]>([]);
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
+  const [voiceAutoplayId, setVoiceAutoplayId] = useState<string | null>(null);
+  const voiceDraftRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
@@ -215,6 +219,11 @@ export function ConversationsScreen({
     e.preventDefault();
     const text = content.trim();
     if (!text || !projectId || sending) return;
+    // A composer filled by voice transcription counts as a voice send: the
+    // reply then autoplays its TTS audio (Ali is voice-first).
+    const sentViaVoice = voiceDraftRef.current;
+    voiceDraftRef.current = false;
+    setVoiceAutoplayId(null);
     setSending(true);
     setError(null);
     try {
@@ -228,7 +237,12 @@ export function ConversationsScreen({
       setHighlightId(null);
       await apiFetch(`/conversations/${id}/messages`, { method: "POST", body: JSON.stringify({ content: text }) });
       setContent("");
-      setMessages(await loadMessages(id));
+      const loaded = await loadMessages(id);
+      setMessages(loaded);
+      if (sentViaVoice) {
+        const lastReply = [...loaded].reverse().find((m) => m.sender_type !== "user");
+        if (lastReply) setVoiceAutoplayId(String(lastReply.id));
+      }
       await onReload();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
@@ -332,6 +346,7 @@ export function ConversationsScreen({
                   <div key={String(m.id)} id={`msg-${String(m.id)}`} className={`msg ${mine ? "msg-mine" : "msg-agent"} ${highlightId === String(m.id) ? "msg-flash" : ""}`}>
                     <span className="msg-who">{mine ? t("senderYou") : t("senderA30")}</span>
                     <span dir="auto" className="msg-text">{String(m.content)}</span>
+                    {!mine && <TtsPlayButton text={String(m.content)} autoplay={voiceAutoplayId === String(m.id)} />}
                     {sources.length > 0 && <MessageSources sources={sources} />}
                   </div>
                 );
@@ -339,6 +354,14 @@ export function ConversationsScreen({
             )}
           </div>
           <form onSubmit={handleSend} className="conv-composer">
+            <VoiceRecorderButton
+              disabled={!projectId || sending}
+              onText={(text) => {
+                voiceDraftRef.current = true;
+                setContent((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+              }}
+              onError={(message) => setError(message)}
+            />
             <input className="input" dir="auto" value={content} onChange={(e) => setContent(e.target.value)} placeholder={t("messagePlaceholder")} disabled={!projectId || sending} />
             <Button type="submit" disabled={!projectId || sending || !content.trim()}>{t("send")}</Button>
           </form>

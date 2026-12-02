@@ -1299,3 +1299,42 @@ a {
 .nav-new-chat {
   font-weight: 800;
 }
+
+/* Voice chat (multimodal A): mic in composer, tap-to-play on replies. */
+.voice-mic-btn,
+.voice-play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.voice-mic-btn:disabled,
+.voice-play-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.voice-mic-recording {
+  background: var(--tint-danger);
+  border-color: var(--danger);
+  animation: voice-pulse 1.2s ease-in-out infinite;
+}
+.voice-play-btn {
+  min-width: 32px;
+  height: 32px;
+  font-size: 14px;
+  margin-top: 4px;
+  background: transparent;
+}
+@keyframes voice-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--tint-danger); }
+  50% { box-shadow: 0 0 0 6px var(--tint-danger); }
+}
