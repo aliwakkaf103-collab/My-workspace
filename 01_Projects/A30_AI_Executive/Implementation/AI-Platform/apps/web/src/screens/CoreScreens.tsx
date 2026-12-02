@@ -375,9 +375,12 @@ export function ConversationsScreen({
   const [content, setContent] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState("");
 
   useEffect(() => {
     setSelectedId("");
+    setRenaming(false);
     setMessages([]);
     setError(null);
     setConfirmDeleteId(null);
@@ -385,18 +388,20 @@ export function ConversationsScreen({
 
   async function selectConv(id: string) {
     setSelectedId(id);
+    setRenaming(false);
     const res = await apiFetch<ApiList>(`/conversations/${id}/messages`);
     setMessages(res.items);
   }
 
   async function handleCreateConv(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim() || !projectId) return;
+    if (!projectId) return;
     setError(null);
     try {
+      // The title is optional: when empty the server keeps the default and the AI names the chat after the first exchange.
       const created = await apiFetch<{ id: string }>("/conversations", {
         method: "POST",
-        body: JSON.stringify({ project_id: projectId, title: title.trim() }),
+        body: JSON.stringify(title.trim() ? { project_id: projectId, title: title.trim() } : { project_id: projectId }),
       });
       setTitle("");
       await onReload();
@@ -431,6 +436,21 @@ export function ConversationsScreen({
     });
     setContent("");
     await selectConv(selectedId);
+    await onReload(); // picks up an AI-generated title after the first exchange
+  }
+
+  async function handleRename(e: React.FormEvent) {
+    e.preventDefault();
+    const next = renameValue.trim();
+    if (!selectedId || !next) return;
+    setError(null);
+    try {
+      await apiFetch(`/conversations/${selectedId}`, { method: "PATCH", body: JSON.stringify({ title: next }) });
+      setRenaming(false);
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    }
   }
 
   return (
@@ -457,6 +477,26 @@ export function ConversationsScreen({
         </div>
         {selectedId && (
           <div>
+            {renaming ? (
+              <form onSubmit={handleRename} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+                <input className="input" dir="auto" value={renameValue} onChange={(e) => setRenameValue(e.target.value)} maxLength={200} aria-label={t("renameConv")} />
+                <Button type="submit" disabled={!renameValue.trim()}>{t("save")}</Button>
+                <Button type="button" variant="secondary" onClick={() => setRenaming(false)}>{t("cancel")}</Button>
+              </form>
+            ) : (
+              <div style={{ marginBottom: 12 }}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setRenameValue(String(conversations.find((c) => String(c.id) === selectedId)?.title || ""));
+                    setRenaming(true);
+                  }}
+                >
+                  ✎ {t("renameConv")}
+                </Button>
+              </div>
+            )}
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12, maxHeight: 320, overflowY: "auto" }}>
               {messages.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : messages.map((m) => (
                 <div key={String(m.id)} style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8 }}>
