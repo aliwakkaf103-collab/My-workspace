@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { apiFetch, friendlyError } from "../api/client";
+import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, SectionHeader, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -235,7 +236,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       {/* Authorized Assets */}
       <Card>
         <SectionHeader title={t("socAssetsTitle")} />
-        <form onSubmit={handleRegisterAsset} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
+        <form onSubmit={guardedSubmit("soc:handleRegisterAsset:1", handleRegisterAsset)} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
           <select value={assetType} onChange={(e) => setAssetType(e.target.value)} className="input">
             <option value="domain">domain</option>
             <option value="ip_cidr">ip_cidr</option>
@@ -274,7 +275,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 12 }}>
         <Card>
           <SectionHeader title={t("socEventsTitle")} />
-          <form onSubmit={handleIngestEvent} style={{ display: "grid", gap: 8, marginBottom: 12 }}>
+          <form onSubmit={guardedSubmit("soc:handleIngestEvent:2", handleIngestEvent)} style={{ display: "grid", gap: 8, marginBottom: 12 }}>
             <select className="input" value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>
               <option value="">{t("socSelectAsset")}</option>
               {activeAssets.map((a) => (
@@ -301,7 +302,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
 
         <Card>
           <SectionHeader title={t("socRulesTitle")} />
-          <form onSubmit={handleCreateRule} style={{ display: "grid", gap: 8, marginBottom: 12 }}>
+          <form onSubmit={guardedSubmit("soc:handleCreateRule:3", handleCreateRule)} style={{ display: "grid", gap: 8, marginBottom: 12 }}>
             <input className="input" value={ruleKey} onChange={(e) => setRuleKey(e.target.value)} placeholder="rule_key" required />
             <input className="input" value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder={t("socRuleName")} required />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
@@ -330,7 +331,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       {/* Incidents & Human-Approved Responses */}
       <Card>
         <SectionHeader title={t("socIncidentsTitle")} />
-        <form onSubmit={handleCorrelateIncident} style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+        <form onSubmit={guardedSubmit("soc:handleCorrelateIncident:4", handleCorrelateIncident)} style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
           <input className="input" value={incidentTitle} onChange={(e) => setIncidentTitle(e.target.value)} placeholder={t("socIncidentTitlePlaceholder")} style={{ flex: 1 }} />
           <Button type="submit">{t("socRunCorrelation")}</Button>
         </form>

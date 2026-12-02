@@ -1500,3 +1500,8 @@ a {
 .main-content:focus {
   outline: none;
 }
+
+form[data-busy] button[type="submit"] {
+  opacity: 0.6;
+  pointer-events: none;
+}
