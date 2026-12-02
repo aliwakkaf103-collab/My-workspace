@@ -1338,3 +1338,7 @@ a {
   0%, 100% { box-shadow: 0 0 0 0 var(--tint-danger); }
   50% { box-shadow: 0 0 0 6px var(--tint-danger); }
 }
+
+.table-wrap[hidden] {
+  display: none;
+}
