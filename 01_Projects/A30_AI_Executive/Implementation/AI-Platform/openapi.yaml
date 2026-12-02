@@ -4505,6 +4505,44 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
       security:
       - HTTPBearer: []
+  /api/v1/integrations/google/callback:
+    get:
+      tags:
+      - Integrations
+      summary: Browser landing endpoint for the Google OAuth consent redirect
+      operationId: google_oauth_browser_callback_api_v1_integrations_google_callback_get
+      parameters:
+      - required: false
+        schema:
+          title: Code
+          type: string
+        name: code
+        in: query
+      - required: false
+        schema:
+          title: State
+          type: string
+        name: state
+        in: query
+      - required: false
+        schema:
+          title: Error
+          type: string
+        name: error
+        in: query
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: Invalid, expired, or failed callback
+          content:
+            text/html:
+              schema:
+                type: string
   /api/v1/integrations/{integration_id}/revoke:
     post:
       tags:
