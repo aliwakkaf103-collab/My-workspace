@@ -262,6 +262,22 @@ a {
 }
 
 @media (max-width: 768px) {
+  .topbar {
+    flex-wrap: wrap;
+    padding: 10px var(--space-md);
+  }
+
+  .topbar > div {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .topbar .btn {
+    padding: 8px 12px;
+    min-height: 40px;
+  }
+
   .mobile-menu-btn {
     display: inline-flex;
   }
