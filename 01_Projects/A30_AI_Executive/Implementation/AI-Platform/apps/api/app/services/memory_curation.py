@@ -24,7 +24,7 @@ _DECISION_REJECT = "reject"
 _DUP_THRESHOLD = 0.85  # same value the chat extraction path uses for near-duplicates
 _MIN_CONTENT_CHARS = 12  # shorter than this carries no durable fact
 _NOISE_RE = re.compile(
-    r"^(hi|hello|hey|ok|okay|thanks|thank you|مرحبا|اهلا|أهلا|هلا|شكرا|تمام|اوكي|اوك|نعم|لا|اه|آه)[.!؟?\s]*$",
+    r"^(hi|hello|hey|ok|okay|thanks|thank you|yes|no|yep|nope|good morning|good night|مرحبا|اهلا|أهلا|هلا|شكرا|شكراً|تمام|اوكي|اوك|نعم|لا|اه|آه|صباح الخير|مساء الخير|يسلمو|يعطيك العافية|ماشي)[.!؟?\s]*$",
     re.IGNORECASE,
 )
 
@@ -41,6 +41,22 @@ def min_confidence() -> float:
     return max(0.0, min(1.0, value))
 
 
+# Per-category confidence floors: a stated preference is worth keeping at lower
+# confidence than a one-off task. Override with A30_MEMORY_MIN_CONFIDENCE_<CATEGORY>.
+_CATEGORY_FLOOR_DELTA = {"preference": -0.10, "profile": -0.05, "task": 0.10}
+
+
+def min_confidence_for(category: str) -> float:
+    key = "A30_MEMORY_MIN_CONFIDENCE_" + re.sub(r"\W", "_", (category or "").upper())
+    raw = os.getenv(key)
+    if raw is not None:
+        try:
+            return max(0.0, min(1.0, float(raw)))
+        except ValueError:
+            pass
+    return max(0.0, min(1.0, min_confidence() + _CATEGORY_FLOOR_DELTA.get((category or "").lower(), 0.0)))
+
+
 def _normalize(text: str) -> str:
     return re.sub(r"\s+", " ", (text or "").strip().lower())
 
@@ -50,6 +66,8 @@ def is_noise(content: str) -> bool:
     normalized = _normalize(content)
     if len(normalized) < _MIN_CONTENT_CHARS:
         return True
+    if not re.search(r"[^\W\d_]", normalized):
+        return True  # digits/punctuation only, no words
     return bool(_NOISE_RE.match(normalized))
 
 
@@ -62,6 +80,7 @@ def decide_candidate(
     embedding: list[float] | None,
     active_items: list[dict[str, Any]],
     coerce_embedding,
+    category: str = "",
 ) -> dict[str, Any]:
     """Decide what should happen to a candidate memory item.
 
@@ -91,7 +110,7 @@ def decide_candidate(
     if str(sensitivity or "internal") in {"confidential", "restricted"}:
         return {"decision": _DECISION_REVIEW, "reason": "sensitive", "conflict_with_id": None}
 
-    if float(confidence or 0.0) < min_confidence():
+    if float(confidence or 0.0) < min_confidence_for(category):
         return {"decision": _DECISION_REVIEW, "reason": "low-confidence", "conflict_with_id": None}
 
     return {"decision": _DECISION_PROMOTE, "reason": "clear-fact", "conflict_with_id": None}
