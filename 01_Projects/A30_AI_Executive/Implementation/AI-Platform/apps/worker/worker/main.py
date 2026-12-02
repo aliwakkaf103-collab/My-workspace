@@ -714,6 +714,24 @@ def check_stale_agent_heartbeats() -> int:
     return marked
 
 
+def run_gmail_maintenance_safely() -> dict[str, int] | None:
+    """G01 in the worker loop (free tier, no Render cron). Never raises."""
+    try:
+        from app.services.gmail_token_maintenance import run_gmail_token_maintenance
+
+        stats = run_gmail_token_maintenance()
+        log_event("worker.gmail_token_maintenance", **{k: int(v) for k, v in (stats or {}).items()})
+        return stats
+    except BaseException as exc:  # noqa: BLE001 - must never take down the loop
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        log_event("worker.gmail_token_maintenance_failed", error_type=type(exc).__name__)
+        return None
+
+
+GMAIL_MAINTENANCE_INTERVAL_SECONDS = float(os.getenv("A30_GMAIL_MAINTENANCE_INTERVAL_SECONDS", "21600"))
+
+
 def run_forever() -> None:
     validate_security_config()
     init_db()
@@ -727,7 +745,11 @@ def run_forever() -> None:
         poll_interval_seconds=settings.worker_poll_interval,
     )
     last_heartbeat = 0.0
+    last_gmail_maintenance = 0.0
     while True:
+        if time.monotonic() - last_gmail_maintenance >= GMAIL_MAINTENANCE_INTERVAL_SECONDS or last_gmail_maintenance == 0.0:
+            last_gmail_maintenance = time.monotonic()
+            run_gmail_maintenance_safely()
         try:
             processed = process_pending_tasks(queue=q)
             dispatched = dispatch_outbox_events(queue=q, require_broker=settings.is_production)
