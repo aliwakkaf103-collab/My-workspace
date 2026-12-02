@@ -23,7 +23,7 @@ jobs:
   verify-live-ingestion:
     name: Verify deployed browser SDK and PostHog ingestion
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,6 +37,13 @@ jobs:
       - name: Install Chromium
         working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web
         run: npx playwright install --with-deps chromium
+      - name: Wake Render API (cold start / deploy window)
+        run: |
+          curl --silent --show-error --location --fail \
+            --retry 20 --retry-all-errors --retry-delay 15 --retry-max-time 600 --max-time 60 \
+            --output /dev/null \
+            --write-out 'Render API wake HTTP %{http_code}\n' \
+            https://a30-ai-platform-api.onrender.com/api/v1/readyz
       - name: Verify live app SDK initialization and event ingestion
         working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web
         env:
