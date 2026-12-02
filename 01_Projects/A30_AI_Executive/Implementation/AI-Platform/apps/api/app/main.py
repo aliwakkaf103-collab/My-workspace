@@ -1851,6 +1851,8 @@ def list_messages(
         query += " ORDER BY sequence_no ASC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
+        for row in rows:
+            row["attachments"] = parse_json_field(row.get("attachments"), default=[])
     next_cursor = str(rows[limit - 1]["sequence_no"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
@@ -1874,7 +1876,8 @@ def _get_chat_router() -> ModelRouter:
     return _chat_router
 
 
-def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str) -> str:
+def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str) -> tuple[str, list[dict[str, str]]]:
+    """Generate the assistant reply and report which memories/documents grounded it."""
     """Generate A30's reply from the recent conversation history. Raises on provider failure."""
     rows = conn.execute(
         """
@@ -1904,6 +1907,12 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str) -> str
         ][:2]
     except Exception:
         doc_hits = []  # document grounding must never break chat
+    grounding_sources: list[dict[str, str]] = [
+        {"kind": "memory", "label": str(m["subject"])} for m in memories
+    ] + [
+        {"kind": "document", "label": str(d.get("filename") or d.get("section_title") or d["id"])}
+        for d in doc_hits
+    ]
     system_prompt = _CHAT_SYSTEM_PROMPT
     if memories:
         facts = "\n".join(f"- {m['subject']}: {m['snippet']}" for m in memories)
@@ -1924,7 +1933,7 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str) -> str
         complexity="low",
         remaining_budget_usd=1.0,
     )
-    return resp.content.strip()
+    return resp.content.strip(), grounding_sources
 
 
 _MEMORY_EXTRACTION_PROMPT = (
@@ -2218,19 +2227,27 @@ def post_message(
         # A30 answers right away: generate the reply and store it as the next
         # message so the client's reload after send shows it immediately.
         try:
-            reply_text = _generate_chat_reply(conn, ctx.tenant_id, conversation_id)
+            reply_text, grounding_sources = _generate_chat_reply(conn, ctx.tenant_id, conversation_id)
         except Exception:
-            reply_text = ""
+            reply_text, grounding_sources = "", []
         if reply_text:
             reply_id = str(uuid4())
             conn.execute(
                 """
                 INSERT INTO messages (id, tenant_id, conversation_id, sequence_no, sender_type, sender_id, content, attachments, created_at)
-                VALUES (?, ?, ?, ?, 'agent', NULL, ?, '[]', ?)
+                VALUES (?, ?, ?, ?, 'agent', NULL, ?, ?, ?)
                 """,
-                (reply_id, ctx.tenant_id, conversation_id, seq + 1, reply_text, utc_now()),
+                (
+                    reply_id,
+                    ctx.tenant_id,
+                    conversation_id,
+                    seq + 1,
+                    reply_text,
+                    json.dumps([{"type": "grounding_source", **s} for s in grounding_sources]),
+                    utc_now(),
+                ),
             )
-            reply_payload = {"reply_status": "sent", "reply_message_id": reply_id, "reply_content": reply_text}
+            reply_payload = {"reply_status": "sent", "reply_message_id": reply_id, "reply_content": reply_text, "reply_sources": grounding_sources}
             candidates = _extract_memory_candidates(conn, ctx.tenant_id, ctx.user_id, conversation_id, body.content, reply_text)
             if candidates:
                 reply_payload["memory_candidates_created"] = candidates
