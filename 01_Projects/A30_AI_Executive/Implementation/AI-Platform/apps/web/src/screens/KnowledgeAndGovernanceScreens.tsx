@@ -350,6 +350,18 @@ export function AuditAndAdminScreens({
   const { t, lang, setLang, theme, setTheme } = useI18n();
   const [deviceName, setDeviceName] = useState("");
   const [deviceModel, setDeviceModel] = useState("SM-A305F");
+  const [invites, setInvites] = useState<Record<string, unknown>[]>([]);
+  const [inviteNote, setInviteNote] = useState("");
+  const [inviteMaxUses, setInviteMaxUses] = useState(1);
+  const [freshCode, setFreshCode] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (mode !== "admin") return;
+    apiFetch<{ items: Record<string, unknown>[] }>("/admin/invites")
+      .then((r) => setInvites(r.items))
+      .catch(() => setInvites([]));
+  }, [mode]);
 
   if (mode === "audit") {
     return (
@@ -414,6 +426,48 @@ export function AuditAndAdminScreens({
           {devices.map((d) => (
             <div key={String(d.id)} style={{ padding: 8, borderBottom: "1px solid var(--border-subtle)" }}>
               <strong>{String(d.device_name)}</strong> ({String(d.model)} / {String(d.platform)})
+            </div>
+          ))}
+        </Card>
+        <Card title={t("inviteCodesTitle")}>
+          {inviteError && <StateBanner tone="error" message={inviteError} />}
+          {freshCode && (
+            <StateBanner tone="info" message={`${t("inviteCodeShownOnce")}: ${freshCode}`} />
+          )}
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setInviteError(null);
+              try {
+                const r = await apiFetch<{ code: string }>("/admin/invites", {
+                  method: "POST",
+                  body: JSON.stringify({ max_uses: inviteMaxUses, note: inviteNote.trim() }),
+                });
+                setFreshCode(r.code);
+                setInviteNote("");
+                const list = await apiFetch<{ items: Record<string, unknown>[] }>("/admin/invites");
+                setInvites(list.items);
+              } catch (err) {
+                setInviteError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+              }
+            }}
+            style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
+          >
+            <input className="input" style={{ flex: "1 1 180px" }} value={inviteNote} onChange={(e) => setInviteNote(e.target.value)} placeholder={t("inviteNotePlaceholder")} />
+            <input className="input" style={{ flex: "0 0 110px" }} type="number" min={1} max={100} value={inviteMaxUses} onChange={(e) => setInviteMaxUses(Math.max(1, Number(e.target.value) || 1))} placeholder={t("inviteMaxUses")} />
+            <Button type="submit">{t("create")}</Button>
+          </form>
+          {invites.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : invites.map((inv) => (
+            <div key={String(inv.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
+              <div>
+                <strong>{String(inv.note || "-")}</strong>{" "}
+                <Badge>{String(inv.uses)}/{String(inv.max_uses)}</Badge>{" "}
+                {inv.revoked_at ? <Badge>{t("inviteRevoked")}</Badge> : <Badge>{t("memoryActiveLabel")}</Badge>}
+                <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="ltr">{String(inv.created_at)}</div>
+              </div>
+              {!inv.revoked_at && (
+                <Button variant="danger" onClick={async () => { setInviteError(null); try { await apiFetch(`/admin/invites/${inv.id}/revoke`, { method: "POST" }); const list = await apiFetch<{ items: Record<string, unknown>[] }>("/admin/invites"); setInvites(list.items); } catch (err) { setInviteError(err instanceof Error ? err.message : t("errINTERNAL_ERROR")); } }}>{t("inviteRevoke")}</Button>
+              )}
             </div>
           ))}
         </Card>
