@@ -1,7 +1,20 @@
 # Disaster Recovery & Backup Runbook (A30 AI Executive)
 
-- **Status:** Scripts and a CI-only restore test exist; scheduled public-endpoint probes are configured; production backup and recovery are not operationally verified.
-- **Last reviewed:** 2026-11-30
+- **Status:** CI restore tests and public-endpoint probes pass; Neon migration is populated, but production backup/restore and durable event recovery are not fully accepted.
+- **Last reviewed:** 2026-12-02
+
+## Current production and recovery state — 2026-12-02
+
+This section supersedes the older standby-only Neon and empty-database statements below. Earlier dated entries are retained as history.
+
+- Neon project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated` has a completed migration marker for source `a30_ai_platform_db`, 33 tables, and Alembic `0011_user_token_version`.
+- Read-only aggregate counts: 5 users, 5 tenants, 5 memberships, 4 projects, 4 tasks, 0 notifications, and 8 outbox events. All 8 outbox rows have `published_at` set. Counts are global and do not prove which tenant has a project.
+- The production schema lacks `inbox_events`, `event_dead_letters`, and outbox columns `consumer_acknowledged_at`, `stream_message_id`, and `dead_lettered_at`. PR #49 migrations `0012`–`0014` are not applied. The PR adds JetStream delivery/acknowledgement and notifications, but it is unmerged and no production NATS provider, endpoint, credentials, or stream has been provisioned.
+- The production `notifications` table currently has 0 rows. The 8 published outbox rows do not establish durable consumer delivery; main still uses the existing Redis dispatch path without the PR #49 inbox/acknowledgement schema.
+- Main's current `render_entrypoint.py` still requires the Render source `MIGRATION_DATABASE_URL` even when the Neon target is configured. PR #49 contains a post-migration-marker fix to remove that source URL dependency, but it is not merged or deployed. The recorded Render PostgreSQL Free source expiry is `2026-12-24T14:15:50Z`; Render admin state was not rechecked because no workspace was selected.
+- The scheduled encrypted R2 backup workflow exists only on unmerged PR #49 and is absent from `main`. It has not run; no R2 bucket, upload, or backup credentials were provisioned. The owner-deferred off-site encrypted backup/restore work was not started.
+- Uptime run [46815100836](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46815100836) verified the Cloudflare Pages homepage, direct Render API readiness, and Pages API proxy with HTTP 200. The direct Render API request required a retry after a 30-second cold-start timeout. This is an availability probe, not a backup/restore or continuous-monitoring proof.
+- No production database rows/schema, Render settings, backup objects, credentials, or paid resources were changed during this verification.
 
 ## 1. Recovery objectives and current evidence
 
@@ -14,12 +27,12 @@ No production RPO or RTO has been measured. Do not advertise either target as cu
 
 Current hosted prototype constraints:
 
-- Render PostgreSQL 16 is on the Free plan and expires at `2026-12-24T14:15:50Z`.
+- The original Render PostgreSQL 16 source is on the Free plan and has a recorded expiry of `2026-12-24T14:15:50Z`; its current service state was not rechecked in this run.
 - Render PostgreSQL has no verified production dump/restore drill, managed backup, or point-in-time recovery on this plan.
-- A free Neon PostgreSQL 16 project (`A30 AI Executive`, `aws-us-east-1`) is provisioned. It contains the default empty database `a30_ai_platform_db` and a dedicated migration target database `a30_ai_platform_migrated`. Neither contains migrated production rows; Neon is a prepared destination, not the live database.
+- Neon PostgreSQL 16 project `A30 AI Executive` (`aws-us-east-1`) contains the migrated application database `a30_ai_platform_migrated`; the migration marker and Alembic revision are recorded in the current-state section above. The original Render database remains a separate source/rollback dependency in the deployment configuration.
 - The Render PostgreSQL external IP allowlist remains empty. Do not open it to `0.0.0.0/0` to run a one-off backup.
 - Render Key Value is Free with `persistenceMode=off`; treat it as volatile. The Docker Compose Redis AOF configuration does not apply to this hosted Render instance.
-- The worker is co-hosted with the Free API service and is not an independent always-on worker.
+- The worker is co-hosted with the Free API service and is not an independent always-on worker. Main's current entrypoint still requires the Render source migration URL; the PR #49 fix that removes this dependency after the verified Neon marker is not deployed.
 - GitHub Actions workflow `.github/workflows/a30-uptime-monitor.yml` performs scheduled six-hour probes of the Cloudflare Pages frontend, Render API readiness, and the Pages-to-API proxy, with retries for Free-tier cold starts. This is basic endpoint availability checking only; it is not continuous telemetry, queue/worker monitoring, database monitoring, or a guaranteed alert-delivery service. Failed runs are visible in GitHub Actions; notification delivery depends on the repository owner's GitHub notification settings.
 
 ## 2. PostgreSQL backup procedure
@@ -57,6 +70,8 @@ Before production acceptance:
 The current Render Key Value service has persistence disabled. Do not assume AOF replay, durable Redis Streams, or recovery of queued events after a restart.
 
 The application stores outbox rows in PostgreSQL and publishes them to Redis Streams. In production, the publisher must require a reachable broker before marking an outbox row as published; when Redis is unavailable, it must leave the row unpublished and schedule a retry. This protects against loss during a broker outage, but it does **not** make Redis a durable event broker: no durable consumer acknowledgement path is currently evidenced, and volatile Redis data can still disappear after publication.
+
+PR #49 adds NATS JetStream as the durable event transport with tenant-scoped inbox receipts, transactional acknowledgement, replay, and dead-letter handling. It is not merged or provisioned in production. Until that release is separately approved and accepted, the live main path remains the existing Redis-based publisher without the new durable consumer acknowledgement/replay path.
 
 Do not use the current Redis stream as the only record for business-critical events. The architecture's durable event-transport requirement (NATS JetStream or an equivalent managed durable broker) remains an implementation gate. Redis may remain an ephemeral cache/coordination layer only where data loss is acceptable.
 
