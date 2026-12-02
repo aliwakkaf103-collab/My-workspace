@@ -9,6 +9,7 @@ export type ScreenId =
   | "mySpace"
   | "projects"
   | "conversations"
+  | "history"
   | "tasks"
   | "agents"
   | "memory"
@@ -36,6 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: "projects", labelKey: "navProjects", icon: <I.IconFolder /> },
       { id: "conversations", labelKey: "navConversations", icon: <I.IconChat /> },
+      { id: "history", labelKey: "navChatHistory", icon: <I.IconAudit /> },
       { id: "tasks", labelKey: "navTasks", icon: <I.IconTask /> },
       { id: "agents", labelKey: "navAgents", icon: <I.IconAgents /> },
     ],
@@ -299,7 +301,7 @@ export function BottomTabBar({
   return (
     <nav className="bottom-tabs" aria-label="Tabs">
       {tabs.map((tab) => (
-        <button key={tab.id} type="button" className={`tab ${screen === tab.id ? "active" : ""}`} onClick={() => onSelect(tab.id)}>
+        <button key={tab.id} type="button" className={`tab ${screen === tab.id || (tab.id === "conversations" && screen === "history") ? "active" : ""}`} onClick={() => onSelect(tab.id)}>
           {tab.icon}
           <span>{t(tab.labelKey)}</span>
         </button>
