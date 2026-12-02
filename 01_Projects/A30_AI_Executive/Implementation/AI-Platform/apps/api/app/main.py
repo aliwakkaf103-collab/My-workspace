@@ -114,7 +114,7 @@ from app.services.budget import check_budget_before_execution, get_or_create_bud
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from app.services.knowledge import hybrid_knowledge_search, recall_memories
 from app.services.memory_curation import auto_curate_enabled, decide_candidate
-from app.services.transactional_mail import deliver_login_code
+from app.services.transactional_mail import deliver_login_code, deliver_welcome_email
 
 logger = logging.getLogger("a30.api")
 from app.services.google_signin import (
@@ -430,8 +430,20 @@ def request_registration_code(request: Request, background_tasks: BackgroundTask
     return ok_response(request, generic, status_code=202)
 
 
+def _deliver_welcome(email: str, display_name: str, tenant_name: str) -> None:
+    """Background welcome mail (G02); logged in mail_deliveries, never raises."""
+    try:
+        with db_session() as conn:
+            channel = deliver_welcome_email(conn, recipient=email, display_name=display_name, tenant_name=tenant_name)
+            _record_mail_delivery(conn, recipient=email, kind="welcome", channel=channel, status="sent")
+    except Exception as exc:
+        logger.exception("welcome mail delivery failed")
+        with db_session() as conn:
+            _record_mail_delivery(conn, recipient=email, kind="welcome", channel="none", status="failed", error=str(exc))
+
+
 @app.post("/api/v1/auth/register", status_code=201, summary="Register user and workspace", tags=["Auth"])
-def register_account(request: Request, body: RegisterRequest):
+def register_account(request: Request, background_tasks: BackgroundTasks, body: RegisterRequest):
     email = body.email.strip().lower()
     now = utc_now()
     user_id = str(uuid4())
@@ -517,6 +529,7 @@ def register_account(request: Request, body: RegisterRequest):
             outcome="success",
             metadata={"source": "registration_bootstrap"},
         )
+    background_tasks.add_task(_deliver_welcome, email, body.display_name, body.tenant_name)
     capture_event("user_registered", user_id, {"signup_method": "password"})
     return ok_response(
         request,
