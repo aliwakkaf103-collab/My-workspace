@@ -33,7 +33,7 @@ type ScreenId =
   | "preferences";
 
 function DashboardApp() {
-  const { t, lang, setLang } = useI18n();
+  const { t, lang, setLang, theme, setTheme } = useI18n();
   const [authenticated, setAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [screen, setScreen] = useState<ScreenId>("dashboard");
@@ -239,6 +239,9 @@ function DashboardApp() {
           <Button variant="secondary" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
             {lang === "ar" ? "EN" : "عربي"}
           </Button>
+          <Button variant="secondary" onClick={() => setTheme(theme === "night" ? "day" : "night")} data-testid="theme-toggle">
+            {theme === "night" ? t("themeToggleToDay") : t("themeToggleToNight")}
+          </Button>
           <Button variant="secondary" onClick={loadAll}>{t("refresh")}</Button>
           <Button variant="danger" onClick={handleLogout}>{t("logout")}</Button>
         </div>
@@ -331,8 +334,9 @@ function FreezeNotice() {
         padding: "12px 16px",
         textAlign: "center",
         fontWeight: 600,
-        background: "#b45309",
-        color: "#fff",
+        background: "var(--banner-bg)",
+        color: "var(--banner-text)",
+        borderBottom: "1px solid var(--banner-border)",
       }}
     >
       {lang === "ar"

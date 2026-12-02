@@ -205,7 +205,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
             {lang === "ar" ? "English (LTR)" : "العربية (RTL)"}
           </Button>
         </div>
-        <Card title={mode === "login" ? t("authLoginTitle") : mode === "register" ? t("authRegisterTitle") : t("authResetTitle")}>
+        <Card className="login-card" title={mode === "login" ? t("authLoginTitle") : mode === "register" ? t("authRegisterTitle") : t("authResetTitle")}>
           {error && <StateBanner tone="error" message={error} />}
           {success && <StateBanner tone="success" message={success} />}
 

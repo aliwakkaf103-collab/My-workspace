@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Lang, TRANSLATIONS, TranslationKey } from "./translations";
 
-export type Theme = "dark" | "light";
+export type Theme = "day" | "night";
 
 interface I18nContextValue {
   lang: Lang;
@@ -21,7 +21,11 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   });
   const [theme, setThemeState] = useState<Theme>(() => {
     const saved = typeof window !== "undefined" ? window.localStorage.getItem("ai_pref_theme") : null;
-    return saved === "light" ? "light" : "dark";
+    if (saved === "day" || saved === "light") return "day";
+    if (saved === "night" || saved === "dark") return "night";
+    // OS preference is only the default until the user picks explicitly.
+    const prefersDark = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return prefersDark ? "night" : "day";
   });
 
   const dir: "rtl" | "ltr" = lang === "ar" ? "rtl" : "ltr";
@@ -34,7 +38,6 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
-    window.localStorage.setItem("ai_pref_theme", theme);
   }, [theme]);
 
   const value: I18nContextValue = {
@@ -42,7 +45,10 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     dir,
     theme,
     setLang: setLangState,
-    setTheme: setThemeState,
+    setTheme: (next: Theme) => {
+      window.localStorage.setItem("ai_pref_theme", next);
+      setThemeState(next);
+    },
     t: (key: TranslationKey) => TRANSLATIONS[lang][key],
   };
 

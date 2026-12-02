@@ -12,9 +12,9 @@ export function Button({
   );
 }
 
-export function Card({ title, actions, children }: { title?: string; actions?: React.ReactNode; children: React.ReactNode }) {
+export function Card({ title, actions, children, className }: { title?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className="card">
+    <section className={className ? `card ${className}` : "card"}>
       {(title || actions) && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 8 }}>
           {title && <h3 style={{ margin: 0, fontSize: 16 }}>{title}</h3>}
@@ -35,9 +35,9 @@ export function Badge({
 }) {
   const bgMap = {
     neutral: "var(--bg-elevated)",
-    success: "rgba(22, 163, 74, 0.2)",
-    warning: "rgba(217, 119, 6, 0.2)",
-    danger: "rgba(220, 38, 38, 0.2)",
+    success: "var(--tint-success)",
+    warning: "var(--tint-warning)",
+    danger: "var(--tint-danger)",
   };
   return (
     <span
@@ -68,9 +68,9 @@ export function StateBanner({
   retryLabel?: string;
 }) {
   const colors = {
-    error: "rgba(220, 38, 38, 0.18)",
-    success: "rgba(22, 163, 74, 0.18)",
-    info: "rgba(59, 130, 246, 0.15)",
+    error: "var(--tint-danger)",
+    success: "var(--tint-success)",
+    info: "var(--tint-info)",
   };
   return (
     <div
