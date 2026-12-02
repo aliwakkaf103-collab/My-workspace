@@ -4,10 +4,33 @@ import { useFocusTrap } from "./focus";
 export function Button({
   variant = "primary",
   children,
+  onClick,
+  disabled,
   ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" }) {
+  // An async onClick keeps the button disabled until it settles, so a double
+  // tap cannot fire the same mutation twice.
+  const [pending, setPending] = React.useState(false);
+  const lock = React.useRef(false);
+  const mounted = React.useRef(true);
+  React.useEffect(() => () => { mounted.current = false; }, []);
+  const handleClick = onClick
+    ? (e: React.MouseEvent<HTMLButtonElement>) => {
+        if (lock.current) return;
+        const result = onClick(e) as unknown;
+        if (result && typeof (result as Promise<unknown>).then === "function") {
+          lock.current = true;
+          setPending(true);
+          const done = () => {
+            lock.current = false;
+            if (mounted.current) setPending(false);
+          };
+          (result as Promise<unknown>).then(done, done);
+        }
+      }
+    : undefined;
   return (
-    <button className={`btn btn-${variant}`} {...rest}>
+    <button className={`btn btn-${variant}`} {...rest} disabled={disabled || pending} aria-busy={pending || undefined} onClick={handleClick}>
       {children}
     </button>
   );
