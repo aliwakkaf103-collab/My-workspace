@@ -89,6 +89,12 @@ export const IconRefresh = (p: IconProps) => (
   <Svg {...p}><path d="M20 11a8 8 0 0 0-14-4L4 9" /><path d="M4 4v5h5" /><path d="M4 13a8 8 0 0 0 14 4l2-2" /><path d="M20 20v-5h-5" /></Svg>
 );
 
+export const IconPaperclip = (p: IconProps) => (
+  <Svg {...p}><path d="m20 11-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.8 8.8a1.85 1.85 0 0 1-2.6-2.6l8.1-8.1" /></Svg>
+);
+export const IconFile = (p: IconProps) => (
+  <Svg {...p}><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z" /><path d="M13 3v6h6" /></Svg>
+);
 export const IconMic = (p: IconProps) => (
   <Svg {...p}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" /></Svg>
 );
