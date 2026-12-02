@@ -350,6 +350,54 @@ export function TasksScreen({
   const [clarifications, setClarifications] = useState<string[]>([]);
   const [cancelTarget, setCancelTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const TERMINAL = ["completed", "failed", "cancelled", "expired"];
+  const hasActive = tasks.some((tk) => !TERMINAL.includes(String(tk.status)));
+
+  useEffect(() => {
+    if (!hasActive) return;
+    const timer = setInterval(() => {
+      void onReload();
+    }, 3000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasActive]);
+
+  function taskResultView(tk: Record<string, unknown>) {
+    const res = (tk.result && typeof tk.result === "object" ? tk.result : null) as Record<string, unknown> | null;
+    const err = (tk.error_detail && typeof tk.error_detail === "object" ? tk.error_detail : null) as Record<string, unknown> | null;
+    if (!res && !err) return <span style={{ color: "var(--text-secondary)" }}>{t("taskNoResult")}</span>;
+    const steps = res && Array.isArray(res.steps) ? (res.steps as Record<string, unknown>[]) : [];
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "10px 4px" }}>
+        {res && Boolean(res.summary) && (
+          <div style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, whiteSpace: "pre-wrap" }}>{String(res.summary)}</div>
+        )}
+        {res && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {Boolean(res.model) && <Badge>{String(res.model)}</Badge>}
+            {Boolean(res.agent_key) && <Badge>{String(res.agent_key)}</Badge>}
+            {typeof res.tokens_used === "number" && <Badge>{String(res.tokens_used)} tokens</Badge>}
+          </div>
+        )}
+        {steps.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {steps.map((st, i) => (
+              <div key={i} style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                {String(st.step_id)}: {String(st.tool)} - {st.ok ? "ok" : "failed"}
+              </div>
+            ))}
+          </div>
+        )}
+        {err && (
+          <div style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, color: "var(--danger, #d33)", whiteSpace: "pre-wrap" }}>
+            {String(err.reason || err.error || JSON.stringify(err))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   async function handlePlan(e: React.FormEvent) {
     e.preventDefault();
@@ -412,18 +460,28 @@ export function TasksScreen({
               </tr>
             </thead>
             <tbody>
-              {tasks.map((tk) => (
-                <tr key={String(tk.id)}>
-                  <td data-label="Title">{String(tk.title)}</td>
-                  <td data-label="Type"><Badge>{String(tk.task_type)}</Badge></td>
-                  <td data-label="Status"><Badge tone={tk.status === "completed" ? "success" : tk.status === "failed" ? "danger" : "warning"}>{String(tk.status)}</Badge></td>
-                  <td data-label="Actions">
-                    {!["completed", "failed", "cancelled", "expired"].includes(String(tk.status)) && (
-                      <Button variant="danger" onClick={() => setCancelTarget(String(tk.id))}>{t("cancel")}</Button>
+              {tasks.map((tk) => {
+                const expanded = expandedId === String(tk.id);
+                return (
+                  <React.Fragment key={String(tk.id)}>
+                    <tr onClick={() => setExpandedId(expanded ? null : String(tk.id))} style={{ cursor: "pointer" }}>
+                      <td data-label="Title">{String(tk.title)}</td>
+                      <td data-label="Type"><Badge>{String(tk.task_type)}</Badge></td>
+                      <td data-label="Status"><Badge tone={tk.status === "completed" ? "success" : tk.status === "failed" ? "danger" : "warning"}>{String(tk.status)}</Badge></td>
+                      <td data-label="Actions">
+                        {!TERMINAL.includes(String(tk.status)) && (
+                          <Button variant="danger" onClick={(e) => { e.stopPropagation(); setCancelTarget(String(tk.id)); }}>{t("cancel")}</Button>
+                        )}
+                      </td>
+                    </tr>
+                    {expanded && (
+                      <tr>
+                        <td colSpan={4}>{taskResultView(tk)}</td>
+                      </tr>
                     )}
-                  </td>
-                </tr>
-              ))}
+                  </React.Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
