@@ -28,6 +28,7 @@ from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, 
 from app.db import db_session, init_db
 from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
 from app.envelope import build_openapi_schema, error_response, ok_response
+from app.lockdown import email_allowed
 from app.helpers import (
     dump_model,
     enqueue_outbox_event,
@@ -319,6 +320,8 @@ def _clear_auth_cookies(response: Response) -> None:
 
 @app.post("/api/v1/auth/register", status_code=201, summary="Register user and workspace", tags=["Auth"])
 def register_account(request: Request, body: RegisterRequest):
+    if not email_allowed(body.email):
+        raise ApiError(403, "REGISTRATION_CLOSED", "Registration is temporarily closed")
     email = body.email.strip().lower()
     now = utc_now()
     user_id = str(uuid4())
@@ -388,6 +391,8 @@ def create_session(request: Request, body: SessionCreateRequest):
         user = conn.execute("SELECT * FROM users WHERE email = ?", (body.email.strip().lower(),)).fetchone()
         if not user or user["status"] != "active" or not verify_password(body.password, user["password_hash"]):
             raise ApiError(401, "UNAUTHENTICATED", "Invalid credentials")
+        if not email_allowed(user["email"]):
+            raise ApiError(403, "ACCESS_LOCKED", "Access is temporarily restricted")
 
         if needs_rehash(user["password_hash"]):
             conn.execute(
