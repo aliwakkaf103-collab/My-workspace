@@ -12,6 +12,7 @@ import {
   ToolsAndApprovalsScreen,
 } from "./screens/KnowledgeAndGovernanceScreens";
 import { SocSecurityScreen } from "./screens/SocSecurityScreen";
+import { AdminSecurityPanels } from "./admin/security";
 import { TranslationKey } from "./i18n/translations";
 import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
 
@@ -281,7 +282,10 @@ function DashboardApp() {
           {screen === "toolsApprovals" && <ToolsAndApprovalsScreen tools={tools} approvals={activeApprovals} onReload={loadAll} />}
           {screen === "budgets" && <BudgetsUsageScreen budget={budget} usage={usage} onReload={loadAll} />}
           {screen === "soc" && (
-            <SocSecurityScreen assets={socAssets} events={socEvents} rules={socRules} incidents={socIncidents} onReload={loadAll} />
+            <>
+              <SocSecurityScreen assets={socAssets} events={socEvents} rules={socRules} incidents={socIncidents} onReload={loadAll} />
+              <AdminSecurityPanels />
+            </>
           )}
           {(screen === "audit" || screen === "notifications" || screen === "admin" || screen === "account" || screen === "preferences") && (
             <AuditAndAdminScreens
