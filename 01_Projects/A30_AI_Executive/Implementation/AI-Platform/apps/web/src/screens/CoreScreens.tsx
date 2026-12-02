@@ -318,7 +318,7 @@ export function ConversationsScreen({
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12, maxHeight: 320, overflowY: "auto" }}>
               {messages.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : messages.map((m) => (
                 <div key={String(m.id)} style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8 }}>
-                  <Badge>{String(m.sender_type)}</Badge> <span style={{ marginInlineStart: 8 }}>{String(m.content)}</span>
+                  <Badge>{m.sender_type === "user" ? t("senderYou") : t("senderA30")}</Badge> <span dir="auto" style={{ marginInlineStart: 8, whiteSpace: "pre-wrap" }}>{String(m.content)}</span>
                   {(() => {
                     const atts = Array.isArray(m.attachments) ? (m.attachments as Record<string, unknown>[]) : [];
                     const sources = atts.filter((a) => a && a.type === "grounding_source");
@@ -335,7 +335,7 @@ export function ConversationsScreen({
               ))}
             </div>
             <form onSubmit={handleSend} style={{ display: "flex", gap: 8 }}>
-              <input className="input" value={content} onChange={(e) => setContent(e.target.value)} placeholder={t("messagePlaceholder")} />
+              <input className="input" dir="auto" value={content} onChange={(e) => setContent(e.target.value)} placeholder={t("messagePlaceholder")} />
               <Button type="submit">{t("send")}</Button>
             </form>
           </div>
