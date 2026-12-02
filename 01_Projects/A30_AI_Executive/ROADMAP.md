@@ -249,3 +249,33 @@ This note supersedes the earlier 12:46 statement that a fresh proxy check was no
 - Neon remains at Alembic `0011_user_token_version`; one user/tenant/membership exist and project/task/memory/document/outbox/approval tables have zero rows. Do not create production data except through the supported authenticated UI flow.
 - Resend Free is the recommended no-cost SMTP candidate (3,000/month, 100/day per its official pricing page); it requires a verified sending domain and API key. The Cloudflare account has no managed DNS zones. No account, domain, API key, paid tier, or sender was provisioned.
 - Render service metadata remains pending workspace confirmation in its connector; direct API readiness was checked independently. Main branch remains unprotected. No production data or paid infrastructure was changed.
+
+
+## Latest implementation checkpoint — 2026-12-01 13:05 UTC
+
+- **In review — PR [#47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47):** connected the task worker's `knowledge_search` tool to the existing retrieval service with explicit tenant and project scope. Unconfigured gateway instances now fail closed instead of returning fabricated empty results.
+- The worker uses local keyword-only retrieval for this tool path to avoid unbudgeted external embedding calls. Search results preserve the untrusted-content marker. Tool allowlists, authorization, rate limiting, and approval checks were not weakened.
+- PR CI [46652328646](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46652328646) passed all six jobs; Python passed 91 tests. PR #47 remains open and unmerged. This work is not deployed.
+- Cloudflare Pages production remains on main commit `90271c14cbd1bb642d9377fe056a95719552ba74`, deployment [f3b7d65e](https://f3b7d65e.a30-ai-executive.pages.dev). PR preview deployments are disabled.
+- Phase 3 progress: the task-worker knowledge-search integration is implemented and CI-verified in PR, but production acceptance remains pending review, merge, deployment, and an authenticated end-to-end project-scoped test. The adjacent `document_reader` tool remains a placeholder and is the next retrieval gap to address.
+- Still open: durable outbox consumer acknowledgement/replay; SMTP sender/domain configuration; first-project creation for the existing tenant through the authenticated UI; Android release signing and physical Galaxy A30 validation; production monitoring, security/load tests and release acceptance; Render Free PostgreSQL expiry decision before 2026-12-24. Render administrative state remains unverified until the authorized workspace is selected. Owner-deferred off-site encrypted backup/restore remains deferred.
+- No production data, credentials, deployment settings, paid resources, or subscriptions were changed.
+
+
+## Retrieval tools follow-up — 2026-12-01 13:08 UTC
+
+- PR [#47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47) now covers both task retrieval tools: project-scoped `knowledge_search` and indexed-document `document_reader`.
+- `document_reader` requires a document ID in task input and returns at most five chunks only when the document is indexed and belongs to the current tenant/project. Missing or cross-project references fail closed. Retrieved text is marked untrusted.
+- Both tools require explicit scoped handlers; unconfigured instances fail closed. The worker passes its active tenant/project database context. Knowledge search uses local keyword-only retrieval and does not invoke an external embedding API.
+- Latest implementation commit `87cdecf33ae39a5be9b39b6ddda319ef2946903e`; PR CI [46652843735](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46652843735) passed all six jobs, including 92 Python tests. PR remains open and unmerged; production deployment is unchanged.
+- Phase 3 retrieval tool wiring is implemented and CI-verified in PR. Production acceptance still requires review, merge, deployment, and authenticated end-to-end testing with real project documents and tasks.
+
+
+## Continuation checkpoint — 2026-12-01 13:38 UTC
+
+- Active implementation is in [PR #47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47), branch `feat/a30-project-scoped-tool-knowledge-search`; source-code commit at checkpoint: `088ce7f6cc66a17e8692a427b3e6ec1f49a4880d`; the subsequent documentation commits are `13f4417daf07501f9f004331755265931fc9d1ed` (handoff) and `93105c7ada81c3f407efd1009592eba2944c899f` (roadmap). Fetch the live PR/branch head before continuing. PR is open, non-draft, unmerged. Main remains `90271c14cbd1bb642d9377fe056a95719552ba74`; no changes from this work are on main.
+- Scope: tenant/project-isolated tool knowledge search and document reading; fail-closed when project context/handler is missing; keyword-only retrieval path without an external embedding call; untrusted-content labels on document and memory retrieval. Latest addition labels memory results `untrusted_content=True` and tests the trust boundary.
+- CI run [46657658075](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46657658075) on the latest PR head was still in progress at the last check (13:36 UTC): Python 92/92 passed; Android, dependency/secret/container security, and PostgreSQL/RLS jobs passed; Web production build/Playwright E2E remained in progress. Re-check before declaring the PR fully validated.
+- Cloudflare Pages production remains on main; no PR deployment. Neon last checked at revision `0011_user_token_version`; RLS was on for 30/34 public tables. Render admin state was not checked because workspace selection is required; no Render changes. No production data or paid resources changed.
+- Immediate next step: finish CI and review PR #47 diff. Subsequent engineering priority: durable outbox/worker acknowledgement and replay. Preserve remaining release gates listed in [AI_HANDOFF.md](AI_HANDOFF.md), including SMTP, first tenant project, end-to-end knowledge acceptance, Android signing/device testing, security/load/release acceptance, branch protection, and Render PostgreSQL expiry before 2026-12-24. Independent off-site encrypted backup/restore remains owner-deferred.
+- This checkpoint is historical evidence; the next session must re-read canonical instructions and verify live GitHub/service state before acting.

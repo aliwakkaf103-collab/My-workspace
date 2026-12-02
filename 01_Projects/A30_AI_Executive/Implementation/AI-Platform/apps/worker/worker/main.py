@@ -21,6 +21,7 @@ from app.db import DBConnection, db_session, init_db
 from app.helpers import enqueue_outbox_event, hash_payload, is_past, parse_json_field, record_audit_event, utc_after, utc_now
 from app.observability import log_event, metrics
 from app.services.budget import BudgetExceededError, check_budget_before_execution, record_actual_usage
+from app.services.knowledge import hybrid_knowledge_search
 from app.services.planner import build_execution_plan, replan_on_failure
 from worker.agents import resolve_agent_for_task, synthesize_with_agent
 from providers.router import ModelRouter
@@ -40,6 +41,67 @@ def _active_tenant_ids() -> list[str]:
 
 def _utc_plus_seconds(seconds: float) -> str:
     return (datetime.now(timezone.utc) + timedelta(seconds=seconds)).isoformat().replace("+00:00", "Z")
+
+
+def _knowledge_search_tool(payload: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
+    """Search only the tenant/project attached to the task; never call a paid embedding API here."""
+    conn = context.get("db_connection")
+    tenant_id = context.get("tenant_id")
+    project_id = context.get("project_id")
+    if conn is None or not tenant_id or not project_id:
+        raise ValueError("Knowledge search requires an active tenant database session and project scope")
+
+    matches = hybrid_knowledge_search(
+        conn,
+        tenant_id=str(tenant_id),
+        project_id=str(project_id),
+        query=str(payload["query"]),
+        limit=10,
+        use_embeddings=False,
+    )
+    return {"query": payload["query"], "matches": matches, "retrieval_mode": "project_scoped_keyword"}
+
+
+def _document_reader_tool(payload: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
+    """Return bounded excerpts only from an indexed document in the task's tenant/project."""
+    conn = context.get("db_connection")
+    tenant_id = context.get("tenant_id")
+    project_id = context.get("project_id")
+    document_ref = str(payload.get("document_ref", "")).strip()
+    if conn is None or not tenant_id or not project_id:
+        raise ValueError("Document reading requires an active tenant database session and project scope")
+    if not document_ref:
+        raise ValueError("document_ref must identify an indexed document in the current project")
+
+    rows = conn.execute(
+        """
+        SELECT d.id, d.filename, d.mime_type, dc.chunk_index, dc.content, dc.page_number, dc.section_title
+        FROM documents d
+        JOIN document_chunks dc ON dc.document_id = d.id AND dc.tenant_id = d.tenant_id
+        WHERE d.id = ? AND d.tenant_id = ? AND d.project_id = ? AND d.status = 'indexed'
+        ORDER BY dc.chunk_index ASC
+        LIMIT 5
+        """,
+        (document_ref, str(tenant_id), str(project_id)),
+    ).fetchall()
+    if not rows:
+        raise ValueError("Indexed document was not found in the current tenant/project")
+
+    return {
+        "document_id": str(rows[0]["id"]),
+        "filename": str(rows[0]["filename"]),
+        "mime_type": str(rows[0]["mime_type"]),
+        "chunks": [
+            {
+                "chunk_index": int(row["chunk_index"]),
+                "content": str(row["content"]),
+                "page_number": row["page_number"],
+                "section_title": row["section_title"],
+            }
+            for row in rows
+        ],
+        "untrusted_content": True,
+    }
 
 
 def reclaim_expired_locks(tenant_id: str, queue: RedisTaskQueue | None = None) -> int:
@@ -194,7 +256,10 @@ def process_pending_tasks(
     model_router: ModelRouter | None = None,
 ) -> int:
     router = model_router or (None if model_provider is not None else ModelRouter())
-    prod_gateway = ProductionToolGateway() if tool_gateway is None else None
+    prod_gateway = ProductionToolGateway(
+        knowledge_search_handler=_knowledge_search_tool,
+        document_reader_handler=_document_reader_tool,
+    ) if tool_gateway is None else None
     w_id = worker_id or f"worker-{os.getpid()}"
     q = queue or RedisTaskQueue()
     processed = 0
@@ -343,7 +408,8 @@ def process_pending_tasks(
                         if tool_name == "calculator":
                             tool_payload = {"expression": "1 + 1", "step_id": str(step.get("step_id", "step-1"))}
                         elif tool_name == "document_reader":
-                            tool_payload = {"document_ref": task["title"][:200], "step_id": str(step.get("step_id", "step-1"))}
+                            document_ref = task_input.get("document_id") or task_input.get("document_ref") or ""
+                            tool_payload = {"document_ref": str(document_ref)[:255], "step_id": str(step.get("step_id", "step-1"))}
 
                         if prod_gateway is not None:
                             _wire_knowledge_tool(prod_gateway, tenant_id)
@@ -355,6 +421,11 @@ def process_pending_tasks(
                                 autonomy_level=autonomy,
                                 remaining_budget_usd=float(task["budget_max_usd"]) - float(task["cost_usd"]),
                                 approval_valid=approved_row is not None,
+                                context={
+                                    "db_connection": conn,
+                                    "tenant_id": tenant_id,
+                                    "project_id": str(task["project_id"]),
+                                },
                             )
                         else:
                             tool_res = tool_gateway.execute(tool_name, tool_payload)

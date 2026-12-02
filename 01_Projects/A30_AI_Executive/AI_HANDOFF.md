@@ -545,3 +545,78 @@ A daily A30 continuation automation has been created for 08:00 Asia/Damascus and
 - A daily A30 continuation automation is enabled for approximately 08:00 Asia/Damascus; its first run was requested immediately. It is a scheduled daily continuation, not a persistent 24/7 worker.
 
 No application source code, production database data, account settings, paid services, or secrets were changed during this verification. Remaining gates: SMTP domain/key activation; authenticated first-project creation; durable event consumer acknowledgement/replay; live knowledge retrieval through agent tools; Android release signing and physical Galaxy A30 tests; monitoring/security/load/release acceptance; branch protection; and the Render Free PostgreSQL expiry decision before 2026-12-24.
+
+
+## PR #47 — project-scoped task knowledge retrieval — 2026-12-01 13:05 UTC
+
+- PR [#47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47) is open on branch `feat/a30-project-scoped-tool-knowledge-search`, based on main commit `90271c14cbd1bb642d9377fe056a95719552ba74`. Latest code commit validated by PR CI: `e6a2c27398c3d208188118e35c6ddd97706858e4`. The PR is not merged.
+- The production tool gateway now accepts an injected context handler for `knowledge_search`; an unconfigured gateway fails closed instead of reporting a successful empty result. The worker supplies its active database session plus task tenant and project IDs. The existing knowledge retrieval service filters by both tenant and project.
+- Worker task retrieval uses local keyword-only mode (`use_embeddings=False`) to avoid an unbudgeted external embedding API call. Retrieved document chunks retain the `untrusted_content=true` marker. Existing allowlists, rate limits, authorization and approval gates remain in place.
+- Regression coverage verifies fail-closed behavior without a scoped handler, project isolation, untrusted retrieved content, and that the embedding provider is not invoked. The sandbox lifecycle test now uses its deterministic calculator tool rather than relying on unscoped knowledge search.
+- PR CI run [46652328646](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46652328646) passed all six jobs. The Python suite passed 91 tests. The preceding run [46651958907](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46651958907) exposed the sandbox fixture dependency; the fixture was corrected and the subsequent full run passed.
+- Cloudflare Pages production deployment [f3b7d65e](https://f3b7d65e.a30-ai-executive.pages.dev) remains successful from main commit `90271c14cbd1bb642d9377fe056a95719552ba74`. Preview deployments are disabled, so PR #47 was not deployed. Do not claim the new retrieval code is live.
+- Neon read-only inspection confirms Alembic `0011_user_token_version`, one user, one tenant, one membership, and zero projects, tasks, memory items, documents, outbox events, or approvals. No production rows were changed.
+- Render administrative service/deployment state was not checked: the connector requires explicit workspace selection, and no workspace selection was authorized in this run. Do not infer service state from the direct API readiness check.
+- Related gap confirmed for the next safe engineering pass: `document_reader` is still a placeholder and must be wired to a tenant/project-scoped document lookup before it can be treated as functional. Durable outbox consumer acknowledgement/replay, SMTP sender configuration, first-project creation for the existing tenant, Android release signing/device acceptance, and production security/load acceptance remain open. Render PostgreSQL Free expiry remains 2026-12-24. Independent off-site encrypted backup/restore remains owner-deferred.
+- No production data, deployment configuration, credentials, paid resources, or subscriptions were changed.
+
+
+## PR #47 retrieval follow-up — 2026-12-01 13:08 UTC
+
+This update supersedes the earlier PR #47 checkpoint statement that `document_reader` remained a placeholder.
+
+- PR [#47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47) now implements both task retrieval tools. The latest implementation commit is `87cdecf33ae39a5be9b39b6ddda319ef2946903e`; the PR remains open and unmerged.
+- `knowledge_search` is tenant- and project-scoped and uses local keyword-only retrieval in the worker path, without invoking a paid embedding provider.
+- `document_reader` now requires an explicit document ID from task input and returns at most five indexed chunks, filtered by tenant, project, document ID, and indexed status. A missing ID or cross-project document fails closed. Returned content is explicitly marked untrusted.
+- Both handlers fail closed when no scoped context handler is configured. The worker passes its active database session and task tenant/project IDs. Tool allowlists, rate limits, authorization, and approval gates remain unchanged.
+- Regression coverage now includes the two retrieval paths, fail-closed defaults, cross-project isolation, untrusted content, and no embedding-provider invocation. Python suite: 92 tests passed.
+- Latest PR CI run [46652843735](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46652843735) passed all six jobs: Python, PostgreSQL/RLS, Android, web/Playwright, dependency/secret/container security, and workspace source validation.
+- This PR is not deployed. Cloudflare Pages production remains at deployment [f3b7d65e](https://f3b7d65e.a30-ai-executive.pages.dev) from main commit `90271c14cbd1bb642d9377fe056a95719552ba74`; preview deployments are disabled. Render administrative state remains unverified because the required workspace selection was not authorized.
+- No production data, deployment configuration, credentials, paid resources, or subscriptions were changed.
+
+
+## Continuation checkpoint — 2026-12-01 13:38 UTC
+
+This is the current continuation point for a new AI session. Re-check live GitHub state before further changes; do not assume a pending workflow has completed.
+
+### Canonical state and active work
+
+- Canonical workspace remains this private repository: `aliwakkaf103-collab/My-workspace`. A30 executable source remains under `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`; this is not a separate application repository.
+- Main branch was re-read and remains `90271c14cbd1bb642d9377fe056a95719552ba74` at this checkpoint. No changes from this work were pushed to `main`.
+- Active branch: `feat/a30-project-scoped-tool-knowledge-search`.
+- Active pull request: [#47 — project-scoped tool knowledge search](https://github.com/aliwakkaf103-collab/My-workspace/pull/47). It is open, non-draft, and not merged. Implementation commit for the memory trust-boundary change: `088ce7f6cc66a17e8692a427b3e6ec1f49a4880d`. The handoff and roadmap checkpoint edits were then committed separately as `13f4417daf07501f9f004331755265931fc9d1ed` and `93105c7ada81c3f407efd1009592eba2944c899f`; therefore `088ce7f6...` is the tested source-code commit, not the current PR tip. Fetch the live PR/branch head before continuing. PR API reported `mergeable=true` at 13:36 UTC; this is not approval to merge.
+- PR #47 implements tenant/project-scoped `knowledge_search` and `document_reader` handlers, fails closed when required scope/handler context is absent, uses keyword retrieval without calling an external embedding provider, and marks retrieved document content as untrusted.
+- This continuation added `untrusted_content=True` to retrieved memory search results as well, plus a regression assertion that memory results are flagged untrusted. Latest source-code commit from this work: `088ce7f6cc66a17e8692a427b3e6ec1f49a4880d`; documentation commits followed it (see above). Fetch the live PR/branch tip before continuing.
+
+### Latest CI evidence
+
+- Workflow run [46657658075](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46657658075) is for PR head `088ce7f6cc66a17e8692a427b3e6ec1f49a4880d`.
+- Last direct check at 13:36 UTC: run status `in_progress`, conclusion `not yet concluded`.
+- Android Kotlin Unit Tests & APK Build: completed (success)
+- Dependency, Secret & Container Security Gate: completed (success)
+- Web Production Build & Playwright E2E: in_progress
+- PostgreSQL Migrations & Tenant RLS Integration: completed (success)
+- Python Unit, Contract & Security Tests: completed (success)
+- Python job log explicitly reports **92 tests**, all passed (`Ran 92 tests ... OK`). Android, dependency/secret/container security, and PostgreSQL migrations/tenant RLS jobs had succeeded. Web production build/Playwright E2E was still running at the last check. Poll this exact run to completion before claiming all checks green or marking the PR ready for merge.
+- Earlier run [46653186886](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46653186886) on the earlier PR head passed all six jobs; it does not validate the later memory trust-boundary commit.
+
+### Cloudflare, Neon, Render and production boundary
+
+- Cloudflare Pages project `a30-ai-executive` is connected to this repository's `main`. At the earlier verified checkpoint, production was deployed from main commit `90271c14...`; PR previews are disabled. No deployment of PR #47 has been made and no production code was changed by this branch.
+- Neon project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated`; last confirmed Alembic revision `0011_user_token_version`. A read-only catalog check found 30 of 34 public tables with RLS enabled and FORCE RLS enabled; four exceptions included global/account/system metadata tables and the password-reset token table. The aggregate counts query was not successfully completed in this continuation because the connector returned an SQL syntax error for the multi-statement query; do not reuse old counts as a fresh observation without re-querying each table safely.
+- Render administrative state was not inspected or changed in this continuation. The Render connector requires explicit workspace selection; no workspace was selected. Do not use Render admin actions until the owner explicitly selects the workspace.
+- Render Free PostgreSQL source expiry remains a documented deadline of 2026-12-24; re-check current status before action. Do not delete the source or cut over without an independently verified backup/restore path.
+- No production rows, production service settings, credentials, secrets, paid resources, or account settings were changed. The owner-deferred independent off-site encrypted backup/restore work remains deferred.
+
+### Next actions, in priority order
+
+1. Poll run [46657658075](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46657658075) and inspect logs if Web/Playwright fails. Fix only verified defects on the same feature branch; do not weaken security checks.
+2. Review the full PR #47 diff, including tenant/project filters, fail-closed paths, memory/document trust labels, and test fixtures. Do not merge without all required checks and explicit merge authorization if repository/project policy requires it.
+3. If all checks pass, report PR #47 as validated but still unmerged; keep deployment on main unchanged until merge/release authorization.
+4. Continue with the next safe, reversible engineering blocker already identified in the existing roadmap: durable worker/outbox delivery with broker acknowledgement and replay. Inspect current implementation and tests first; avoid duplicate work and production changes.
+5. Keep release blockers visible: SMTP host/verified sender/credentials and real email-delivery acceptance; first project creation for the existing tenant through the supported authenticated UI; production outbox durability/acknowledgement/replay; live end-to-end tenant knowledge retrieval; Android release signing and physical Galaxy A30/Android 11 testing; monitoring/security/load and full release acceptance; main branch protection; and the Render Free PostgreSQL expiry decision before 2026-12-24.
+6. Preserve the user-approved architecture and safeguards: hybrid brain; broad invocation options; background-first device control; device-agnostic node design; no activation of new skills without approval; confirmations for sensitive actions; never expose secrets or bypass security.
+
+### Session handoff instruction
+
+A new assistant must begin by reading repository `AGENTS.md`, root `README.md`, all `00_System` core files, this `AI_HANDOFF.md`, `IMPLEMENTATION_MIGRATION.md`, project `README.md`, `ROADMAP.md`, and relevant implementation instructions. Then fetch current main, PR #47, branch head and latest workflow state from GitHub. This checkpoint is a dated record, not a substitute for live verification.
