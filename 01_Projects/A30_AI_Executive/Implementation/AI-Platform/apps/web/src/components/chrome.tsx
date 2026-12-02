@@ -6,6 +6,7 @@ import * as I from "./icons";
 
 export type ScreenId =
   | "dashboard"
+  | "mySpace"
   | "projects"
   | "conversations"
   | "tasks"
@@ -25,7 +26,11 @@ type NavItem = { id: ScreenId; labelKey: TranslationKey; icon: React.ReactNode }
 type NavGroup = { labelKey: TranslationKey; items: NavItem[] };
 
 export const NAV_GROUPS: NavGroup[] = [
-  { labelKey: "navGroupMain", items: [{ id: "dashboard", labelKey: "navDashboard", icon: <I.IconDashboard /> }] },
+  { labelKey: "navGroupMain", items: [
+      { id: "dashboard", labelKey: "navDashboard", icon: <I.IconDashboard /> },
+      { id: "mySpace", labelKey: "navMySpace", icon: <I.IconUser /> },
+    ],
+  },
   {
     labelKey: "navGroupWork",
     items: [
