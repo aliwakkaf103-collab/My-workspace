@@ -1460,11 +1460,27 @@ def admin_delete_account(request: Request, user_id: str, ctx: TenantContext = De
             raise ApiError(404, "NOT_FOUND", "Account not found")
         if str(target["email"]).strip().lower() in allowed_emails():
             raise ApiError(409, "CONFLICT", "Cannot delete an owner-allowlisted account")
-        conn.execute("DELETE FROM tenant_memberships WHERE user_id = ?", (user_id,))
-        conn.execute("DELETE FROM notifications WHERE user_id = ?", (user_id,))
-        conn.execute("DELETE FROM email_login_codes WHERE email = ?", (str(target["email"]),))
-        conn.execute("DELETE FROM refresh_tokens WHERE user_id = ?", (user_id,))
-        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        if getattr(conn, "dialect", "") == "postgresql":
+            from app.services.admin_purge import purge_user
+
+            try:
+                with db_session() as admin_conn:
+                    purge_user(admin_conn, user_id, str(target["email"]))
+            except Exception:
+                # Audit rows are immutable, so a tenant with audit history cannot be hard-deleted.
+                # Fall back to disabling the login and revoking its sessions.
+                logger.warning("admin account purge blocked; disabling instead", exc_info=True)
+                with db_session() as dis_conn:
+                    dis_conn.execute("UPDATE users SET status = 'disabled' WHERE id = ?", (user_id,))
+                    dis_conn.execute("DELETE FROM refresh_tokens WHERE user_id = ?", (user_id,))
+                    dis_conn.execute("DELETE FROM email_login_codes WHERE email = ?", (str(target["email"]),))
+                return ok_response(request, {"id": user_id, "email": target["email"], "deleted": False, "disabled": True})
+        else:
+            conn.execute("DELETE FROM tenant_memberships WHERE user_id = ?", (user_id,))
+            conn.execute("DELETE FROM notifications WHERE user_id = ?", (user_id,))
+            conn.execute("DELETE FROM email_login_codes WHERE email = ?", (str(target["email"]),))
+            conn.execute("DELETE FROM refresh_tokens WHERE user_id = ?", (user_id,))
+            conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
     return ok_response(request, {"id": user_id, "email": target["email"], "deleted": True})
 
 
