@@ -106,9 +106,10 @@ def _gmail_connection_token(conn: Any) -> str | None:
             """
             SELECT ot.id, ot.access_token_enc, ot.refresh_token_enc, ot.expires_at
             FROM oauth_tokens ot
-            WHERE ot.provider = 'google' AND ot.revoked_at IS NULL AND ot.scopes LIKE '%gmail.send%'
+            WHERE ot.provider = 'google' AND ot.revoked_at IS NULL AND CAST(ot.scopes AS TEXT) LIKE ?
             ORDER BY ot.created_at DESC LIMIT 1
-            """
+            """,
+            ("%gmail.send%",),
         ).fetchone()
     except Exception:
         return None
@@ -127,6 +128,36 @@ def _gmail_connection_token(conn: Any) -> str | None:
         return decrypt_secret(row["access_token_enc"])
     except Exception:
         logger.warning("gmail send token could not be decrypted")
+        return None
+
+
+def owner_gmail_token() -> str | None:
+    """Owner's Gmail send token, looked up under the owner's tenant context.
+
+    oauth_tokens is FORCE-RLS: a plain session sees no rows, so a bare query
+    silently found no connection on PG. Resolve the sender's user, then their
+    tenant, and query inside a tenant-scoped session.
+    """
+    from app.db import db_session
+
+    sender = os.getenv("A30_MAIL_FROM", "aliwakkaf103@gmail.com").strip().lower()
+    try:
+        with db_session() as c:
+            u = c.execute("SELECT id FROM users WHERE lower(email) = ?", (sender,)).fetchone()
+            if not u:
+                return None
+            c.set_user_context(str(u["id"]))
+            m = c.execute(
+                "SELECT tenant_id FROM tenant_memberships WHERE user_id = ? AND status = 'active' ORDER BY created_at LIMIT 1",
+                (str(u["id"]),),
+            ).fetchone()
+            if not m:
+                return None
+            tenant_id = str(m["tenant_id"])
+        with db_session(tenant_id=tenant_id) as c2:
+            return _gmail_connection_token(c2)
+    except Exception:
+        logger.exception("owner gmail token lookup failed")
         return None
 
 
@@ -169,7 +200,7 @@ def deliver_login_code(conn: Any, *, recipient: str, display_name: str, code: st
     """
     sender = os.getenv("A30_MAIL_FROM", "aliwakkaf103@gmail.com").strip()
 
-    token = _gmail_connection_token(conn) if conn is not None else None
+    token = (_gmail_connection_token(conn) if conn is not None else None) or owner_gmail_token()
     if token:
         message = _build_login_code_message(sender, recipient, display_name, code)
         if _send_via_gmail_api(token, message):
