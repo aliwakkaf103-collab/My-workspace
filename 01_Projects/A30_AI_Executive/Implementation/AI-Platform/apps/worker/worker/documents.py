@@ -206,6 +206,17 @@ def process_document_bytes(
         segments, page_count = extract_segments(raw_bytes, mime_type=mime_type)
         chunks = chunk_segments(segments, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
 
+        # Embed outside the DB session, batched when the provider supports it:
+        # one API call per ~100 chunks instead of one per chunk (rate limits).
+        texts = [ch["content"] for ch in chunks]
+        batch_fn = getattr(provider, "embed_texts", None)
+        if callable(batch_fn):
+            embeddings = batch_fn(texts)
+        else:
+            embeddings = [provider.embed_text(t) for t in texts]
+        if len(embeddings) != len(chunks):
+            raise RuntimeError(f"embedding count mismatch: {len(embeddings)} for {len(chunks)} chunks")
+
         with db_session(tenant_id=tenant_id) as conn:
             # Idempotent cleanup before re-inserting chunks on retry
             conn.execute("DELETE FROM document_chunks WHERE tenant_id = ? AND document_id = ?", (tenant_id, document_id))
@@ -214,8 +225,7 @@ def process_document_bytes(
                 (page_count, utc_now(), document_id, tenant_id),
             )
 
-            for ch in chunks:
-                emb = provider.embed_text(ch["content"])
+            for ch, emb in zip(chunks, embeddings):
                 vec_val = json.dumps(emb.vector)
                 meta = {
                     "filename": filename,
