@@ -287,7 +287,7 @@ function RecentActivityCard({ audits }: { audits: Record<string, unknown>[] }) {
   return (
     <Card title={t("recentActivity")}>
       {rows.length === 0 ? (
-        <p className="muted-text">{t("emptyState")}</p>
+        <p className="muted-text">{t("emptyActivity")}</p>
       ) : (
         rows.map((row) => {
           const outcome = String(row.outcome || "");
@@ -347,7 +347,7 @@ export function DashboardScreen({
       <PendingApprovalsCard approvals={approvals} onReload={onReload} onGoToApprovals={onGoToApprovals} />
       <div className="dashboard-grid">
         <Card title={t("chartTasksTitle")}>
-          {chartItems.length === 0 ? <p className="muted-text">{t("emptyState")}</p> : <MiniBarChart items={chartItems} />}
+          {chartItems.length === 0 ? <p className="muted-text">{t("emptyChart")}</p> : <MiniBarChart items={chartItems} />}
         </Card>
         <div className="dashboard-stack">
           <LiveBudgetCard initial={budget} />
@@ -473,7 +473,7 @@ export function TasksScreen({
           <Button variant="secondary" type="submit" disabled={!projectId}>{t("create")}</Button>
         </form>
 
-        <div className="table-wrap">
+        <div className="table-wrap" hidden={tasks.length === 0}>
           <table className="data-table">
             <thead>
               <tr>
@@ -512,6 +512,7 @@ export function TasksScreen({
             </tbody>
           </table>
         </div>
+        {tasks.length === 0 && <p className="muted-text">{t("emptyTasks")}</p>}
       </Card>
       <ConfirmDialog
         open={cancelTarget !== null}
@@ -557,7 +558,7 @@ export function AgentsScreen({
         </div>
       </Card>
       <Card title={`Running Instances (${instances.length})`}>
-        {instances.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : instances.map((inst) => (
+        {instances.length === 0 ? <p className="muted-text">{t("emptyInstances")}</p> : instances.map((inst) => (
           <div key={String(inst.id)} style={{ padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
             <Badge>{String(inst.state)}</Badge> <span dir="ltr">{String(inst.id).slice(0, 8)}</span>
           </div>
