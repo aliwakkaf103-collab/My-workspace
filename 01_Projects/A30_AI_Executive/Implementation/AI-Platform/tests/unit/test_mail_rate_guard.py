@@ -88,7 +88,7 @@ class TestMailRateGuard(unittest.TestCase):
     def test_old_sends_outside_window_do_not_count(self) -> None:
         with db_session() as conn:
             for _ in range(10):
-                _log_send(conn, "d@x.com", "login_code", when=utc_after(seconds=-7200))
+                _log_send(conn, "d@x.com", "login_code", when=utc_after(hours=-2))
             tm.check_mail_rate_guard(conn, recipient="d@x.com", kind="login_code")
 
     def test_failed_sends_do_not_count(self) -> None:
