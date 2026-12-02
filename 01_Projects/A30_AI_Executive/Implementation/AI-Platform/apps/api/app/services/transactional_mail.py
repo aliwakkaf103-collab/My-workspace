@@ -229,7 +229,7 @@ def check_mail_rate_guard(conn: Any, *, recipient: str, kind: str) -> None:
     if not per_recipient and not per_kind:
         return
     try:
-        window_start = utc_after(seconds=-3600)
+        window_start = utc_after(hours=-1)
         if per_recipient:
             row = conn.execute(
                 "SELECT COUNT(*) AS cnt FROM mail_deliveries WHERE recipient = ? AND status = 'sent' AND created_at > ?",
