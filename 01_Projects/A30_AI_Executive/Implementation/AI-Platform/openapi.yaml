@@ -717,6 +717,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/accounts/{user_id}:
+    delete:
+      tags:
+      - Admin
+      summary: Delete an account and its memberships (lockdown allowlist only)
+      operationId: admin_delete_account_api_v1_admin_accounts__user_id__delete
+      parameters:
+      - required: true
+        schema:
+          title: User Id
+          type: string
+        name: user_id
+        in: path
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/me:
     get:
       tags:
