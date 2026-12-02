@@ -31,12 +31,12 @@ export function MemoryScreen({
     if (!projectId || !subject.trim() || !content.trim()) return;
     setError(null);
     try {
-      const created = await apiFetch<{ id: string }>("/memory/items", {
+      // Auto-curation decides promote/review/reject server-side; no manual approve call needed.
+      await apiFetch<{ id: string }>("/memory/items", {
         method: "POST",
         headers: { "Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({ project_id: projectId, subject: subject.trim(), memory_type: "semantic", category, content: content.trim(), source: "web_ui" }),
       });
-      await apiFetch(`/memory/items/${created.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "active" }) });
       setSubject("");
       setContent("");
       await onReload();
@@ -71,6 +71,7 @@ export function MemoryScreen({
             <Badge>{String(m.category || m.memory_type)}</Badge>{" "}
             <Badge>{m.status === "candidate" ? t("memoryPendingApproval") : t("memoryActiveLabel")}</Badge>
             {m.source === "chat-extraction" && <Badge>{t("memoryFromChat")}</Badge>}
+            {(() => { const prov = m.provenance as Record<string, unknown> | undefined; const cur = prov?.auto_curation as Record<string, unknown> | undefined; return cur ? <Badge>{t("memoryAutoCurated")}: {String(cur.decision)}</Badge> : null; })()}
             <div style={{ color: "var(--text-secondary)", fontSize: 13 }}>{String(m.content)}</div>
           </div>
           <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
