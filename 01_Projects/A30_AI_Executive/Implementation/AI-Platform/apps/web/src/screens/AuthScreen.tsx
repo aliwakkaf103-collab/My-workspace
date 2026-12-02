@@ -34,6 +34,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
   const [displayName, setDisplayName] = useState("");
   const [tenantName, setTenantName] = useState("");
   const [tenantSlug, setTenantSlug] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -71,6 +72,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
             display_name: displayName,
             tenant_name: tenantName,
             tenant_slug: normalizedSlug,
+            ...(inviteCode.trim() ? { invite_code: inviteCode.trim() } : {}),
           }),
         });
         setSuccess(t("authLoginTitle"));
@@ -174,6 +176,10 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
                     <label>
                       <span>{t("workspaceSlug")}</span>
                       <input className="input" dir="ltr" required minLength={2} maxLength={64} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={tenantSlug} onChange={(e) => setTenantSlug(toWorkspaceSlug(e.target.value))} />
+                    </label>
+                    <label>
+                      <span>{t("authInviteCode")}</span>
+                      <input className="input" dir="ltr" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} placeholder={t("authInviteCodeHint")} />
                     </label>
                   </>
                 )}
