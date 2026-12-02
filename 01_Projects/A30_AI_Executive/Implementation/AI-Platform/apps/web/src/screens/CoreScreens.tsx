@@ -465,11 +465,11 @@ export function TasksScreen({
       {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navTasks")}>
         <form onSubmit={handlePlan} style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-          <input className="input" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={t("promptPlaceholder")} disabled={!projectId} />
+          <input className="input" aria-label={t("promptPlaceholder")} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={t("promptPlaceholder")} disabled={!projectId} />
           <Button type="submit" disabled={!projectId}>{t("planAndRun")}</Button>
         </form>
         <form onSubmit={handleManualCreate} style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-          <input className="input" value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} placeholder={t("manualTaskPlaceholder")} disabled={!projectId} />
+          <input className="input" aria-label={t("manualTaskPlaceholder")} value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} placeholder={t("manualTaskPlaceholder")} disabled={!projectId} />
           <Button variant="secondary" type="submit" disabled={!projectId}>{t("create")}</Button>
         </form>
 

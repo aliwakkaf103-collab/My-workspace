@@ -362,7 +362,7 @@ export function ConversationsScreen({
               }}
               onError={(message) => setError(message)}
             />
-            <input className="input" dir="auto" value={content} onChange={(e) => setContent(e.target.value)} placeholder={t("messagePlaceholder")} disabled={!projectId || sending} />
+            <input className="input" dir="auto" aria-label={t("messagePlaceholder")} value={content} onChange={(e) => setContent(e.target.value)} placeholder={t("messagePlaceholder")} disabled={!projectId || sending} />
             <Button type="submit" disabled={!projectId || sending || !content.trim()}>{t("send")}</Button>
           </form>
         </section>

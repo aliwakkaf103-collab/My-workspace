@@ -327,9 +327,9 @@ export function BottomTabBar({
     { id: "conversations", labelKey: "navConversations", icon: <I.IconChat width={20} height={20} /> },
   ];
   return (
-    <nav className="bottom-tabs" aria-label="Tabs">
+    <nav className="bottom-tabs" aria-label={t("tabsAria")}>
       {tabs.map((tab) => (
-        <button key={tab.id} type="button" className={`tab ${screen === tab.id || (tab.id === "conversations" && screen === "history") ? "active" : ""}`} onClick={() => onSelect(tab.id)}>
+        <button key={tab.id} type="button" className={`tab ${screen === tab.id || (tab.id === "conversations" && screen === "history") ? "active" : ""}`} aria-current={screen === tab.id || (tab.id === "conversations" && screen === "history") ? "page" : undefined} onClick={() => onSelect(tab.id)}>
           {tab.icon}
           <span>{t(tab.labelKey)}</span>
         </button>
