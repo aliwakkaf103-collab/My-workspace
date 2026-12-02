@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from convert_chatgpt_export import iter_messages, load_conversations, message_text, slugify  # noqa: E402
 
 IMPORT_SOURCE = "chatgpt-import"
+STATE_FILE = Path(os.getenv("A30_IMPORT_STATE", "/tmp/w/chatgpt_import_state.json"))
 DISTILL_MODEL = os.getenv("A30_IMPORT_MODEL", "gemini-3.5-flash-lite")
 
 DISTILL_PROMPT = """من هالمحادثة الكاملة بين علي ومساعد ذكاء اصطناعي سابق، استخرج فقط الحقائق الدائمة عن علي نفسه يلي بيفيد يعرفها مساعده الجديد: تفضيلاته، عاداته، مشاريعه، أهدافه، قواعده، معلومات شخصية مهمة، شو بيحب وشو بيكره.
@@ -186,7 +187,16 @@ def main() -> int:
                     elif not args.dry_run:
                         r = client.post("/api/v1/documents/upload", headers=headers, json={
                             "filename": filename, "mime_type": "text/markdown",
-                            "content_base64": base64.b64encode(body.encode()).decode()})
+                            # big chunks: the API embeds each chunk sequentially in-request,
+                            # so small chunks blow the embedding RPM limit and the proxy timeout
+                            "chunk_size": 4000, "chunk_overlap": 200,
+                            "content_base64": base64.b64encode(body.encode()).decode()}, timeout=180)
+                        if r.status_code == 429:
+                            time.sleep(30)
+                            r = client.post("/api/v1/documents/upload", headers=headers, json={
+                                "filename": filename, "mime_type": "text/markdown",
+                                "chunk_size": 4000, "chunk_overlap": 200,
+                                "content_base64": base64.b64encode(body.encode()).decode()}, timeout=180)
                         if r.status_code == 201:
                             stats["docs_uploaded"] += 1
                         else:
@@ -208,6 +218,14 @@ def main() -> int:
                     print(f"  [dry-run] would distill: {title[:50]} ({turns} turns, {len(transcript)} chars)")
                     stats["convs_distilled"] += 1
                     continue
+                distilled_state = set()
+                if STATE_FILE.exists():
+                    try:
+                        distilled_state = set(json.loads(STATE_FILE.read_text()))
+                    except Exception:
+                        distilled_state = set()
+                if i in distilled_state:
+                    continue
                 try:
                     facts = distill(client, api_key, transcript, sorted(existing_subjects))
                 except Exception as exc:  # model errors must not kill the run
@@ -215,6 +233,11 @@ def main() -> int:
                     facts = []
                 time.sleep(args.distill_delay)
                 stats["convs_distilled"] += 1
+                distilled_state.add(i)
+                try:
+                    STATE_FILE.write_text(json.dumps(sorted(distilled_state)))
+                except Exception:
+                    pass
                 if not facts:
                     print(f"  no facts from: {title[:50]}", file=sys.stderr)
                 for fact in facts:
