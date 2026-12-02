@@ -27,6 +27,7 @@ function DashboardApp() {
   const [screen, setScreen] = useState<ScreenId>("dashboard");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [chatResetKey, setChatResetKey] = useState(0);
+  const [convView, setConvView] = useState<"chat" | "list">("chat");
   const [lastLoadedAt, setLastLoadedAt] = useState<Date | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -241,14 +242,17 @@ function DashboardApp() {
     preferences: "navPreferences",
   };
 
+  const immersive = screen === "conversations" && convView === "chat";
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell${immersive ? " chat-immersive" : ""}`}>
       <Topbar
         projects={activeProjects}
         activeProjectId={activeProjectId}
         onSelectProject={setActiveProjectId}
         unreadCount={unreadCount}
         onBell={() => selectScreen("notifications")}
+        onRefresh={loadAll}
         onOpenDrawer={() => setDrawerOpen(true)}
         displayName={displayName}
         email={email}
@@ -266,7 +270,6 @@ function DashboardApp() {
           <PageHeader
             title={screen === "dashboard" ? `${t(greetingKey)}${firstName ? (lang === "ar" ? "، " : ", ") + firstName : ""}` : t(screenTitleKey[screen])}
             subtitle={screen === "dashboard" ? dashboardSubtitle : undefined}
-            onRefresh={loadAll}
             extraActions={screen === "dashboard" ? <Button onClick={() => setScreen("tasks")}>+ {t("newTask")}</Button> : undefined}
           />
           {screen === "dashboard" && (
@@ -291,6 +294,7 @@ function DashboardApp() {
               onReload={loadAll}
               startView={screen === "history" ? "list" : "chat"}
               resetKey={chatResetKey}
+              onViewChange={setConvView}
             />
           )}
           {screen === "mySpace" && <SubscriberPanels />}

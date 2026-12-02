@@ -1209,3 +1209,71 @@ a {
   }
 
 }
+
+/* ---- Collapsed per-reply sources ---- */
+.msg-sources-wrap {
+  margin-top: 4px;
+}
+
+.msg-sources-toggle {
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.msg-sources-toggle:hover,
+.msg-sources-toggle[aria-expanded="true"] {
+  color: var(--accent);
+}
+
+/* ---- Immersive chat (mobile): tab bar and page header hidden, chat fills the screen ---- */
+@media (max-width: 768px) {
+  .app-shell.chat-immersive {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .app-shell.chat-immersive .bottom-tabs,
+  .app-shell.chat-immersive .page-header {
+    display: none;
+  }
+
+  .app-shell.chat-immersive .workspace-body {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .app-shell.chat-immersive .main-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding-top: 8px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell.chat-immersive .conv-view {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .app-shell.chat-immersive .conv-chat {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .app-shell.chat-immersive .conv-messages {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+}

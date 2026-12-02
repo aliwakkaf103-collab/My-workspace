@@ -2956,7 +2956,7 @@ def post_message(
                 ),
             )
             reply_payload = {"reply_status": "sent", "reply_message_id": reply_id, "reply_content": reply_text, "reply_sources": grounding_sources}
-            new_title = maybe_autotitle(conn, ctx.tenant_id, conversation_id, body.content, reply_text, _generate_title_text)
+            new_title = maybe_autotitle(conn, ctx.tenant_id, conversation_id, _generate_title_text)
             if new_title:
                 reply_payload["conversation_title"] = new_title
             candidates = _extract_memory_candidates(conn, ctx.tenant_id, ctx.user_id, conversation_id, body.content, reply_text)

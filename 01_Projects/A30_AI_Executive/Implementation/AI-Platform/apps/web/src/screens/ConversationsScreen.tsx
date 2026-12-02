@@ -28,21 +28,46 @@ function Highlighted({ text, marks }: { text: string; marks: number[][] }) {
   return <>{parts}</>;
 }
 
+function MessageSources({ sources }: { sources: Row[] }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="msg-sources-wrap">
+      <button type="button" className="msg-sources-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {t("sourcesLabel")} · {sources.length}
+      </button>
+      {open && (
+        <div className="msg-sources">
+          {sources.map((s, i) => (
+            <Badge key={i}>{s.kind === "document" ? t("sourceDoc") : t("sourceMemory")}: {String(s.label)}</Badge>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ConversationsScreen({
   projectId,
   conversations,
   onReload,
   startView = "chat",
   resetKey = 0,
+  onViewChange,
 }: {
   projectId: string;
   conversations: Row[];
   onReload: () => Promise<void>;
   startView?: "chat" | "list";
   resetKey?: number;
+  onViewChange?: (view: "chat" | "list") => void;
 }) {
   const { t, lang } = useI18n();
   const [view, setView] = useState<"chat" | "list">(startView);
+  useEffect(() => {
+    onViewChange?.(view);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
   const [selectedId, setSelectedId] = useState("");
   const [messages, setMessages] = useState<Row[]>([]);
   const [content, setContent] = useState("");
@@ -286,13 +311,7 @@ export function ConversationsScreen({
                   <div key={String(m.id)} id={`msg-${String(m.id)}`} className={`msg ${mine ? "msg-mine" : "msg-agent"} ${highlightId === String(m.id) ? "msg-flash" : ""}`}>
                     <span className="msg-who">{mine ? t("senderYou") : t("senderA30")}</span>
                     <span dir="auto" className="msg-text">{String(m.content)}</span>
-                    {sources.length > 0 && (
-                      <div className="msg-sources">
-                        {sources.map((s, i) => (
-                          <Badge key={i}>{s.kind === "document" ? t("sourceDoc") : t("sourceMemory")}: {String(s.label)}</Badge>
-                        ))}
-                      </div>
-                    )}
+                    {sources.length > 0 && <MessageSources sources={sources} />}
                   </div>
                 );
               })

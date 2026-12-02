@@ -188,6 +188,7 @@ export function Topbar({
   onSelectProject,
   unreadCount,
   onBell,
+  onRefresh,
   onOpenDrawer,
   displayName,
   email,
@@ -199,6 +200,7 @@ export function Topbar({
   onSelectProject: (id: string) => void;
   unreadCount: number;
   onBell: () => void;
+  onRefresh: () => void;
   onOpenDrawer: () => void;
   displayName: string;
   email: string;
@@ -227,6 +229,9 @@ export function Topbar({
         </select>
       </div>
       <div className="topbar-side">
+        <button type="button" className="icon-btn refresh-btn" aria-label={t("refresh")} title={t("refresh")} onClick={onRefresh}>
+          <I.IconRefresh width={18} height={18} />
+        </button>
         <button type="button" className="icon-btn bell-btn" aria-label={t("navNotifications")} onClick={onBell}>
           <I.IconBell width={18} height={18} />
           {unreadCount > 0 && <span className="bell-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}
@@ -317,28 +322,19 @@ export function BottomTabBar({
 export function PageHeader({
   title,
   subtitle,
-  onRefresh,
   extraActions,
 }: {
   title: string;
   subtitle?: string;
-  onRefresh: () => void;
   extraActions?: React.ReactNode;
 }) {
-  const { t } = useI18n();
   return (
     <div className="page-header">
       <div className="page-header-text">
         <h1 className="page-title">{title}</h1>
         {subtitle && <p className="page-subtitle">{subtitle}</p>}
       </div>
-      <div className="page-header-actions">
-        <Button variant="secondary" onClick={onRefresh}>
-          <I.IconRefresh />
-          {t("refresh")}
-        </Button>
-        {extraActions}
-      </div>
+      {extraActions && <div className="page-header-actions">{extraActions}</div>}
     </div>
   );
 }

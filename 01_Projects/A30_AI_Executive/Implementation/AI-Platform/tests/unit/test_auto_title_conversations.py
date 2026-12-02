@@ -25,6 +25,9 @@ from app.main import app  # noqa: E402
 from app.rate_limit import auth_rate_limiter  # noqa: E402
 
 
+CID = "11111111-1111-4111-8111-111111111111"
+
+
 class TestCleanTitle(unittest.TestCase):
     def test_arabic_title_kept_and_trimmed(self) -> None:
         self.assertEqual(clean_title("خطة التسويق الشهرية الجديدة للمنتج"), "خطة التسويق الشهرية")
@@ -48,15 +51,24 @@ class TestCleanTitle(unittest.TestCase):
 class _Conn:
     """Tiny sqlite adapter with the row-dict access the app's connection exposes."""
 
-    def __init__(self, title: str, user_messages: int = 1) -> None:
+    def __init__(self, title: str, messages: int = 10) -> None:
         self.c = sqlite3.connect(":memory:")
         self.c.row_factory = sqlite3.Row
         self.c.execute("CREATE TABLE conversations (id TEXT, tenant_id TEXT, title TEXT, updated_at TEXT)")
-        self.c.execute("CREATE TABLE messages (tenant_id TEXT, conversation_id TEXT, sender_type TEXT)")
-        self.c.execute("INSERT INTO conversations VALUES ('c1','t1',?,'x')", (title,))
-        for _ in range(user_messages):
-            self.c.execute("INSERT INTO messages VALUES ('t1','c1','user')")
-        self.c.execute("INSERT INTO messages VALUES ('t1','c1','agent')")
+        self.c.execute("CREATE TABLE messages (tenant_id TEXT, conversation_id TEXT, sequence_no INT, sender_type TEXT, content TEXT)")
+        self.c.execute(
+            "CREATE TABLE audit_events (id TEXT, tenant_id TEXT, actor_type TEXT, actor_id TEXT, action TEXT, resource_type TEXT,"
+            " resource_id TEXT, outcome TEXT, correlation_id TEXT, trace_id TEXT, metadata TEXT, occurred_at TEXT)"
+        )
+        self.c.execute("INSERT INTO conversations VALUES ('11111111-1111-4111-8111-111111111111','t1',?,'x')", (title,))
+        self.add(messages)
+
+    def add(self, n: int) -> None:
+        start = self.c.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
+        for i in range(start, start + n):
+            self.c.execute(
+                "INSERT INTO messages VALUES ('t1','11111111-1111-4111-8111-111111111111',?,?,?)", (i + 1, "user" if i % 2 == 0 else "agent", f"رسالة {i + 1}")
+            )
 
     def execute(self, sql, params=()):
         return self.c.execute(sql, params)
@@ -66,16 +78,33 @@ class _Conn:
 
 
 class TestMaybeAutotitle(unittest.TestCase):
-    def test_default_title_is_replaced_with_arabic_title(self) -> None:
-        conn = _Conn("محادثة جديدة")
-        got = maybe_autotitle(conn, "t1", "c1", "ابغى خطة تسويق", "تمام", lambda _m: "«خطة التسويق».")
+    def test_default_title_is_replaced_with_arabic_title_at_ten_messages(self) -> None:
+        conn = _Conn("محادثة جديدة", messages=10)
+        got = maybe_autotitle(conn, "t1", CID, lambda _m: "«خطة التسويق».")
         self.assertEqual(got, "خطة التسويق")
         self.assertEqual(conn.title(), "خطة التسويق")
 
-    def test_user_title_is_never_overwritten(self) -> None:
-        conn = _Conn("اجتماع الأحد")
+    def test_greeting_only_conversation_waits_for_ten_messages(self) -> None:
+        conn = _Conn("محادثة جديدة", messages=2)
         called = []
-        got = maybe_autotitle(conn, "t1", "c1", "a", "b", lambda m: called.append(m) or "عنوان آخر")
+        self.assertIsNone(maybe_autotitle(conn, "t1", CID, lambda m: called.append(1) or "تحية"))
+        self.assertEqual(called, [])
+        self.assertEqual(conn.title(), "محادثة جديدة")
+        conn.add(8)
+        self.assertEqual(maybe_autotitle(conn, "t1", CID, lambda m: "خطة السفر"), "خطة السفر")
+
+    def test_title_prompt_uses_first_ten_messages(self) -> None:
+        conn = _Conn("", messages=14)
+        seen = []
+        maybe_autotitle(conn, "t1", CID, lambda m: seen.append(m[1][1]) or "عنوان")
+        self.assertIn("رسالة 1", seen[0])
+        self.assertIn("رسالة 10", seen[0])
+        self.assertNotIn("رسالة 11", seen[0])
+
+    def test_user_title_is_never_overwritten(self) -> None:
+        conn = _Conn("اجتماع الأحد", messages=40)
+        called = []
+        got = maybe_autotitle(conn, "t1", CID, lambda m: called.append(m) or "عنوان آخر")
         self.assertIsNone(got)
         self.assertEqual(conn.title(), "اجتماع الأحد")
         self.assertEqual(called, [])  # no model call is spent either
@@ -87,7 +116,7 @@ class TestMaybeAutotitle(unittest.TestCase):
             conn.execute("UPDATE conversations SET title = 'يدوي'")
             return "عنوان آلي"
 
-        self.assertIsNone(maybe_autotitle(conn, "t1", "c1", "a", "b", gen))
+        self.assertIsNone(maybe_autotitle(conn, "t1", CID, gen))
         self.assertEqual(conn.title(), "يدوي")
 
     def test_provider_error_keeps_default_and_does_not_raise(self) -> None:
@@ -96,19 +125,47 @@ class TestMaybeAutotitle(unittest.TestCase):
         def boom(_m):
             raise RuntimeError("provider down")
 
-        self.assertIsNone(maybe_autotitle(conn, "t1", "c1", "a", "b", boom))
+        self.assertIsNone(maybe_autotitle(conn, "t1", CID, boom))
         self.assertEqual(conn.title(), "محادثة جديدة")
 
     def test_empty_model_output_keeps_default(self) -> None:
         conn = _Conn("")
-        self.assertIsNone(maybe_autotitle(conn, "t1", "c1", "a", "b", lambda _m: '""'))
+        self.assertIsNone(maybe_autotitle(conn, "t1", CID, lambda _m: '""'))
         self.assertEqual(conn.title(), "")
 
-    def test_only_first_exchange_is_attempted(self) -> None:
-        conn = _Conn("محادثة جديدة", user_messages=2)
+    def test_no_retry_after_window(self) -> None:
+        conn = _Conn("", messages=30)
         called = []
-        self.assertIsNone(maybe_autotitle(conn, "t1", "c1", "a", "b", lambda m: called.append(1) or "عنوان"))
+        self.assertIsNone(maybe_autotitle(conn, "t1", CID, lambda m: called.append(1) or "عنوان"))
         self.assertEqual(called, [])
+
+    def test_refresh_only_when_topic_changes_and_title_is_auto(self) -> None:
+        conn = _Conn("", messages=10)
+        self.assertEqual(maybe_autotitle(conn, "t1", CID, lambda m: "خطة السفر"), "خطة السفر")
+        conn.add(10)  # 20 messages: too early to refresh (needs +20)
+        called = []
+        self.assertIsNone(maybe_autotitle(conn, "t1", CID, lambda m: called.append(1) or "غير"))
+        self.assertEqual(called, [])
+        conn.add(10)  # 30 messages: refresh checked, model repeats the title -> unchanged
+        prompts = []
+        self.assertIsNone(maybe_autotitle(conn, "t1", CID, lambda m: prompts.append(m) or "خطة السفر"))
+        self.assertEqual(conn.title(), "خطة السفر")
+        self.assertIn("Current title: خطة السفر", prompts[0][1][1])
+        conn.add(10)  # 40: baseline moved, too early again
+        self.assertIsNone(maybe_autotitle(conn, "t1", CID, lambda m: "x"))
+        conn.add(10)  # 50: topic changed
+        self.assertEqual(maybe_autotitle(conn, "t1", CID, lambda m: "ميزانية الشركة"), "ميزانية الشركة")
+        self.assertEqual(conn.title(), "ميزانية الشركة")
+
+    def test_renamed_auto_title_is_not_refreshed(self) -> None:
+        conn = _Conn("", messages=10)
+        maybe_autotitle(conn, "t1", CID, lambda m: "خطة السفر")
+        conn.execute("UPDATE conversations SET title = 'اسمي'")
+        conn.add(40)
+        called = []
+        self.assertIsNone(maybe_autotitle(conn, "t1", CID, lambda m: called.append(1) or "آخر"))
+        self.assertEqual(called, [])
+        self.assertEqual(conn.title(), "اسمي")
 
 
 class TestAutoTitleApi(unittest.TestCase):
@@ -160,17 +217,29 @@ class TestAutoTitleApi(unittest.TestCase):
         finally:
             m._generate_title_text, m._generate_chat_reply = orig_title, orig_reply
 
-    def test_create_without_title_uses_default_then_first_exchange_names_it(self) -> None:
+    def _fill(self, conv_id: str, n_exchanges: int, title_fn):
+        last = None
+        for i in range(n_exchanges):
+            last = self._send(conv_id, f"سؤال {i}", title_fn)
+            self.assertEqual(last.status_code, 202, last.text)
+        return last
+
+    def test_create_without_title_uses_default_and_title_comes_after_ten_messages(self) -> None:
         conv = self._create()
         self.assertEqual(conv["title"], "محادثة جديدة")
-        posted = self._send(conv["id"], "ساعدني بخطة السفر لإسطنبول", lambda _p: "رحلة إسطنبول")
+        calls = []
+        # 4 exchanges = 8 messages: still the neutral placeholder, no model call
+        self._fill(conv["id"], 4, lambda _p: calls.append(1) or "تحية")
+        self.assertEqual(calls, [])
+        self.assertEqual(self._titles()[conv["id"]], "محادثة جديدة")
+        posted = self._send(conv["id"], "ساعدني بخطة السفر لإسطنبول", lambda _p: "رحلة إسطنبول")  # 10 messages
         self.assertEqual(posted.status_code, 202, posted.text)
         self.assertEqual(posted.json()["data"]["conversation_title"], "رحلة إسطنبول")
         self.assertEqual(self._titles()[conv["id"]], "رحلة إسطنبول")
 
     def test_typed_title_is_kept(self) -> None:
         conv = self._create(title="عنواني")
-        posted = self._send(conv["id"], "مرحبا", lambda _p: "عنوان آلي")
+        posted = self._fill(conv["id"], 6, lambda _p: "عنوان آلي")
         self.assertNotIn("conversation_title", posted.json()["data"])
         self.assertEqual(self._titles()[conv["id"]], "عنواني")
 
@@ -180,15 +249,12 @@ class TestAutoTitleApi(unittest.TestCase):
         def boom(_p):
             raise RuntimeError("down")
 
-        posted = self._send(conv["id"], "مرحبا", boom)
-        self.assertEqual(posted.status_code, 202)
+        posted = self._fill(conv["id"], 5, boom)
         self.assertEqual(posted.json()["data"]["reply_status"], "sent")
         self.assertEqual(self._titles()[conv["id"]], "محادثة جديدة")
-        # second exchange does not retry
-        calls = []
-        self._send(conv["id"], "سؤال ثاني", lambda _p: calls.append(1) or "عنوان")
-        self.assertEqual(calls, [])
-        self.assertEqual(self._titles()[conv["id"]], "محادثة جديدة")
+        # a later reply retries and succeeds
+        self._send(conv["id"], "سؤال ثاني", lambda _p: "عنوان جديد")
+        self.assertEqual(self._titles()[conv["id"]], "عنوان جديد")
 
     def test_manual_rename(self) -> None:
         conv = self._create()
@@ -198,7 +264,7 @@ class TestAutoTitleApi(unittest.TestCase):
         self.assertEqual(self.client.patch("/api/v1/conversations/nope", json={"title": "x"}, headers=self.headers).status_code, 404)
         self.assertEqual(self.client.patch(f"/api/v1/conversations/{conv['id']}", json={"title": "   "}, headers=self.headers).status_code, 400)
         # a renamed conversation is not auto-titled afterwards
-        self._send(conv["id"], "hello", lambda _p: "Auto")
+        self._fill(conv["id"], 6, lambda _p: "Auto")
         self.assertEqual(self._titles()[conv["id"]], "اسمي")
 
 
