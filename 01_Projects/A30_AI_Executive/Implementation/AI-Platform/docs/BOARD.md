@@ -86,54 +86,54 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 
 ## Lane G: Email & integrations  (owns: `apps/api/app/services/transactional_mail.py, integrations*`)
 
-- [ ] G01 Gmail token refresh job + expiry alert (Testing mode 7 days) — built, not scheduled (merged 09d952c, B3)
+- [x] G01 Gmail token refresh job + expiry alert (Testing mode 7 days) — live (worker loop, 24219e0, probed: scanned 1)
 - [ ] G02 Welcome email template (Arabic) — verify (merged+deployed 09d952c, B3)
 - [ ] G03 Password-reset mail via gmail channel — verify (merged+deployed 09d952c, B3)
 - [ ] G04 Mail send rate guard — verify (merged+deployed 09d952c, B3)
 - [ ] G05 Mail templates registry — verify (merged+deployed 09d952c, B3)
-- [ ] G06 Google OAuth publish checklist doc — building (B3)
-- [ ] G07 Calendar read-only integration spike — building (B3)
-- [ ] G08 Integration disconnect/revoke UI — building (B3)
+- [ ] G06 Google OAuth publish checklist doc — verify (merged+deployed 24219e0, B3)
+- [ ] G07 Calendar read-only integration spike — verify (merged+deployed 24219e0, B3)
+- [ ] G08 Integration disconnect/revoke UI — verify (merged+deployed 24219e0, B3)
 - [ ] G09 Delivery retry with backoff — verify (merged+deployed 09d952c, B3)
-- [ ] G10 Inbound-safe mail summary (read-only) — building (B3)
+- [ ] G10 Inbound-safe mail summary (read-only) — verify (merged+deployed 24219e0, B3)
 
 ## Lane H: Platform, deploy & reliability  (owns: `render.yaml, scripts/*, .github/*`)
 
 - [ ] H01 Post-deploy smoke with auth token — building (B2)
 - [ ] H02 Auto-deploy trigger via Render API script — building (B2)
-- [ ] H03 Free-tier keepalive/cold-start mitigation — building (B2)
-- [ ] H04 Structured error budget report — building (B2)
+- [ ] H03 Free-tier keepalive/cold-start mitigation — verify (merged+deployed 24219e0, B2)
+- [ ] H04 Structured error budget report — verify (merged+deployed 24219e0, B2)
 - [ ] H05 Log redaction test — verify (merged+deployed 08dc7ae, B2)
-- [ ] H06 Migration dry-run check in CI — building (B2)
-- [ ] H07 Backup export script (free, manual) — building (B2)
+- [ ] H06 Migration dry-run check in CI — verify (merged+deployed 24219e0, B2)
+- [ ] H07 Backup export script (free, manual) — verify (merged+deployed 24219e0, B2)
 - [ ] H08 Env-var drift checker — verify (merged+deployed 08dc7ae, B2)
-- [ ] H09 Per-file isolated test runner in CI — building (B2)
-- [ ] H10 Dependency audit report — building (B2)
+- [ ] H09 Per-file isolated test runner in CI — verify (merged+deployed 24219e0, B2)
+- [ ] H10 Dependency audit report — verify (merged+deployed 24219e0, B2)
 
 ## Lane I: Security hardening  (owns: `packages/policies/*, apps/api/app/security.py`)
 
-- [ ] I01 CSRF coverage test across mutating routes — building (B2)
+- [ ] I01 CSRF coverage test across mutating routes — verify (merged+deployed 24219e0, B2)
 - [ ] I02 Security headers review — building (B2)
-- [ ] I03 Secret-scan pre-push hook — building (B2)
-- [ ] I04 RLS coverage test for new tables — building (B2)
+- [ ] I03 Secret-scan pre-push hook — verify (merged+deployed 24219e0, B2)
+- [ ] I04 RLS coverage test for new tables — verify (merged+deployed 24219e0, B2)
 - [ ] I05 Rate limiter on email-code verify — queued
-- [ ] I06 Password policy + breach-list check — building (B2)
-- [ ] I07 Token rotation audit — building (B2)
-- [ ] I08 CORS allowlist test — building (B2)
+- [ ] I06 Password policy + breach-list check — verify (merged+deployed 24219e0, B2)
+- [ ] I07 Token rotation audit — verify (merged+deployed 24219e0, B2)
+- [ ] I08 CORS allowlist test — verify (merged+deployed 24219e0, B2)
 - [ ] I09 Input-size limits — queued
-- [ ] I10 Dependency pinning review — building (B2)
+- [ ] I10 Dependency pinning review — verify (merged+deployed 24219e0, B2)
 
 ## Lane J: Android & delivery polish  (owns: `apps/android/*, docs/*`)
 
 - [ ] J01 Android endpoint config for release — queued
 - [ ] J02 Android login-code flow — queued
-- [ ] J03 Docs: API reference refresh — building (B2)
-- [ ] J04 Docs: operator runbook — building (B2)
-- [ ] J05 Docs: user guide (Arabic) — building (B2)
-- [ ] J06 OpenAPI contract completeness check — building (B2)
-- [ ] J07 Traceability matrix update — building (B2)
-- [ ] J08 ADR for tier model — building (B2)
-- [ ] J09 Changelog automation — building (B2)
+- [ ] J03 Docs: API reference refresh — verify (merged+deployed 24219e0, B2)
+- [ ] J04 Docs: operator runbook — verify (merged+deployed 24219e0, B2)
+- [ ] J05 Docs: user guide (Arabic) — verify (merged+deployed 24219e0, B2)
+- [ ] J06 OpenAPI contract completeness check — verify (merged+deployed 24219e0, B2)
+- [ ] J07 Traceability matrix update — verify (merged+deployed 24219e0, B2)
+- [ ] J08 ADR for tier model — verify (merged+deployed 24219e0, B2)
+- [ ] J09 Changelog automation — verify (merged+deployed 24219e0, B2)
 - [ ] J10 Onboarding checklist in app — queued
 
 Total tracks: 100
