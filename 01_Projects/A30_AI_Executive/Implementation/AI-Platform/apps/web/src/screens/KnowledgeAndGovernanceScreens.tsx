@@ -62,13 +62,26 @@ export function MemoryScreen({
         <input className="input" style={{ flex: "2 1 240px" }} value={content} disabled={!projectId} onChange={(e) => setContent(e.target.value)} placeholder="Content" />
         <Button type="submit" disabled={!projectId}>{t("save")}</Button>
       </form>
-      {memories.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : memories.map((m) => (
-        <div key={String(m.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
+      {memories.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : [...memories]
+        .sort((a, b) => (a.status === "candidate" ? 0 : 1) - (b.status === "candidate" ? 0 : 1))
+        .map((m) => (
+        <div key={String(m.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
           <div>
-            <strong>{String(m.subject)}</strong> <Badge>{String(m.category || m.memory_type)}</Badge>
+            <strong>{String(m.subject)}</strong>{" "}
+            <Badge>{String(m.category || m.memory_type)}</Badge>{" "}
+            <Badge>{m.status === "candidate" ? t("memoryPendingApproval") : t("memoryActiveLabel")}</Badge>
+            {m.source === "chat-extraction" && <Badge>{t("memoryFromChat")}</Badge>}
             <div style={{ color: "var(--text-secondary)", fontSize: 13 }}>{String(m.content)}</div>
           </div>
-          <Button variant="danger" onClick={() => setDeleteId(String(m.id))}>{t("delete")}</Button>
+          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+            {m.status === "candidate" && (
+              <>
+                <Button onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "active" }) }); await onReload(); } catch (err) { setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR")); } }}>{t("approve")}</Button>
+                <Button variant="secondary" onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "rejected" }) }); await onReload(); } catch (err) { setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR")); } }}>{t("reject")}</Button>
+              </>
+            )}
+            <Button variant="danger" onClick={() => setDeleteId(String(m.id))}>{t("delete")}</Button>
+          </div>
         </div>
       ))}
       <ConfirmDialog
