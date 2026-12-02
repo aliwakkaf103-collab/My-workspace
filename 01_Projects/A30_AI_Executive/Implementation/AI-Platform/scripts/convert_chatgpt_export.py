@@ -38,9 +38,25 @@ def load_conversations(path: Path) -> list[dict]:
 
 
 def iter_messages(conv: dict) -> list[dict]:
-    """Return the conversation's messages in order along the main branch."""
+    """Return the conversation's messages in order along the main branch.
+
+    Some exports ship nodes whose `children` arrays are empty; then the tree is
+    rebuilt from `parent` pointers and siblings ordered by create_time, following
+    the latest branch (ChatGPT's current branch).
+    """
     mapping = conv.get("mapping") or {}
-    # Find the root (node with no parent), then walk children[0] chains.
+    if not mapping:
+        return []
+    children: dict[str, list[str]] = {}
+    if any(n.get("children") for n in mapping.values()):
+        children = {nid: list(n.get("children") or []) for nid, n in mapping.items()}
+    else:
+        for nid, n in mapping.items():
+            parent = n.get("parent")
+            if parent:
+                children.setdefault(parent, []).append(nid)
+        for lst in children.values():
+            lst.sort(key=lambda nid: ((mapping.get(nid) or {}).get("message") or {}).get("create_time") or 0)
     roots = [n for n in mapping.values() if not n.get("parent")]
     if not roots:
         return []
@@ -52,8 +68,8 @@ def iter_messages(conv: dict) -> list[dict]:
         msg = node.get("message")
         if msg:
             out.append(msg)
-        children = node.get("children") or []
-        node = mapping.get(children[0]) if children else None
+        branch = children.get(node.get("id")) or []
+        node = mapping.get(branch[-1]) if branch else None
     return out
 
 
@@ -62,7 +78,7 @@ def message_text(msg: dict) -> tuple[str, str] | None:
     if author not in {"user", "assistant"}:
         return None
     content = msg.get("content") or {}
-    if content.get("content_type") != "text":
+    if content.get("content_type") not in {"text", "multimodal_text"}:
         return None
     parts = [p for p in (content.get("parts") or []) if isinstance(p, str)]
     text = "\n".join(parts).strip()
