@@ -336,6 +336,8 @@ export function BudgetsUsageScreen({
   );
 }
 
+import { IntegrationsPanel } from "../integrations/IntegrationsPanel";
+
 export function AuditAndAdminScreens({
   mode,
   audits,
@@ -483,7 +485,7 @@ export function AuditAndAdminScreens({
           ))}
         </Card>
         <Card title={`Integrations (${integrations.length}) & Skills (${skills.length})`}>
-          {integrations.map((i) => <div key={String(i.id)}><Badge>{String(i.provider)}</Badge> {String(i.name)}</div>)}
+          <IntegrationsPanel integrations={integrations} onReload={onReload} />
           {skills.map((s) => (
             <div key={String(s.id)} style={{ display: "flex", justifyContent: "space-between", padding: 8 }}>
               <span>{String(s.name)} v{String(s.version)} — <Badge>{String(s.approval_status)}</Badge></span>
