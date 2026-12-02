@@ -1,0 +1,88 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { apiFetch, ApiList } from "../api/client";
+import { Badge, Button, Card } from "../components/ui";
+import { useI18n } from "../i18n/I18nContext";
+
+/**
+ * C03: subscriber's own memory browser. Self-fetches /memory/search with an
+ * optional text query and shows subject, type, status and confidence per
+ * item. Tenant-scoped on the API.
+ */
+export function SubscriberMemoryBrowser() {
+  const { t } = useI18n();
+  const [items, setItems] = useState<Record<string, unknown>[]>([]);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async (q: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const path = q.trim() ? `/memory/search?query=${encodeURIComponent(q.trim())}&limit=50` : "/memory/search?limit=50";
+      const res = await apiFetch<ApiList>(path);
+      setItems(res.items || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load("");
+  }, [load]);
+
+  return (
+    <Card title={t("subMemoryTitle")}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void load(query);
+        }}
+        style={{ display: "flex", gap: 8, marginBottom: 12 }}
+      >
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("subMemorySearchPlaceholder")}
+          style={{ flex: 1 }}
+        />
+        <Button type="submit" variant="secondary" disabled={loading}>
+          {t("subMemorySearch")}
+        </Button>
+      </form>
+      {error && <p className="text-danger">{error}</p>}
+      {items.length === 0 && !loading && <span>{t("subMemoryEmpty")}</span>}
+      {items.length > 0 && (
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>{t("subMemoryColSubject")}</th>
+              <th>{t("subMemoryColType")}</th>
+              <th>{t("subMemoryColContent")}</th>
+              <th>{t("subMemoryColStatus")}</th>
+              <th>{t("subMemoryColConfidence")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr key={String(item.id)}>
+                <td>{String(item.subject || "")}</td>
+                <td>{String(item.memory_type || "")}</td>
+                <td style={{ maxWidth: 360, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {String(item.content || "")}
+                </td>
+                <td>
+                  <Badge tone={String(item.status) === "active" ? "success" : "neutral"}>{String(item.status || "")}</Badge>
+                </td>
+                <td>{typeof item.confidence === "number" ? item.confidence.toFixed(2) : String(item.confidence ?? "")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
