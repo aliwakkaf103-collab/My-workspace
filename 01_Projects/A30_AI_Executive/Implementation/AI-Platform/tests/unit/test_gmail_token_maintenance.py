@@ -46,7 +46,7 @@ class TestGmailTokenMaintenance(unittest.TestCase):
             conn.execute("DELETE FROM oauth_tokens")
             conn.execute("DELETE FROM notifications")
 
-    def _add_token(self, *, expires_at: str | None, refresh: bool = True) -> str:
+    def _add_token(self, *, expires_at: str | None, refresh: bool = True, created_at: str | None = None) -> str:
         token_id = str(uuid4())
         connection_id = str(uuid4())
         with db_session(tenant_id=self.tenant_id) as conn:
@@ -62,7 +62,7 @@ class TestGmailTokenMaintenance(unittest.TestCase):
                 INSERT INTO oauth_tokens (id, tenant_id, user_id, connection_id, provider, access_token_enc, refresh_token_enc, scopes, expires_at, rotated_at, revoked_at, created_at)
                 VALUES (?, ?, ?, ?, 'google', 'enc-access', ?, '["gmail.send"]', ?, NULL, NULL, ?)
                 """,
-                (token_id, self.tenant_id, self.user_id, connection_id, "enc-refresh" if refresh else None, expires_at, utc_now()),
+                (token_id, self.tenant_id, self.user_id, connection_id, "enc-refresh" if refresh else None, expires_at, created_at or utc_now()),
             )
         return token_id
 
@@ -94,8 +94,13 @@ class TestGmailTokenMaintenance(unittest.TestCase):
         self.assertEqual(len(notes), 1)
         self.assertIn("re-authentication", notes[0]["title"])
 
-    def test_expiring_soon_alerts(self) -> None:
+    def test_fresh_consent_with_short_access_token_does_not_alert(self) -> None:
         self._add_token(expires_at=utc_after(hours=12))
+        stats = gm.run_gmail_token_maintenance(warn_days=2)
+        self.assertEqual(stats["expiry_alerts"], 0)
+
+    def test_expiring_soon_alerts(self) -> None:
+        self._add_token(expires_at=utc_after(hours=12), created_at=utc_after(hours=-144))
         stats = gm.run_gmail_token_maintenance(warn_days=2)
         self.assertEqual(stats["expiry_alerts"], 1)
         self.assertIn("expiring soon", self._notifications()[0]["title"])

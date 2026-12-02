@@ -26,6 +26,7 @@ from app.helpers import utc_now
 logger = logging.getLogger("a30.mail.maintenance")
 
 _WARN_DAYS_DEFAULT = 2
+_CONSENT_DAYS = 7  # Google OAuth consent in Testing mode
 
 
 def _warn_days() -> int:
@@ -98,7 +99,7 @@ def run_gmail_token_maintenance(*, warn_days: int | None = None) -> dict[str, in
                     rows.extend(
                         tconn.execute(
                             """
-                            SELECT id, tenant_id, user_id, access_token_enc, refresh_token_enc, expires_at
+                            SELECT id, tenant_id, user_id, access_token_enc, refresh_token_enc, expires_at, created_at
                             FROM oauth_tokens
                             WHERE provider = 'google' AND revoked_at IS NULL AND CAST(scopes AS TEXT) LIKE ?
                             """,
@@ -119,13 +120,19 @@ def run_gmail_token_maintenance(*, warn_days: int | None = None) -> dict[str, in
         stats["scanned"] += 1
         days = _days_until(row["expires_at"] if "expires_at" in row.keys() else None)
         expired = days is not None and days <= 0
+        consent_age = _days_until(row["created_at"] if "created_at" in row.keys() else None)
+        consent_left = None if consent_age is None else _CONSENT_DAYS + consent_age  # consent_age is negative
+        refresh_ok: bool | None = None
         try:
             with db_session(tenant_id=str(row["tenant_id"])) as conn:
                 if expired and row["refresh_token_enc"]:
                     if _refresh_gmail_token(conn, row):
                         stats["refreshed"] += 1
-                        continue
-                    stats["refresh_failed"] += 1
+                        refresh_ok = True
+                    else:
+                        refresh_ok = False
+                        stats["refresh_failed"] += 1
+                if refresh_ok is False:
                     if _notify_once_daily(
                         conn,
                         user_id=str(row["user_id"]),
@@ -139,16 +146,18 @@ def run_gmail_token_maintenance(*, warn_days: int | None = None) -> dict[str, in
                         kind="refresh_failed",
                     ):
                         stats["failure_alerts"] += 1
-                elif days is not None and days <= threshold:
+                no_refresh_token = expired and not row["refresh_token_enc"]
+                if refresh_ok is not False and (no_refresh_token or (consent_left is not None and consent_left <= threshold)):
+                    # The short-lived access token renews itself; what really runs out is the
+                    # refresh token (7 days in Google "Testing" consent mode). Warn on that.
                     if _notify_once_daily(
                         conn,
                         user_id=str(row["user_id"]),
                         tenant_id=str(row["tenant_id"]),
                         title="Gmail connection expiring soon",
                         body=(
-                            f"Your Gmail connection's access expires in ~{max(0, int(days))} day(s). "
-                            "It refreshes automatically, but if you see sign-in code failures, reconnect "
-                            "Google from the integrations page."
+                            f"Your Google consent for Gmail expires in ~{max(0, int(consent_left if consent_left is not None else 0))} day(s). "
+                            "Reconnect Google from the integrations page to keep sign-in code emails working."
                         ),
                         kind="expiry_warning",
                     ):
