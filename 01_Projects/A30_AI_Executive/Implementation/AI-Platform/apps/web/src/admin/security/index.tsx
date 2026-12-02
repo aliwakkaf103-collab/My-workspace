@@ -4,6 +4,7 @@ import { BudgetOverviewPanel } from "./BudgetOverviewPanel";
 import { EmailLogPanel } from "./EmailLogPanel";
 import { IncidentsBoard } from "./IncidentsBoard";
 import { IntegrationHealthPanel } from "./IntegrationHealthPanel";
+import { LockdownStatusPanel } from "./LockdownStatusPanel";
 import { LoginHeatmapPanel } from "./LoginHeatmapPanel";
 import { RateLimitPanel } from "./RateLimitPanel";
 import { RulesEditorPanel } from "./RulesEditorPanel";
@@ -15,6 +16,7 @@ import { RulesEditorPanel } from "./RulesEditorPanel";
 export function AdminSecurityPanels() {
   return (
     <div className="admin-security-panels">
+      <LockdownStatusPanel />
       <IncidentsBoard />
       <LoginHeatmapPanel />
       <IntegrationHealthPanel />
