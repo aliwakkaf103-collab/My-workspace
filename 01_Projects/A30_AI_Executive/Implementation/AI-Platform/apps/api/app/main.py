@@ -1036,7 +1036,7 @@ def _require_owner_allowlist(conn: Any, user_id: str) -> None:
 
 @app.post("/api/v1/admin/invites", status_code=201, summary="Create an invite code (owner only)", tags=["Admin"])
 def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContext = Depends(get_current_context)):
-    with db_session() as conn:
+    with db_session(tenant_id=ctx.tenant_id) as conn:
         _require_owner_allowlist(conn, ctx.user_id)
         raw_code = secrets.token_urlsafe(8)
         invite_id = str(uuid4())
@@ -1069,7 +1069,7 @@ def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContex
 
 @app.get("/api/v1/admin/invites", summary="List invite codes (owner only)", tags=["Admin"])
 def list_invites(request: Request, ctx: TenantContext = Depends(get_current_context)):
-    with db_session() as conn:
+    with db_session(tenant_id=ctx.tenant_id) as conn:
         _require_owner_allowlist(conn, ctx.user_id)
         rows = conn.execute(
             "SELECT id, note, max_uses, uses, expires_at, revoked_at, created_at FROM invite_codes ORDER BY created_at DESC LIMIT 100"
@@ -1079,7 +1079,7 @@ def list_invites(request: Request, ctx: TenantContext = Depends(get_current_cont
 
 @app.post("/api/v1/admin/invites/{invite_id}/revoke", summary="Revoke an invite code (owner only)", tags=["Admin"])
 def revoke_invite(request: Request, invite_id: str, ctx: TenantContext = Depends(get_current_context)):
-    with db_session() as conn:
+    with db_session(tenant_id=ctx.tenant_id) as conn:
         _require_owner_allowlist(conn, ctx.user_id)
         now = utc_now()
         conn.execute("UPDATE invite_codes SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", (now, invite_id))
