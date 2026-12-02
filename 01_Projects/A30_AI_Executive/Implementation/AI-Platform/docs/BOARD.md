@@ -99,41 +99,41 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 
 ## Lane H: Platform, deploy & reliability  (owns: `render.yaml, scripts/*, .github/*`)
 
-- [ ] H01 Post-deploy smoke with auth token — queued
-- [ ] H02 Auto-deploy trigger via Render API script — queued
-- [ ] H03 Free-tier keepalive/cold-start mitigation — queued
-- [ ] H04 Structured error budget report — queued
+- [ ] H01 Post-deploy smoke with auth token — building (B2)
+- [ ] H02 Auto-deploy trigger via Render API script — building (B2)
+- [ ] H03 Free-tier keepalive/cold-start mitigation — building (B2)
+- [ ] H04 Structured error budget report — building (B2)
 - [ ] H05 Log redaction test — building (B2)
-- [ ] H06 Migration dry-run check in CI — queued
-- [ ] H07 Backup export script (free, manual) — queued
+- [ ] H06 Migration dry-run check in CI — building (B2)
+- [ ] H07 Backup export script (free, manual) — building (B2)
 - [ ] H08 Env-var drift checker — building (B2)
-- [ ] H09 Per-file isolated test runner in CI — queued
-- [ ] H10 Dependency audit report — queued
+- [ ] H09 Per-file isolated test runner in CI — building (B2)
+- [ ] H10 Dependency audit report — building (B2)
 
 ## Lane I: Security hardening  (owns: `packages/policies/*, apps/api/app/security.py`)
 
-- [ ] I01 CSRF coverage test across mutating routes — queued
-- [ ] I02 Security headers review — queued
-- [ ] I03 Secret-scan pre-push hook — queued
-- [ ] I04 RLS coverage test for new tables — queued
+- [ ] I01 CSRF coverage test across mutating routes — building (B2)
+- [ ] I02 Security headers review — building (B2)
+- [ ] I03 Secret-scan pre-push hook — building (B2)
+- [ ] I04 RLS coverage test for new tables — building (B2)
 - [ ] I05 Rate limiter on email-code verify — queued
-- [ ] I06 Password policy + breach-list check — queued
-- [ ] I07 Token rotation audit — queued
-- [ ] I08 CORS allowlist test — queued
+- [ ] I06 Password policy + breach-list check — building (B2)
+- [ ] I07 Token rotation audit — building (B2)
+- [ ] I08 CORS allowlist test — building (B2)
 - [ ] I09 Input-size limits — queued
-- [ ] I10 Dependency pinning review — queued
+- [ ] I10 Dependency pinning review — building (B2)
 
 ## Lane J: Android & delivery polish  (owns: `apps/android/*, docs/*`)
 
 - [ ] J01 Android endpoint config for release — queued
 - [ ] J02 Android login-code flow — queued
-- [ ] J03 Docs: API reference refresh — queued
-- [ ] J04 Docs: operator runbook — queued
-- [ ] J05 Docs: user guide (Arabic) — queued
-- [ ] J06 OpenAPI contract completeness check — queued
-- [ ] J07 Traceability matrix update — queued
-- [ ] J08 ADR for tier model — queued
-- [ ] J09 Changelog automation — queued
+- [ ] J03 Docs: API reference refresh — building (B2)
+- [ ] J04 Docs: operator runbook — building (B2)
+- [ ] J05 Docs: user guide (Arabic) — building (B2)
+- [ ] J06 OpenAPI contract completeness check — building (B2)
+- [ ] J07 Traceability matrix update — building (B2)
+- [ ] J08 ADR for tier model — building (B2)
+- [ ] J09 Changelog automation — building (B2)
 - [ ] J10 Onboarding checklist in app — queued
 
 Total tracks: 100
