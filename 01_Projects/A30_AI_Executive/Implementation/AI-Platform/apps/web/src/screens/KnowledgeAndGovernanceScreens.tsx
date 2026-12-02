@@ -442,6 +442,9 @@ export function AuditAndAdminScreens({
           {freshCode && (
             <StateBanner tone="info" message={`${t("inviteCodeShownOnce")}: ${freshCode}`} />
           )}
+          {freshCode && (
+            <StateBanner tone="info" message={`${t("inviteShareLink")}: ${window.location.origin}/?invite=${encodeURIComponent(freshCode)}`} />
+          )}
           <form
             onSubmit={async (e) => {
               e.preventDefault();
