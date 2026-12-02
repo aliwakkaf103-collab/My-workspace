@@ -498,6 +498,8 @@ class DBConnection:
     def __init__(self, raw_conn: Any, dialect: str) -> None:
         self._conn = raw_conn
         self.dialect = dialect
+        self._user_context: str | None = None
+        self._tenant_context: str | None = None
 
     def execute(self, sql: str, params: Sequence[Any] | None = None) -> Any:
         if self.dialect == "postgresql":
@@ -513,22 +515,38 @@ class DBConnection:
 
     def set_user_context(self, user_id: str) -> None:
         """Restrict pre-tenant membership discovery to the authenticated user."""
+        self._user_context = str(user_id)
         if self.dialect == "postgresql":
             if os.getenv("POSTGRES_ENFORCE_APP_ROLE", "true").lower() == "true":
                 self._conn.execute("SET LOCAL ROLE ai_app_user")
             self._conn.execute("SELECT set_config('app.user_id', %s, true)", (str(user_id),))
 
     def set_tenant_context(self, tenant_id: str) -> None:
+        self._tenant_context = str(tenant_id)
         if self.dialect == "postgresql":
             if os.getenv("POSTGRES_ENFORCE_APP_ROLE", "true").lower() == "true":
                 self._conn.execute("SET LOCAL ROLE ai_app_user")
             self._conn.execute("SELECT set_config('app.tenant_id', %s, true)", (str(tenant_id),))
 
+    def _restore_context(self) -> None:
+        """Re-apply transaction-local role/GUCs. SET LOCAL and set_config(..., true) end with each transaction."""
+        if self.dialect != "postgresql":
+            return
+        if self._user_context is not None:
+            self.set_user_context(self._user_context)
+        if self._tenant_context is not None:
+            self.set_tenant_context(self._tenant_context)
+
     def commit(self) -> None:
         self._conn.commit()
+        self._restore_context()
 
     def rollback(self) -> None:
         self._conn.rollback()
+        try:
+            self._restore_context()
+        except Exception:  # pragma: no cover - never mask the error that caused the rollback
+            pass
 
     def close(self) -> None:
         self._conn.close()
