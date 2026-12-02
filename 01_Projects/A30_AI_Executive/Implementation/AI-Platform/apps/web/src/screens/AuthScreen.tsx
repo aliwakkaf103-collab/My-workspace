@@ -102,7 +102,17 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
       }
     } catch (err) {
       if (err instanceof ApiClientError) {
-        setError(mode === "reset" && err.code === "SERVICE_UNAVAILABLE" ? t("authResetUnavailable") : mode === "reset" && err.code === "INVALID_RESET_TOKEN" ? t("authResetTokenInvalid") : err.message);
+        setError(
+          err.code === "ACCESS_LOCKED"
+            ? t("authAccountLocked")
+            : err.code === "REGISTRATION_CLOSED"
+              ? t("authRegistrationClosed")
+              : mode === "reset" && err.code === "SERVICE_UNAVAILABLE"
+                ? t("authResetUnavailable")
+                : mode === "reset" && err.code === "INVALID_RESET_TOKEN"
+                  ? t("authResetTokenInvalid")
+                  : err.message,
+        );
       } else {
         setError(t("offlineRetry"));
       }
