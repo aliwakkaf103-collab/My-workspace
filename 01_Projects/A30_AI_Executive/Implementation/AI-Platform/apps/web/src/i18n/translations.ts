@@ -84,6 +84,11 @@ export const TRANSLATIONS = {
     navAccount: "إعدادات الحساب",
     navPreferences: "اللغة والمظهر",
     navSoc: "الأمن الدفاعي (SOC)",
+    rateLimitPanel: "ضربات تحديد المعدل",
+    rateLimitNone: "لا توجد ضربات مسجلة منذ إقلاع الخادم.",
+    rateLimitCounter: "العدّاد",
+    rateLimitHits: "الضربات",
+
     auditExplorer: "مستكشف سجل التدقيق",
     auditFilterAction: "الإجراء (مثال: auth.login)",
     auditFilterResource: "نوع المورد",
@@ -311,6 +316,11 @@ export const TRANSLATIONS = {
     navAccount: "Account Settings",
     navPreferences: "Language & Theme",
     navSoc: "Defensive SOC",
+    rateLimitPanel: "Rate-limit hits",
+    rateLimitNone: "No hits recorded since server start.",
+    rateLimitCounter: "Counter",
+    rateLimitHits: "Hits",
+
     auditExplorer: "Audit event explorer",
     auditFilterAction: "Action (e.g. auth.login)",
     auditFilterResource: "Resource type",
