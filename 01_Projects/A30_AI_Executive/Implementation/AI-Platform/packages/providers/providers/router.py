@@ -21,9 +21,9 @@ class ModelProfile:
 
 
 DEFAULT_MODEL_CATALOG: list[ModelProfile] = [
-    ModelProfile("gemini", "gemini-2.5-flash", quality_tier=2, cost_per_1k_in_usd=0.00015, cost_per_1k_out_usd=0.0006, avg_latency_ms=450),
+    ModelProfile("gemini", "gemini-3.5-flash-lite", quality_tier=2, cost_per_1k_in_usd=0.00015, cost_per_1k_out_usd=0.0006, avg_latency_ms=600),
     ModelProfile("openai", "gpt-4o-mini", quality_tier=2, cost_per_1k_in_usd=0.00015, cost_per_1k_out_usd=0.0006, avg_latency_ms=500),
-    ModelProfile("gemini", "gemini-2.5-pro", quality_tier=3, cost_per_1k_in_usd=0.00125, cost_per_1k_out_usd=0.005, avg_latency_ms=1100),
+    ModelProfile("gemini", "gemini-flash-lite-latest", quality_tier=1, cost_per_1k_in_usd=0.0001, cost_per_1k_out_usd=0.0004, avg_latency_ms=350),
     ModelProfile("openai", "gpt-4o", quality_tier=3, cost_per_1k_in_usd=0.0025, cost_per_1k_out_usd=0.01, avg_latency_ms=1200),
 ]
 
