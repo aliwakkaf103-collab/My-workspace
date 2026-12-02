@@ -8,12 +8,12 @@
   --border-strong: #d8dce2;
   --text: #141b26;
   --text-secondary: #4b5563;
-  --text-muted: #9aa3af;
+  --text-muted: #5f6773;
   --accent: #1e3a5f;
   --accent-hover: #2a4e7c;
   --accent-soft: #edf1f7;
   --on-accent: #ffffff;
-  --focus-ring-color: rgba(30, 58, 95, 0.28);
+  --focus-ring-color: rgba(30, 58, 95, 0.55);
   --success: #2e9e62;
   --warning: #d97706;
   --danger: #d64541;
