@@ -249,6 +249,7 @@ function DashboardApp() {
       </header>
 
       <div className="workspace-body">
+        {mobileMenuOpen && <div className="sidebar-backdrop" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />}
         <aside className={`sidebar ${sidebarCollapsed ? "collapsed" : ""} ${mobileMenuOpen ? "" : "mobile-closed"}`} aria-label="Primary Navigation">
           {navItems.map((item) => (
             <button
@@ -332,9 +333,8 @@ function FreezeNotice() {
       lang={lang}
       data-testid="freeze-notice"
       style={{
-        position: "sticky",
-        top: 0,
-        zIndex: 1000,
+        position: "relative",
+        zIndex: 30,
         padding: "12px 16px",
         textAlign: "center",
         fontWeight: 600,
