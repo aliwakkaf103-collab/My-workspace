@@ -49,7 +49,7 @@ class OpenAIEmbeddingProvider:
 class GeminiEmbeddingProvider:
     """Real Google Gemini Embeddings adapter (requires GEMINI_API_KEY)."""
 
-    def __init__(self, api_key: str, model: str = "text-embedding-004", dimensions: int = 1536) -> None:
+    def __init__(self, api_key: str, model: str = "gemini-embedding-001", dimensions: int = 1536) -> None:
         self.api_key = api_key
         self.model_name = model
         self.dimensions = dimensions
@@ -101,7 +101,8 @@ def get_embedding_provider() -> EmbeddingProvider:
         key = os.getenv("GEMINI_API_KEY", "")
         if not key:
             raise RuntimeError("GEMINI_API_KEY is required when EMBEDDING_PROVIDER=gemini.")
-        return GeminiEmbeddingProvider(api_key=key, dimensions=dim)
+        model = os.getenv("EMBEDDING_MODEL", "").strip() or None
+        return GeminiEmbeddingProvider(api_key=key, dimensions=dim, **({"model": model} if model else {}))
 
     if app_env in {"production", "staging"}:
         raise RuntimeError("A real EmbeddingProvider (openai or gemini) is mandatory in staging/production.")
