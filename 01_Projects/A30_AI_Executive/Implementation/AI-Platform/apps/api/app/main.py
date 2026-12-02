@@ -97,7 +97,7 @@ from app.rate_limit import (
 )
 from app.services.budget import check_budget_before_execution, get_or_create_budget, get_spend_summary
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
-from app.services.knowledge import hybrid_knowledge_search
+from app.services.knowledge import hybrid_knowledge_search, recall_memories
 from providers.oauth import OAUTH_PROVIDERS, generate_pkce_pair, get_oauth_adapter
 from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest_security_event
 from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
@@ -1605,7 +1605,22 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str) -> str
         LLMMessage(role="user" if row["sender_type"] == "user" else "assistant", content=str(row["content"]))
         for row in reversed(rows)
     ]
-    messages = [LLMMessage(role="system", content=_CHAT_SYSTEM_PROMPT), *history]
+    latest_user_message = next(
+        (str(row["content"]) for row in rows if row["sender_type"] == "user"),
+        "",
+    )
+    try:
+        memories = recall_memories(conn, tenant_id=tenant_id, query=latest_user_message, limit=5)
+    except Exception:
+        memories = []  # recall must never break chat
+    system_prompt = _CHAT_SYSTEM_PROMPT
+    if memories:
+        facts = "\n".join(f"- {m['subject']}: {m['snippet']}" for m in memories)
+        system_prompt += (
+            "\n\nمعلومات مؤكدة عن علي (صاحبك). استعملها بشكل طبيعي إذا كانت مناسبة للسؤال، "
+            "وما تذكر إنك قاريها من مكان:\n" + facts
+        )
+    messages = [LLMMessage(role="system", content=system_prompt), *history]
     resp, _profile, _reason = _get_chat_router().generate_with_fallback(
         messages=messages,
         task_type="conversation",
