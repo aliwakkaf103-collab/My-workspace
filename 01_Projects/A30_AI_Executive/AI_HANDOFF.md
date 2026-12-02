@@ -545,3 +545,96 @@ A daily A30 continuation automation has been created for 08:00 Asia/Damascus and
 - A daily A30 continuation automation is enabled for approximately 08:00 Asia/Damascus; its first run was requested immediately. It is a scheduled daily continuation, not a persistent 24/7 worker.
 
 No application source code, production database data, account settings, paid services, or secrets were changed during this verification. Remaining gates: SMTP domain/key activation; authenticated first-project creation; durable event consumer acknowledgement/replay; live knowledge retrieval through agent tools; Android release signing and physical Galaxy A30 tests; monitoring/security/load/release acceptance; branch protection; and the Render Free PostgreSQL expiry decision before 2026-12-24.
+
+## Continuation checkpoint — 2026-12-01 14:19 UTC
+
+### Canonical Git state
+
+- Canonical repository: `aliwakkaf103-collab/My-workspace`, private, default branch `main`.
+- Current `main` head: `90271c14cbd1bb642d9377fe056a95719552ba74`. Main validation run [46650194976](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46650194976) passed all six jobs. Main remains unprotected.
+- Open PR [#47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47), head `bbb12f9c7cc779cae33c186703b4c81292662083`: project-scoped `knowledge_search` and `document_reader` handlers, tenant/project filtering, and untrusted-content labels. Latest PR run [46658589295](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46658589295) passed all six jobs. It is not merged or deployed.
+- Open PR [#48](https://github.com/aliwakkaf103-collab/My-workspace/pull/48), branch `feat/a30-outbox-ack-replay`, application-code head `7695b571d16f7e05c6fb4a8cf28bd2b0c2d679fc`. It is not merged or deployed. Code validation run [46664480941](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46664480941), attempt 2, passed all six jobs. The subsequent handoff/roadmap/README checkpoint commit `b05b5f4415ecf0ded020439c5797153171fc536b` also passed all six jobs in run [46665721722](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46665721722).
+
+### PR #48 — verified implementation and validation
+
+- Added additive migration `0012_outbox_consumer_ack` for `consumer_acknowledged_at` and `stream_message_id`, plus an index for due unacknowledged events. SQLite initialization now upgrades an existing local database safely by adding missing columns and the index.
+- Redis stream records now carry the stable outbox event ID. The dispatcher retries unacknowledged rows using the existing exponential backoff, updates the latest broker publish metadata, and uses PostgreSQL `FOR UPDATE SKIP LOCKED` to prevent multiple workers claiming the same due row concurrently.
+- Added `acknowledge_outbox_event`, which is tenant-scoped and idempotent. Regression coverage verifies broker outage recovery, simulated Redis loss and replay with the same event ID, acknowledgement stopping replay, tenant isolation, PostgreSQL dispatch locking, and SQLite upgrade compatibility.
+- Python suite: 90 tests passed. PostgreSQL migration/RLS integration passed, including the new acknowledgement and dispatch tests. Web production build/Playwright E2E, Android unit tests/APK build, dependency/secret/container security, and workspace source validation all passed.
+- The first PostgreSQL job attempt failed only when an external TLS connection ended unexpectedly while downloading the PostgreSQL signing key. Rerunning that failed job succeeded; the final workflow run is green. No code failure remained.
+- **Not a complete consumer implementation:** no event consumer group or business event handler is wired yet. Redis remains a transport and is not treated as durable storage; the database outbox is authoritative and replays until acknowledgement. The logical contract in `DATA_AND_API_CONTRACTS.md` names NATS JetStream for durable internal events, so the durable broker/consumer design still requires end-to-end acceptance. Do not merge or deploy PR #48 until an idempotent consumer is connected and tested.
+
+### Hosting and database state
+
+- Cloudflare Pages project `a30-ai-executive` remains connected to My-workspace `main`. Latest production deployment `f3b7d65e-0746-4fa8-a22d-21f54367602b` completed successfully from main commit `90271c14cbd1bb642d9377fe056a95719552ba74`; canonical URL: https://a30-ai-executive.pages.dev. Preview deployments are disabled; the PR #47 preview deployment is idle and no PR #48 preview is available. Neither open PR has been deployed to production.
+- Neon production: project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated`, state `ready`, Alembic revision `0011_user_token_version`. Read-only counts under tenant/user RLS context: 1 user, 1 tenant, 1 membership, 0 projects, 0 tasks, 0 outbox events. Thirty tenant-scoped tables have RLS enabled and forced. The new PR #48 acknowledgement columns are absent in production; migration `0012` has not been applied. No production rows or schema were changed.
+- Render admin service/deployment metadata was not queried because the Render connector has no selected workspace. No workspace was selected and no Render settings or services were changed. The Render PostgreSQL Free-plan expiry remains recorded in the existing migration history as 2026-12-24; it was not reverified in this pass.
+- No credentials, secrets, paid services, subscriptions, or production changes were created.
+
+### Remaining gates and next actions
+
+1. Continue PR #48 with the actual idempotent event consumer/consumer-group and acknowledgement integration; retain the database outbox as source of truth and validate replay after broker loss. Keep Redis persistence-off limitations explicit and reconcile the implementation with the durable event contract before deployment.
+2. Keep PR #47 and PR #48 unmerged until the implementation review and production-impact boundary are satisfied. Their CI is green, but neither is a production release approval.
+3. The existing production tenant still has no project; first-project creation must occur through the authenticated Projects UI, not direct SQL.
+4. SMTP host, verified sender, and credentials remain unconfigured; password-reset email delivery is not accepted.
+5. Android release signing and physical Galaxy A30 / Android 11 testing remain open. Production monitoring, security/load testing, release acceptance, and main branch protection also remain open.
+6. Recheck Render only after the owner selects the correct workspace. Review the recorded 2026-12-24 PostgreSQL expiry before that date; do not delete or cut over the source without an authorized recovery plan.
+7. **Owner-deferred:** independent off-site encrypted backup and clean restore automation remain out of scope until explicitly requested.
+
+This checkpoint supersedes earlier status statements where they conflict. Always re-read the live branch/PR/CI/deployment state before continuing; this record is a verified handoff, not a substitute for live checks.
+
+
+
+## Continuation checkpoint — 2026-12-01 UTC
+
+This checkpoint supersedes earlier PR #48 status statements where they conflict.
+
+### Git and CI
+- Canonical `main` remains `90271c14cbd1bb642d9377fe056a95719552ba74`; latest main validation run [46667549382](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46667549382) passed. Main remains unprotected.
+- PR [#47](https://github.com/aliwakkaf103-collab/My-workspace/pull/47) remains open on `feat/a30-project-scoped-tool-knowledge-search`, head `bbb12f9c7cc779cae33c186703b4c81292662083`; all six listed PR checks passed. It is not merged or deployed.
+- PR [#48](https://github.com/aliwakkaf103-collab/My-workspace/pull/48) remains open on `feat/a30-outbox-ack-replay`, head `2783affc0abedaff560b1eee81cd989c5abb8d49`; it is not merged or deployed.
+- Latest-head PR #48 workflow [46674728731](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46674728731): Python unit/contract/security including NATS JetStream integration passed; PostgreSQL migrations/RLS passed; Web production build/Playwright passed; dependency/secret/container security passed. Android Kotlin tests/APK build was still running at this checkpoint. Recheck the latest head before treating the full workflow as green.
+- PR #47 and #48 both change worker implementation files. Reconcile/rebase PR #48 with PR #47 before merging either; do not assume the branches are already integrated.
+
+### PR #48 — terminal event failure handling
+- Added migration `0014_event_dead_letters` after `0013_event_inbox`.
+- After five failed JetStream deliveries, the worker persists the payload, payload SHA-256, tenant, event ID/deduplication key, delivery count, and exception class into `event_dead_letters` before acknowledging the broker message. Exception text is not stored.
+- `event_dead_letters` uses tenant FORCE RLS. The application role has INSERT-only access and cannot read or delete the potentially sensitive payload. The source outbox row is marked with `dead_lettered_at` and excluded from further dispatch.
+- If the dead-letter transaction or broker ACK fails, the worker NAKs the message so it remains eligible for retry. The regression tests cover duplicate dead-letter writes, no exception-message persistence, stopping outbox replay, tenant-scoped inserts, and the JetStream five-delivery threshold.
+- The consumer still records inbox receipts/acknowledgements; domain-specific business event handlers are not implemented. There is no application UI/API for reviewing dead-letter payloads; privileged database review is required.
+- PR description now reflects the implementation and its remaining gates.
+
+### Hosting and production database
+- Cloudflare Pages project `a30-ai-executive` remains connected to My-workspace `main`; production deployment `f3b7d65e-0746-4fa8-a22d-21f54367602b` completed successfully from main commit `90271c14cbd1bb642d9377fe056a95719552ba74`. PR preview deployments are disabled; the PR #48 preview was skipped. No PR code is in production.
+- Neon project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated` remains ready at Alembic `0011_user_token_version`. Read-only inspection confirms 30 tenant tables have RLS enabled and FORCE RLS with tenant policies. Production does not yet have `inbox_events` or `event_dead_letters`; migrations 0012–0014 have not been applied. No production schema or rows were changed.
+- Render service/deployment metadata remains unverified because no Render workspace is selected. One workspace is listed as `My Workspace`; do not select it without the owner's explicit choice. No Render settings or services were changed.
+- Latest Pages deployment metadata is successful; a fresh live HTTP/API smoke test was not completed in this run.
+
+### Remaining gates
+1. Reconcile PR #47 and #48 and complete review before merge; neither PR is a production release.
+2. Provision production NATS with TLS, authentication, least-privilege publish/consume permissions, and the required JetStream stream only through the authorized deployment workflow.
+3. Implement domain-specific event handlers and operational dead-letter review access; then perform live broker/database acceptance.
+4. Keep the first production project creation on the authenticated Projects UI; no direct SQL backfill.
+5. SMTP host, verified sender, and credentials remain unconfigured; password-reset email delivery is not accepted.
+6. Android release signing and physical Galaxy A30 / Android 11 tests remain open.
+7. Monitoring, rate-limit, security/load, and release acceptance remain open; main branch protection is not active.
+8. Recheck the Render PostgreSQL Free expiry before 2026-12-24; do not delete or cut over the source without an authorized recovery plan.
+9. **Owner-deferred:** independent off-site encrypted backup and clean restore automation remain out of scope until explicitly requested.
+
+No production data, schema, credentials, paid services, subscriptions, or hosting settings were changed during this continuation.
+
+
+## Superseding continuation checkpoint — 2026-12-01 UTC
+
+This entry supersedes the preceding continuation checkpoint where details differ.
+
+- PR #48 current head: `9b18769573cfab8a56a46b44eef863ee95805ad8`. Latest run [46676794215](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46676794215): Python tests passed (100 unit/contract/security tests and 3 NATS integration tests), PostgreSQL migration/RLS and restore verification passed, Web production build/Playwright passed, and dependency/secret/container security passed. Android Kotlin tests/APK build was still in progress at the last check.
+- Production NATS client configuration now fails closed: production requires `tls://` and exactly one authentication mode, either `NATS_USER` + `NATS_PASSWORD` or `NATS_TOKEN`; URL-embedded credentials, partial pairs, and mixed methods are rejected. The development template and both matching Render manifests declare the variables as unsynchronized inputs. No credentials or NATS endpoint were set.
+- Existing JetStream streams are accepted only with the expected tenant subject wildcard, file storage, and limits retention. Pull subscriptions are unsubscribed before connection drain; a failed drain falls back to closing the connection.
+- PR #48 adds migration `0014_event_dead_letters`: after five failed deliveries the worker stores the event payload/hash and safe failure metadata under tenant FORCE RLS before broker ACK, marks the source outbox row `dead_lettered_at`, and stops replaying it. The application role is INSERT-only; exception text is not stored. Database/ACK failure leaves the message retryable.
+- The consumer still provides inbox receipt/acknowledgement and dead-letter capture, not domain-specific business processing. Dead-letter payload review is currently privileged-DB-only; no app UI/API exists.
+- PR #47 remains open at `bbb12f9c7cc779cae33c186703b4c81292662083` with all six checks passing. PR #47 and #48 both touch worker files and must be reconciled before merge. Neither PR has been merged or deployed.
+- Production state remains unchanged: main is `90271c14cbd1bb642d9377fe056a95719552ba74`; Cloudflare Pages production deployment `f3b7d65e-0746-4fa8-a22d-21f54367602b` is successful from main; Neon remains at `0011_user_token_version` with 30 tenant tables under FORCE RLS and no `inbox_events` or `event_dead_letters`; Render service state remains unverified because no workspace is selected.
+- Remaining gates: reconcile PRs; provision production NATS URL, TLS, authentication, and least-privilege permissions; implement domain-specific handlers and dead-letter review access; perform live broker/database acceptance; activate SMTP; create the first project through the authenticated UI; complete Android release signing/device tests; complete monitoring/security/load/release acceptance; address main branch protection and the Render PostgreSQL Free expiry before 2026-12-24. Owner-deferred off-site encrypted backup/restore remains deferred.
+
+No production data, schema, credentials, paid services, subscriptions, or hosting settings were changed.

@@ -36,6 +36,19 @@ services:
       timeout: 5s
       retries: 10
 
+  nats:
+    image: nats:2.10-alpine
+    command: ["-js", "-m", "8222", "--store_dir", "/data"]
+    ports:
+      - "127.0.0.1:4222:4222"
+    volumes:
+      - natsdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8222/healthz >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   api:
     build:
       context: ../..
@@ -62,10 +75,13 @@ services:
     environment:
       DATABASE_URL: postgresql://ai_app_user:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-ai_platform}
       REDIS_URL: redis://:${REDIS_PASSWORD:-change_me_redis}@redis:6379/0
+      NATS_URL: nats://nats:4222
     depends_on:
       migrate:
         condition: service_completed_successfully
       redis:
+        condition: service_healthy
+      nats:
         condition: service_healthy
 
   skill_runner:
@@ -98,3 +114,4 @@ services:
 
 volumes:
   pgdata:
+  natsdata:

@@ -115,3 +115,20 @@ Update this file whenever a future project encounters a meaningful build, test, 
 - **Fix:** Closed the conditional component expression and reran the Web production build.
 - **Validation:** Web production build and Playwright passed in the follow-up run.
 - **Prevention:** After adding conditional JSX, inspect the full parent return tree and verify every `{condition && <Component />}` expression closes both the component and the JavaScript expression. Compile immediately after wrapper changes.
+
+
+### 2026-12-01 — A30 Playwright browser dependency download transient failure
+
+**Project:** `01_Projects/A30_AI_Executive/Implementation/AI-Platform`  
+**Stage:** Playwright Chromium installation in the Web production-build/E2E job  
+**Failed CI:** [Run #46670008083](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46670008083)  
+**Successful Web/E2E rerun:** [Run #46670602186](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46670602186)
+
+- **Symptom:** `npx playwright install --with-deps chromium` failed while apt fetched `fonts-ipafont-gothic_00303-23ubuntu1_all.deb` from `security.ubuntu.com`. The log reported `Could not wait for server fd - select (11: Resource temporarily unavailable)`, followed by `Failed to install browsers` and exit code 100.
+- **Verified cause:** Transient external Ubuntu package-mirror/network resource failure. The Web production build and unit tests had completed; the failure occurred during Playwright's OS dependency installation. The same Web production-build/Playwright job passed on the subsequent run without an application-code change.
+- **Fix:** Reran the workflow after the external package fetch recovered; no application code, browser tests, or security checks were weakened.
+- **Validation:** Web Production Build & Playwright E2E passed in run #46670602186.
+- **Prevention:**
+  - Separate browser/OS dependency installation failures from TypeScript, build, unit-test, and E2E assertion failures.
+  - Preserve the exact apt error and retry only after the external package source recovers; do not modify application code to mask an infrastructure download failure.
+  - Do not skip Playwright or remove `--with-deps` merely to obtain a green check.

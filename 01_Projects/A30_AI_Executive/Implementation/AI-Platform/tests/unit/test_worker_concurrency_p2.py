@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import sys
@@ -22,9 +23,10 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_FILE.name}"
 os.environ["APP_ENV"] = "development"
 
 from app.db import db_session, init_db  # noqa: E402
-from app.helpers import enqueue_outbox_event  # noqa: E402
+from app.helpers import acknowledge_outbox_event, enqueue_outbox_event  # noqa: E402
 from providers import ToolGateway, ToolResult  # noqa: E402
-from worker.main import _claim_task_ids, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
+from worker.event_bus import NatsJetStreamEventBus  # noqa: E402
+from worker.main import _claim_task_ids, consume_outbox_message, dead_letter_outbox_message, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
 from worker.queue import RedisTaskQueue  # noqa: E402
 
 
@@ -73,6 +75,25 @@ class _FakeRedis:
             raise ConnectionError("redis down")
         self.streams.setdefault(k, []).append(fields)
         return f"{len(self.streams[k])}-0"
+
+
+class _FakeEventBus:
+    def __init__(self, *, alive: bool = True) -> None:
+        self.connected = alive
+        self.events: list[dict[str, str]] = []
+
+    async def publish_event(self, *, tenant_id: str, event_id: str, event_type: str, payload_json: str) -> str:
+        if not self.connected:
+            raise ConnectionError("NATS unavailable")
+        self.events.append({
+            "tenant_id": tenant_id,
+            "event_id": event_id,
+            "event_type": event_type,
+            "payload": payload_json,
+        })
+        return f"A30_EVENTS:{len(self.events)}"
+
+
 
 
 class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
@@ -164,8 +185,8 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             row = conn.execute("SELECT status FROM tasks WHERE id = ?", (tid,)).fetchone()
             self.assertEqual(row["status"], "expired")
 
-    def test_05_outbox_survives_redis_outage_and_publishes_on_recovery(self) -> None:
-        with db_session() as conn:
+    def test_05_outbox_replays_until_nats_inbox_commits_acknowledgement(self) -> None:
+        with db_session(tenant_id=self.tenant_id) as conn:
             ev_id = enqueue_outbox_event(
                 conn,
                 tenant_id=self.tenant_id,
@@ -177,33 +198,96 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
                 data={"ok": True},
             )
 
-        down_redis = _FakeRedis(alive=False)
-        q_down = RedisTaskQueue(client=down_redis)
-        self.assertEqual(dispatch_outbox_events(queue=q_down, require_broker=True), 0)
-
-        with db_session() as conn:
-            ev = conn.execute("SELECT published_at, attempts, last_error FROM outbox_events WHERE id = ?", (ev_id,)).fetchone()
+        down_bus = _FakeEventBus(alive=False)
+        self.assertEqual(dispatch_outbox_events(event_bus=down_bus, require_broker=True), 0)
+        with db_session(tenant_id=self.tenant_id) as conn:
+            ev = conn.execute(
+                "SELECT published_at, attempts, last_error, consumer_acknowledged_at FROM outbox_events WHERE id = ?",
+                (ev_id,),
+            ).fetchone()
             self.assertIsNone(ev["published_at"])
+            self.assertIsNone(ev["consumer_acknowledged_at"])
             self.assertGreaterEqual(ev["attempts"], 1)
-            self.assertEqual(ev["last_error"], "redis_broker_unavailable")
+            self.assertEqual(ev["last_error"], "nats_jetstream_unavailable")
             conn.execute("UPDATE outbox_events SET next_attempt_at = '2020-01-01T00:00:00Z' WHERE id = ?", (ev_id,))
 
-        up_redis = _FakeRedis(alive=True)
-        q_up = RedisTaskQueue(client=up_redis)
-        self.assertGreaterEqual(dispatch_outbox_events(queue=q_up, require_broker=True), 1)
-        with db_session() as conn:
-            ev2 = conn.execute("SELECT published_at, last_error FROM outbox_events WHERE id = ?", (ev_id,)).fetchone()
-            self.assertIsNotNone(ev2["published_at"])
-            self.assertIsNone(ev2["last_error"])
+        first_bus = _FakeEventBus(alive=True)
+        self.assertEqual(dispatch_outbox_events(event_bus=first_bus, require_broker=True), 1)
+        self.assertEqual(first_bus.events[0]["event_id"], ev_id)
+        with db_session(tenant_id=self.tenant_id) as conn:
+            ev = conn.execute(
+                "SELECT published_at, stream_message_id, attempts, last_error, consumer_acknowledged_at "
+                "FROM outbox_events WHERE id = ?",
+                (ev_id,),
+            ).fetchone()
+            self.assertIsNotNone(ev["published_at"])
+            self.assertEqual(ev["stream_message_id"], "A30_EVENTS:1")
+            self.assertIsNone(ev["consumer_acknowledged_at"])
+            conn.execute("UPDATE outbox_events SET next_attempt_at = '2020-01-01T00:00:00Z' WHERE id = ?", (ev_id,))
 
+        # A new broker connection simulates transport loss; the DB outbox republishes the same event ID.
+        recovered_bus = _FakeEventBus(alive=True)
+        self.assertEqual(dispatch_outbox_events(event_bus=recovered_bus, require_broker=True), 1)
+        self.assertEqual(recovered_bus.events[0]["event_id"], first_bus.events[0]["event_id"])
 
-    def test_06_production_worker_requires_broker_for_outbox_dispatch(self) -> None:
+        with db_session(tenant_id=self.tenant_id) as conn:
+            event_row = conn.execute("SELECT payload FROM outbox_events WHERE id = ?", (ev_id,)).fetchone()
+            event = json.loads(event_row["payload"])
+
+        message = SimpleNamespace(
+            subject=f"a30.events.{self.tenant_id}",
+            data=json.dumps(event, ensure_ascii=False).encode("utf-8"),
+        )
+        asyncio.run(consume_outbox_message(message))
+        asyncio.run(consume_outbox_message(message))  # duplicate delivery is idempotent
+
+        with db_session(tenant_id=self.tenant_id) as conn:
+            inbox = conn.execute(
+                "SELECT event_id, tenant_id FROM inbox_events WHERE consumer_name = ? AND event_id = ?",
+                ("a30-outbox-inbox-v1", ev_id),
+            ).fetchall()
+            self.assertEqual(len(inbox), 1)
+            self.assertEqual(str(inbox[0]["tenant_id"]), self.tenant_id)
+            acknowledged = conn.execute(
+                "SELECT consumer_acknowledged_at FROM outbox_events WHERE id = ?",
+                (ev_id,),
+            ).fetchone()
+            self.assertIsNotNone(acknowledged["consumer_acknowledged_at"])
+            conn.execute("UPDATE outbox_events SET next_attempt_at = '2020-01-01T00:00:00Z' WHERE id = ?", (ev_id,))
+
+        after_ack_bus = _FakeEventBus(alive=True)
+        self.assertEqual(dispatch_outbox_events(event_bus=after_ack_bus, require_broker=True), 0)
+        self.assertEqual(after_ack_bus.events, [])
+
+    def test_06_consumer_rejects_subject_tenant_mismatch(self) -> None:
+        with db_session(tenant_id=self.tenant_id) as conn:
+            ev_id = enqueue_outbox_event(
+                conn,
+                tenant_id=self.tenant_id,
+                source="ai.test",
+                event_type="test.tenant.v1",
+                aggregate_type="task",
+                aggregate_id=str(uuid4()),
+                correlation_id=str(uuid4()),
+                data={"ok": True},
+            )
+            row = conn.execute("SELECT payload FROM outbox_events WHERE id = ?", (ev_id,)).fetchone()
+            event = json.loads(row["payload"])
+        message = SimpleNamespace(
+            subject=f"a30.events.{uuid4()}",
+            data=json.dumps(event).encode("utf-8"),
+        )
+        with self.assertRaises(ValueError):
+            asyncio.run(consume_outbox_message(message))
+
+    def test_07_production_worker_requires_broker_for_outbox_dispatch(self) -> None:
         observed: list[bool] = []
 
-        class StopWorkerLoop(Exception):
-            pass
+        class UnconfiguredBus:
+            configured = False
+            connected = False
 
-        def capture_dispatch(*, queue=None, require_broker: bool = False) -> int:
+        async def capture_dispatch(*, event_bus=None, require_broker: bool = False) -> int:
             observed.append(require_broker)
             return 0
 
@@ -213,15 +297,109 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             patch("worker.main.validate_security_config"),
             patch("worker.main.init_db"),
             patch("worker.main.RedisTaskQueue", return_value=object()),
+            patch("worker.main.NatsJetStreamEventBus", return_value=UnconfiguredBus()),
             patch("worker.main.process_pending_tasks", return_value=0),
-            patch("worker.main.dispatch_outbox_events", side_effect=capture_dispatch),
-            patch("worker.main.check_stale_agent_heartbeats", return_value=0),
-            patch("worker.main.time.sleep", side_effect=StopWorkerLoop),
+            patch("worker.main.dispatch_outbox_events_async", side_effect=capture_dispatch),
+            patch("worker.main.check_stale_agent_heartbeats", side_effect=KeyboardInterrupt),
         ):
-            with self.assertRaises(StopWorkerLoop):
-                run_forever()
+            with self.assertRaises(KeyboardInterrupt):
+                asyncio.run(run_forever())
 
         self.assertEqual(observed, [True])
+
+
+
+
+    def test_08_production_nats_transport_rejects_plaintext_url(self) -> None:
+        bus = NatsJetStreamEventBus(url="nats://localhost:4222", require_tls=True)
+        with self.assertRaisesRegex(RuntimeError, "must use tls://"):
+            asyncio.run(bus.connect(create_stream=False))
+
+
+    def test_09_consumer_rejects_payload_tampering(self) -> None:
+        with db_session(tenant_id=self.tenant_id) as conn:
+            ev_id = enqueue_outbox_event(
+                conn,
+                tenant_id=self.tenant_id,
+                source="ai.test",
+                event_type="test.integrity.v1",
+                aggregate_type="task",
+                aggregate_id=str(uuid4()),
+                correlation_id=str(uuid4()),
+                data={"ok": True},
+            )
+            row = conn.execute("SELECT payload FROM outbox_events WHERE id = ?", (ev_id,)).fetchone()
+            event = json.loads(row["payload"])
+        event["data"]["ok"] = False
+        message = SimpleNamespace(
+            subject=f"a30.events.{self.tenant_id}",
+            data=json.dumps(event, ensure_ascii=False).encode("utf-8"),
+        )
+
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            asyncio.run(consume_outbox_message(message))
+
+        with db_session(tenant_id=self.tenant_id) as conn:
+            inbox_rows = conn.execute(
+                "SELECT event_id FROM inbox_events WHERE consumer_name = ? AND event_id = ?",
+                ("a30-outbox-inbox-v1", ev_id),
+            ).fetchall()
+            outbox = conn.execute(
+                "SELECT consumer_acknowledged_at FROM outbox_events WHERE id = ?",
+                (ev_id,),
+            ).fetchone()
+            self.assertEqual(inbox_rows, [])
+            self.assertIsNone(outbox["consumer_acknowledged_at"])
+
+
+    def test_10_dead_letter_persists_once_and_stops_outbox_replay(self) -> None:
+        with db_session(tenant_id=self.tenant_id) as conn:
+            event_id = enqueue_outbox_event(
+                conn,
+                tenant_id=self.tenant_id,
+                source="ai.test",
+                event_type="test.permanent-failure.v1",
+                aggregate_type="task",
+                aggregate_id=str(uuid4()),
+                correlation_id=str(uuid4()),
+                data={"review": "required"},
+            )
+            event_row = conn.execute("SELECT payload FROM outbox_events WHERE id = ?", (event_id,)).fetchone()
+            event = json.loads(event_row["payload"])
+
+        message = SimpleNamespace(
+            subject=f"a30.events.{self.tenant_id}",
+            data=json.dumps(event, ensure_ascii=False).encode("utf-8"),
+        )
+        # Exception text is deliberately not copied into the durable review record.
+        failure = RuntimeError("do-not-store-this-sensitive-exception-detail")
+        asyncio.run(dead_letter_outbox_message(message, failure, 5))
+        asyncio.run(dead_letter_outbox_message(message, failure, 6))
+
+        with db_session(tenant_id=self.tenant_id) as conn:
+            outbox = conn.execute(
+                "SELECT consumer_acknowledged_at, dead_lettered_at, last_error FROM outbox_events WHERE id = ?",
+                (event_id,),
+            ).fetchone()
+            dead_letters = conn.execute(
+                "SELECT event_id, error_type, delivery_count, payload_sha256, payload "
+                "FROM event_dead_letters WHERE consumer_name = ? AND tenant_id = ? AND dedupe_key = ?",
+                ("a30-outbox-inbox-v1", self.tenant_id, event_id),
+            ).fetchall()
+            self.assertIsNone(outbox["consumer_acknowledged_at"])
+            self.assertIsNotNone(outbox["dead_lettered_at"])
+            self.assertEqual(outbox["last_error"], "consumer_permanent_failure")
+            self.assertEqual(len(dead_letters), 1)
+            self.assertEqual(dead_letters[0]["event_id"], event_id)
+            self.assertEqual(dead_letters[0]["error_type"], "RuntimeError")
+            self.assertEqual(dead_letters[0]["delivery_count"], 5)
+            self.assertTrue(dead_letters[0]["payload_sha256"])
+            self.assertNotIn("do-not-store-this-sensitive-exception-detail", dead_letters[0]["payload"])
+            self.assertFalse(acknowledge_outbox_event(conn, tenant_id=self.tenant_id, event_id=event_id))
+
+        broker = _FakeEventBus(alive=True)
+        dispatch_outbox_events(event_bus=broker, require_broker=True)
+        self.assertNotIn(event_id, [item["event_id"] for item in broker.events])
 
 
 if __name__ == "__main__":

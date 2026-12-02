@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 import sys
 import unittest
@@ -64,7 +65,7 @@ class TestProviderSelectionAndWorkerPreflightP93(unittest.TestCase):
             patch.object(worker_main, "process_pending_tasks", side_effect=KeyboardInterrupt),
         ):
             with self.assertRaises(KeyboardInterrupt):
-                worker_main.run_forever()
+                asyncio.run(worker_main.run_forever())
         validate.assert_called_once_with()
         init_db.assert_called_once_with()
 

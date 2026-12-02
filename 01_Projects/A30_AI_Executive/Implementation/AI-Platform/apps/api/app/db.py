@@ -266,8 +266,45 @@ CREATE TABLE IF NOT EXISTS outbox_events (
     next_attempt_at TEXT NOT NULL,
     published_at TEXT,
     last_error TEXT,
+    consumer_acknowledged_at TEXT,
+    stream_message_id TEXT,
+    dead_lettered_at TEXT,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS inbox_events (
+    consumer_name TEXT NOT NULL,
+    event_id TEXT NOT NULL,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    event_type TEXT NOT NULL,
+    source TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    correlation_id TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    received_at TEXT NOT NULL,
+    PRIMARY KEY (consumer_name, tenant_id, event_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_inbox_events_tenant_received
+    ON inbox_events (tenant_id, received_at);
+
+CREATE TABLE IF NOT EXISTS event_dead_letters (
+    consumer_name TEXT NOT NULL,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    dedupe_key TEXT NOT NULL,
+    event_id TEXT,
+    event_type TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    payload_sha256 TEXT NOT NULL,
+    error_type TEXT NOT NULL,
+    delivery_count INTEGER NOT NULL CHECK (delivery_count > 0),
+    dead_lettered_at TEXT NOT NULL,
+    PRIMARY KEY (consumer_name, tenant_id, dedupe_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_event_dead_letters_tenant_time
+    ON event_dead_letters (tenant_id, dead_lettered_at);
 
 CREATE TABLE IF NOT EXISTS idempotency_records (
     id TEXT PRIMARY KEY,
@@ -605,6 +642,21 @@ def init_db(db_url: str | None = None) -> None:
         user_columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
         if "token_version" not in user_columns:
             conn.execute("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0")
+
+        outbox_columns = {row["name"] for row in conn.execute("PRAGMA table_info(outbox_events)").fetchall()}
+        if "consumer_acknowledged_at" not in outbox_columns:
+            conn.execute("ALTER TABLE outbox_events ADD COLUMN consumer_acknowledged_at TEXT")
+        if "stream_message_id" not in outbox_columns:
+            conn.execute("ALTER TABLE outbox_events ADD COLUMN stream_message_id TEXT")
+        if "dead_lettered_at" not in outbox_columns:
+            conn.execute("ALTER TABLE outbox_events ADD COLUMN dead_lettered_at TEXT")
+        conn.execute("DROP INDEX IF EXISTS idx_outbox_unacked_due")
+        conn.execute(
+            "CREATE INDEX idx_outbox_unacked_due "
+            "ON outbox_events (tenant_id, next_attempt_at, created_at) "
+            "WHERE consumer_acknowledged_at IS NULL AND dead_lettered_at IS NULL"
+        )
+
         if os.getenv("APP_ENV", settings.app_env).lower() in {"development", "test"}:
             _seed_defaults(conn)
 

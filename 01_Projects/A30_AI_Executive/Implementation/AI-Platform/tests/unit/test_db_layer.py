@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -49,6 +50,48 @@ class TestDBLayer(unittest.TestCase):
                     "skills", "notifications", "usage_records",
                 }
                 self.assertTrue(expected.issubset(tables), f"Missing tables: {expected - tables}")
+        finally:
+            if os.path.exists(tmp.name):
+                os.remove(tmp.name)
+
+    def test_init_db_adds_outbox_ack_columns_to_existing_sqlite_database(self) -> None:
+        tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        tmp.close()
+        try:
+            raw = sqlite3.connect(tmp.name)
+            raw.execute(
+                """
+                CREATE TABLE outbox_events (
+                    id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    aggregate_type TEXT NOT NULL,
+                    aggregate_id TEXT NOT NULL,
+                    aggregate_version INTEGER NOT NULL DEFAULT 1,
+                    correlation_id TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    next_attempt_at TEXT NOT NULL,
+                    published_at TEXT,
+                    last_error TEXT,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+            raw.commit()
+            raw.close()
+
+            url = f"sqlite:///{tmp.name}"
+            with patch.dict(os.environ, {"APP_ENV": "development"}):
+                init_db(url)
+            with db_session(url) as conn:
+                columns = {row["name"] for row in conn.execute("PRAGMA table_info(outbox_events)").fetchall()}
+                self.assertIn("consumer_acknowledged_at", columns)
+                self.assertIn("stream_message_id", columns)
+                index = conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_outbox_unacked_due'"
+                ).fetchone()
+                self.assertIsNotNone(index)
         finally:
             if os.path.exists(tmp.name):
                 os.remove(tmp.name)

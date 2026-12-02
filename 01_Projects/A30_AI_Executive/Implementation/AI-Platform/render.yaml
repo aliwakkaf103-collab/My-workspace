@@ -25,6 +25,14 @@ services:
     envVars:
       - key: APP_ENV
         value: production
+      - key: NATS_URL
+        sync: false
+      - key: NATS_USER
+        sync: false
+      - key: NATS_PASSWORD
+        sync: false
+      - key: NATS_TOKEN
+        sync: false
       - key: APP_SECRET_KEY
         generateValue: true
       - key: OAUTH_TOKEN_ENCRYPTION_KEY

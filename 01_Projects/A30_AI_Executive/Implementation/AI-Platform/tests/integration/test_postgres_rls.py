@@ -89,11 +89,11 @@ class TestPostgresRLSIsolation(unittest.TestCase):
             "tenant_memberships", "projects", "agent_definitions", "agent_instances", "tasks",
             "task_dependencies", "conversations", "messages", "memory_items",
             "tool_connections", "approval_requests", "audit_events",
-            "outbox_events", "idempotency_records", "refresh_tokens", "devices",
+            "outbox_events", "inbox_events", "idempotency_records", "refresh_tokens", "devices",
             "documents", "document_chunks", "skills", "notifications",
             "usage_records", "tenant_budgets", "skill_runs", "oauth_states",
             "oauth_tokens", "authorized_assets", "detection_rules",
-            "security_events", "security_incidents", "incident_responses",
+            "security_events", "security_incidents", "incident_responses", "event_dead_letters",
         )
         with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as conn:
             rows = conn.execute(
@@ -390,6 +390,236 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 client.post("/api/v1/auth/refresh", json={"refresh_token": final_descendant}).status_code,
                 401,
             )
+
+    def test_outbox_acknowledgement_is_tenant_scoped_and_idempotent(self) -> None:
+        import psycopg
+        from psycopg.rows import dict_row
+        from app.db import db_session
+        from app.helpers import acknowledge_outbox_event, enqueue_outbox_event
+
+        tenant_a = str(uuid4())
+        tenant_b = str(uuid4())
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+            admin_conn.execute(
+                "INSERT INTO tenants (id, slug, name) VALUES (%s, %s, %s), (%s, %s, %s)",
+                (
+                    tenant_a, f"outbox-a-{tenant_a[:8]}", "Outbox Tenant A",
+                    tenant_b, f"outbox-b-{tenant_b[:8]}", "Outbox Tenant B",
+                ),
+            )
+            admin_conn.commit()
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
+            event_id = enqueue_outbox_event(
+                conn,
+                tenant_id=tenant_a,
+                source="ai.integration-test",
+                event_type="outbox.ack.test.v1",
+                aggregate_type="task",
+                aggregate_id=str(uuid4()),
+                correlation_id=str(uuid4()),
+                data={"scope": "tenant-a"},
+            )
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_b) as conn:
+            self.assertFalse(acknowledge_outbox_event(conn, tenant_id=tenant_b, event_id=event_id))
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
+            self.assertTrue(acknowledge_outbox_event(conn, tenant_id=tenant_a, event_id=event_id))
+            self.assertFalse(acknowledge_outbox_event(conn, tenant_id=tenant_a, event_id=event_id))
+            acknowledged = conn.execute(
+                "SELECT consumer_acknowledged_at FROM outbox_events WHERE id = ?",
+                (event_id,),
+            ).fetchone()
+            self.assertIsNotNone(acknowledged["consumer_acknowledged_at"])
+
+
+    def test_inbox_events_enforce_tenant_scope(self) -> None:
+        import psycopg
+        from psycopg.rows import dict_row
+        from app.db import db_session
+
+        tenant_a = str(uuid4())
+        tenant_b = str(uuid4())
+        event_id = str(uuid4())
+        correlation_id = str(uuid4())
+        consumer_name = f"rls-test-{uuid4().hex[:8]}"
+
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+            admin_conn.execute(
+                "INSERT INTO tenants (id, slug, name) VALUES (%s, %s, %s), (%s, %s, %s)",
+                (
+                    tenant_a, f"inbox-a-{tenant_a[:8]}", "Inbox Tenant A",
+                    tenant_b, f"inbox-b-{tenant_b[:8]}", "Inbox Tenant B",
+                ),
+            )
+            admin_conn.execute(
+                """
+                INSERT INTO inbox_events
+                    (consumer_name, event_id, tenant_id, event_type, source, subject, correlation_id, payload)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                """,
+                (consumer_name, event_id, tenant_a, "test.inbox.v1", "ai.test", "task/1", correlation_id, '{"safe": true}'),
+            )
+            admin_conn.commit()
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
+            own_rows = conn.execute(
+                "SELECT event_id FROM inbox_events WHERE consumer_name = ? AND event_id = ?",
+                (consumer_name, event_id),
+            ).fetchall()
+            self.assertEqual(len(own_rows), 1)
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_b) as conn:
+            foreign_rows = conn.execute(
+                "SELECT event_id FROM inbox_events WHERE consumer_name = ? AND event_id = ?",
+                (consumer_name, event_id),
+            ).fetchall()
+            self.assertEqual(foreign_rows, [])
+
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with db_session(TEST_PG_URL, tenant_id=tenant_b) as conn:
+                conn.execute(
+                    """
+                    INSERT INTO inbox_events
+                        (consumer_name, event_id, tenant_id, event_type, source, subject, correlation_id, payload)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (consumer_name, str(uuid4()), tenant_a, "test.inbox.v1", "ai.test", "task/forged", correlation_id, '{"safe": false}'),
+                )
+
+
+    def test_event_dead_letters_are_insert_only_and_tenant_scoped(self) -> None:
+        import psycopg
+        from psycopg.rows import dict_row
+        from app.db import db_session
+        from app.helpers import record_dead_letter_event
+
+        tenant_a = str(uuid4())
+        tenant_b = str(uuid4())
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+            admin_conn.execute(
+                "INSERT INTO tenants (id, slug, name) VALUES (%s, %s, %s), (%s, %s, %s)",
+                (
+                    tenant_a, f"dlq-a-{tenant_a[:8]}", "DLQ Tenant A",
+                    tenant_b, f"dlq-b-{tenant_b[:8]}", "DLQ Tenant B",
+                ),
+            )
+            admin_conn.commit()
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_a) as conn:
+            self.assertTrue(record_dead_letter_event(
+                conn,
+                consumer_name="a30-outbox-inbox-v1",
+                tenant_id=tenant_a,
+                dedupe_key="event-a",
+                event_id=str(uuid4()),
+                event_type="test.dead-letter.v1",
+                subject=f"a30.events.{tenant_a}",
+                payload_text='{"safe": true}',
+                payload_sha256="a" * 64,
+                error_type="ValueError",
+                delivery_count=5,
+            ))
+            self.assertFalse(record_dead_letter_event(
+                conn,
+                consumer_name="a30-outbox-inbox-v1",
+                tenant_id=tenant_a,
+                dedupe_key="event-a",
+                event_id=str(uuid4()),
+                event_type="test.dead-letter.v1",
+                subject=f"a30.events.{tenant_a}",
+                payload_text='{"safe": true}',
+                payload_sha256="a" * 64,
+                error_type="ValueError",
+                delivery_count=6,
+            ))
+
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with db_session(TEST_PG_URL, tenant_id=tenant_b) as conn:
+                record_dead_letter_event(
+                    conn,
+                    consumer_name="a30-outbox-inbox-v1",
+                    tenant_id=tenant_a,
+                    dedupe_key="forged-event",
+                    event_id=None,
+                    event_type="test.dead-letter.v1",
+                    subject=f"a30.events.{tenant_a}",
+                    payload_text='{"safe": false}',
+                    payload_sha256="b" * 64,
+                    error_type="ValueError",
+                    delivery_count=5,
+                )
+
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+            row = admin_conn.execute(
+                "SELECT delivery_count, error_type FROM event_dead_letters WHERE tenant_id = %s AND dedupe_key = %s",
+                (tenant_a, "event-a"),
+            ).fetchone()
+            self.assertIsNotNone(row)
+            self.assertEqual(row["delivery_count"], 5)
+            self.assertEqual(row["error_type"], "ValueError")
+
+
+    def test_postgres_outbox_dispatch_uses_row_lock_and_persists_stream_id(self) -> None:
+        import psycopg
+        from psycopg.rows import dict_row
+        from unittest.mock import patch
+        from app.db import db_session
+        from app.helpers import enqueue_outbox_event
+
+        sys.path.insert(0, str(ROOT_DIR / "apps/worker"))
+        from worker.main import dispatch_outbox_events
+
+        tenant_id = str(uuid4())
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as admin_conn:
+            admin_conn.execute(
+                "INSERT INTO tenants (id, slug, name) VALUES (%s, %s, %s)",
+                (tenant_id, f"outbox-dispatch-{tenant_id[:8]}", "Outbox Dispatch Test"),
+            )
+            admin_conn.commit()
+
+        with db_session(TEST_PG_URL, tenant_id=tenant_id) as conn:
+            event_id = enqueue_outbox_event(
+                conn,
+                tenant_id=tenant_id,
+                source="ai.integration-test",
+                event_type="outbox.dispatch.test.v1",
+                aggregate_type="task",
+                aggregate_id=str(uuid4()),
+                correlation_id=str(uuid4()),
+                data={"scope": "postgres-dispatch"},
+            )
+
+        class FakeBroker:
+            connected = True
+
+            def __init__(self) -> None:
+                self.events: list[dict[str, str]] = []
+
+            async def publish_event(self, **kwargs: str) -> str:
+                self.events.append(dict(kwargs))
+                return "A30_EVENTS:1"
+
+        broker = FakeBroker()
+        with patch.dict(os.environ, {"DATABASE_URL": TEST_PG_URL}), patch(
+            "worker.main._active_tenant_ids", return_value=[tenant_id]
+        ):
+            dispatched = dispatch_outbox_events(event_bus=broker, require_broker=True)
+
+        self.assertEqual(dispatched, 1)
+        self.assertEqual(broker.events[0]["event_id"], event_id)
+        with db_session(TEST_PG_URL, tenant_id=tenant_id) as conn:
+            row = conn.execute(
+                "SELECT published_at, stream_message_id, attempts, consumer_acknowledged_at "
+                "FROM outbox_events WHERE id = ?",
+                (event_id,),
+            ).fetchone()
+            self.assertIsNotNone(row["published_at"])
+            self.assertEqual(row["stream_message_id"], "A30_EVENTS:1")
+            self.assertEqual(row["attempts"], 1)
+            self.assertIsNone(row["consumer_acknowledged_at"])
+
 
 if __name__ == "__main__":
     unittest.main()

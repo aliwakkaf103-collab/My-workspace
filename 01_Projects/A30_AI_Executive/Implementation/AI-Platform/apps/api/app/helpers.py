@@ -132,6 +132,99 @@ def enqueue_outbox_event(
     return event.id
 
 
+def acknowledge_outbox_event(conn: DBConnection, *, tenant_id: str, event_id: str) -> bool:
+    """Persist a consumer acknowledgement after its idempotent event handler succeeds.
+
+    Outbox delivery is at-least-once. Consumers must deduplicate by the stable event ID
+    and call this only after completing their durable handling successfully.
+    """
+    result = conn.execute(
+        """
+        UPDATE outbox_events
+        SET consumer_acknowledged_at = ?, last_error = NULL
+        WHERE id = ? AND tenant_id = ?
+          AND consumer_acknowledged_at IS NULL AND dead_lettered_at IS NULL
+        """,
+        (utc_now(), event_id, tenant_id),
+    )
+    return result.rowcount == 1
+
+
+def record_inbox_event(
+    conn: DBConnection,
+    *,
+    consumer_name: str,
+    tenant_id: str,
+    event_id: str,
+    event_type: str,
+    source: str,
+    subject: str,
+    correlation_id: str,
+    payload_json: str,
+) -> bool:
+    """Persist an idempotent tenant-scoped event receipt before acknowledging the broker."""
+    result = conn.execute(
+        """
+        INSERT INTO inbox_events
+            (consumer_name, event_id, tenant_id, event_type, source, subject, correlation_id, payload, received_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (consumer_name, tenant_id, event_id) DO NOTHING
+        """,
+        (
+            consumer_name,
+            event_id,
+            tenant_id,
+            event_type,
+            source,
+            subject,
+            correlation_id,
+            payload_json,
+            utc_now(),
+        ),
+    )
+    return result.rowcount == 1
+
+
+def record_dead_letter_event(
+    conn: DBConnection,
+    *,
+    consumer_name: str,
+    tenant_id: str,
+    dedupe_key: str,
+    event_id: str | None,
+    event_type: str,
+    subject: str,
+    payload_text: str,
+    payload_sha256: str,
+    error_type: str,
+    delivery_count: int,
+) -> bool:
+    """Persist a failed event for privileged review without exposing it to the app role."""
+    result = conn.execute(
+        """
+        INSERT INTO event_dead_letters
+            (consumer_name, tenant_id, dedupe_key, event_id, event_type, subject, payload,
+             payload_sha256, error_type, delivery_count, dead_lettered_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (consumer_name, tenant_id, dedupe_key) DO NOTHING
+        """,
+        (
+            consumer_name,
+            tenant_id,
+            dedupe_key,
+            event_id,
+            event_type,
+            subject,
+            payload_text,
+            payload_sha256,
+            error_type,
+            max(1, int(delivery_count)),
+            utc_now(),
+        ),
+    )
+    return result.rowcount == 1
+
+
 def get_idempotency_record(
     conn: DBConnection,
     *,
