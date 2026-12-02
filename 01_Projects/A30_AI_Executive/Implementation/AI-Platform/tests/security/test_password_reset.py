@@ -26,6 +26,18 @@ from app.rate_limit import auth_rate_limiter, password_reset_confirm_limiter, pa
 from app.security import hash_token  # noqa: E402
 
 
+def _raw_token_from_reset_url(reset_url: str) -> str:
+    """G03: delivery now receives a full reset URL; recover the raw token from it."""
+    from urllib.parse import parse_qs, urlsplit
+
+    # The app carries the reset target in the hash route: <app_url>/#reset?token=...
+    fragment = urlsplit(reset_url).fragment
+    query = fragment.split("?", 1)[1] if "?" in fragment else urlsplit(reset_url).query
+    token = parse_qs(query).get("token", [""])[0]
+    assert token, f"no token in reset url {reset_url!r}"
+    return token
+
+
 class TestPasswordResetFlow(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -56,7 +68,7 @@ class TestPasswordResetFlow(unittest.TestCase):
     def tearDown(self) -> None:
         self.mail_config.stop()
 
-    @patch("app.main.send_password_reset_email")
+    @patch("app.main.deliver_password_reset", return_value="log")
     def test_request_is_non_enumerating_and_stores_only_token_digest(self, send_mail) -> None:
         known = self.client.post("/api/v1/auth/password-reset/request", json={"email": "owner@ai-platform.local"})
         unknown = self.client.post("/api/v1/auth/password-reset/request", json={"email": "nobody@example.test"})
@@ -65,7 +77,7 @@ class TestPasswordResetFlow(unittest.TestCase):
         self.assertEqual(unknown.status_code, 202)
         self.assertEqual(known.json()["data"], unknown.json()["data"])
         send_mail.assert_called_once()
-        raw_token = send_mail.call_args.kwargs["token"]
+        raw_token = _raw_token_from_reset_url(send_mail.call_args.kwargs["reset_url"])
         self.assertGreaterEqual(len(raw_token), 32)
 
         with db_session() as conn:
@@ -77,7 +89,7 @@ class TestPasswordResetFlow(unittest.TestCase):
         self.assertNotEqual(row["token_hash"], raw_token)
         self.assertIsNone(row["used_at"])
 
-    @patch("app.main.send_password_reset_email")
+    @patch("app.main.deliver_password_reset", return_value="log")
     def test_reset_changes_password_revokes_refresh_and_token_is_single_use(self, send_mail) -> None:
         login = self.client.post(
             "/api/v1/auth/session",
@@ -92,7 +104,7 @@ class TestPasswordResetFlow(unittest.TestCase):
             json={"email": "owner@ai-platform.local"},
         )
         self.assertEqual(requested.status_code, 202)
-        raw_token = send_mail.call_args.kwargs["token"]
+        raw_token = _raw_token_from_reset_url(send_mail.call_args.kwargs["reset_url"])
 
         changed = self.client.post(
             "/api/v1/auth/password-reset/confirm",
