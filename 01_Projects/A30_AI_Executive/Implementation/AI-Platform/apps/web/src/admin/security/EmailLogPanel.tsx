@@ -1,0 +1,80 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { apiFetch } from "../../api/client";
+import { Badge, Button } from "../../components/ui";
+import { useI18n } from "../../i18n/I18nContext";
+
+interface MailDelivery {
+  id: string;
+  recipient: string;
+  kind: string;
+  channel: string;
+  status: string;
+  error: string | null;
+  created_at: string;
+}
+
+/** B05: transactional email delivery log (mail_deliveries) for the owner. */
+export function EmailLogPanel() {
+  const { t } = useI18n();
+  const [items, setItems] = useState<MailDelivery[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch<{ items: MailDelivery[] }>("/admin/email-log");
+      setItems(res.items || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <section aria-label={t("emailLogPanel")}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h3>{t("emailLogPanel")}</h3>
+        <Button variant="secondary" disabled={loading} onClick={() => void load()}>
+          {t("refresh")}
+        </Button>
+      </header>
+      {error ? <p role="alert">{error}</p> : null}
+      {!error && !items.length && !loading ? <p>{t("emailLogEmpty")}</p> : null}
+      <table>
+        <thead>
+          <tr>
+            <th>{t("emailLogWhen")}</th>
+            <th>{t("emailLogRecipient")}</th>
+            <th>{t("emailLogKind")}</th>
+            <th>{t("emailLogChannel")}</th>
+            <th>{t("emailLogStatus")}</th>
+            <th>{t("emailLogError")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((m) => (
+            <tr key={m.id}>
+              <td>{m.created_at}</td>
+              <td>{m.recipient}</td>
+              <td>
+                <Badge>{m.kind}</Badge>
+              </td>
+              <td>{m.channel}</td>
+              <td>
+                <Badge>{m.status}</Badge>
+              </td>
+              <td>{m.error || ""}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
