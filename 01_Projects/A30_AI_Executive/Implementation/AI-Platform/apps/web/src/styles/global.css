@@ -1432,3 +1432,8 @@ a {
   0%, 100% { box-shadow: 0 0 0 0 var(--tint-danger); }
   50% { box-shadow: 0 0 0 6px var(--tint-danger); }
 }
+
+form[data-busy] button[type="submit"] {
+  opacity: 0.6;
+  pointer-events: none;
+}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { apiFetch, ApiList } from "../api/client";
+import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
@@ -53,7 +54,7 @@ export function MemoryScreen({
       {error && <StateBanner tone="error" message={error} />}
       {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navMemory")}>
-      <form onSubmit={handleSave} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+      <form onSubmit={guardedSubmit("kg:handleSave:1", handleSave)} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
         <input className="input" style={{ flex: "1 1 160px" }} value={subject} disabled={!projectId} onChange={(e) => setSubject(e.target.value)} placeholder={t("memorySubjectPlaceholder")} />
         <select className="select" style={{ flex: "0 0 150px" }} value={category} disabled={!projectId} onChange={(e) => setCategory(e.target.value)}>
           <option value="fact">{t("memoryCatFact")}</option>
@@ -182,7 +183,7 @@ export function KnowledgeScreen({
           <label style={{ display: "block", marginBottom: 6 }}>{t("uploadDocTitle")}</label>
           <input type="file" onChange={handleFileUpload} disabled={!projectId} />
         </div>
-        <form onSubmit={handleSearch} style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+        <form onSubmit={guardedSubmit("kg:handleSearch:2", handleSearch)} style={{ display: "flex", gap: 8, marginBottom: 14 }}>
           <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} disabled={!projectId} />
           <Button type="submit" disabled={!projectId}>{t("search")}</Button>
         </form>
@@ -302,26 +303,44 @@ export function BudgetsUsageScreen({
   };
   const purposeLabel = (key: string) => (purposeKeys[key] ? t(purposeKeys[key]) : key);
 
+  const [budgetError, setBudgetError] = useState<string | null>(null);
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    await apiFetch("/budgets", {
-      method: "PUT",
-      body: JSON.stringify({ daily_limit_usd: Number(daily), monthly_limit_usd: Number(monthly) }),
-    });
-    await onReload();
+    setBudgetError(null);
+    const d = parseBoundedAmount(daily, 100000);
+    const m = parseBoundedAmount(monthly, 1000000);
+    if (d === null || m === null) {
+      setBudgetError(t("budgetInvalid"));
+      return;
+    }
+    if (d > m) {
+      setBudgetError(t("budgetDailyAboveMonthly"));
+      return;
+    }
+    try {
+      await apiFetch("/budgets", {
+        method: "PUT",
+        body: JSON.stringify({ daily_limit_usd: d, monthly_limit_usd: m }),
+      });
+      await onReload();
+    } catch (err) {
+      setBudgetError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    }
   }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <Card title={t("navBudgets")}>
-        <form onSubmit={handleSave} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+        {budgetError && <StateBanner tone="error" message={budgetError} />}
+        <form onSubmit={guardedSubmit("kg:handleSave:3", handleSave)} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
           <label style={{ flex: "1 1 160px" }}>
             <span>{t("dailyLimit")}</span>
-            <input className="input" dir="ltr" type="number" step="0.1" value={daily} onChange={(e) => setDaily(e.target.value)} />
+            <input className="input" dir="ltr" type="number" inputMode="decimal" min={0} max={100000} step="0.1" required value={daily} onChange={(e) => setDaily(e.target.value)} />
           </label>
           <label style={{ flex: "1 1 160px" }}>
             <span>{t("monthlyLimit")}</span>
-            <input className="input" dir="ltr" type="number" step="1" value={monthly} onChange={(e) => setMonthly(e.target.value)} />
+            <input className="input" dir="ltr" type="number" inputMode="decimal" min={0} max={1000000} step="1" required value={monthly} onChange={(e) => setMonthly(e.target.value)} />
           </label>
           <div style={{ alignSelf: "flex-end" }}><Button type="submit">{t("save")}</Button></div>
         </form>
@@ -429,7 +448,7 @@ export function AuditAndAdminScreens({
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <Card title={t("enrollDevice")}>
           <form
-            onSubmit={async (e) => {
+            onSubmit={guardedSubmit("kg:device-enroll", async (e) => {
               e.preventDefault();
               if (!deviceName.trim()) return;
               await apiFetch("/devices/enroll", {
@@ -438,7 +457,7 @@ export function AuditAndAdminScreens({
               });
               setDeviceName("");
               await onReload();
-            }}
+            })}
             style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
           >
             <input className="input" style={{ flex: "1 1 180px" }} value={deviceName} onChange={(e) => setDeviceName(e.target.value)} placeholder={t("deviceName")} />
@@ -460,7 +479,7 @@ export function AuditAndAdminScreens({
             <StateBanner tone="info" message={`${t("inviteShareLink")}: ${window.location.origin}/?invite=${encodeURIComponent(freshCode)}`} />
           )}
           <form
-            onSubmit={async (e) => {
+            onSubmit={guardedSubmit("kg:invite-create", async (e) => {
               e.preventDefault();
               setInviteError(null);
               try {
@@ -475,7 +494,7 @@ export function AuditAndAdminScreens({
               } catch (err) {
                 setInviteError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
               }
-            }}
+            })}
             style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
           >
             <input className="input" style={{ flex: "1 1 180px" }} value={inviteNote} onChange={(e) => setInviteNote(e.target.value)} placeholder={t("inviteNotePlaceholder")} />

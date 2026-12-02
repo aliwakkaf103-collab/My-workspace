@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { apiFetch, ApiList } from "../api/client";
+import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
@@ -84,7 +85,7 @@ export function ProjectsScreen({
       {error && <StateBanner tone="error" message={error} />}
       {success && <StateBanner tone="success" message={success} />}
       <Card title={t("createProject")}>
-        <form onSubmit={createProject} style={{ display: "grid", gap: 10 }}>
+        <form onSubmit={guardedSubmit("core:createProject:1", createProject)} style={{ display: "grid", gap: 10 }}>
           <label>
             <span>{t("projectName")}</span>
             <input className="input" required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
@@ -128,7 +129,7 @@ export function ProjectsScreen({
                     </div>
                   </div>
                   {editingId === id && (
-                    <form onSubmit={saveProject} style={{ display: "grid", gap: 8, borderTop: "1px solid var(--border-subtle)", paddingTop: 10 }}>
+                    <form onSubmit={guardedSubmit("core:saveProject:2", saveProject)} style={{ display: "grid", gap: 8, borderTop: "1px solid var(--border-subtle)", paddingTop: 10 }}>
                       <label>
                         <span>{t("projectName")}</span>
                         <input className="input" required maxLength={200} value={editName} onChange={(e) => setEditName(e.target.value)} />
@@ -464,11 +465,11 @@ export function TasksScreen({
       )}
       {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navTasks")}>
-        <form onSubmit={handlePlan} style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+        <form onSubmit={guardedSubmit("core:handlePlan:3", handlePlan)} style={{ display: "flex", gap: 8, marginBottom: 10 }}>
           <input className="input" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={t("promptPlaceholder")} disabled={!projectId} />
           <Button type="submit" disabled={!projectId}>{t("planAndRun")}</Button>
         </form>
-        <form onSubmit={handleManualCreate} style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        <form onSubmit={guardedSubmit("core:handleManualCreate:4", handleManualCreate)} style={{ display: "flex", gap: 8, marginBottom: 16 }}>
           <input className="input" value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} placeholder={t("manualTaskPlaceholder")} disabled={!projectId} />
           <Button variant="secondary" type="submit" disabled={!projectId}>{t("create")}</Button>
         </form>
