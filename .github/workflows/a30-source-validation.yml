@@ -2,29 +2,58 @@ name: A30 Source Validation
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '01_Projects/A30_AI_Executive/**'
-      - '.github/workflows/a30-source-validation.yml'
   pull_request:
     branches: [main]
-    paths:
-      - '01_Projects/A30_AI_Executive/**'
-      - '.github/workflows/a30-source-validation.yml'
 
 permissions:
   contents: read
   pull-requests: read
   security-events: write
 
+# One active run per PR: a new push cancels the superseded run. The group
+# intentionally excludes the commit SHA, otherwise every push starts a new
+# group and nothing ever gets cancelled.
 concurrency:
-  group: a30-source-validation-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  group: a30-source-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  preflight:
+    # Cheap change detector (~10s): decides which heavy jobs are worth their
+    # runner minutes. Docs-only and non-A30 changes skip every heavy job but
+    # still report green, so required-check merges are never blocked.
+    name: Detect relevant changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      a30_code: ${{ steps.scan.outputs.a30_code }}
+      android: ${{ steps.scan.outputs.android }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: scan
+        run: |
+          BASE="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$BASE" ]; then BASE="HEAD~1"; fi
+          CHANGED="$(git diff --name-only "$BASE" HEAD || git diff --name-only HEAD~1 HEAD)"
+          echo "changed files:"; echo "$CHANGED"
+          A30_CODE="$(echo "$CHANGED" | grep '^01_Projects/A30_AI_Executive/' | grep -vE '\.md$|/docs/|^01_Projects/A30_AI_Executive/(AI_READ_FIRST|AI_STATE|AI_DECISIONS|AI_PERSONA)\.md$' || true)"
+          # The workflow file itself counts as A30 code so edits self-validate.
+          if echo "$CHANGED" | grep -q '^\.github/workflows/a30-source-validation.yml$'; then
+            A30_CODE="workflow"
+          fi
+          if [ -n "$A30_CODE" ]; then echo "a30_code=true" >> "$GITHUB_OUTPUT"; else echo "a30_code=false" >> "$GITHUB_OUTPUT"; fi
+          if echo "$CHANGED" | grep -q '^01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android/'; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "android=false" >> "$GITHUB_OUTPUT"
+          fi
+
   python-tests:
     name: Python Unit, Contract & Security Tests
+    needs: preflight
+    if: needs.preflight.outputs.a30_code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -44,6 +73,8 @@ jobs:
           PYTHONPATH=apps/api:apps/worker:packages/domain:packages/contracts:packages/policies:packages/providers python -m unittest tests/test_platform.py tests/unit/test_*.py tests/security/test_*.py -v
 
   security-scans:
+    needs: preflight
+    if: needs.preflight.outputs.a30_code == 'true'
     name: Dependency, Secret & Container Security Gate
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -80,6 +111,8 @@ jobs:
         run: docker run --rm -v "$PWD:/work" aquasec/trivy:0.76.2 config --severity CRITICAL,HIGH --exit-code 1 /work/infra/containers
 
   web-build-and-e2e:
+    needs: preflight
+    if: needs.preflight.outputs.a30_code == 'true'
     name: Web Production Build & Playwright E2E
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -129,6 +162,8 @@ jobs:
           path: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/dist
 
   android-build:
+    needs: preflight
+    if: needs.preflight.outputs.android == 'true'
     name: Android Kotlin Unit Tests & APK Build
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -175,6 +210,8 @@ jobs:
           if-no-files-found: error
 
   postgres-rls-integration:
+    needs: preflight
+    if: needs.preflight.outputs.a30_code == 'true'
     name: PostgreSQL Migrations & Tenant RLS Integration
     runs-on: ubuntu-latest
     timeout-minutes: 25
