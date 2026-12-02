@@ -58,6 +58,29 @@ def build_transcript(conv: dict, max_chars: int = 6000) -> str:
     return out[:max_chars]
 
 
+MAX_DOC_CHARS = 60_000  # larger docs exceed the embedding tokens-per-minute budget in one request
+
+
+def split_markdown(filename: str, body: str) -> list[tuple[str, str]]:
+    """Split an oversized transcript at message boundaries into <= MAX_DOC_CHARS parts."""
+    if len(body) <= MAX_DOC_CHARS:
+        return [(filename, body)]
+    sections = body.split("\n## ")
+    header, blocks = sections[0], ["## " + s for s in sections[1:]]
+    parts: list[str] = []
+    current = header
+    for block in blocks:
+        if len(current) + len(block) + 1 > MAX_DOC_CHARS and current != header:
+            parts.append(current)
+            current = header + "\n"
+        current += "\n" + block
+    parts.append(current)
+    stem = filename[:-3] if filename.endswith(".md") else filename
+    if len(parts) == 1:
+        return [(filename, parts[0])]
+    return [(f"{stem}-part{i + 1}.md", p) for i, p in enumerate(parts)]
+
+
 def conversation_markdown(conv: dict, index: int) -> tuple[str, str] | None:
     title = (conv.get("title") or "").strip() or f"conversation-{index}"
     rows: list[str] = [f"# {title}\n"]
@@ -194,30 +217,31 @@ def main() -> int:
                     stats["docs_skipped"] += 1
                 else:
                     filename, body = md
-                    if filename in existing_docs:
-                        stats["docs_skipped"] += 1
-                    elif not args.dry_run:
-                        r = client.post("/api/v1/documents/upload", headers=headers, json={
-                            "filename": filename, "mime_type": "text/markdown",
-                            # big chunks: the API embeds each chunk sequentially in-request,
-                            # so small chunks blow the embedding RPM limit and the proxy timeout
-                            "chunk_size": 4000, "chunk_overlap": 200,
-                            "content_base64": base64.b64encode(body.encode()).decode()}, timeout=180)
-                        if r.status_code == 429:
-                            time.sleep(30)
-                            r = client.post("/api/v1/documents/upload", headers=headers, json={
-                                "filename": filename, "mime_type": "text/markdown",
+                    for part_name, part_body in split_markdown(filename, body):
+                        if part_name in existing_docs:
+                            stats["docs_skipped"] += 1
+                            continue
+                        if not args.dry_run:
+                            payload = {
+                                "filename": part_name, "mime_type": "text/markdown",
+                                # big chunks: the API embeds each chunk sequentially in-request,
+                                # so small chunks blow the embedding RPM limit and the proxy timeout
                                 "chunk_size": 4000, "chunk_overlap": 200,
-                                "content_base64": base64.b64encode(body.encode()).decode()}, timeout=180)
-                        if r.status_code == 201:
-                            stats["docs_uploaded"] += 1
+                                "content_base64": base64.b64encode(part_body.encode()).decode()}
+                            r = client.post("/api/v1/documents/upload", headers=headers, json=payload, timeout=180)
+                            if r.status_code != 201:
+                                time.sleep(65)  # let the token-per-minute window drain, then retry once
+                                r = client.post("/api/v1/documents/upload", headers=headers, json=payload, timeout=180)
+                            if r.status_code == 201:
+                                stats["docs_uploaded"] += 1
+                                existing_docs.add(part_name)
+                            else:
+                                print(f"  doc upload failed ({r.status_code}): {part_name} {r.text[:120]}", file=sys.stderr)
+                            # pace by size: embedding quota is tokens/minute, big docs
+                            # nearly exhaust a minute's budget on their own
+                            time.sleep(max(args.delay, len(part_body) / 2000))
                         else:
-                            print(f"  doc upload failed ({r.status_code}): {filename} {r.text[:120]}", file=sys.stderr)
-                        # pace by size: embedding quota is tokens/minute, big docs
-                        # nearly exhaust a minute's budget on their own
-                        time.sleep(max(args.delay, len(body) / 2000))
-                    else:
-                        stats["docs_uploaded"] += 1
+                            stats["docs_uploaded"] += 1
 
             if args.mode in ("memories", "both"):
                 turns = sum(1 for m in iter_messages(conv) if message_text(m))
