@@ -300,6 +300,18 @@ export function ConversationsScreen({
               {messages.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : messages.map((m) => (
                 <div key={String(m.id)} style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8 }}>
                   <Badge>{String(m.sender_type)}</Badge> <span style={{ marginInlineStart: 8 }}>{String(m.content)}</span>
+                  {(() => {
+                    const atts = Array.isArray(m.attachments) ? (m.attachments as Record<string, unknown>[]) : [];
+                    const sources = atts.filter((a) => a && a.type === "grounding_source");
+                    if (sources.length === 0) return null;
+                    return (
+                      <div style={{ marginTop: 6, display: "flex", gap: 4, flexWrap: "wrap" }}>
+                        {sources.map((s, i) => (
+                          <Badge key={i}>{s.kind === "document" ? t("sourceDoc") : t("sourceMemory")}: {String(s.label)}</Badge>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
               ))}
             </div>
