@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { apiFetch, ApiClientError } from "../api/client";
+import { apiFetch, ApiClientError, storeAuthTokens, type AuthTokenSet } from "../api/client";
 import { Button, Card, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -45,10 +45,14 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
     setSuccess(null);
     try {
       if (mode === "login") {
-        await apiFetch("/auth/session", {
+        // The session response carries the tokens in its body as well as in
+        // cookies; keep them so Bearer auth works even where the browser
+        // blocks the cross-site cookies.
+        const session = await apiFetch<AuthTokenSet>("/auth/session", {
           method: "POST",
           body: JSON.stringify({ email, password }),
         });
+        storeAuthTokens(session);
         setPassword("");
         onAuthenticated();
       } else if (mode === "register") {

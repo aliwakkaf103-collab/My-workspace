@@ -4,7 +4,7 @@ import hashlib
 import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from app.db import DBConnection
 from contracts import CloudEvent
@@ -58,6 +58,13 @@ def record_audit_event(
     metadata: dict[str, Any] | None = None,
 ) -> str:
     event_id = str(uuid4())
+    if resource_id is not None:
+        try:
+            resource_id = str(UUID(str(resource_id)))
+        except (ValueError, AttributeError):
+            # audit_events.resource_id is a UUID column; keep non-UUID identifiers (for example tool names) in metadata.
+            metadata = {**(metadata or {}), "resource_ref": str(resource_id)}
+            resource_id = None
     conn.execute(
         """
         INSERT INTO audit_events
