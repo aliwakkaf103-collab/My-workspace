@@ -255,8 +255,8 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
             {assets.map((a) => (
               <div key={String(a.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: 8, border: "1px solid var(--border-subtle)", borderRadius: 8 }}>
                 <div>
-                  <strong>{String(a.display_name)}</strong> ({String(a.asset_type)}: {String(a.identifier)})
-                  <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{String(a.authorization_proof)}</div>
+                  <strong dir="auto">{String(a.display_name)}</strong> ({String(a.asset_type)}: {String(a.identifier)})
+                  <div style={{ fontSize: 12, color: "var(--text-secondary)" }} dir="auto">{String(a.authorization_proof)}</div>
                 </div>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <Badge tone={String(a.status) === "active" ? "success" : "danger"}>{String(a.status)}</Badge>
@@ -288,10 +288,10 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
           {events.slice(0, 10).map((ev) => (
             <div key={String(ev.id)} style={{ padding: 8, borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <strong>{String(ev.event_type)}</strong>
+                <strong dir="auto">{String(ev.event_type)}</strong>
                 <Badge tone={String(ev.severity) === "critical" || String(ev.severity) === "high" ? "danger" : "neutral"}>{String(ev.severity)}</Badge>
               </div>
-              <div>{String(ev.raw_summary)}</div>
+              <div dir="auto">{String(ev.raw_summary)}</div>
               <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
                 MITRE: {String(ev.mitre_tactic || "-")} / {String(ev.mitre_technique || "-")}
               </div>
@@ -318,7 +318,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
           </form>
           {rules.map((r) => (
             <div key={String(r.id)} style={{ padding: 8, borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
-              <strong>{String(r.name)}</strong> (v{String(r.version)}) — <Badge tone="neutral">{String(r.severity)}</Badge>
+              <strong dir="auto">{String(r.name)}</strong> (v{String(r.version)}) — <Badge tone="neutral">{String(r.severity)}</Badge>
               <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
                 {String(r.mitre_tactic || "-")} · {String(r.mitre_technique || "-")}
               </div>
@@ -358,8 +358,8 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
               <div key={String(inc.id)} style={{ padding: 10, border: "1px solid var(--border-subtle)", borderRadius: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <div>
-                    <strong>{String(inc.title)}</strong>
-                    <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{String(inc.summary)}</div>
+                    <strong dir="auto">{String(inc.title)}</strong>
+                    <div style={{ fontSize: 12, color: "var(--text-secondary)" }} dir="auto">{String(inc.summary)}</div>
                   </div>
                   <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                     <Badge tone={String(inc.severity) === "critical" || String(inc.severity) === "high" ? "danger" : "warning"}>{String(inc.severity)}</Badge>
