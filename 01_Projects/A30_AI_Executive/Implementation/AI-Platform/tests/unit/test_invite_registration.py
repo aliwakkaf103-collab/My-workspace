@@ -60,7 +60,30 @@ class TestInviteRegistration(unittest.TestCase):
         if os.path.exists(TEST_DB_FILE.name):
             os.remove(TEST_DB_FILE.name)
 
-    def _register(self, email: str, slug: str, invite: str | None = None):
+    def _request_code(self, email: str, invite: str) -> str | None:
+        """Ask for a registration code; capture it through the mail seam (no real send)."""
+        import app.main as main_mod
+
+        sent: dict[str, str] = {}
+
+        def fake_deliver(conn, *, recipient, display_name, code, purpose="login"):
+            sent["code"] = code
+            sent["purpose"] = purpose
+            return "log"
+
+        original = main_mod.deliver_login_code
+        main_mod.deliver_login_code = fake_deliver
+        try:
+            res = self.client.post("/api/v1/auth/register/code", json={"email": email, "invite_code": invite})
+            self.assertEqual(res.status_code, 202, res.text)
+        finally:
+            main_mod.deliver_login_code = original
+        if sent:
+            self.assertEqual(sent["purpose"], "register")
+        return sent.get("code")
+
+    def _register(self, email: str, slug: str, invite: str | None = None, verified: bool = True):
+        email_code = self._request_code(email, invite) if (invite and verified) else None
         payload = {
             "email": email,
             "password": "Strong-Invite-Password-2026!",
@@ -70,6 +93,8 @@ class TestInviteRegistration(unittest.TestCase):
         }
         if invite:
             payload["invite_code"] = invite
+        if email_code:
+            payload["email_code"] = email_code
         return self.client.post("/api/v1/auth/register", json=payload)
 
     def test_01_registration_closed_without_invite(self) -> None:
@@ -114,6 +139,88 @@ class TestInviteRegistration(unittest.TestCase):
         self.assertEqual(revoked.status_code, 200)
         res = self._register("guest4@example.test", "guest4-ws", invite=data["code"])
         self.assertEqual(res.status_code, 403)
+
+    def test_08_invite_registration_requires_email_code(self) -> None:
+        created = self.client.post("/api/v1/admin/invites", json={"max_uses": 3}, headers=self.owner_hdrs)
+        code = created.json()["data"]["code"]
+        # No code at all: refused.
+        res = self._register("nocode@example.test", "nocode-ws", invite=code, verified=False)
+        self.assertEqual(res.status_code, 403, res.text)
+        self.assertEqual(res.json()["error"]["code"], "EMAIL_VERIFICATION_REQUIRED")
+        # Wrong code: refused.
+        self._request_code("wrongcode@example.test", code)
+        bad = self.client.post("/api/v1/auth/register", json={
+            "email": "wrongcode@example.test", "password": "Strong-Invite-Password-2026!", "display_name": "X",
+            "tenant_name": "Wrong Code", "tenant_slug": "wrongcode-ws", "invite_code": code, "email_code": "000000"})
+        self.assertEqual(bad.status_code, 403, bad.text)
+        self.assertEqual(bad.json()["error"]["code"], "EMAIL_VERIFICATION_REQUIRED")
+        # A code requested for another address does not work for this one.
+        other = self._request_code("someone-else@example.test", code)
+        mismatch = self.client.post("/api/v1/auth/register", json={
+            "email": "wrongcode@example.test", "password": "Strong-Invite-Password-2026!", "display_name": "X",
+            "tenant_name": "Wrong Code", "tenant_slug": "wrongcode-ws", "invite_code": code, "email_code": other})
+        self.assertEqual(mismatch.status_code, 403, mismatch.text)
+        # Correct code works once, then is spent.
+        good = self._register("withcode@example.test", "withcode-ws", invite=code)
+        self.assertEqual(good.status_code, 201, good.text)
+        self.assertEqual(self.client.post("/api/v1/auth/register", json={
+            "email": "withcode@example.test", "password": "Strong-Invite-Password-2026!", "display_name": "X",
+            "tenant_name": "Again", "tenant_slug": "withcode-ws2", "invite_code": code, "email_code": other}).status_code in (403, 409), True)
+
+    def test_09_two_invited_accounts_are_isolated_and_not_greeted_as_owner(self) -> None:
+        def login(email: str) -> dict[str, str]:
+            r = self.client.post("/api/v1/auth/session", json={"email": email, "password": "Strong-Invite-Password-2026!"})
+            self.assertEqual(r.status_code, 200, r.text)
+            return {"Authorization": f"Bearer {r.json()['data']['access_token']}"}
+
+        invs = [self.client.post("/api/v1/admin/invites", json={"max_uses": 1}, headers=self.owner_hdrs).json()["data"]["code"] for _ in range(2)]
+        self.assertEqual(self._register("iso-a@example.test", "iso-a-ws", invite=invs[0]).status_code, 201)
+        self.assertEqual(self._register("iso-b@example.test", "iso-b-ws", invite=invs[1]).status_code, 201)
+        a, b = login("iso-a@example.test"), login("iso-b@example.test")
+
+        me_a = self.client.get("/api/v1/me", headers=a).json()["data"]
+        me_b = self.client.get("/api/v1/me", headers=b).json()["data"]
+        self.assertNotEqual(str(me_a), str(me_b))
+        self.assertIn("iso-a@example.test", str(me_a))
+        self.assertNotIn("iso-b@example.test", str(me_a))
+        self.assertNotIn(OWNER_EMAIL, str(me_a) + str(me_b))
+
+        proj_a = self.client.get("/api/v1/projects", headers=a).json()["data"]["items"]
+        proj_b = self.client.get("/api/v1/projects", headers=b).json()["data"]["items"]
+        self.assertEqual(len(proj_a), 1)
+        self.assertEqual(len(proj_b), 1)
+        self.assertNotEqual(proj_a[0]["id"], proj_b[0]["id"])
+        # The owner's data never appears for either guest.
+        owner_proj = self.client.get("/api/v1/projects", headers=self.owner_hdrs).json()["data"]["items"]
+        owner_ids = {p["id"] for p in owner_proj}
+        self.assertFalse(owner_ids & {proj_a[0]["id"], proj_b[0]["id"]})
+
+        for path in ("/api/v1/tasks", "/api/v1/conversations", "/api/v1/memory/search", "/api/v1/documents"):
+            ra = self.client.get(path, headers=a)
+            rb = self.client.get(path, headers=b)
+            if ra.status_code != 200:
+                continue
+            items_a = ra.json()["data"].get("items", [])
+            items_b = rb.json()["data"].get("items", [])
+            ids_a = {str(i.get("id")) for i in items_a}
+            ids_b = {str(i.get("id")) for i in items_b}
+            self.assertFalse(ids_a & ids_b, f"{path} leaked rows between accounts")
+
+        # A task created by A is invisible to B and to the owner.
+        pa = proj_a[0]["id"]
+        t = self.client.post("/api/v1/tasks", json={"project_id": pa, "title": "A private task", "task_type": "general", "input": {}}, headers=a)
+        if t.status_code in (200, 201):
+            tid = t.json()["data"]["id"]
+            self.assertNotIn(tid, {str(i["id"]) for i in self.client.get("/api/v1/tasks", headers=b).json()["data"]["items"]})
+            self.assertNotIn(tid, {str(i["id"]) for i in self.client.get("/api/v1/tasks", headers=self.owner_hdrs).json()["data"]["items"]})
+
+    def test_10_chat_persona_never_names_owner_for_other_users(self) -> None:
+        from app.main import _chat_system_prompt, _CHAT_SYSTEM_PROMPT
+
+        prompt = _chat_system_prompt(False, "Sami")
+        self.assertNotIn("علي", prompt)
+        self.assertIn("Sami", prompt)
+        self.assertEqual(_chat_system_prompt(True, "Ali"), _CHAT_SYSTEM_PROMPT)
 
     def test_06_invites_endpoint_is_owner_only(self) -> None:
         # The invited (non-allowlisted) account cannot manage invites.

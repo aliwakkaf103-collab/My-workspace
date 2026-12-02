@@ -26,15 +26,16 @@ logger = logging.getLogger("a30.mail")
 GMAIL_SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
 
 
-def _build_login_code_message(sender: str, recipient: str, display_name: str, code: str) -> EmailMessage:
+def _build_login_code_message(sender: str, recipient: str, display_name: str, code: str, purpose: str = "login") -> EmailMessage:
     name = (display_name or "").strip() or "there"
     message = EmailMessage()
-    message["Subject"] = "Your A30 sign-in code"
+    message["Subject"] = "Your A30 verification code" if purpose == "register" else "Your A30 sign-in code"
+    what = "verification" if purpose == "register" else "sign-in"
     message["From"] = sender
     message["To"] = recipient
     message.set_content(
         f"Hello {name},\n\n"
-        f"Your A30 AI Executive sign-in code is: {code}\n\n"
+        f"Your A30 AI Executive {what} code is: {code}\n\n"
         "It expires in 10 minutes and can only be used once. "
         "If you did not request it, you can ignore this email.\n"
     )
@@ -200,7 +201,7 @@ def _send_via_gmail_api(access_token: str, message: EmailMessage) -> bool:
         return False
 
 
-def deliver_login_code(conn: Any, *, recipient: str, display_name: str, code: str) -> str:
+def deliver_login_code(conn: Any, *, recipient: str, display_name: str, code: str, purpose: str = "login") -> str:
     """Send the one-time login code. Returns the channel used: gmail | smtp | log.
 
     Raises nothing on the log channel; raises RuntimeError in production when no
@@ -210,7 +211,7 @@ def deliver_login_code(conn: Any, *, recipient: str, display_name: str, code: st
 
     token = (_gmail_connection_token(conn) if conn is not None else None) or owner_gmail_token()
     if token:
-        message = _build_login_code_message(sender, recipient, display_name, code)
+        message = _build_login_code_message(sender, recipient, display_name, code, purpose)
         if _send_via_gmail_api(token, message):
             return "gmail"
         logger.error("gmail send channel failed for login code")
@@ -223,7 +224,7 @@ def deliver_login_code(conn: Any, *, recipient: str, display_name: str, code: st
             import smtplib
             import ssl
 
-            message = _build_login_code_message(smtp_from, recipient, display_name, code)
+            message = _build_login_code_message(smtp_from, recipient, display_name, code, purpose)
             context = ssl.create_default_context()
             if use_ssl:
                 with smtplib.SMTP_SSL(host, port, timeout=10, context=context) as smtp:
