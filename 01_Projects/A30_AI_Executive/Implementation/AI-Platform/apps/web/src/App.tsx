@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, clearAuthTokens } from "./api/client";
-import { Button, StateBanner } from "./components/ui";
+import { StateBanner, Button } from "./components/ui";
+import { BottomTabBar, PageHeader, ScreenId, SidebarNav, Topbar } from "./components/chrome";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 import { AuthScreen } from "./screens/AuthScreen";
 import { AgentsScreen, ConversationsScreen, DashboardScreen, ProjectsScreen, TasksScreen } from "./screens/CoreScreens";
@@ -16,30 +17,13 @@ import { AdminSecurityPanels } from "./admin/security";
 import { TranslationKey } from "./i18n/translations";
 import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
 
-type ScreenId =
-  | "dashboard"
-  | "projects"
-  | "conversations"
-  | "tasks"
-  | "agents"
-  | "memory"
-  | "knowledge"
-  | "toolsApprovals"
-  | "budgets"
-  | "audit"
-  | "notifications"
-  | "admin"
-  | "account"
-  | "soc"
-  | "preferences";
-
 function DashboardApp() {
-  const { t, lang, setLang, theme, setTheme } = useI18n();
+  const { t, lang } = useI18n();
   const [authenticated, setAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [screen, setScreen] = useState<ScreenId>("dashboard");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [lastLoadedAt, setLastLoadedAt] = useState<Date | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -116,6 +100,7 @@ function DashboardApp() {
       setSocEvents(sEv.items);
       setSocRules(sRu.items);
       setSocIncidents(sIn.items);
+      setLastLoadedAt(new Date());
     } catch (err) {
       setError(err instanceof Error ? err.message : t("offlineRetry"));
     } finally {
@@ -156,6 +141,26 @@ function DashboardApp() {
     if (authenticated) captureEvent("app_screen_viewed", { screen });
   }, [authenticated, screen]);
 
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    root.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDrawerOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth > 768) setDrawerOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      root.style.overflow = prev;
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [drawerOpen]);
+
   async function handleLogout() {
     try {
       await apiFetch("/auth/logout", { method: "POST" });
@@ -179,24 +184,6 @@ function DashboardApp() {
     return <AuthScreen onAuthenticated={() => setAuthenticated(true)} />;
   }
 
-  const navItems: { id: ScreenId; labelKey: TranslationKey }[] = [
-    { id: "dashboard", labelKey: "navDashboard" },
-    { id: "projects", labelKey: "navProjects" },
-    { id: "conversations", labelKey: "navConversations" },
-    { id: "tasks", labelKey: "navTasks" },
-    { id: "agents", labelKey: "navAgents" },
-    { id: "memory", labelKey: "navMemory" },
-    { id: "knowledge", labelKey: "navKnowledge" },
-    { id: "toolsApprovals", labelKey: "navToolsApprovals" },
-    { id: "budgets", labelKey: "navBudgets" },
-    { id: "soc", labelKey: "navSoc" },
-    { id: "audit", labelKey: "navAudit" },
-    { id: "notifications", labelKey: "navNotifications" },
-    { id: "admin", labelKey: "navAdmin" },
-    { id: "account", labelKey: "navAccount" },
-    { id: "preferences", labelKey: "navPreferences" },
-  ];
-
   const inActiveProject = (items: Record<string, unknown>[]) => items.filter((item) => {
     const projectId = item.project_id;
     return projectId === undefined || projectId === null || String(projectId) === activeProjectId;
@@ -211,66 +198,80 @@ function DashboardApp() {
   const activeProjects = projects.filter((project) => String(project.status || "active") === "active");
 
 
+  const meUser = (me?.user as Record<string, unknown> | undefined) || {};
+  const displayName = String(meUser.display_name || meUser.email || "");
+  const email = String(meUser.email || "");
+  const unreadCount = notifications.filter((n) => !n.read_at).length;
+  const activeProject = activeProjects.find((project) => String(project.id) === activeProjectId);
+
+  const selectScreen = (id: ScreenId) => {
+    setScreen(id);
+    setDrawerOpen(false);
+  };
+
+  const hour = new Date().getHours();
+  const greetingKey = hour < 12 ? "greetingMorning" : hour < 18 ? "greetingAfternoon" : "greetingEvening";
+  const firstName = displayName.trim().split(/\s+/)[0] || "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const lastUpdatedText = lastLoadedAt ? `${t("lastUpdated")} ${pad(lastLoadedAt.getHours())}:${pad(lastLoadedAt.getMinutes())}` : "";
+  const dashboardSubtitle = [activeProject ? String(activeProject.name) : "", lastUpdatedText].filter(Boolean).join(" · ");
+  const screenTitleKey: Record<ScreenId, TranslationKey> = {
+    dashboard: "navDashboard",
+    projects: "navProjects",
+    conversations: "navConversations",
+    tasks: "navTasks",
+    agents: "navAgents",
+    memory: "navMemory",
+    knowledge: "navKnowledge",
+    toolsApprovals: "navToolsApprovals",
+    budgets: "navBudgets",
+    soc: "navSoc",
+    audit: "navAudit",
+    notifications: "navNotifications",
+    admin: "navAdmin",
+    account: "navAccount",
+    preferences: "navPreferences",
+  };
+
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <Button variant="secondary" className="btn btn-secondary mobile-menu-btn" onClick={() => setMobileMenuOpen((v) => !v)} aria-label="Menu">
-            ☰
-          </Button>
-          <Button variant="secondary" onClick={() => setSidebarCollapsed((v) => !v)} aria-label={t("collapseSidebar")}>
-            ⇄
-          </Button>
-          <strong>{t("appTitle")}</strong>
-          <select
-            className="input"
-            style={{ width: 190, maxWidth: "34vw" }}
-            aria-label={t("projectSelect")}
-            value={activeProjectId}
-            disabled={activeProjects.length === 0}
-            onChange={(event) => setActiveProjectId(event.target.value)}
-          >
-            {activeProjects.length === 0 && <option value="">{t("noProjects")}</option>}
-            {activeProjects.map((project) => (
-              <option key={String(project.id)} value={String(project.id)}>{String(project.name)}</option>
-            ))}
-          </select>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variant="secondary" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
-            {lang === "ar" ? "EN" : "عربي"}
-          </Button>
-          <Button variant="secondary" onClick={() => setTheme(theme === "night" ? "day" : "night")} data-testid="theme-toggle">
-            {theme === "night" ? t("themeToggleToDay") : t("themeToggleToNight")}
-          </Button>
-          <Button variant="secondary" onClick={loadAll}>{t("refresh")}</Button>
-          <Button variant="secondary" onClick={handleLogout}>{t("logout")}</Button>
-        </div>
-      </header>
+      <Topbar
+        projects={activeProjects}
+        activeProjectId={activeProjectId}
+        onSelectProject={setActiveProjectId}
+        unreadCount={unreadCount}
+        onBell={() => selectScreen("notifications")}
+        onOpenDrawer={() => setDrawerOpen(true)}
+        displayName={displayName}
+        email={email}
+        onAccount={() => selectScreen("account")}
+        onLogout={handleLogout}
+      />
 
       <div className="workspace-body">
-        <aside className={`sidebar ${sidebarCollapsed ? "collapsed" : ""} ${mobileMenuOpen ? "" : "mobile-closed"}`} aria-label="Primary Navigation">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`nav-item ${screen === item.id ? "active" : ""}`}
-              onClick={() => {
-                setScreen(item.id);
-                setMobileMenuOpen(false);
-              }}
-            >
-              <span>{sidebarCollapsed ? t(item.labelKey).slice(0, 2) : t(item.labelKey)}</span>
-            </button>
-          ))}
-        </aside>
+        <SidebarNav screen={screen} onSelect={selectScreen} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
         <main className="main-content">
           {error && <StateBanner tone="error" message={error} onRetry={loadAll} retryLabel={t("retry")} />}
           {loading && <StateBanner tone="info" message={t("loadingData")} />}
 
+          <PageHeader
+            title={screen === "dashboard" ? `${t(greetingKey)}${firstName ? (lang === "ar" ? "، " : ", ") + firstName : ""}` : t(screenTitleKey[screen])}
+            subtitle={screen === "dashboard" ? dashboardSubtitle : undefined}
+            onRefresh={loadAll}
+            extraActions={screen === "dashboard" ? <Button onClick={() => setScreen("tasks")}>+ {t("newTask")}</Button> : undefined}
+          />
           {screen === "dashboard" && (
-            <DashboardScreen projects={projects} agents={activeAgentInstances} tasks={activeTasks} approvals={activeApprovals} budget={budget} />
+            <DashboardScreen
+              projects={projects}
+              agents={activeAgentInstances}
+              tasks={activeTasks}
+              approvals={activeApprovals}
+              budget={budget}
+              audits={audits}
+              onReload={loadAll}
+              onGoToApprovals={() => setScreen("toolsApprovals")}
+            />
           )}
           {screen === "projects" && (
             <ProjectsScreen projects={projects} activeProjectId={activeProjectId} onSelectProject={setActiveProjectId} onReload={loadAll} />
@@ -304,6 +305,7 @@ function DashboardApp() {
           )}
         </main>
       </div>
+      <BottomTabBar screen={screen} onSelect={selectScreen} onOpenDrawer={() => setDrawerOpen(true)} />
     </div>
   );
 }

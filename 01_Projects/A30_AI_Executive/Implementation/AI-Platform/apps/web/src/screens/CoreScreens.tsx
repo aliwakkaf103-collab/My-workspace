@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { apiFetch, ApiList } from "../api/client";
 import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
+import { TranslationKey } from "../i18n/translations";
 
 export function ProjectsScreen({
   projects,
@@ -207,18 +208,121 @@ function LiveBudgetCard({ initial }: { initial: Record<string, unknown> | null }
   );
 }
 
+function relativeTime(iso: unknown, t: (key: TranslationKey) => string, lang: string): string {
+  const ms = Date.now() - new Date(String(iso || "")).getTime();
+  if (!Number.isFinite(ms)) return "";
+  const minutes = Math.max(0, Math.floor(ms / 60000));
+  if (minutes < 60) return t("agoMinutes").replace("{n}", String(minutes));
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return t("agoHours").replace("{n}", String(hours));
+  return new Date(String(iso)).toLocaleDateString(lang === "ar" ? "ar" : "en", { month: "short", day: "numeric" });
+}
+
+function PendingApprovalsCard({
+  approvals,
+  onReload,
+  onGoToApprovals,
+}: {
+  approvals: Record<string, unknown>[];
+  onReload: () => Promise<void>;
+  onGoToApprovals: () => void;
+}) {
+  const { t, lang } = useI18n();
+  const [pendingAction, setPendingAction] = useState<{ id: string; decision: "approved" | "rejected" } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const pending = approvals.filter((a) => a.status === "pending");
+  return (
+    <Card
+      title={t("approvalsForYou")}
+      actions={pending.length > 0 ? <button type="button" className="link-btn" onClick={onGoToApprovals}>{t("viewAll")}</button> : undefined}
+    >
+      {error && <StateBanner tone="error" message={error} />}
+      {pending.length === 0 ? (
+        <p className="muted-text">{t("noPendingApprovals")}</p>
+      ) : (
+        pending.slice(0, 3).map((a) => (
+          <div key={String(a.id)} className="approval-row">
+            <div className="approval-info">
+              <strong>{String(a.action_type)}</strong>
+              <Badge tone="warning">{String(a.risk_level)}</Badge>
+              <span className="muted-text small">{relativeTime(a.created_at, t, lang)}</span>
+            </div>
+            <div className="approval-actions">
+              <Button className="btn btn-primary btn-mini" onClick={() => setPendingAction({ id: String(a.id), decision: "approved" })}>{t("approve")}</Button>
+              <Button variant="secondary" className="btn btn-secondary btn-mini" onClick={() => setPendingAction({ id: String(a.id), decision: "rejected" })}>{t("reject")}</Button>
+            </div>
+          </div>
+        ))
+      )}
+      <ConfirmDialog
+        open={pendingAction !== null}
+        title={t("confirmSensitiveTitle")}
+        message={t("confirmApprovalMsg")}
+        confirmLabel={t("confirm")}
+        cancelLabel={t("cancel")}
+        onCancel={() => setPendingAction(null)}
+        onConfirm={async () => {
+          if (!pendingAction) return;
+          const action = pendingAction;
+          setPendingAction(null);
+          setError(null);
+          try {
+            await apiFetch(`/approvals/${action.id}/decision`, {
+              method: "POST",
+              body: JSON.stringify({ decision: action.decision, reason: action.decision }),
+            });
+            await onReload();
+          } catch (err) {
+            setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+          }
+        }}
+      />
+    </Card>
+  );
+}
+
+function RecentActivityCard({ audits }: { audits: Record<string, unknown>[] }) {
+  const { t, lang } = useI18n();
+  const rows = audits.slice(0, 4);
+  return (
+    <Card title={t("recentActivity")}>
+      {rows.length === 0 ? (
+        <p className="muted-text">{t("emptyState")}</p>
+      ) : (
+        rows.map((row) => {
+          const outcome = String(row.outcome || "");
+          const tone = outcome === "success" ? "var(--success)" : outcome === "failure" || outcome === "failed" || outcome === "denied" ? "var(--danger)" : "var(--warning)";
+          return (
+            <div key={String(row.id)} className="activity-row">
+              <span className="activity-dot" style={{ background: tone }} aria-hidden="true" />
+              <span className="activity-text">{String(row.action || "")} · {String(row.resource_type || "")}</span>
+              <span className="muted-text small">{relativeTime(row.occurred_at, t, lang)}</span>
+            </div>
+          );
+        })
+      )}
+    </Card>
+  );
+}
+
 export function DashboardScreen({
   projects,
   agents,
   tasks,
   approvals,
   budget,
+  audits,
+  onReload,
+  onGoToApprovals,
 }: {
   projects: Record<string, unknown>[];
   agents: Record<string, unknown>[];
   tasks: Record<string, unknown>[];
   approvals: Record<string, unknown>[];
   budget: Record<string, unknown> | null;
+  audits: Record<string, unknown>[];
+  onReload: () => Promise<void>;
+  onGoToApprovals: () => void;
 }) {
   const { t } = useI18n();
   const statusCounts = tasks.reduce<Record<string, number>>((acc, item) => {
@@ -228,24 +332,29 @@ export function DashboardScreen({
   }, {});
 
   const chartItems = Object.entries(statusCounts).map(([label, value]) => ({ label, value }));
+  const pendingCount = approvals.filter((a) => a.status === "pending").length;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="grid-cards">
-        <Card title={t("kpiProjects")}><strong style={{ fontSize: 24, fontWeight: 800, color: "var(--accent)" }}>{projects.length}</strong></Card>
-        <Card title={t("kpiAgents")}><strong style={{ fontSize: 24, fontWeight: 800, color: "var(--accent)" }}>{agents.length}</strong></Card>
-        <Card title={t("kpiTasks")}><strong style={{ fontSize: 24, fontWeight: 800, color: "var(--accent)" }}>{tasks.length}</strong></Card>
+    <div className="dashboard">
+      <div className="grid-cards kpi-grid">
+        <Card title={t("kpiProjects")}><strong className="kpi-value">{projects.length}</strong></Card>
+        <Card title={t("kpiAgents")}><strong className="kpi-value">{agents.length}</strong></Card>
+        <Card title={t("kpiTasks")}><strong className="kpi-value">{tasks.length}</strong></Card>
         <Card title={t("kpiApprovals")}>
-          <strong style={{ fontSize: 24, fontWeight: 800, color: "var(--accent)" }}>{approvals.filter((a) => a.status === "pending").length}</strong>
+          <strong className="kpi-value" style={pendingCount > 0 ? { color: "var(--warning)" } : undefined}>{pendingCount}</strong>
         </Card>
       </div>
-      <div className="grid-cards">
+      <PendingApprovalsCard approvals={approvals} onReload={onReload} onGoToApprovals={onGoToApprovals} />
+      <div className="dashboard-grid">
         <Card title={t("chartTasksTitle")}>
-          {chartItems.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : <MiniBarChart items={chartItems} />}
+          {chartItems.length === 0 ? <p className="muted-text">{t("emptyState")}</p> : <MiniBarChart items={chartItems} />}
         </Card>
-        <LiveBudgetCard initial={budget} />
-        <PlatformHealthCard />
+        <div className="dashboard-stack">
+          <LiveBudgetCard initial={budget} />
+          <PlatformHealthCard />
+        </div>
       </div>
+      <RecentActivityCard audits={audits} />
     </div>
   );
 }
