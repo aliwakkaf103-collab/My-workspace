@@ -201,16 +201,22 @@ export async function apiFetch<T>(path: string, init?: RequestInit, allowRetry =
   return (payload.data !== undefined ? payload.data : (payload as unknown as T));
 }
 
-// Binary sibling of apiFetch: same auth/CSRF/retry handling, returns the raw
-// blob for endpoints that stream bytes (chat attachment images) instead of JSON.
+/**
+ * Binary variant of apiFetch for endpoints that return raw bytes (e.g.
+ * /chat/tts audio/wav). Same auth headers, CSRF and 401-refresh behavior;
+ * error bodies are JSON, success bodies come back as a Blob.
+ */
 export async function apiFetchBlob(path: string, init?: RequestInit, allowRetry = true): Promise<Blob> {
   const method = (init?.method || "GET").toUpperCase();
-  const csrf = method !== "GET" ? getCookie("ai_csrf_token") : "";
+  const isMutating = !["GET", "HEAD", "OPTIONS"].includes(method);
+  const csrf = isMutating ? getCookie("ai_csrf_token") : "";
   const accessToken = getStoredAccessToken();
+
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     credentials: "include",
     headers: {
+      "Content-Type": "application/json",
       ...(csrf ? { "X-CSRF-Token": csrf } : {}),
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...getPostHogHeaders(),
@@ -233,7 +239,7 @@ export async function apiFetchBlob(path: string, init?: RequestInit, allowRetry 
       code = payload?.error?.code || code;
       msg = payload?.error?.message || payload?.message || msg;
     } catch {
-      // non-JSON error body; keep defaults
+      // Non-JSON error body; keep defaults.
     }
     throw new ApiClientError(code, localizeApiMessage(code, msg), res.status);
   }
