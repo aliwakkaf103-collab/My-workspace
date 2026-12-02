@@ -70,7 +70,7 @@ export function MemoryScreen({
         <Badge>{memories.filter((m) => m.status === "candidate").length} {t("memoryCandidatesCount")}</Badge>
         <Badge>{memories.filter((m) => m.status !== "candidate").length} {t("memoryActiveCount")}</Badge>
       </div>
-      {memories.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : [...memories]
+      {memories.length === 0 ? <p className="muted-text">{t("emptyMemory")}</p> : [...memories]
         .filter((m) => { const f = filter.trim().toLowerCase(); return !f || String(m.subject).toLowerCase().includes(f) || String(m.content).toLowerCase().includes(f); })
         .sort((a, b) => (a.status === "candidate" ? 0 : 1) - (b.status === "candidate" ? 0 : 1))
         .map((m) => (
@@ -234,7 +234,7 @@ export function ToolsAndApprovalsScreen({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <Card title={t("kpiApprovals")}>
-        {approvals.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : approvals.map((a) => (
+        {approvals.length === 0 ? <p className="muted-text">{t("noPendingApprovals")}</p> : approvals.map((a) => (
           <div key={String(a.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
             <div>
               <strong dir="auto">{String(a.action_type)}</strong> <Badge tone="warning">{String(a.risk_level)}</Badge> <Badge>{String(a.status)}</Badge>
@@ -342,7 +342,7 @@ export function BudgetsUsageScreen({
           </label>
           <div style={{ alignSelf: "flex-end" }}><Button type="submit">{t("save")}</Button></div>
         </form>
-        <div className="table-wrap">
+        <div className="table-wrap" hidden={usage.length === 0}>
           <table className="data-table">
             <thead><tr><th>{t("usagePurpose")}</th><th>Model</th><th>Tokens In/Out</th><th>Cost (USD)</th></tr></thead>
             <tbody>
@@ -360,6 +360,7 @@ export function BudgetsUsageScreen({
             </tbody>
           </table>
         </div>
+        {usage.length === 0 && <p className="muted-text">{t("emptyUsage")}</p>}
       </Card>
     </div>
   );
@@ -405,7 +406,7 @@ export function AuditAndAdminScreens({
   if (mode === "audit") {
     return (
       <Card title={t("navAudit")}>
-        <div className="table-wrap">
+        <div className="table-wrap" hidden={audits.length === 0}>
           <table className="data-table">
             <thead><tr><th>Action</th><th>Resource</th><th>Outcome</th><th>Time</th></tr></thead>
             <tbody>
@@ -420,6 +421,7 @@ export function AuditAndAdminScreens({
             </tbody>
           </table>
         </div>
+        {audits.length === 0 && <p className="muted-text">{t("emptyAudit")}</p>}
       </Card>
     );
   }
@@ -427,7 +429,7 @@ export function AuditAndAdminScreens({
   if (mode === "notifications") {
     return (
       <Card title={t("navNotifications")}>
-        {notifications.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : notifications.map((n) => (
+        {notifications.length === 0 ? <p className="muted-text">{t("emptyNotifications")}</p> : notifications.map((n) => (
           <div key={String(n.id)} className={`notif-row${n.read_at ? "" : " notif-unread"}`}>
             <div className="notif-text">
               {(() => {
@@ -509,7 +511,7 @@ export function AuditAndAdminScreens({
             <input className="input" style={{ flex: "0 0 110px" }} type="number" min={1} max={100} value={inviteMaxUses} onChange={(e) => setInviteMaxUses(Math.max(1, Number(e.target.value) || 1))} placeholder={t("inviteMaxUses")} />
             <Button type="submit">{t("create")}</Button>
           </form>
-          {invites.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : invites.map((inv) => (
+          {invites.length === 0 ? <p className="muted-text">{t("emptyInvites")}</p> : invites.map((inv) => (
             <div key={String(inv.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
               <div>
                 <strong dir="auto">{String(inv.note || "-")}</strong>{" "}

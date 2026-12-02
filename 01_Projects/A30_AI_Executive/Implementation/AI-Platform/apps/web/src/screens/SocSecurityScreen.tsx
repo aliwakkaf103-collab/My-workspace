@@ -249,7 +249,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
           <Button type="submit">{t("socRegisterAsset")}</Button>
         </form>
         {assets.length === 0 ? (
-          <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p>
+          <p className="muted-text">{t("emptyAssets")}</p>
         ) : (
           <div style={{ display: "grid", gap: 8 }}>
             {assets.map((a) => (
@@ -351,7 +351,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
         </div>
 
         {incidents.length === 0 ? (
-          <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p>
+          <p className="muted-text">{t("emptyIncidents")}</p>
         ) : (
           <div style={{ display: "grid", gap: 8 }}>
             {incidents.map((inc) => (

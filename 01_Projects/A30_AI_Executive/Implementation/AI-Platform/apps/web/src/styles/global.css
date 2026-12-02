@@ -1476,3 +1476,6 @@ a {
   border-radius: 50%;
   background: var(--accent);
 }
+.table-wrap[hidden] {
+  display: none;
+}
