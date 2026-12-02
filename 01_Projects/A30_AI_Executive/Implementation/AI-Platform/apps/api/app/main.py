@@ -1119,6 +1119,59 @@ def list_accounts(request: Request, ctx: TenantContext = Depends(get_current_con
     )
 
 
+@app.get("/api/v1/admin/health", summary="Platform health snapshot (lockdown allowlist only)", tags=["Admin"])
+def admin_health(request: Request, ctx: TenantContext = Depends(get_current_context)):
+    """Owner-only live health snapshot: task throughput, outbox backlog, account
+    and message activity, worker liveness, and the running git commit. Same
+    allowlist gate as /admin/accounts so it stays owner-only after lockdown is
+    lifted. Aggregates per-tenant because tenant tables are RLS-scoped."""
+    with db_session() as conn:
+        conn.set_user_context(ctx.user_id)
+        me = conn.execute("SELECT email FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
+        if not me or me["email"].strip().lower() not in allowed_emails():
+            raise ApiError(403, "POLICY_DENIED", "Owner account only")
+        tenant_ids = [str(r["id"]) for r in conn.execute("SELECT id FROM tenants WHERE status = 'active'").fetchall()]
+        accounts = conn.execute("SELECT COUNT(*) AS cnt FROM users").fetchone()["cnt"]
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    by_status: dict[str, int] = {}
+    completed_24h = 0
+    failed_24h = 0
+    msgs_24h = 0
+    outbox_pending = 0
+    audit_24h = 0
+    last_completed: str | None = None
+    for tid in tenant_ids:
+        with db_session(tenant_id=tid) as conn:
+            for r in conn.execute("SELECT status, COUNT(*) AS cnt FROM tasks GROUP BY status").fetchall():
+                by_status[r["status"]] = by_status.get(r["status"], 0) + r["cnt"]
+            completed_24h += conn.execute("SELECT COUNT(*) AS cnt FROM tasks WHERE status = 'completed' AND completed_at >= ?", (cutoff,)).fetchone()["cnt"]
+            failed_24h += conn.execute("SELECT COUNT(*) AS cnt FROM tasks WHERE status IN ('failed', 'dead') AND updated_at >= ?", (cutoff,)).fetchone()["cnt"]
+            ts = conn.execute("SELECT MAX(completed_at) AS ts FROM tasks WHERE status = 'completed'").fetchone()["ts"]
+            if ts and (last_completed is None or str(ts) > str(last_completed)):
+                last_completed = str(ts)
+            msgs_24h += conn.execute("SELECT COUNT(*) AS cnt FROM messages WHERE created_at >= ?", (cutoff,)).fetchone()["cnt"]
+            outbox_pending += conn.execute("SELECT COUNT(*) AS cnt FROM outbox_events WHERE published_at IS NULL").fetchone()["cnt"]
+            audit_24h += conn.execute("SELECT COUNT(*) AS cnt FROM audit_events WHERE occurred_at >= ?", (cutoff,)).fetchone()["cnt"]
+    return ok_response(
+        request,
+        {
+            "status": "ok",
+            "git_commit": (os.getenv("RENDER_GIT_COMMIT", "") or "")[:8] or None,
+            "tenants_active": len(tenant_ids),
+            "accounts": accounts,
+            "tasks": {
+                "by_status": by_status,
+                "completed_24h": completed_24h,
+                "failed_24h": failed_24h,
+                "last_completed_at": last_completed,
+            },
+            "messages_24h": msgs_24h,
+            "outbox_pending": outbox_pending,
+            "audit_events_24h": audit_24h,
+        },
+    )
+
+
 # ============================================================
 # Projects
 # ============================================================
