@@ -47,7 +47,6 @@ export function SubscriberProfileSettings() {
 
   return (
     <Card
-      title={t("subProfileTitle")}
       actions={
         <Button variant="secondary" onClick={() => void load()} disabled={loading}>
           {t("subRefresh")}

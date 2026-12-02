@@ -57,7 +57,7 @@ export function SubscriberDataExport() {
   }, [t]);
 
   return (
-    <Card title={t("subExportTitle")}>
+    <Card>
       <p style={{ marginTop: 0 }}>{t("subExportExplainer")}</p>
       <ul style={{ marginTop: 0 }}>
         {EXPORT_ENDPOINTS.map(({ key }) => (

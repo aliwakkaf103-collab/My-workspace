@@ -11,12 +11,12 @@ def test_notifications_center_lists_and_marks_read():
     assert "/read" in panel
     assert 'method: "POST"' in panel
     assert "read_at" in panel
-    assert "subNotificationsTitle" in panel
 
 
 def test_lane_c_registry_mounts_notifications_center():
     registry = (WEB / "subscriber" / "index.tsx").read_text()
-    assert "SubscriberNotificationsCenter" in registry
+    assert "<SubscriberNotificationsCenter />" in registry
+    assert "CollapsibleSection" in registry
 
 
 def test_translations_cover_notifications_keys_in_both_langs():

@@ -59,7 +59,6 @@ export function SubscriberBudgetCard() {
 
   return (
     <Card
-      title={t("subBudgetTitle")}
       actions={
         <Button variant="secondary" onClick={() => void load()} disabled={loading}>
           {t("subRefresh")}

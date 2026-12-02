@@ -9,7 +9,6 @@ def test_usage_chart_fetches_and_aggregates_usage():
     panel = (WEB / "subscriber" / "SubscriberUsageChart.tsx").read_text()
     assert "/usage" in panel
     assert "cost_usd" in panel
-    assert "subUsageTitle" in panel
     # Read-only panel.
     for verb in ('method: "POST"', 'method: "PUT"', 'method: "PATCH"', 'method: "DELETE"'):
         assert verb not in panel, verb
@@ -17,7 +16,8 @@ def test_usage_chart_fetches_and_aggregates_usage():
 
 def test_lane_c_registry_mounts_usage_chart():
     registry = (WEB / "subscriber" / "index.tsx").read_text()
-    assert "SubscriberUsageChart" in registry
+    assert "<SubscriberUsageChart />" in registry
+    assert "CollapsibleSection" in registry
 
 
 def test_translations_cover_usage_keys_in_both_langs():
