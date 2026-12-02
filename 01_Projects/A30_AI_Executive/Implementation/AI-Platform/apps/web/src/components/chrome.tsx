@@ -251,6 +251,7 @@ export function SidebarNav({
   onClose,
   recentChats = [],
   onOpenChat,
+  onNewChat,
 }: {
   screen: ScreenId;
   onSelect: (id: ScreenId) => void;
@@ -258,6 +259,7 @@ export function SidebarNav({
   onClose: () => void;
   recentChats?: RecentChat[];
   onOpenChat?: (id: string) => void;
+  onNewChat?: () => void;
 }) {
   const { t } = useI18n();
   const renderItem = (item: NavItem) => (
@@ -288,9 +290,13 @@ export function SidebarNav({
             {group.items.map(renderItem)}
           </div>
         ))}
-        {recentChats.length > 0 && onOpenChat && (
+        {onOpenChat && onNewChat && (
           <div className="nav-group" data-testid="recent-chats">
             <div className="nav-group-label">{t("recentChats")}</div>
+            <button type="button" className="nav-item nav-new-chat" onClick={onNewChat}>
+              <span aria-hidden="true">+</span>
+              <span>{t("newChat")}</span>
+            </button>
             {recentChats.map((chat) => (
               <button key={chat.id} type="button" className="nav-item nav-recent" onClick={() => onOpenChat(chat.id)}>
                 <I.IconChat width={16} height={16} />
