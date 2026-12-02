@@ -807,10 +807,14 @@ async def consume_outbox_message(message: Any) -> None:
 
     payload_json = json.dumps(event, ensure_ascii=False, separators=(",", ":"))
     with db_session(tenant_id=tenant_id) as conn:
-        outbox = conn.execute(
-            "SELECT payload, consumer_acknowledged_at FROM outbox_events WHERE id = ? AND tenant_id = ?",
-            (event_id, tenant_id),
-        ).fetchone()
+        outbox_query = (
+            "SELECT payload, consumer_acknowledged_at, dead_lettered_at "
+            "FROM outbox_events WHERE id = ? AND tenant_id = ?"
+        )
+        if conn.dialect == "postgresql":
+            # Serialize successful consumption against terminal dead-letter handling.
+            outbox_query += " FOR UPDATE"
+        outbox = conn.execute(outbox_query, (event_id, tenant_id)).fetchone()
         if outbox is None:
             raise ValueError("NATS event has no matching tenant outbox record")
         stored_payload = outbox["payload"]
@@ -818,6 +822,11 @@ async def consume_outbox_message(message: Any) -> None:
             stored_payload = json.loads(stored_payload)
         if stored_payload != event:
             raise ValueError("NATS event payload does not match its durable outbox record")
+
+        # A previously acknowledged or dead-lettered event may be redelivered after
+        # a broker acknowledgement was lost. Do not re-apply its domain effect.
+        if outbox["consumer_acknowledged_at"] is not None or outbox["dead_lettered_at"] is not None:
+            return
 
         _handle_outbox_domain_event(conn, tenant_id=tenant_id, event=event, event_id=event_id)
 
@@ -1046,10 +1055,19 @@ def check_stale_agent_heartbeats() -> int:
             ).fetchall()
             now = utc_now()
             for row in stale:
-                conn.execute(
-                    "UPDATE agent_instances SET state = 'degraded', updated_at = ? WHERE id = ? AND tenant_id = ?",
-                    (now, row["id"], tenant_id),
+                updated = conn.execute(
+                    """
+                    UPDATE agent_instances
+                    SET state = 'degraded', updated_at = ?
+                    WHERE id = ? AND tenant_id = ? AND state = 'running'
+                      AND last_heartbeat_at < ?
+                    """,
+                    (now, row["id"], tenant_id, cutoff),
                 )
+                # A heartbeat may arrive after the stale-row scan. Only emit a
+                # state-change event if this worker actually won the transition.
+                if updated.rowcount != 1:
+                    continue
                 enqueue_outbox_event(
                     conn,
                     tenant_id=tenant_id,
