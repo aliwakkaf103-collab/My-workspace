@@ -171,6 +171,42 @@ function PlatformHealthCard() {
   );
 }
 
+function BudgetBar({ label, spend, limit, warn, critical }: { label: string; spend: number; limit: number; warn: number; critical: number }) {
+  const pct = limit > 0 ? Math.min(100, (spend / limit) * 100) : 0;
+  const color = pct >= critical ? "#dc2626" : pct >= warn ? "#d97706" : "#16a34a";
+  return (
+    <div style={{ marginBottom: 8 }}>
+      <p style={{ margin: "0 0 4px" }}>{label}: <strong>${spend.toFixed(4)}</strong> / ${limit}</p>
+      <div style={{ height: 6, borderRadius: 3, background: "var(--border, #333)" }}>
+        <div style={{ height: 6, borderRadius: 3, width: pct + "%", background: color, transition: "width .4s" }} />
+      </div>
+    </div>
+  );
+}
+
+function LiveBudgetCard({ initial }: { initial: Record<string, unknown> | null }) {
+  const { t } = useI18n();
+  const [budget, setBudget] = useState<Record<string, unknown> | null>(initial);
+  useEffect(() => {
+    let alive = true;
+    const tick = () => {
+      apiFetch<Record<string, unknown>>("/budgets").then((b) => { if (alive) setBudget(b); }).catch(() => {});
+    };
+    tick();
+    const id = setInterval(tick, 30000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+  const warn = Number(budget?.warn_threshold_pct ?? 70);
+  const critical = Number(budget?.critical_threshold_pct ?? 90);
+  return (
+    <Card title={t("chartUsageTitle")}>
+      <BudgetBar label={t("dailySpend")} spend={Number(budget?.daily_spend_usd ?? 0)} limit={Number(budget?.daily_limit_usd ?? 10)} warn={warn} critical={critical} />
+      <BudgetBar label={t("monthlySpend")} spend={Number(budget?.monthly_spend_usd ?? 0)} limit={Number(budget?.monthly_limit_usd ?? 200)} warn={warn} critical={critical} />
+      <p style={{ color: "#16a34a", fontSize: 11, margin: 0 }}>● {t("liveNow")}</p>
+    </Card>
+  );
+}
+
 export function DashboardScreen({
   projects,
   agents,
@@ -207,10 +243,7 @@ export function DashboardScreen({
         <Card title={t("chartTasksTitle")}>
           {chartItems.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : <MiniBarChart items={chartItems} />}
         </Card>
-        <Card title={t("chartUsageTitle")}>
-          <p>{t("dailySpend")}: <strong>${String(budget?.daily_spend_usd ?? 0)}</strong> / ${String(budget?.daily_limit_usd ?? 10)}</p>
-          <p>{t("monthlySpend")}: <strong>${String(budget?.monthly_spend_usd ?? 0)}</strong> / ${String(budget?.monthly_limit_usd ?? 200)}</p>
-        </Card>
+        <LiveBudgetCard initial={budget} />
         <PlatformHealthCard />
       </div>
     </div>
