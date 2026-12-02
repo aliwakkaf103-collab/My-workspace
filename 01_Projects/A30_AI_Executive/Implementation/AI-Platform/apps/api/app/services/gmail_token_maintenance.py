@@ -86,20 +86,35 @@ def run_gmail_token_maintenance(*, warn_days: int | None = None) -> dict[str, in
 
     stats = {"scanned": 0, "refreshed": 0, "refresh_failed": 0, "expiry_alerts": 0, "failure_alerts": 0}
     threshold = warn_days if warn_days is not None else _warn_days()
+    # oauth_tokens is FORCE-RLS: scan per tenant inside a tenant-scoped session
+    # (a bare session sees zero rows on PG).
+    rows: list[Any] = []
     try:
         with db_session() as conn:
-            rows = conn.execute(
-                """
-                SELECT id, tenant_id, user_id, access_token_enc, refresh_token_enc, expires_at
-                FROM oauth_tokens
-                WHERE provider = 'google' AND revoked_at IS NULL AND CAST(scopes AS TEXT) LIKE '%gmail.send%'
-                """
-            ).fetchall()
+            tenant_ids = [str(r["id"]) for r in conn.execute("SELECT id FROM tenants WHERE status = 'active'").fetchall()]
+        for tid in tenant_ids:
+            try:
+                with db_session(tenant_id=tid) as tconn:
+                    rows.extend(
+                        tconn.execute(
+                            """
+                            SELECT id, tenant_id, user_id, access_token_enc, refresh_token_enc, expires_at
+                            FROM oauth_tokens
+                            WHERE provider = 'google' AND revoked_at IS NULL AND CAST(scopes AS TEXT) LIKE '%gmail.send%'
+                            """
+                        ).fetchall()
+                    )
+            except Exception:
+                logger.exception("gmail token maintenance: tenant scan failed")
     except Exception:
         logger.exception("gmail token maintenance: token scan failed")
         return stats
 
+    seen: set[str] = set()
     for row in rows:
+        if str(row["id"]) in seen:
+            continue
+        seen.add(str(row["id"]))
         stats["scanned"] += 1
         days = _days_until(row["expires_at"] if "expires_at" in row.keys() else None)
         expired = days is not None and days <= 0
