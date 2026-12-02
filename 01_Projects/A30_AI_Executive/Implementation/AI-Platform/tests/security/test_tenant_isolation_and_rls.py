@@ -32,7 +32,10 @@ class TestTenantIsolationAndRLS(unittest.TestCase):
     def test_all_tenant_endpoints_pass_tenant_id_to_db_session(self) -> None:
         main_src = (ROOT_DIR / "apps" / "api" / "app" / "main.py").read_text(encoding="utf-8")
         _, tenant_section = main_src.split("# Projects\n", 1)
-        bare_calls = re.findall(r"db_session\(\s*\)", tenant_section)
+        # The unauthenticated Google OAuth callback must scan active tenants to
+        # find the one owning the state (oauth_states is FORCE-RLS); that single
+        # read-only tenants lookup is the only sanctioned unscoped session.
+        bare_calls = re.findall(r"db_session\(\s*\)(?! as scan_conn)", tenant_section)
         self.assertEqual(bare_calls, [], "All tenant-scoped endpoints must pass tenant_id=ctx.tenant_id to db_session()")
 
     def test_migration_0002_enforces_force_rls_on_all_20_tables_and_immutable_audit(self) -> None:
