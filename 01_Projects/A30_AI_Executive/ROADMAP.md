@@ -458,3 +458,8 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Create the first project through the authenticated UI after the API is available; production currently has zero projects.
 - Obtain an independent review of PR #49 and complete rollback/monitoring/load/security acceptance before merge or production deployment.
 - The old Render Postgres Free source expires on 2026-12-24. The PR branch now removes it as a runtime dependency after the verified Neon migration marker, but that fix is not deployed until merged. Preserve the source until off-site backup/restore is verified.
+
+
+## Documentation checkpoint validation — 2026-12-02 UTC
+
+The documentation checkpoint `b46119abe75150149f4dc369f4b6cbf0a2b676af` passed all six jobs in [run 46817586642](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46817586642); the implementation code head immediately below it passed [run 46816260749](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46816260749). PR #49 is 126 commits ahead / 2 behind main and has no independent review. Its Render manifest still selects SMTP, which is blocked on Render Free; the Resend HTTPS adapter is not configured or approved. Keep PR #49 unmerged until the current-main combined tree, production NATS/event path, email provider, independent worker, Android signing/device acceptance, and release gates are resolved.

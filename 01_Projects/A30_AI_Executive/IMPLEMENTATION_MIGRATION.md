@@ -326,3 +326,10 @@ This update supersedes the earlier standby-only status in the preceding historic
 - The production schema has no `inbox_events` or `event_dead_letters`, and the outbox table has none of the PR #49 acknowledgement/dead-letter columns. Migrations `0012`–`0014` remain unmerged/unapplied. Main's current API entrypoint still requires the Render source `MIGRATION_DATABASE_URL`; PR #49 contains a post-migration-marker fix, but it is not deployed. The recorded Render PostgreSQL Free source expiry is 2026-12-24.
 - PR #49 head `7691ed13c335f2e5d769288818046741728c9789` passed all six jobs in [46816260749](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46816260749). Its dead-letter handler now validates the broker payload against the canonical outbox payload before suppressing source replay. The PR remains open/unmerged, 125 commits ahead / 2 behind current main, with no independent review.
 - The encrypted R2 backup workflow is present only in PR #49, absent from main, and has not run. No R2 bucket/credentials/upload were created; off-site encrypted backup/restore remains owner-deferred. Render admin state was not inspected because no workspace was selected. No production data/schema, service settings, credentials, or paid resources were changed.
+
+
+## Documentation validation and provider gate — 2026-12-02 UTC
+
+- Documentation checkpoint `b46119abe75150149f4dc369f4b6cbf0a2b676af` passed all six jobs in [run 46817586642](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46817586642). The implementation code head `7691ed13c335f2e5d769288818046741728c9789` passed all six jobs in [run 46816260749](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46816260749).
+- PR #49 is 126 commits ahead / 2 behind main and remains unmerged without an independent review. Revalidate the combined tree with PR #50's later main commits before any merge.
+- PR #49's Render manifest still selects `EMAIL_PROVIDER=smtp`; Render Free blocks outbound SMTP. The HTTPS Resend adapter is not selected/configured/approved, no sender is verified, and no real email delivery is accepted.

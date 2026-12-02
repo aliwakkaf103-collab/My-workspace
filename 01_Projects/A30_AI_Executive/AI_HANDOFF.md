@@ -861,3 +861,11 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Privileged dead-letter review/replay tooling, verified email-provider approval and real delivery, independent always-on worker, Android owner signing and physical Galaxy A30/Android 11 acceptance, monitoring/alerting, independent security/load testing, restore acceptance, and final release approval remain open.
 - The Render Free PostgreSQL expiry decision must be addressed before 2026-12-24. Recheck its exact state through the authorized Render workspace before action.
 - No PR merge, production deployment, production migration, data mutation, paid service, subscription, credential access/change, provider signup, or backup execution occurred in this run.
+
+
+## Documentation validation checkpoint — 2026-12-02 05:36 UTC
+
+- The documentation-only checkpoint commit `b46119abe75150149f4dc369f4b6cbf0a2b676af` passed all six jobs in [run 46817586642](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46817586642). It sits on top of implementation code head `7691ed13c335f2e5d769288818046741728c9789`, which passed all six jobs in [run 46816260749](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46816260749). No implementation code changed in the documentation checkpoint.
+- At this checkpoint PR #49 is 126 commits ahead and 2 behind current main `ad163866...`; it remains open/unmerged, mergeable, and without an independent review. The combined tree with PR #50's two later main commits still needs validation before any future merge.
+- The PR #49 Render manifest currently sets `EMAIL_PROVIDER=smtp`. Render Free blocks outbound SMTP ports 25/465/587. The HTTPS Resend adapter is code only: no provider account, verified sender, provider terms approval, API key, or real delivery has been accepted/configured. Do not change the provider selection or add credentials without explicit owner approval.
+- The current-state section at the top of `docs/DISASTER_RECOVERY.md` supersedes the pre-cutover Neon statements in its historical migration section. The Neon marker is complete; do not rerun the migration or treat the old Render source as disposable while main still requires its migration URL.

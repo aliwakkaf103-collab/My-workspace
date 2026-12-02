@@ -553,3 +553,11 @@ The database cutover and basic production frontend/API connectivity are verified
 ### Release boundary
 
 No production NATS/JetStream, event consumer, privileged dead-letter review path, approved email provider/delivery, independent always-on worker, Android release signing/device acceptance, measured monitoring/RPO/RTO, independent penetration/load testing, or final release acceptance is evidenced. The R2 backup workflow is only in the unmerged PR branch and has not run; owner-deferred off-site encrypted backup/restore remains deferred. The recorded Render PostgreSQL Free source expiry is 2026-12-24 and must be rechecked through the authorized Render workspace before action.
+
+
+## Documentation checkpoint validation — 2026-12-02 UTC
+
+- Documentation checkpoint `b46119abe75150149f4dc369f4b6cbf0a2b676af`: all six jobs passed in [46817586642](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46817586642). The implementation code head `7691ed13c335f2e5d769288818046741728c9789` passed all six jobs in [46816260749](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46816260749).
+- PR #49 is 126 commits ahead / 2 behind main, has no independent review, and has not been tested as a combined tree with PR #50's later main commits.
+- The PR branch's Render manifest explicitly selects `EMAIL_PROVIDER=smtp`; Render Free blocks SMTP ports 25/465/587. The HTTPS Resend adapter is not selected, configured, approved, or verified with a sender. No email delivery acceptance is established.
+- The old Render source URL remains required by main's current entrypoint; the PR #49 fix is not deployed. The recorded source expiry is 2026-12-24.

@@ -13,6 +13,7 @@ This section supersedes the older standby-only Neon and empty-database statement
 - The production `notifications` table currently has 0 rows. The 8 published outbox rows do not establish durable consumer delivery; main still uses the existing Redis dispatch path without the PR #49 inbox/acknowledgement schema.
 - Main's current `render_entrypoint.py` still requires the Render source `MIGRATION_DATABASE_URL` even when the Neon target is configured. PR #49 contains a post-migration-marker fix to remove that source URL dependency, but it is not merged or deployed. The recorded Render PostgreSQL Free source expiry is `2026-12-24T14:15:50Z`; Render admin state was not rechecked because no workspace was selected.
 - The scheduled encrypted R2 backup workflow exists only on unmerged PR #49 and is absent from `main`. It has not run; no R2 bucket, upload, or backup credentials were provisioned. The owner-deferred off-site encrypted backup/restore work was not started.
+- PR #49's Render manifest currently selects `EMAIL_PROVIDER=smtp`; Render Free blocks SMTP ports 25/465/587. The Resend HTTPS adapter is implemented but no provider account, verified sender, provider approval, or delivery test is configured.
 - Uptime run [46815100836](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46815100836) verified the Cloudflare Pages homepage, direct Render API readiness, and Pages API proxy with HTTP 200. The direct Render API request required a retry after a 30-second cold-start timeout. This is an availability probe, not a backup/restore or continuous-monitoring proof.
 - No production database rows/schema, Render settings, backup objects, credentials, or paid resources were changed during this verification.
 
@@ -36,6 +37,9 @@ Current hosted prototype constraints:
 - GitHub Actions workflow `.github/workflows/a30-uptime-monitor.yml` performs scheduled six-hour probes of the Cloudflare Pages frontend, Render API readiness, and the Pages-to-API proxy, with retries for Free-tier cold starts. This is basic endpoint availability checking only; it is not continuous telemetry, queue/worker monitoring, database monitoring, or a guaranteed alert-delivery service. Failed runs are visible in GitHub Actions; notification delivery depends on the repository owner's GitHub notification settings.
 
 ## 2. PostgreSQL backup procedure
+
+**Historical migration note:** The pre-cutover statements in this section that describe Neon as empty or not yet migrated are superseded by the 2026-12-02 current-state section above. The Neon migration marker is now completed and the target contains application rows. Do not rerun the migration or delete the Render source. Main still requires the source `MIGRATION_DATABASE_URL`; PR #49's startup decoupling fix is not deployed.
+
 
 Scripts:
 
