@@ -111,6 +111,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public/status:
+    get:
+      tags:
+      - Health
+      summary: Public platform status (freeze notice)
+      operationId: public_status_api_v1_public_status_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /api/v1/readyz:
     get:
       tags:

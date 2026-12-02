@@ -30,7 +30,7 @@ from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, 
 from app.db import db_session, init_db
 from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
 from app.envelope import build_openapi_schema, error_response, ok_response
-from app.lockdown import allowed_emails, email_allowed
+from app.lockdown import allowed_emails, email_allowed, lockdown_enabled
 from app.helpers import (
     dump_model,
     is_past,
@@ -289,6 +289,12 @@ def public_analytics_config(request: Request):
 @app.get("/api/v1/health/live", summary="Liveness check", tags=["Health"])
 def health_live(request: Request):
     return ok_response(request, {"status": "alive"})
+
+
+@app.get("/api/v1/public/status", summary="Public platform status (freeze notice)", tags=["Health"])
+def public_status(request: Request):
+    """Unauthenticated, no secrets: lets the site show the closed-for-development notice."""
+    return ok_response(request, {"frozen": bool(lockdown_enabled())})
 
 
 @app.get("/api/v1/readyz", summary="Kubernetes/Docker readiness probe", tags=["Health"])
