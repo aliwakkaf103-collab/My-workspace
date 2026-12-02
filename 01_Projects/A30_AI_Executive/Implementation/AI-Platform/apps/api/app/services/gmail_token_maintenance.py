@@ -1,0 +1,142 @@
+"""G01: Gmail token maintenance job + expiry alert.
+
+Google OAuth consent in "Testing" mode expires refresh tokens after 7 days, so
+the owner's gmail.send connection silently dies and transactional mail falls
+over. This job (run from scripts/gmail_token_maintenance.py on a schedule)
+walks every live google oauth token:
+
+- access token expired + refresh token present -> refresh now (reuses the
+  transactional_mail refresh path) so the next send does not hit a 401;
+- access token expiring within A30_GMAIL_EXPIRY_WARN_DAYS (default 2), or a
+  refresh that just failed -> one notification per day to the token owner's
+  inbox (deduped on payload.maintenance_date) telling them to reconnect.
+
+Never raises: a maintenance run must be safe to schedule unattended.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+from typing import Any
+from uuid import uuid4
+
+from app.helpers import utc_now
+
+logger = logging.getLogger("a30.mail.maintenance")
+
+_WARN_DAYS_DEFAULT = 2
+
+
+def _warn_days() -> int:
+    import os
+
+    try:
+        return max(0, int(os.getenv("A30_GMAIL_EXPIRY_WARN_DAYS", "").strip() or _WARN_DAYS_DEFAULT))
+    except ValueError:
+        return _WARN_DAYS_DEFAULT
+
+
+def _days_until(ts: Any) -> float | None:
+    """Days until a DB timestamp (datetime on PG, ISO text on SQLite); None if unparseable."""
+    if ts is None:
+        return None
+    if isinstance(ts, datetime):
+        dt = ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+    else:
+        try:
+            dt = datetime.fromisoformat(str(ts).strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+    return (dt - datetime.now(timezone.utc)).total_seconds() / 86400
+
+
+def _notify_once_daily(conn: Any, *, user_id: str, tenant_id: str, title: str, body: str, kind: str) -> bool:
+    """Insert a notification unless an identical one already went out today."""
+    today = utc_now()[:10]
+    existing = conn.execute(
+        """
+        SELECT id FROM notifications
+        WHERE user_id = ? AND notification_type = 'gmail_token_maintenance'
+          AND payload LIKE ? AND created_at >= ?
+        LIMIT 1
+        """,
+        (user_id, f'%"kind": "{kind}"%', today),
+    ).fetchone()
+    if existing:
+        return False
+    import json as _json
+
+    conn.execute(
+        """
+        INSERT INTO notifications (id, tenant_id, user_id, notification_type, title, body, payload, read_at, created_at)
+        VALUES (?, ?, ?, 'gmail_token_maintenance', ?, ?, ?, NULL, ?)
+        """,
+        (str(uuid4()), tenant_id, user_id, title, body, _json.dumps({"kind": kind, "maintenance_date": today}), utc_now()),
+    )
+    return True
+
+
+def run_gmail_token_maintenance(*, warn_days: int | None = None) -> dict[str, int]:
+    """One maintenance pass over all live Google tokens. Returns counters."""
+    from app.db import db_session
+    from app.services.transactional_mail import _refresh_gmail_token
+
+    stats = {"scanned": 0, "refreshed": 0, "refresh_failed": 0, "expiry_alerts": 0, "failure_alerts": 0}
+    threshold = warn_days if warn_days is not None else _warn_days()
+    try:
+        with db_session() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, tenant_id, user_id, access_token_enc, refresh_token_enc, expires_at
+                FROM oauth_tokens
+                WHERE provider = 'google' AND revoked_at IS NULL AND CAST(scopes AS TEXT) LIKE '%gmail.send%'
+                """
+            ).fetchall()
+    except Exception:
+        logger.exception("gmail token maintenance: token scan failed")
+        return stats
+
+    for row in rows:
+        stats["scanned"] += 1
+        days = _days_until(row["expires_at"] if "expires_at" in row.keys() else None)
+        expired = days is not None and days <= 0
+        try:
+            with db_session(tenant_id=str(row["tenant_id"])) as conn:
+                if expired and row["refresh_token_enc"]:
+                    if _refresh_gmail_token(conn, row):
+                        stats["refreshed"] += 1
+                        continue
+                    stats["refresh_failed"] += 1
+                    if _notify_once_daily(
+                        conn,
+                        user_id=str(row["user_id"]),
+                        tenant_id=str(row["tenant_id"]),
+                        title="Gmail connection needs re-authentication",
+                        body=(
+                            "Your Gmail connection expired and could not be refreshed automatically. "
+                            "Transactional mail (sign-in codes, password resets) will fail until you reconnect "
+                            "Google from the integrations page."
+                        ),
+                        kind="refresh_failed",
+                    ):
+                        stats["failure_alerts"] += 1
+                elif days is not None and days <= threshold:
+                    if _notify_once_daily(
+                        conn,
+                        user_id=str(row["user_id"]),
+                        tenant_id=str(row["tenant_id"]),
+                        title="Gmail connection expiring soon",
+                        body=(
+                            f"Your Gmail connection's access expires in ~{max(0, int(days))} day(s). "
+                            "It refreshes automatically, but if you see sign-in code failures, reconnect "
+                            "Google from the integrations page."
+                        ),
+                        kind="expiry_warning",
+                    ):
+                        stats["expiry_alerts"] += 1
+        except Exception:
+            logger.exception("gmail token maintenance: row %s failed", row["id"])
+    return stats
