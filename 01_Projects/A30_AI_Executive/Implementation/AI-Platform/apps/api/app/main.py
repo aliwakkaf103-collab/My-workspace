@@ -1699,9 +1699,22 @@ def _extract_memory_candidates(
     raises: a failed extraction must not break chat.
     """
     try:
+        known_subjects = [
+            str(row["subject"])
+            for row in conn.execute(
+                "SELECT subject FROM memory_items WHERE tenant_id = ? AND status IN ('active', 'candidate') ORDER BY updated_at DESC LIMIT 50",
+                (tenant_id,),
+            ).fetchall()
+        ]
+        prompt = _MEMORY_EXTRACTION_PROMPT
+        if known_subjects:
+            prompt += (
+                "\n\nهاد المواضيع محفوظة عندك من قبل، لا تستخرج أي معلومة بتغطيها أو بتشبهها:\n- "
+                + "\n- ".join(known_subjects)
+            )
         resp, _profile, _reason = _get_chat_router().generate_with_fallback(
             messages=[
-                LLMMessage(role="system", content=_MEMORY_EXTRACTION_PROMPT),
+                LLMMessage(role="system", content=prompt),
                 LLMMessage(role="user", content=f"علي: {user_text}\nA30: {reply_text}"),
             ],
             task_type="memory_extraction",
