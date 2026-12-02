@@ -104,6 +104,8 @@ from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableErro
 from providers.tool_gateway import ProductionToolGateway
 from worker.agents import AGENT_CATALOG
 from app.services.planner import build_execution_plan
+from providers.llm import LLMMessage
+from providers.router import ModelRouter
 from providers.embeddings import get_embedding_provider
 from worker.documents import DocumentSecurityError, process_document_bytes, validate_uploaded_bytes
 from domain import AgentState, AutonomyLevel, TaskStatus, TenantContext, validate_agent_transition, validate_task_transition
@@ -1582,6 +1584,49 @@ def list_messages(
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
+_CHAT_SYSTEM_PROMPT = (
+    "أنت A30، النسخة الرقمية والمساعد التنفيذي الشخصي لعلي. "
+    "تحكي معه دائماً بالعربية، باللهجة السورية اليومية، بجمل قصيرة ودافئة ومباشرة. "
+    "جاوب باختصار (سطرين أو ثلاثة كحد أقصى إلا إذا طلب تفصيل). "
+    "إذا سألك مين أنت: قول إنك A30، نسخته الرقمية يلي بتساعده وبتحمي شغله. "
+    "ما بتدّعي إنك إنسان، وما بتختلق معلومات عن حياته إذا ما بتعرفها — اسأله بدل التخمين."
+)
+
+_chat_router: ModelRouter | None = None
+
+
+def _get_chat_router() -> ModelRouter:
+    """Lazily build the chat model router from the configured provider env (same discovery as the worker)."""
+    global _chat_router
+    if _chat_router is None:
+        _chat_router = ModelRouter()
+    return _chat_router
+
+
+def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str) -> str:
+    """Generate A30's reply from the recent conversation history. Raises on provider failure."""
+    rows = conn.execute(
+        """
+        SELECT sender_type, content FROM messages
+        WHERE tenant_id = ? AND conversation_id = ?
+        ORDER BY sequence_no DESC LIMIT 20
+        """,
+        (tenant_id, conversation_id),
+    ).fetchall()
+    history = [
+        LLMMessage(role="user" if row["sender_type"] == "user" else "assistant", content=str(row["content"]))
+        for row in reversed(rows)
+    ]
+    messages = [LLMMessage(role="system", content=_CHAT_SYSTEM_PROMPT), *history]
+    resp, _profile, _reason = _get_chat_router().generate_with_fallback(
+        messages=messages,
+        task_type="conversation",
+        complexity="low",
+        remaining_budget_usd=1.0,
+    )
+    return resp.content.strip()
+
+
 @app.post("/api/v1/conversations/{conversation_id}/messages", status_code=202, summary="Post message", tags=["Conversations"])
 def post_message(
     request: Request,
@@ -1589,6 +1634,7 @@ def post_message(
     body: MessageCreateRequest,
     ctx: TenantContext = Depends(require_perm("conversation:write")),
 ):
+    reply_payload: dict[str, Any] = {"reply_status": "unavailable"}
     with db_session(tenant_id=ctx.tenant_id) as conn:
         conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
         if not conv:
@@ -1608,7 +1654,25 @@ def post_message(
             """,
             (msg_id, ctx.tenant_id, conversation_id, seq, ctx.user_id, body.content, json.dumps(body.attachments), now),
         )
-    return ok_response(request, {"message_id": msg_id, "sequence_no": seq, "status": "accepted"}, status_code=202)
+
+        # A30 answers right away: generate the reply and store it as the next
+        # message so the client's reload after send shows it immediately.
+        try:
+            reply_text = _generate_chat_reply(conn, ctx.tenant_id, conversation_id)
+        except Exception:
+            reply_text = ""
+        if reply_text:
+            reply_id = str(uuid4())
+            conn.execute(
+                """
+                INSERT INTO messages (id, tenant_id, conversation_id, sequence_no, sender_type, sender_id, content, attachments, created_at)
+                VALUES (?, ?, ?, ?, 'agent', NULL, ?, '[]', ?)
+                """,
+                (reply_id, ctx.tenant_id, conversation_id, seq + 1, reply_text, utc_now()),
+            )
+            reply_payload = {"reply_status": "sent", "reply_message_id": reply_id, "reply_content": reply_text}
+
+    return ok_response(request, {"message_id": msg_id, "sequence_no": seq, "status": "accepted", **reply_payload}, status_code=202)
 
 
 # ============================================================
