@@ -242,16 +242,22 @@ export function Topbar({
   );
 }
 
+export type RecentChat = { id: string; title: string };
+
 export function SidebarNav({
   screen,
   onSelect,
   open,
   onClose,
+  recentChats = [],
+  onOpenChat,
 }: {
   screen: ScreenId;
   onSelect: (id: ScreenId) => void;
   open: boolean;
   onClose: () => void;
+  recentChats?: RecentChat[];
+  onOpenChat?: (id: string) => void;
 }) {
   const { t } = useI18n();
   const renderItem = (item: NavItem) => (
@@ -282,6 +288,17 @@ export function SidebarNav({
             {group.items.map(renderItem)}
           </div>
         ))}
+        {recentChats.length > 0 && onOpenChat && (
+          <div className="nav-group" data-testid="recent-chats">
+            <div className="nav-group-label">{t("recentChats")}</div>
+            {recentChats.map((chat) => (
+              <button key={chat.id} type="button" className="nav-item nav-recent" onClick={() => onOpenChat(chat.id)}>
+                <I.IconChat width={16} height={16} />
+                <span dir="auto">{chat.title}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="nav-pinned">{PINNED_NAV.map(renderItem)}</div>
       </aside>
     </>

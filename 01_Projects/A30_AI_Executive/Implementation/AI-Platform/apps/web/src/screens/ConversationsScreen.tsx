@@ -54,6 +54,7 @@ export function ConversationsScreen({
   startView = "chat",
   resetKey = 0,
   onViewChange,
+  openRequest,
 }: {
   projectId: string;
   conversations: Row[];
@@ -61,6 +62,7 @@ export function ConversationsScreen({
   startView?: "chat" | "list";
   resetKey?: number;
   onViewChange?: (view: "chat" | "list") => void;
+  openRequest?: { id: string; key: number } | null;
 }) {
   const { t, lang } = useI18n();
   const [view, setView] = useState<"chat" | "list">(startView);
@@ -178,6 +180,12 @@ export function ConversationsScreen({
       setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
     }
   }
+
+  // A specific conversation was chosen elsewhere (sidebar): open exactly that one.
+  useEffect(() => {
+    if (openRequest) void openConversation(openRequest.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openRequest?.key]);
 
   // After messages render: jump to the matched message from search, else to the latest message.
   useEffect(() => {
