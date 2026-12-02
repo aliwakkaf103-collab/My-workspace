@@ -187,6 +187,14 @@ def _send_via_gmail_api(access_token: str, message: EmailMessage) -> bool:
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed Google host
             return 200 <= resp.status < 300
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = json.loads(exc.read().decode()).get("error", {})
+            reason = f"{detail.get('status')}: {str(detail.get('message'))[:300]}"
+        except Exception:
+            reason = "unparseable error body"
+        logger.error("gmail api send failed: http %s %s", exc.code, reason)
+        return False
     except Exception:
         logger.exception("gmail api send failed")
         return False
