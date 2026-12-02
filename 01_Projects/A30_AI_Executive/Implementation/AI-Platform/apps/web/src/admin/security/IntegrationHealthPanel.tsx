@@ -1,0 +1,108 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { apiFetch } from "../../api/client";
+import { Badge, Button } from "../../components/ui";
+import { useI18n } from "../../i18n/I18nContext";
+
+interface Integration {
+  id: string;
+  provider: string;
+  name: string;
+  scopes: string;
+  status: string;
+  updated_at: string;
+}
+
+interface AppNotification {
+  id: string;
+  notification_type: string;
+  title: string;
+  body: string;
+  created_at: string;
+}
+
+/** B06: integration health panel - connection status plus the Gmail token
+ * expiry/failure alerts raised by the G01 maintenance job. */
+export function IntegrationHealthPanel() {
+  const { t } = useI18n();
+  const [integrations, setIntegrations] = useState<Integration[]>([]);
+  const [alerts, setAlerts] = useState<AppNotification[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [intg, notes] = await Promise.all([
+        apiFetch<{ items: Integration[] }>("/integrations"),
+        apiFetch<{ items: AppNotification[] }>("/notifications"),
+      ]);
+      setIntegrations(intg.items || []);
+      setAlerts((notes.items || []).filter((n) => n.notification_type === "gmail_token_maintenance"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const gmail = useMemo(() => integrations.find((i) => i.provider === "google" && i.scopes.includes("gmail")), [integrations]);
+
+  return (
+    <section aria-label={t("integrationHealth")}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h3>{t("integrationHealth")}</h3>
+        <Button variant="secondary" disabled={loading} onClick={() => void load()}>
+          {t("refresh")}
+        </Button>
+      </header>
+      {error ? <p role="alert">{error}</p> : null}
+      <p>
+        {t("integrationGmail")}:{" "}
+        {gmail ? <Badge>{gmail.status}</Badge> : <Badge>{t("integrationNotConnected")}</Badge>}
+      </p>
+      {alerts.length ? (
+        <div role="alert">
+          <strong>{t("integrationAlertTitle")}</strong>
+          <ul>
+            {alerts.slice(0, 3).map((a) => (
+              <li key={a.id}>
+                {a.created_at.slice(0, 10)} - {a.title}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p>
+          <small>{t("integrationNoAlerts")}</small>
+        </p>
+      )}
+      <table>
+        <thead>
+          <tr>
+            <th>{t("emailLogKind")}</th>
+            <th>{t("integrationName")}</th>
+            <th>{t("emailLogStatus")}</th>
+            <th>{t("integrationUpdated")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {integrations.map((i) => (
+            <tr key={i.id}>
+              <td>
+                <Badge>{i.provider}</Badge>
+              </td>
+              <td>{i.name}</td>
+              <td>{i.status}</td>
+              <td>{i.updated_at}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
