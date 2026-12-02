@@ -14,6 +14,23 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def is_past(ts: Any) -> bool:
+    """True when a DB timestamp (datetime object on PG, ISO text on SQLite) is in the past."""
+    if ts is None:
+        return False
+    if isinstance(ts, datetime):
+        dt = ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+    else:
+        raw = str(ts).strip().replace("Z", "+00:00")
+        try:
+            dt = datetime.fromisoformat(raw)
+        except ValueError:
+            return False
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+    return dt <= datetime.now(timezone.utc)
+
+
 def utc_after(hours: float = 24, seconds: float = 0) -> str:
     return (datetime.now(timezone.utc) + timedelta(hours=hours, seconds=seconds)).isoformat().replace("+00:00", "Z")
 

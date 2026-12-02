@@ -33,6 +33,7 @@ from app.envelope import build_openapi_schema, error_response, ok_response
 from app.lockdown import allowed_emails, email_allowed
 from app.helpers import (
     dump_model,
+    is_past,
     enqueue_outbox_event,
     get_idempotency_record,
     hash_payload,
@@ -360,7 +361,7 @@ def register_account(request: Request, body: RegisterRequest):
                 not invite_row
                 or invite_row["revoked_at"]
                 or int(invite_row["uses"] or 0) >= int(invite_row["max_uses"] or 1)
-                or (invite_row["expires_at"] and str(invite_row["expires_at"]) < now)
+                or is_past(invite_row["expires_at"])
             ):
                 raise ApiError(403, "REGISTRATION_CLOSED", "Registration is temporarily closed")
         if conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone():
@@ -501,7 +502,7 @@ def verify_email_code(request: Request, body: EmailCodeVerifyRequest):
             (email,),
         ).fetchone()
         now = utc_now()
-        if not row or str(row["expires_at"]) < now:
+        if not row or is_past(row["expires_at"]):
             raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired code")
         if int(row["attempts"] or 0) >= 5:
             raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired code")
@@ -2559,7 +2560,7 @@ def decide_approval(
                 conn.commit()
                 raise ApiError(409, "CONFLICT", "Task parameters changed; a new approval is required")
 
-        if str(req["expires_at"]) < now:
+        if is_past(req["expires_at"]):
             conn.execute(
                 """
                 UPDATE approval_requests SET status = 'expired', decision_reason = ?
@@ -3450,7 +3451,7 @@ def google_oauth_browser_callback(code: str | None = None, state: str | None = N
             ).fetchone()
             if not st:
                 continue
-            if st["used_at"] is not None or str(st["expires_at"]) < now:
+            if st["used_at"] is not None or is_past(st["expires_at"]):
                 return _page("Link expired", "This consent link was already used or expired. Please start again from the app.", False)
 
             client_id = os.getenv("GOOGLE_OAUTH_CLIENT_ID", "")
@@ -3527,7 +3528,7 @@ def finish_oauth_callback(
             "SELECT * FROM oauth_states WHERE tenant_id = ? AND user_id = ? AND state_hash = ?",
             (ctx.tenant_id, ctx.user_id, state_digest),
         ).fetchone()
-        if not st or st["used_at"] is not None or str(st["expires_at"]) < now:
+        if not st or st["used_at"] is not None or is_past(st["expires_at"]):
             raise ApiError(401, "UNAUTHENTICATED", "Invalid, reused, or expired OAuth state")
         if st["redirect_uri"] != body.redirect_uri or st["provider"] != body.provider:
             raise ApiError(400, "VALIDATION_ERROR", "OAuth callback redirect_uri or provider mismatch")

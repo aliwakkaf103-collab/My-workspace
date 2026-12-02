@@ -18,7 +18,7 @@ for pkg in ("apps/api", "packages/domain", "packages/contracts", "packages/polic
 from app.config import settings, validate_security_config
 from app.analytics import capture_event
 from app.db import DBConnection, db_session, init_db
-from app.helpers import enqueue_outbox_event, hash_payload, parse_json_field, record_audit_event, utc_after, utc_now
+from app.helpers import enqueue_outbox_event, hash_payload, is_past, parse_json_field, record_audit_event, utc_after, utc_now
 from app.observability import log_event, metrics
 from app.services.budget import BudgetExceededError, check_budget_before_execution, record_actual_usage
 from app.services.planner import build_execution_plan, replan_on_failure
@@ -153,7 +153,7 @@ def _is_cancelled_or_timed_out(conn: DBConnection, task_id: str, tenant_id: str,
     ).fetchone()
     if not row or row["cancel_requested_at"] is not None or row["status"] == "cancelled":
         return "cancelled"
-    if deadline_at and str(deadline_at) < utc_now():
+    if is_past(deadline_at):
         return "expired"
     return None
 
