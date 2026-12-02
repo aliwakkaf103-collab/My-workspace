@@ -655,6 +655,97 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/contacts:
+    get:
+      tags:
+      - Contacts
+      summary: List the caller's contacts
+      operationId: list_contacts_api_v1_contacts_get
+      parameters:
+      - required: false
+        schema:
+          title: Q
+          type: string
+        name: q
+        in: query
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+    post:
+      tags:
+      - Contacts
+      summary: Add a contact
+      operationId: create_contact_api_v1_contacts_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactCreateRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/contacts/{contact_id}:
+    patch:
+      tags:
+      - Contacts
+      summary: Update a contact
+      operationId: update_contact_api_v1_contacts__contact_id__patch
+      parameters:
+      - required: true
+        schema:
+          title: Contact Id
+          type: string
+        name: contact_id
+        in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactUpdateRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Contacts
+      summary: Delete a contact
+      operationId: delete_contact_api_v1_contacts__contact_id__delete
+      parameters:
+      - required: true
+        schema:
+          title: Contact Id
+          type: string
+        name: contact_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /api/v1/admin/gmail/send:
     post:
       tags:
@@ -6266,6 +6357,50 @@ components:
           title: Approval Status
           pattern: ^(draft|disabled)$
           type: string
+    ContactCreateRequest:
+      title: ContactCreateRequest
+      required:
+      - name
+      type: object
+      properties:
+        name:
+          title: Name
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          title: Email
+          type: string
+          maxLength: 320
+        phone:
+          title: Phone
+          type: string
+          maxLength: 40
+        notes:
+          title: Notes
+          type: string
+          maxLength: 2000
+    ContactUpdateRequest:
+      title: ContactUpdateRequest
+      type: object
+      properties:
+        name:
+          title: Name
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          title: Email
+          type: string
+          maxLength: 320
+        phone:
+          title: Phone
+          type: string
+          maxLength: 40
+        notes:
+          title: Notes
+          type: string
+          maxLength: 2000
     GmailSendRequest:
       title: GmailSendRequest
       required:

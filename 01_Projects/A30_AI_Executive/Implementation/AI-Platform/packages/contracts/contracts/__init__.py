@@ -175,6 +175,20 @@ class GmailSendRequest(BaseModel):
     body: str = Field(min_length=1, max_length=20000)
 
 
+class ContactCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    email: str | None = Field(default=None, max_length=320)
+    phone: str | None = Field(default=None, max_length=40)
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+class ContactUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    email: str | None = Field(default=None, max_length=320)
+    phone: str | None = Field(default=None, max_length=40)
+    notes: str | None = Field(default=None, max_length=2000)
+
+
 class TaskCancelRequest(BaseModel):
     reason: str = "cancelled_by_user"
 
