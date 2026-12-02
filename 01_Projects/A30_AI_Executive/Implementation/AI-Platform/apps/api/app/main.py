@@ -3468,9 +3468,24 @@ def google_oauth_browser_callback(code: str | None = None, state: str | None = N
                     redirect_uri=st["redirect_uri"],
                     code_verifier=decrypt_secret(st["code_verifier_enc"]),
                 )
-            except Exception:
-                log_event("integrations.google_callback.exchange_failed", tenant_id=tenant_id)
-                return _page("Connection failed", "Google did not complete the token exchange. Please try again.", False)
+            except Exception as exc:
+                google_error = ""
+                resp = getattr(exc, "response", None)
+                if resp is not None:
+                    try:
+                        google_error = str(resp.json().get("error", ""))[:120]
+                    except Exception:
+                        google_error = resp.text[:120]
+                log_event(
+                    "integrations.google_callback.exchange_failed",
+                    tenant_id=tenant_id,
+                    exc_type=type(exc).__name__,
+                    google_error=google_error or None,
+                )
+                detail = "Google did not complete the token exchange. Please try again."
+                if google_error:
+                    detail = f"Google did not complete the token exchange ({google_error}). Please try again."
+                return _page("Connection failed", detail, False)
 
             conn.execute("UPDATE oauth_states SET used_at = ? WHERE id = ?", (now, st["id"]))
             conn_id = str(uuid4())
