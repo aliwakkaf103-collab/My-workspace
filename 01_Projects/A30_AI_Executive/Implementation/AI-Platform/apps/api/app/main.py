@@ -1646,7 +1646,9 @@ def post_message(
         ).fetchone()
         seq = int(seq_row["max_seq"]) + 1
         msg_id = str(uuid4())
-        now = utc_now()
+        if contains_secret(body.content):
+        raise ApiError(400, "VALIDATION_ERROR", "Secrets, passwords, or API keys cannot be sent to the AI model")
+    now = utc_now()
         conn.execute(
             """
             INSERT INTO messages (id, tenant_id, conversation_id, sequence_no, sender_type, sender_id, content, attachments, created_at)
