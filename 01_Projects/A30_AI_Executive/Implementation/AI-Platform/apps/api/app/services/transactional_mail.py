@@ -27,18 +27,16 @@ GMAIL_SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
 
 
 def _build_login_code_message(sender: str, recipient: str, display_name: str, code: str, purpose: str = "login") -> EmailMessage:
-    name = (display_name or "").strip() or "there"
+    from app.services.mail_templates import render_template
+
+    rendered = render_template(
+        "login_code", display_name=display_name, code=code, purpose=purpose
+    )
     message = EmailMessage()
-    message["Subject"] = "Your A30 verification code" if purpose == "register" else "Your A30 sign-in code"
-    what = "verification" if purpose == "register" else "sign-in"
+    message["Subject"] = rendered.subject
     message["From"] = sender
     message["To"] = recipient
-    message.set_content(
-        f"Hello {name},\n\n"
-        f"Your A30 AI Executive {what} code is: {code}\n\n"
-        "It expires in 10 minutes and can only be used once. "
-        "If you did not request it, you can ignore this email.\n"
-    )
+    message.set_content(rendered.body)
     return message
 
 
