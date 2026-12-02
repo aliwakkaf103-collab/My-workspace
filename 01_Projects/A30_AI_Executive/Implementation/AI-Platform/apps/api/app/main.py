@@ -26,6 +26,9 @@ for pkg in ("apps/worker", "packages/domain", "packages/contracts", "packages/po
     if pkg_path not in sys.path:
         sys.path.insert(0, pkg_path)
 
+from pydantic import BaseModel, Field
+
+from app.auto_title import maybe_autotitle
 from app.config import settings, validate_security_config
 from app.email import is_email_configured, send_password_reset_email  # noqa: F401  (import names kept patchable for tests)
 from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
@@ -2798,6 +2801,42 @@ def _extract_memory_candidates(
         return 0
 
 
+def _generate_title_text(pairs: list[tuple[str, str]]) -> str:
+    """One short model call for auto-titles. Raises on provider failure (the caller swallows it)."""
+    resp, _profile, _reason = _get_chat_router().generate_with_fallback(
+        messages=[LLMMessage(role=role, content=content) for role, content in pairs],
+        task_type="conversation_title",
+        complexity="low",
+        remaining_budget_usd=1.0,
+    )
+    return resp.content
+
+
+class ConversationRenameRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+@app.patch("/api/v1/conversations/{conversation_id}", summary="Rename conversation", tags=["Conversations"])
+def rename_conversation(
+    request: Request,
+    conversation_id: str,
+    body: ConversationRenameRequest,
+    ctx: TenantContext = Depends(require_perm("conversation:write")),
+):
+    title = body.title.strip()
+    if not title:
+        raise ApiError(400, "VALIDATION_ERROR", "Title cannot be empty")
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
+        if not conv:
+            raise ApiError(404, "NOT_FOUND", "Conversation not found")
+        conn.execute(
+            "UPDATE conversations SET title = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (title, utc_now(), conversation_id, ctx.tenant_id),
+        )
+    return ok_response(request, {"id": conversation_id, "title": title})
+
+
 @app.delete("/api/v1/conversations/{conversation_id}", summary="Delete conversation and its messages", tags=["Conversations"])
 def delete_conversation(
     request: Request,
@@ -2878,6 +2917,9 @@ def post_message(
                 ),
             )
             reply_payload = {"reply_status": "sent", "reply_message_id": reply_id, "reply_content": reply_text, "reply_sources": grounding_sources}
+            new_title = maybe_autotitle(conn, ctx.tenant_id, conversation_id, body.content, reply_text, _generate_title_text)
+            if new_title:
+                reply_payload["conversation_title"] = new_title
             candidates = _extract_memory_candidates(conn, ctx.tenant_id, ctx.user_id, conversation_id, body.content, reply_text)
             if candidates:
                 reply_payload["memory_candidates_created"] = candidates
