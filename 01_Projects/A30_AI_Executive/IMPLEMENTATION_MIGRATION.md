@@ -333,3 +333,14 @@ This update supersedes the earlier standby-only status in the preceding historic
 - Documentation checkpoint `b46119abe75150149f4dc369f4b6cbf0a2b676af` passed all six jobs in [run 46817586642](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46817586642). The implementation code head `7691ed13c335f2e5d769288818046741728c9789` passed all six jobs in [run 46816260749](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46816260749).
 - PR #49 is 126 commits ahead / 2 behind main and remains unmerged without an independent review. Revalidate the combined tree with PR #50's later main commits before any merge.
 - PR #49's Render manifest still selects `EMAIL_PROVIDER=smtp`; Render Free blocks outbound SMTP. The HTTPS Resend adapter is not selected/configured/approved, no sender is verified, and no real email delivery is accepted.
+
+
+## Superseding implementation and migration checkpoint — 2026-12-02 UTC
+
+- Current main is ce7f59421287c94012058e191fe02be298805698. PR #49 head is 59e292c9032e1c154f53705584bba1d208709010, 129 commits ahead / 0 behind main, open and unmerged.
+- The PR branch now includes the current main PostgreSQL transaction-local role/GUC restoration and UUID-safe audit-resource normalization, plus the merged chat reply implementation and regression test. These changes are in the PR branch only until the PR is reviewed and merged.
+- Latest PR-head run [46819926549](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46819926549) remains in progress: Python, security, and Web/Playwright passed; PostgreSQL/RLS and Android remain in progress; workspace validation is pending. Main's six-job validation [46819652124](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46819652124) passed.
+- Neon production remains at Alembic 0011_user_token_version with 34 public tables, 30 FORCE-RLS tables, 31 policies, and aggregate counts of 6 users, 6 tenants, 6 memberships, 6 projects, 4 tasks, 0 notifications, and 8 published outbox events. PR migrations 0012–0014 are not applied; no production schema/data changed.
+- Main's current startup still requires the Render source MIGRATION_DATABASE_URL; PR #49's migration-marker startup decoupling is not deployed. Render was not inspected because no workspace was selected. The recorded Render PostgreSQL Free source expiry remains 2026-12-24.
+- The off-site R2/age workflow and corresponding script changes have been removed from the PR branch. Owner-deferred off-site encrypted backup/restore remains deferred; do not restart it without explicit owner request.
+- Cloudflare Pages production deployment [09fae583](https://09fae583.a30-ai-executive.pages.dev) is successful from main. No PR code has been deployed. No NATS endpoint/credentials, email provider approval, paid service, or production change was created.

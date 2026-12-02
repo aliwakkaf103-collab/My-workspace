@@ -140,13 +140,9 @@ References:
 - Release-signing keystore material and PostHog personal API keys are injected only for trusted non-PR runs on `main`. Pull-request validation still builds unsigned Android release artifacts and performs web/Android tests, but does not receive those owner secrets. `A30_REQUIRE_RELEASE_SIGNING` is evaluated only on trusted main runs.
 
 
-## 13. Encrypted off-site PostgreSQL backups
+## 13. Owner-deferred off-site backup and restore
 
-- The backup script retains local custom-format dumps and can optionally encrypt each dump client-side with age before uploading to a private Cloudflare R2 bucket. Only ciphertext and its SHA-256 sidecar are sent; the upload is verified by remote object size and checksum metadata before temporary plaintext is removed.
-- The scheduled GitHub workflow is gated by repository variable `A30_R2_BACKUP_ENABLED=true`; it is present only in unmerged PR #49 and is absent from `main`. It has not run. The owner-deferred off-site backup/restore work remains deferred; do not enable the workflow without explicit owner authorization and all required controls.
-- Store the age **private identity offline under owner control**. Only the age public recipient is a repository variable. Never upload the private identity to R2 or commit it to Git.
-- Required repository variables: `A30_R2_BACKUP_ENABLED`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_PREFIX`, and `AGE_RECIPIENT`.
-- Required repository secrets: `NEON_BACKUP_DATABASE_URL`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`. The database URL must belong to a dedicated read-only backup role able to read all tenant rows under FORCE RLS (BYPASSRLS is required for a complete dump); do not use the application role. If the provider cannot provision a least-privilege backup role, keep the workflow disabled until the owner approves a more privileged connection.
-- Create the R2 bucket as private and issue an API token scoped to that bucket with object read/write only. Do not enable public bucket access or custom public domains.
-- The workflow does not configure bucket lifecycle/retention automatically. Set and document the required retention period before enabling scheduled backups; storage charges may apply beyond the account's included allowance.
-- To restore, download both the `.dump.age` object and its `.sha256` sidecar, keep the age private identity locally, set `AGE_IDENTITY` to its path, and run `restore_postgres.sh` against a dedicated verification database. The script never restores over the production database.
+- Independent off-site encrypted backup and clean restore automation are explicitly deferred by the owner.
+- The current PR branch contains no scheduled R2 workflow and no age-based off-site encryption/decryption implementation; its backup scripts are restored to the pre-R2 baseline.
+- Do not create an R2 bucket, backup role, backup credentials, encryption identity, scheduled workflow, or off-site restore path until the owner explicitly requests this work.
+- Existing Neon same-provider recovery points do not constitute an independent off-site backup or a clean restore drill. Do not claim those acceptance gates are met.

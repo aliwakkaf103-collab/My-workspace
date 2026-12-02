@@ -561,3 +561,13 @@ No production NATS/JetStream, event consumer, privileged dead-letter review path
 - PR #49 is 126 commits ahead / 2 behind main, has no independent review, and has not been tested as a combined tree with PR #50's later main commits.
 - The PR branch's Render manifest explicitly selects `EMAIL_PROVIDER=smtp`; Render Free blocks SMTP ports 25/465/587. The HTTPS Resend adapter is not selected, configured, approved, or verified with a sender. No email delivery acceptance is established.
 - The old Render source URL remains required by main's current entrypoint; the PR #49 fix is not deployed. The recorded source expiry is 2026-12-24.
+
+
+## Current-head reconciliation and live verification — 2026-12-02 UTC
+
+- Main ce7f59421287c94012058e191fe02be298805698: source validation [46819652124](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46819652124) passed all six jobs. Uptime [46819652105](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46819652105) passed: Pages homepage HTTP 200, Render API readiness HTTP 200, and Pages API proxy HTTP 200. PostHog live verification [46819652167](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46819652167) passed.
+- PR #49 head 59e292c9032e1c154f53705584bba1d208709010, 129 ahead / 0 behind main. Run [46819926549](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46819926549) is in progress: Python, security, and Web/Playwright passed; PostgreSQL/RLS and Android remain in progress; the dependent workspace validation gate is pending. No independent review or review thread exists.
+- Current Pages production deployment [09fae583](https://09fae583.a30-ai-executive.pages.dev) succeeded from main. The PR preview record was skipped because previews are disabled; no PR code was deployed.
+- Neon read-only state: Alembic 0011_user_token_version; 34 public tables; 30 RLS-enabled and FORCE-RLS tables; 31 policies; 6 users, 6 tenants, 6 memberships, 6 projects across 6 tenants, 4 tasks, 0 notifications, 8 outbox rows (all published). The production schema lacks inbox_events, event_dead_letters, and all three new outbox columns; migrations 0012–0014 are not applied. No production mutation occurred.
+- The PR branch is reconciled with current main's PostgreSQL context/audit fixes and chat reply code. The owner-deferred off-site backup workflow and R2/age script changes have been removed from the branch; no off-site resources or credentials exist.
+- Render was not inspected because no workspace was selected. No production NATS, provider approval/email delivery, independent worker, Android release signing/device acceptance, privileged dead-letter review, or full release acceptance is evidenced.
