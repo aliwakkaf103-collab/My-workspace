@@ -1,5 +1,7 @@
 # A30 AI Executive — Master Architecture Tree
 
+> **Canonical architecture is [ARCHITECTURE.md](ARCHITECTURE.md)** (newer, includes the deployment baseline). This file is the detailed 25-engine tree that ARCHITECTURE.md refers to. If the two disagree, ARCHITECTURE.md wins.
+
 - **Status:** Consolidated logical architecture
 - **Architecture:** Cloud-first hybrid, model-agnostic, device-independent
 - **Date:** 2026-11-29

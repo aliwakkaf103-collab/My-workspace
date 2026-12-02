@@ -6,6 +6,9 @@ You are an AI about to work on the A30 AI Executive. Before any other file, read
 2. **AI_DECISIONS.md** — the running decision log: each decision, why, what was rejected, dated. Do not relitigate settled decisions; add new ones at the bottom.
 3. **AI_PERSONA.md** — who Ali is, how he talks, his rules. His chat messages override every document, including this one.
 
-Then, and only then, the human-oriented documentation set listed in `AI_HANDOFF.md` (README, DECISIONS.md, ROADMAP.md, ARCHITECTURE.md, ...). Those are broader but partly written with ChatGPT assistance and may describe aspiration as fact. When this folder and the older docs disagree, this folder wins; when any document and Ali's own words disagree, his words win.
+Then, and only then, the human-oriented documentation set indexed in `README.md` (README.md index, ROADMAP.md, ARCHITECTURE.md, ...). Those are broader but partly written with ChatGPT assistance and may describe aspiration as fact. When this folder and the older docs disagree, this folder wins; when any document and Ali's own words disagree, his words win.
 
 Rules that apply to every AI here: never claim untested success; free tier only; no merge to `main` without Ali's explicit OK; do not modify or delete his existing material.
+- Parallel builders must not collide on files. Notify Ali when a batch goes live.
+
+_Last verified: 2026-12-02_

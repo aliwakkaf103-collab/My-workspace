@@ -1,0 +1,547 @@
+# A30 AI Executive — AI Handoff and Continuation Guide
+
+**Canonical workspace:** My-workspace  
+**Executable source snapshot:** `Implementation/AI-Platform/`  
+**Captured source branch:** `fix/p9-3-bandit-render-bind`  
+**Captured source commit:** `45021654a09f3b23c3fd619234d4585a2730a95d`  
+**Capture date:** 2026-11-30 UTC
+
+## Mandatory start sequence
+
+1. Read repository-root `AGENTS.md`, `README.md`, and `00_System/Rules.md`.
+2. Read this folder's `README.md`, `PROJECT_HISTORY.md`, `DECISIONS.md`, `ROADMAP.md`, `TRACEABILITY.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `MASTER_ARCHITECTURE.md`, `AGENTS_AND_SKILLS.md`, `DATA_AND_API_CONTRACTS.md`, `UX_AND_COMMUNICATION.md`, `BUSINESS_AND_RESOURCE_GOVERNANCE.md`, `SECURITY.md`, and `VALIDATION.md`.
+3. Read `IMPLEMENTATION_MIGRATION.md` and the implementation's own `README.md`.
+4. Treat `Implementation/AI-Platform/` as the executable source baseline. It is the advanced P9.3 source plus PR #10 changes. Do not rebuild from V5 or from scratch.
+5. Inspect source, tests, migrations, CI, Docker/Compose, Render config and validation evidence before changes. Keep modifications small, tested and documented.
+
+## What was copied
+
+The source Git tree at the captured commit contains 147 file blobs. All 147 now exist in the destination with original relative paths and file modes. A recursive comparison confirms 147 exact path/mode/Git-blob-SHA matches, zero missing files, and zero mismatches. All six source ZIP archives are present. The original source Git history is preserved in `Implementation/Repository_History/AI-Platform-full-history.bundle` (12 branches, 0 tags), and the bundle passed a clean mirror-clone and `git fsck --full` restore test.
+
+Included areas:
+- `apps/api`: FastAPI API, authentication/session, database, provider and policy controls.
+- `apps/worker`: queue worker, agents, document handling, SOC and sandbox.
+- `apps/web`: React + TypeScript console.
+- `apps/android`: native Kotlin/Jetpack Compose client.
+- `apps/skill_runner`: skill runner.
+- `packages/`: contracts, domain, policies, providers and tool gateway.
+- `migrations/`: Alembic and SQL migrations.
+- `tests/`: unit, integration and security tests.
+- `infra/`: containers, Compose, backup/restore, monitoring and runtime checks.
+- `docs/`: API, deployment, recovery, security, traceability and ADR docs.
+- `render.yaml`, OpenAPI, environment template and GitHub workflows.
+
+A root-level CI workflow, `.github/workflows/a30-source-validation.yml`, runs the source tests from this nested path when A30 files change. Its initial attempt (46313844381) failed before steps started, but the subsequent canonical workspace run [46314189666](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46314189666) completed successfully with all six jobs passing: Python tests, dependency/secret/container security, web production build and Playwright E2E, Android unit tests and APK build, PostgreSQL migrations and tenant RLS integration, and workspace source validation. This validates the tested source snapshot, not full production acceptance.
+
+## Historical changes
+
+Full PR patch files are preserved under `Implementation/Repository_History/` for PRs #7–#10. The portable `AI-Platform-full-history.bundle` in the same folder preserves all 12 source branch heads and the original commit graph (0 tags existed); a clean mirror clone and Git integrity check passed. Branch heads and PR states are documented in `IMPLEMENTATION_MIGRATION.md`. The current P9.3 + PR #10 snapshot is the active source; the old `main` branch is only the V5 delivery baseline.
+
+## Verified state at capture
+
+- PR #10 fixes: line-scoped Bandit B104 exception for the intentional Render container bind; Android release URL targets `https://a30-ai-platform-api.onrender.com/api/v1/`.
+- PR run `46309571719`: Python, PostgreSQL/RLS, web/Playwright, Android, pip-audit, Bandit, Gitleaks and Trivy all succeeded; PR Release Gate skipped by design.
+- Push run `46309566915`: Android, PostgreSQL/RLS, web/Playwright, Python, security scans, Gemini live smoke and Production Release Gate all succeeded.
+- Canonical My-workspace run `46314189666`: all six validation jobs succeeded from the nested source copy.
+- Archival migration run [46329337978](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46329337978): transferred the final three ZIPs, verified all 147/147 source blobs, created and restore-tested the source-history bundle and full My-workspace Git bundle, and uploaded a complete backup artifact (expires 2027-02-28).
+- PR #10 remains open and unmerged.
+- Render hosts prototype web/API/PostgreSQL/Redis. Worker remains co-hosted in API; independent worker planning stopped at `need_payment_info`; no paid worker created.
+- Free API can sleep; PostgreSQL free plan expiry shown as 2026-12-24; Redis persistence disabled.
+- Android release signing and actual Galaxy A30 device acceptance remain incomplete.
+
+## Current live infrastructure (verified 2026-11-30 UTC)
+
+The former `aliwakkaf103-collab/AI-Platform` GitHub repository has been deleted after its 147-file source snapshot, 12-branch Git bundle, six ZIP archives, PR patches, and full My-workspace backup were preserved. GitHub API returned 404 for the former repository. New work belongs in My-workspace only.
+
+### Render source cutover
+
+Both live services now point to `https://github.com/aliwakkaf103-collab/My-workspace`, branch `main`, and deploy commit `fcf6b525607dc8688f99b9ddd606630cdc5ed405`:
+
+- Backend service: `srv-dc2ppf5g1s2s739igqd0`, root `01_Projects/A30_AI_Executive/Implementation/AI-Platform`, URL [https://a30-ai-platform-api.onrender.com](https://a30-ai-platform-api.onrender.com). Readiness endpoint `/api/v1/readyz` returned HTTP 200 with `status=ready`.
+- Web: `srv-dc2lik49v7es73d0oi8g`, root `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`, URL [https://ai-platform-0f4e.onrender.com](https://ai-platform-0f4e.onrender.com). The Arabic login page loaded. Render build variable `VITE_API_URL` is now set to `https://a30-ai-platform-api.onrender.com/api/v1`; deployment `dep-dc6d3mcipgvc73ciogbg` went live at 2026-11-30 01:31:44 UTC. The Render manifest's API CORS allowlist includes this web origin.
+- Additional read-only smoke tests on 2026-11-30 around 07:05 UTC: the Render web URL completed session verification (about 10 seconds) and displayed the Arabic RTL login screen with no visible runtime errors; the API readiness endpoint `/api/v1/readyz` returned HTTP 200 with `data.status=ready` and schema version `1.0`. These tests cover the existing Render deployment only, not Cloudflare Pages or the Pages API proxy.
+- Blueprint: `exs-dc6ceccipgvc73cgmid0`, manifest `01_Projects/A30_AI_Executive/render.yaml`, `autoSync=false`. Its `paused` status is expected when automatic sync is disabled; inspect the actual services/deployments rather than treating this status as a health failure.
+- The previous Blueprint ID `exs-dc694nm1egvs73ec2mp0` now returns 404.
+
+### Render data and reliability limits
+
+- PostgreSQL 16 `dpg-dc2po5jm8hqs73881lvg-a` is Free, available, and expires `2026-12-24T14:15:50Z`. Its IP allowlist is empty. The hosted Render connector cannot connect to it, and a read-only connection test confirmed that limitation. No live `pg_dump`, production backup, or restore drill has been completed.
+- Redis `red-dc2po7ks728c73ba3leg` is Free with `persistenceMode=off`; treat it as volatile.
+- The API and web services are Free. The API/worker share one service; no independent worker is deployed.
+- API and web service IP allowlists still include `0.0.0.0/0`; review this separately before tightening because Android clients and other integrations may use the API directly.
+- Do not delete/recreate the database or Redis, change production data, or cut over to a replacement until a verified backup and restore path exists.
+
+### Cloudflare connection and Pages status
+
+- Cloudflare API connection is authenticated to the user's account. A read-only Pages project listing returned zero projects; no Pages deployment exists.
+- The official GitHub App **Cloudflare Workers & Pages** is installed with **Only select repositories** and access to exactly `aliwakkaf103-collab/My-workspace`.
+- The user completed the TinyFish Cloudflare sign-in flow on 2026-11-30 at 06:53:33 UTC; TinyFish now records `cloudflare.com` as signed in. This confirms a saved browser sign-in, not that the Pages Git integration is healthy.
+- A read-only TinyFish dashboard inspection run ([run details](https://agent.tinyfish.ai/runs/f4ea69ce-ce23-42f9-8673-d16b3f0c7131)) was blocked by Cloudflare's interactive security verification screen (“Performing security verification” / “Verify you are human”). The dashboard did not load, so the Pages Git integration could not be inspected or repaired through the UI.
+- A fresh Pages project creation attempt on 2026-11-30 again returned HTTP 401 / Cloudflare error 8000011: “There is an internal issue with your Cloudflare Pages Git installation.” The API connection has the Pages Write permission, so this response identifies the Pages Git installation as the blocker rather than a missing Pages Write scope. No Pages project or deployment was created.
+- Cloudflare support feedback was submitted for the broken Pages Git installation (submission `f3c3e3ed-40b5-4774-95d6-661a8723d151`).
+- A same-origin Pages Function proxy for `/api/*` was added at `apps/web/functions/api/[[path]].ts` in PR [#6](https://github.com/aliwakkaf103-collab/My-workspace/pull/6). PR #6 merged as commit `1b188d3e94ab10ed4692fbeacd0250d4abf4cd83`; all six jobs passed in run [46334356585](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46334356585). The function requires the Pages environment variable `API_ORIGIN=https://a30-ai-platform-api.onrender.com`. It is not active until Pages is created and deployed.
+- Current build settings intended for Pages: root directory `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`; build command `npm ci && npm run build`; output directory `dist`; production branch `main`. Configure `API_ORIGIN=https://a30-ai-platform-api.onrender.com` as a Pages environment variable after project creation.
+- The remaining external blocker is Cloudflare's dashboard security challenge and/or its internally failing Pages Git installation. Do not repeatedly retry project creation until the Git installation is repaired or Cloudflare support responds.
+
+### Repository visibility
+
+My-workspace currently reports **public** visibility, which conflicts with the privacy baseline in the repository's `AGENTS.md` and root `README.md`. No visibility change was made during this run. Treat every tracked file as publicly readable; do not add credentials, secrets, or confidential personal data. A visibility change is a separate owner-controlled security decision because it can affect connected AI and deployment integrations.
+
+## Current release boundary
+
+The live deployment is a migrated prototype, not production acceptance. The remaining blockers include the expiring PostgreSQL Free database and missing production dump/restore drill, volatile Redis, no independent worker, Cloudflare Pages not deployed, unsigned Android release APK, no actual Galaxy A30 acceptance test, incomplete operational monitoring/runbooks, and incomplete full task-lifecycle/security/load acceptance.
+
+## Rules for every AI
+
+- Do not ask the owner to repeat decisions already recorded.
+- Do not start from scratch or substitute V5 for P9.3.
+- Do not mix A30 with the separate Image_to_PDF project.
+- Do not invent CI results, deployment state, secrets, billing, or device acceptance.
+- Never commit real secrets; use templates and user-managed secret stores.
+- Do not spend money, create paid infrastructure, rotate production credentials, alter production data, or perform destructive production actions without exact approval.
+- Make reviewable changes, run relevant tests/security gates, and update the existing project records.
+- If an external service or credential is unavailable, record the exact blocker and continue independent work.
+
+## Operating source
+
+My-workspace now contains the A30 design, project history, decisions, validation records and the executable source snapshot. New work must be made in this workspace copy. The historical AI-Platform repository was deleted after the source/history/archive checks; continue only from the preserved My-workspace copy.
+
+## Cloudflare Pages follow-up verification — 2026-11-30 UTC
+
+This follow-up records the latest ordered deployment attempt. It supersedes any earlier assumption that a saved Cloudflare browser sign-in is sufficient to open the dashboard or that the repository's app scope has been freshly verified.
+
+### Step 1 — Cloudflare dashboard security gate
+
+- The saved TinyFish browser sign-in for `cloudflare.com` is still present, but opening `https://dash.cloudflare.com/` returns the Cloudflare security interstitial: **“Performing security verification”** and **“Verify you are human.”**
+- The dashboard and Workers & Pages settings remain inaccessible in that browser session. No CAPTCHA or human-verification mechanism was bypassed or automated.
+
+### Step 2 — GitHub repository and app installation
+
+- GitHub API confirms `aliwakkaf103-collab/My-workspace` exists, is on default branch `main`, and the connected GitHub user has admin/push permissions. Repository ID: `1476454260`; owner ID: `360019843`.
+- The GitHub account's Installed GitHub Apps page confirms **Cloudflare Workers and Pages** is installed; installation ID: `187309009`.
+- The installation's Configure page required GitHub **sudo-mode** re-authentication. The GitHub connector's installation-repository listing request returned HTTP 403 (`Resource not accessible by integration`). Consequently, this follow-up could not independently verify the selected-repository list for that installation. Do not state that the current Cloudflare installation's access to `My-workspace` was freshly confirmed.
+- The account installation page itself did not display repository scope. No GitHub app permissions or repository selections were changed.
+
+### Step 3 — Pages project creation attempt
+
+- Cloudflare API `GET /accounts/{account_id}/pages/projects` returned an empty list (`total_count=0`).
+- One new create request was made using the repository's current web source and these settings:
+  - Repository: `aliwakkaf103-collab/My-workspace`, branch `main`
+  - Root: `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`
+  - Build: `npm ci && npm run build`
+  - Output: `dist`
+  - Production environment: `API_ORIGIN=https://a30-ai-platform-api.onrender.com`, `NODE_VERSION=22`
+  - Production deploys enabled; preview deploys disabled.
+- Cloudflare rejected the request with HTTP 401, error `8000011`: **“There is an internal issue with your Cloudflare Pages Git installation.”** The Cloudflare connector confirmed this connection has the accepted **Pages Write** permission; the response points to the Pages Git installation rather than a missing Pages Write scope.
+- No Pages project, partial project, or deployment was created. Do not retry project creation until the Git installation is repaired/reinstalled or Cloudflare support provides a resolution.
+
+### Steps 4–6 — Build, site, and API proxy validation
+
+- No Cloudflare build or deployment exists, so there is no Pages deployment status or Pages URL to validate.
+- The existing Pages Function at `apps/web/functions/api/[[path]].ts` reads `API_ORIGIN`, requires it to be an HTTPS origin without a path, and forwards `/api/*` requests to that origin.
+- The proxy has not been exercised on Cloudflare Pages because no Pages deployment is active. Existing successful Render web and API readiness checks remain Render-only evidence and must not be described as Cloudflare Pages tests.
+- No direct-upload substitute was used because it would not complete the requested GitHub-integrated Pages setup.
+
+### Remaining gates
+
+1. Complete Cloudflare's interactive human verification in the dashboard and inspect/repair the Pages GitHub connection.
+2. Complete GitHub sudo-mode verification to inspect the Cloudflare app's exact repository scope; confirm `My-workspace` is selected without expanding access to unrelated repositories.
+3. After the integration is repaired and repository scope is verified, create the Pages project, confirm a successful production build/deployment, test the deployed UI, and exercise the same-origin API proxy against Render.
+4. Replace this section with the resulting deployment ID, commit, Pages URL, build status, and HTTP/API test evidence only after those checks actually pass.
+
+
+## Cloudflare Pages deployment — 2026-11-30 UTC (verified)
+
+This section is the latest authoritative Cloudflare Pages state and supersedes the earlier Cloudflare blocker statements above. The Pages Git integration was successfully authorized and the project was created.
+
+### Project and Git integration
+
+- Pages project: `a30-ai-executive` (project ID `15a82ef6-d855-48bd-9547-056225562253`).
+- Git source: `aliwakkaf103-collab/My-workspace`, repository ID `1476454260`, owner `aliwakkaf103-collab`, production branch `main`.
+- Project domain: [https://a30-ai-executive.pages.dev](https://a30-ai-executive.pages.dev).
+- Successful production deployment URL: [https://471a68d1.a30-ai-executive.pages.dev](https://471a68d1.a30-ai-executive.pages.dev).
+- Deployment ID: `471a68d1-a1aa-414d-8152-4fc4ce568d9e`; deployed 2026-11-30 10:11:48–10:12:07 UTC.
+- Source commit: `a0231581714179b9779f8bcde74c391caf3578b4` (the then-current `main` commit).
+- Cloudflare API read-back confirmed the project, Git source, project domain, canonical deployment, and all saved configuration values.
+
+### Production build configuration
+
+- Root directory: `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`.
+- Build command: `npm ci && npm run build`.
+- Build output: `dist`.
+- Node.js detected by Cloudflare: `22.23.4`; npm `10.9.9`.
+- Production environment variables: `API_ORIGIN=https://a30-ai-platform-api.onrender.com` and `NODE_VERSION=22`.
+- Automatic production deployments on the production branch are enabled.
+- Preview deployment setting is `none` (preview deployments disabled).
+
+### Deployment evidence
+
+The successful deployment's Cloudflare build logs confirm:
+
+- Repository clone succeeded.
+- 93 npm packages installed.
+- TypeScript check (`tsc --noEmit`) passed.
+- Vite production build passed; generated `dist/index.html`, CSS and JS assets.
+- Cloudflare found the Pages Functions directory at `/functions`.
+- Wrangler compiled the Worker successfully.
+- Three static assets uploaded; assets published; final deployment stage succeeded.
+- `uses_functions=true`, confirming the Pages Function was included in the deployed build.
+
+The initial failed attempts used an empty root directory, causing npm to search for `package.json` at the repository root. The project root was corrected to the nested web application directory; the fresh deployment then completed successfully. Earlier failed deployments remain historical records and do not represent the current deployment state.
+
+### Verification boundary and remaining checks
+
+- Confirmed: Cloudflare project creation, GitHub source association, saved build configuration, successful production build, successful asset publication, and successful deployment status.
+- The deployment was initiated using the dashboard's retry/redeploy action and is recorded by Cloudflare as `ad_hoc` for commit `a023158`. Automatic production deployment is enabled in project configuration, but a subsequent GitHub push-triggered deployment has not yet been independently observed.
+- The API proxy Function was compiled and included in the deployment. A live HTTP request through `/api/*` to Render and a browser-level visual acceptance test of the Pages URL have not yet been completed in this verification run; do not claim those runtime checks passed.
+- The canonical Pages domain and versioned deployment URL are recorded above. Continue with external HTTP/UI smoke tests and an API proxy readiness test when a network-capable browser/runtime is available.
+
+
+## Cloudflare Pages and end-to-end follow-up verification — 2026-11-30 UTC
+
+This follow-up supersedes the pending-check statements in the preceding deployment section. All checks listed below were completed after the initial deployment and after merging PR #13.
+
+### GitHub documentation and CI
+
+- PR #13 (`docs(a30): record successful Cloudflare Pages deployment`) was merged using squash merge.
+- Merge commit on `main`: `761b71bc959dc3023b9f43f25401d45fa7743733`.
+- The associated `A30 Source Validation` workflow run `46398255168` completed successfully: all six jobs passed.
+- Passed jobs: Dependency, Secret & Container Security Gate; Python Unit, Contract & Security Tests; Web Production Build & Playwright E2E; Android Kotlin Unit Tests & APK Build; PostgreSQL Migrations & Tenant RLS Integration; Workspace Source Validation Gate.
+- No failed jobs or failed steps were reported.
+
+### GitHub push-to-production deployment
+
+- Cloudflare automatically detected the merge commit pushed to `main` and created a production deployment.
+- Deployment ID: `03806c3e-768f-4109-ae41-614f3eea7f44`.
+- Deployment URL: [https://03806c3e.a30-ai-executive.pages.dev](https://03806c3e.a30-ai-executive.pages.dev).
+- Trigger: `github:push`, branch `main`, merge commit `761b71bc959dc3023b9f43f25401d45fa7743733`.
+- All Cloudflare stages completed successfully: queued, initialize, clone_repo, build, deploy.
+- Final deploy stage status: `success`, completed 2026-11-30 10:27:31 UTC.
+- This verifies the GitHub-to-Cloudflare automatic production deployment path. Preview deployments remain intentionally disabled; feature/documentation branches are skipped with `preview_deployments_disabled`.
+
+### Browser and same-origin API proxy smoke tests
+
+The latest production deployment was opened in a live browser:
+
+- The root page rendered the A30 AI Executive login screen in Arabic with RTL direction.
+- Visible controls included email/password fields, login, create-account/workspace, password recovery, and English/LTR language toggle.
+- No sign-in or user data modification was performed.
+- Request to `https://03806c3e.a30-ai-executive.pages.dev/api/v1/readyz` returned HTTP `200 OK`.
+- JSON readiness payload reported `data.status=ready` and `meta.schema_version=1.0`.
+- This verifies the deployed Cloudflare Pages Function proxy successfully reached the Render API.
+
+### Render cold-start behavior observed
+
+- The first Pages proxy smoke test returned HTTP 502 with a Render-generated “service currently unavailable” response.
+- Directly checking the Render readiness endpoint showed the service in a Render “Service Waking Up” cold-start state. After approximately 60+ seconds and repeated GET attempts, it returned HTTP 200 with `data.status=ready`.
+- Repeating the Pages same-origin proxy test after the cold start returned HTTP 200 with `data.status=ready`.
+- The Render API service is on the Free plan and may sleep after inactivity. A first request after idle time can therefore be delayed and may temporarily return 502 while the service wakes. No paid plan or billing change was made.
+
+### Final verified deployment state
+
+- Production Pages project: `a30-ai-executive`; canonical domain: [https://a30-ai-executive.pages.dev](https://a30-ai-executive.pages.dev).
+- Latest verified GitHub-triggered production deployment: `03806c3e-768f-4109-ae41-614f3eea7f44`, commit `761b71bc959dc3023b9f43f25401d45fa7743733`.
+- Frontend browser smoke test: passed.
+- Arabic RTL rendering: passed.
+- Pages-to-Render same-origin API proxy readiness test: passed (HTTP 200, ready).
+- GitHub-to-Cloudflare automatic production deployment: passed.
+- CI workflow for PR #13: all six jobs passed.
+- No application source files, authentication data, Render environment variables, database contents, or infrastructure plans were changed during these verification steps.
+
+
+## Latest continuation checkpoint — 2026-11-30 UTC
+
+This section supersedes older deployment and CI status statements above. Earlier sections remain as chronological evidence and must not be treated as current state where they conflict with this checkpoint.
+
+### Canonical source and latest change
+
+- Canonical repository: `aliwakkaf103-collab/My-workspace`, branch `main`.
+- Latest verified merge: PR [#16](https://github.com/aliwakkaf103-collab/My-workspace/pull/16), commit `201778a181de442b3909f760c1ab5dfff1c24fcb`.
+- GitHub Actions run [46411322644](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46411322644) passed all six jobs. The Python Unit, Contract & Security suite reported 78 passing tests, including the production-worker Outbox regression test.
+- PR #16 changed `worker/main.py` so production Outbox dispatch requires a reachable broker before an event can be marked published; added the corresponding regression test; corrected the A30 project status and disaster-recovery documentation.
+- Render API deployment `dep-dc6m1emtlv9c73ak2ar0` reached `live`; API readiness returned HTTP 200. Worker startup was logged. The observed heartbeat still reported `processed_tasks=0` and `dispatched_events=0`; do not infer task throughput from a heartbeat.
+
+### Current web deployment
+
+- Cloudflare Pages project: `a30-ai-executive`; canonical URL: https://a30-ai-executive.pages.dev.
+- Latest verified production deployment after PR #16: https://4300ad0a.a30-ai-executive.pages.dev.
+- Source is My-workspace `main`; the GitHub-to-Cloudflare production deployment completed successfully.
+- The previous browser smoke test confirmed Arabic RTL rendering and the same-origin `/api/v1/readyz` proxy returned HTTP 200. The latest deployment's successful build/deploy does not itself constitute a fresh authenticated-flow acceptance test.
+- Render API: https://a30-ai-platform-api.onrender.com; readiness: https://a30-ai-platform-api.onrender.com/api/v1/readyz. Render Free cold starts can delay the first request.
+
+### Current unresolved acceptance and resilience gates
+
+- Render PostgreSQL Free expires `2026-12-24T14:15:50Z`; no verified live dump, off-site backup, or production restore drill exists. Its external IP allowlist is empty; do not open it broadly to enable an export.
+- Render Key Value persistence is `off`; treat it as volatile. PR #16 prevents production Outbox rows from being marked published when the broker is unavailable, but it does not add durable consumer acknowledgements or prevent loss after Redis has accepted a publication and subsequently lost volatile data.
+- API and worker remain co-hosted on the Free API service. Worker heartbeat was observed, but processed task and dispatched event counts were zero in the observed window.
+- GitHub repository visibility remains Public, contrary to the workspace privacy baseline; no visibility change was made.
+- Render API and web service IP allowlists remain `0.0.0.0/0`; do not narrow without validating all legitimate browser, Android, and integration clients.
+- Android release APK is unsigned; no signing keystore or physical Galaxy A30 / Android 11 acceptance is evidenced.
+- Registration, login, password recovery, tenant creation, authenticated session lifecycle, complete task-to-approval-to-execution flow, independent penetration testing, load/chaos testing, monitoring/alerts, incident runbooks, and measured RPO/RTO remain incomplete.
+
+### Browser automation replacement for TinyFish
+
+- TinyFish is not an available execution dependency for this workspace. Its recorded balance was negative; do not launch additional TinyFish runs or purchase credits.
+- Preferred zero-vendor-fee replacement for interactive browser automation is **Playwright + Chromium**, optionally exposed to an AI agent through the official **Playwright MCP** server. Run it locally on an owner-controlled computer or self-host it on infrastructure already owned. The browser automation software is open source; the host machine and any model/API usage remain separate cost considerations.
+- GitHub Actions is suitable for deterministic, repeatable browser tests and scheduled non-interactive workflows. It is not a drop-in replacement for a persistent interactive browser session. Standard GitHub-hosted runners are free for public repositories; private repositories consume the account's included monthly minutes and can incur charges if the allowance is exceeded.
+- Self-hosted Browserless is another free/open-source option when a remote Chromium endpoint is useful, but it still requires an always-available host that the owner controls.
+- No replacement browser service has been deployed or connected yet. Do not claim that Playwright MCP or Browserless is currently installed, running, or connected to ChatGPT.
+- CAPTCHA, Cloudflare human-verification challenges, MFA, and anti-bot controls are not guaranteed to be bypassed by these tools. Use normal authorized browser sessions and do not attempt to defeat access controls.
+
+### Next safe continuation
+
+Continue from the existing source and current PR #16 main commit. Prioritize an approved production database backup/restore path before any database migration or expiry-sensitive cutover; preserve the current free infrastructure until a verified recovery path and cost decision exist. Then address durable event delivery/consumer acknowledgement, task lifecycle acceptance, Android signing/device tests, and operational/security acceptance. Do not create paid services or modify production data as part of routine documentation work.
+
+
+## Browser automation tooling implementation — 2026-11-30 UTC
+
+This checkpoint supersedes the earlier statement above that no replacement tooling had been added. The implementation was merged to `main` through PR [#18](https://github.com/aliwakkaf103-collab/My-workspace/pull/18). Latest PR head: `a80e1eaff53d30b4f47ddd5467bce571525b5c73`; squash merge commit on `main`: `a36c494ba9af100ecb8efbd459f27d01c18bcdc7`. Post-merge validation run [46414001334](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46414001334) ran against the merge commit and passed all six jobs. This post-merge run is the source of truth for the integrated state.
+
+- Added `apps/web/playwright.config.ts`: Playwright Test owns Vite startup/shutdown, uses a configured base URL, CI retry/worker limits, and retains traces/screenshots on failure.
+- Updated the two existing dashboard E2E tests to use relative navigation. The canonical GitHub Actions web job now runs `npm run test:e2e`; it no longer starts a detached Vite process or rewrites the package lock before `npm ci`.
+- Added npm dependency caching, a pinned Playwright MCP CLI installation check, and root ignore rules for Playwright reports and local browser authentication state.
+- Added the pinned local MCP client template at `Implementation/AI-Platform/docs/playwright-mcp.json` using `@playwright/mcp@0.0.86`, Chromium/Chrome, and an isolated in-memory profile.
+- Added `Implementation/AI-Platform/docs/BROWSER_AUTOMATION.md` with local setup, Codex configuration, security boundaries, ChatGPT connectivity limits, and alternatives.
+- Validation run [46413554681](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46413554681) passed all six jobs: Python tests, dependency/secret/container security, web build + unit tests + both E2E scenarios + MCP CLI installation, Android tests/build, PostgreSQL/RLS/migration/backup-restore, and the final validation gate.
+- The MCP CI check ran the pinned package's CLI help successfully. It did **not** establish a full MCP protocol session, launch a remote persistent browser, or connect the server to this ChatGPT Android conversation.
+- No browser server was installed on the user's phone, no remote MCP endpoint was deployed, no account credentials or browser state were added to Git, and no paid services or production infrastructure were changed.
+
+### Browser automation operating decision
+
+Use Playwright MCP for interactive local agent sessions, Playwright Test for deterministic browser regression tests, and GitHub Actions for ephemeral CI. Use Playwright CLI when a coding agent can run shell commands and lower token overhead is preferable; use Chrome DevTools MCP for Chrome-specific debugging/performance work. Browserless remains an optional self-hosted remote endpoint, not a free hosted service. TinyFish remains disabled because its recorded balance was negative.
+
+A local stdio MCP configuration is not a remote ChatGPT connector. OpenAI's current [custom MCP guidance](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) says full custom MCP support is available on Business and Enterprise/Edu web; Pro is limited to read/fetch, and mobile apps do not support custom MCP connections. Therefore the current Free Android ChatGPT setup cannot attach this local Playwright server. Do not pay for an upgrade or deploy a public endpoint just for this. A compatible local MCP client on an owner-controlled computer is the current no-vendor-fee route. Any later ChatGPT integration needs an eligible web account, a remote authenticated MCP endpoint or supported secure tunnel, and a security review. Do not expose an unauthenticated browser-control endpoint or treat Render Free as an always-on browser host.
+
+
+## 13. Cloudflare Browser Run integration — 2026-11-30 UTC
+
+- The ChatGPT Cloudflare connector authenticated successfully to the user's Cloudflare account; a read-only account API call succeeded. The Cloudflare account had no Worker Scripts at inspection time.
+- Cloudflare Browser Run is callable through the authenticated Cloudflare connector. A live Playwright script successfully opened https://example.com, read its title, clicked Learn more, waited for navigation, and returned the IANA Example Domains page title and URL. This verifies cloud-browser launch, navigation, DOM inspection, interaction, and result retrieval.
+- This is a direct Cloudflare connector → Browser Run → Playwright path available to the current ChatGPT session. It is not an MCP protocol handshake and does not mean custom MCP is connected to ChatGPT Android.
+- No Worker, public MCP gateway, paid resource, production dependency, or repository credential was created. The existing local Playwright MCP and GitHub Actions E2E setup remain in place.
+- Decision: use the authenticated Cloudflare connector for on-demand browser work in ChatGPT; use remote CDP + chrome-devtools-mcp only for compatible desktop MCP clients; keep local Playwright MCP and CI as separate options.
+- Workers Free Browser Run limits: 10 browser minutes/day and 3 concurrent Browser Sessions. Treat this as a bounded test/automation allowance, not unlimited hosting.
+- Full details and operating guidance are in Implementation/AI-Platform/docs/BROWSER_AUTOMATION.md.
+
+
+### Follow-up smoke test against the deployed A30 site — 2026-11-30 UTC
+
+- Cloudflare Browser Run opened https://a30-ai-executive.pages.dev successfully (HTTP 200) and returned the expected page title. During the initial check, the frontend remained at its session-verification/loading message.
+- The initial same-origin /api/v1/readyz request returned HTTP 502 while the Render API was waking. A separate direct request to https://a30-ai-platform-api.onrender.com/api/v1/readyz returned HTTP 503 with Render's SERVICE WAKING UP response.
+- After the Render service woke, a direct Browser Run request to the API readiness endpoint returned HTTP 200 with status=ready. A subsequent Browser Run request to the same-origin Pages route https://a30-ai-executive.pages.dev/api/v1/readyz also returned HTTP 200 with data.status=ready and application schema_version=1.0.
+- An intermediate proxy retry was rate-limited by Browser Run (HTTP 429, code 2001, Retry-After 20 seconds); the later retry after the rate-limit window cleared succeeded. This was a transient Browser Run request-rate limit, not the daily browser-time limit.
+- Result: the browser integration, deployed frontend, direct Render readiness, and Pages-to-Render same-origin API proxy were all verified successfully. The initial 502/503 were transient cold-start responses. No application settings, production data, credentials, or hosting configuration were changed.
+
+
+## Latest verified production state — 2026-11-30 23:05 UTC
+
+This addendum is authoritative over earlier historical statements in this file that said Pages was absent or that Neon was empty/standby. Historical sections remain as chronology.
+
+### Cloudflare Pages and frontend/API proxy
+
+- Pages project: `a30-ai-executive`; canonical URL: https://a30-ai-executive.pages.dev.
+- Git source: `aliwakkaf103-collab/My-workspace`, production branch `main`.
+- Build: `npm ci && npm run build`; output `dist`; root `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web`; Node 22.
+- Latest production deployment at verification: `5ff362f7-34c6-4b89-bb5c-760a955a2acc`, commit `fd52ea0c66cdb8d5893838ea93ce8bd78e9f47f3`; all queued/initialize/clone/build/deploy stages succeeded.
+- Read-only page fetch returned the Arabic login UI with email/password fields, login, account creation, and password recovery text.
+- The deployed Pages Function `apps/web/functions/api/[[path]].ts` is active (`uses_functions=true`). Same-origin checks through Pages returned:
+  - `/api/v1/readyz`: `data.status=ready`
+  - `/api/v1/health/live`: `data.status=alive`
+  - `/api/v1/health/ready`: `data.status=ready`
+  - `/api/v1/openapi.json`: OpenAPI 3.1.0 document returned
+- Pages production `API_ORIGIN` is the Render API HTTPS origin. The proxy uses same-origin `/api/*` paths and does not expose a database credential.
+- The new Render API instance passed its `/api/v1/readyz` health check with HTTP 200. The Cloudflare Pages same-origin proxy returned `data.status=ready` for `/api/v1/readyz`, `data.status=alive` for `/api/v1/health/live`, and the OpenAPI 3.1.0 document for `/api/v1/openapi.json`.
+- Browser automation for interactive JS/console inspection was not run because the connected TinyFish wallet was below zero. The static page and live proxy endpoints were nevertheless fetched successfully. Do not claim authenticated login, account registration, password recovery, or task lifecycle acceptance.
+
+### Neon database cutover and recovery snapshot
+
+- Active target: Neon project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated`.
+- Migration marker: `completed`; source database `a30_ai_platform_db`; 33 tables; completed `2026-11-30T22:55:22.800Z`.
+- Alembic revision: `0009_tenant_membership_rls`.
+- Target contains 33 public base tables and an exact aggregate of 1 row: the single Alembic version row. Application tables are currently empty; this is not evidence of existing user/project/task data.
+- RLS and FORCE RLS flags were preserved/checked by the migration implementation. The migration's schema and per-table row-count validation completed before the service resumed.
+- Initial Render API deployment `dep-dc6vtr4bqupc73dhb0jg` completed successfully at `2026-11-30T22:56:30.631Z`; the latest API deployment `dep-dc70m67avr4c73fc1450` went live at `2026-11-30T23:48:29Z` on main commit `79ce75a00a3b59b85b3b1c73e101cd6e532bf47b`. Maintenance mode remains `false`.
+- The original Render PostgreSQL source `dpg-dc2po5jm8hqs73881lvg-a` remains available, unchanged, and with an empty database IP allowlist. It expires `2026-12-24T14:15:50Z`. Do not delete it until a separately retained backup and rollback window are established.
+- A same-project Neon recovery branch clone named `a30-production-backup-2026-11-30` (`br-restless-salad-bbltr12s`) was created from the active production branch at parent LSN `0/44CE270`; it reached `ready` and passed read-only checks for the completed source marker, 33 public tables, and Alembic revision. Separately, a manual Neon snapshot `a30-prod-pre-hardening-2026-12-01` (`snap-shy-thunder-bbncmcdn`, 43,778,048 bytes) was created successfully on the production branch. Neon returned an empty automatic snapshot schedule and explicitly reported that backup schedule creation is not enabled for this project. These are same-provider recovery points, not an off-site backup or a clean restore drill.
+- Render API web service is publicly reachable by design for the web/mobile clients. This is separate from the Render PostgreSQL IP allowlist, which remains empty. Do not confuse the API service's public ingress with database network access.
+
+### Remaining production-acceptance work
+
+1. Create an encrypted, independently stored database backup (not only a Neon branch) and complete a clean restore drill.
+2. Configure scheduled backups/retention and define RPO/RTO; verify backup access is separate from application credentials.
+3. Replace or harden volatile Render Key Value/event transport and prove consumer acknowledgement, replay, and recovery; the worker is still co-hosted with the API.
+4. Exercise registration, login, refresh/logout, tenant isolation, password recovery, project/task creation, approvals, task execution, and recovery end to end using a dedicated test account and non-production test data.
+5. Complete browser-side interactive/console validation when an authorized browser runtime is available; the connected TinyFish wallet was negative during this pass, so no browser automation was started.
+6. Complete Android release signing and physical Galaxy A30 / Android 11 acceptance.
+7. Complete operational monitoring, rate-limit/abuse review, independent security/load testing, and formal production release acceptance.
+
+No Render source database deletion, paid-plan change, billing commitment, or destructive application-data operation was performed.
+
+## Follow-up implementation and verification — 2026-12-01 UTC
+
+- PR #31 was merged to `main` as `1a2940ca5d382a3a7e2b5d76f8f12b0b538ccf1d`. It corrected the isolated CI migration fixture to use the required source database name `a30_ai_platform_db` without weakening the production migration guard. The main-branch validation run [46538300757](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538300757) passed all six jobs.
+- PR #32 was merged to `main` as `011fcee56248c2ceeb7db5c7df16244fc069ba4c`. Registration now creates a tenant-owned `main` project atomically with the user and membership and returns `project_id`; the registration/task lifecycle test verifies that the project is available immediately after login. This removes the first-run dead end where a new tenant had no project scope and the web UI offered no project-creation screen.
+- PR #33 was merged as main commit `79ce75a00a3b59b85b3b1c73e101cd6e532bf47b`; it normalizes the workspace slug in the registration UI to a bounded lowercase slug before sending the request.
+- PR #35 was merged as main commit `0e4a9f18bbe8e66b9a088c52aa14bfb02262a93f`; it adds `A30_DEBUG_API_BASE_URL`, keeping the emulator default for local development while CI builds the debug APK against `https://a30-ai-platform-api.onrender.com/api/v1/`. PR CI run [46539646160](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46539646160) passed all six jobs. Artifact `a30-workspace-android-apks` (`15435099406`) contains `debug/app-debug.apk` and `release/app-release-unsigned.apk`; the debug APK's DEX strings were checked and contain the production API URL. It is signed with the Android debug key for testing, not an owner-signed production release.
+- Gitleaks CI was upgraded to `gitleaks/gitleaks-action@v3` with `actions/checkout@v6` for the security-scan checkout. The PR validation run [46538648045](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538648045) passed all six jobs, including Python tests, Gitleaks/dependency/container scans, web Playwright E2E, Android unit/build, and PostgreSQL RLS/migration/backup-restore tests.
+- Main commit `011fcee56248c2ceeb7db5c7df16244fc069ba4c` passed all six jobs in [main CI run 46538871568](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538871568). Render auto-deployment `dep-dc70m67avr4c73fc1450` completed with status `live`; the new instance confirmed the completed Neon migration marker, Alembic startup completed, and `/api/v1/readyz` returned HTTP 200. The registration bootstrap is now deployed, though no real production account was created to exercise it.
+- The production database still has no application records (only the Alembic version row). The new registration bootstrap is code-tested but does not create an owner account or synthetic production data.
+- Auth routes currently include registration, login/session, refresh, and logout. The web password-recovery view is informational only: there is no password-reset API route or configured transactional email sender. Do not claim password recovery works.
+- The default project bootstrap fixes the first task/conversation scope; the full multi-project management UI is now merged in PR #44 and deployed, with create/rename/active-project selection and project-scoped work screens. The knowledge-search/document-reader gateway handlers remain placeholder implementations; end-to-end research over live external sources and tenant document retrieval are not yet accepted.
+- No independent always-on worker exists: `render_entrypoint.py` launches the worker as a child process inside the API container. Render Key Value remains Free with persistence disabled. Task polling is database-backed, but durable event delivery/consumer acknowledgement and replay are not proven.
+- The Android pipeline builds a debug APK configured for the production API and an unsigned release APK. The debug APK is suitable for installation/testing but uses the debug signing key; the release is not owner-signed and neither build has been tested on a physical Galaxy A30 / Android 11 device.
+### Post-merge live smoke check — 2026-12-01 UTC
+
+- The canonical Pages URL returned title `A30 AI Executive — مركز القيادة`, language `ar`, and the expected login, registration, and password-recovery entry points.
+- The same-origin Pages API proxy returned ready/alive responses and a valid OpenAPI 3.1.0 document after the new Render API deployment.
+- The Pages password-recovery link is only a presentation view; OpenAPI exposes no password-reset endpoint. Do not treat it as a working reset flow.
+- PR #32's default project bootstrap is deployed. New registrations now receive a tenant-owned `main` project in the same transaction as the user and owner membership. This was verified by the CI registration/task lifecycle test, not by creating a production user.
+- Post-merge PostHog live verification [46538871597](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538871597) and A30 uptime monitor [46538871649](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46538871649) both passed.
+
+## Current verified audit checkpoint — 2026-12-01 UTC
+
+This section supersedes earlier status statements where later read-only evidence differs; earlier dated entries remain historical records.
+
+- Canonical repository: `aliwakkaf103-collab/My-workspace`, default branch `main`, current audited commit `e838dc7d8d0d840357523c153bdd1daf97b94b0b`. Render API/Web and Cloudflare Pages all use this repository.
+- Render API: live deployment `dep-dc70p6vavr4c73fc4t8g`, application commit `0e4a9f18bbe8e66b9a088c52aa14bfb02262a93f`; direct `/api/v1/readyz` returned `ready`. Render Web: live deployment `dep-dc70m6favr4c73fc14i0` on `79ce75a00a3b59b85b3b1c73e101cd6e532bf47b`.
+- Cloudflare Pages: project `a30-ai-executive`, connected to My-workspace `main`; production deployment `eb5528a7-c6d0-408b-b077-680801ce05bd` on `e838dc7d8d0d840357523c153bdd1daf97b94b0b`; build and deploy stages succeeded. Arabic login UI loaded; same-origin API proxy readiness returned `ready`; liveness returned `alive`.
+- Main CI run [46540436902](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46540436902) passed all six jobs: Python tests, Android unit tests/APK build, PostgreSQL migrations/RLS integration, Web build/Playwright E2E, dependency/secret/container security, and workspace source validation. Artifacts include Android APKs, R8 mapping, web dist, and Gitleaks SARIF; expiration is 2027-02-28.
+- Neon production branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated`: 33 public tables, Alembic `0009_tenant_membership_rls`; 30 tables have RLS enabled and forced under 31 policies. `users`, `tenants`, and `alembic_version` are not RLS-protected and need application-layer authorization or explicit design justification. Current sampled counts: 1 user, 1 tenant, 1 tenant membership, 3 audit events (`auth.registered`, `auth.session.created`, `auth.session.refreshed`), and zero projects/tasks/agent definitions/instances/memory items/devices/skills/approval requests/outbox events. This is partial production registration/session evidence, not end-to-end acceptance. Audit history places the registration before PR #32; that account was created before primary-project bootstrap existed. Current registration code inserts a primary project atomically, but no backfill has been applied to the existing account.
+- Neon recovery branch clone `br-restless-salad-bbltr12s` and manual snapshot `snap-shy-thunder-bbncmcdn` remain available. The clone is not protected because the current Neon plan rejected the protection request at its protected-branch limit. Automatic snapshot schedule is empty. The owner explicitly deferred independent off-site encrypted backups and restore automation until later request; do not activate this work before asked.
+- Render worker remains co-hosted in the API container and is not an independent always-on worker. Key Value persistence remains off. Render PostgreSQL source remains available until its Free-plan expiry on 2026-12-24.
+- Android debug APK is built for the deployed API and is ready for physical testing; it is debug-signed. Release APK is unsigned. Physical Galaxy A30 testing has not been evidenced. Password reset is not implemented end-to-end: the UI has an informational reset mode, but there is no reset API or transactional email sender.
+- My-workspace visibility is currently `public`, which conflicts with the root privacy baseline; the `main` branch is unprotected and has no required status checks. No visibility or branch-protection change was made. Treat tracked content as publicly readable; latest Gitleaks CI passed. Render API/Web ingress allow `0.0.0.0/0`; Neon has public connections enabled with no IP allowlist entries. These are hardening review items, not proof of compromise.
+- This checkpoint is read-only verification plus documentation. No production database data, service settings, credentials, paid services, or repository visibility were changed.
+
+- Render manifest consistency audit found that the nested implementation `render.yaml` still referenced the deleted `AI-Platform` repository and old delivery branch. It has now been aligned with the canonical project-level `01_Projects/A30_AI_Executive/render.yaml`: both point to My-workspace `main`, use the nested source root paths, and declare the Neon migration URL as an unsynced secret. This is a source-file correction only; no Render Blueprint sync, service setting change, database operation, or deployment was manually triggered.
+
+
+## Latest continuation checkpoint — 2026-12-01 UTC
+
+**Canonical main commit:** `276021dcd2ac0cce079e9a61df3b0f738d88c63f`  
+**Merged change:** [PR #40 — Fix approval lifecycle race and stale task approvals](https://github.com/aliwakkaf103-collab/My-workspace/pull/40)  
+**Main CI:** [run 46624647866](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46624647866), all six jobs passed.
+
+The API approval decision path now locks approval/task rows on PostgreSQL, verifies that the task is still in `awaiting_approval` and not cancelled, verifies the current task input hash against the approval payload hash, uses a conditional pending/expiry update, and expires tasks when their approval expires. Regression coverage was added for late approval after cancellation and expiry propagation. Python suite: 81 tests passed.
+
+Cloudflare Pages production deployment `374a4a39-4469-48dd-b011-ab1388357c92` is live from the canonical main commit. Post-merge checks verified Pages HTTP 200, Render API readiness HTTP 200, Pages proxy readiness HTTP 200, and PostHog live browser/direct ingestion HTTP 200. One transient Render readiness timeout recovered on retry. Render API image build for commit `276021dcd2ac0cce079e9a61df3b0f738d88c63f` succeeded and deployment `dep-dc79t4tg1s2s73bb6aig` reached `live`. Post-rollout verification is now complete: direct Render API `/api/v1/readyz` and Cloudflare Pages same-origin `/api/v1/readyz` both returned HTTP 200 with `status=ready`. The first direct request encountered the Render Free cold-start interstitial; the retry succeeded. Render Web was not changed by this API-only PR.
+
+My-workspace visibility is now private. `main` remains unprotected: GitHub's Rulesets UI says enforcement on this private repository requires a GitHub Team organization account. Keep this as an explicit governance blocker; do not claim protection is active.
+
+**Continue from this source.** Do not rebuild the project or duplicate its existing docs/sections. Next priorities: (1) verify Render API rollout/readiness, (2) implement password-reset API with a secure one-time token and configured transactional email delivery (do not claim delivery until provider credentials exist), (3) assess durable worker/event delivery without purchasing paid infrastructure, (4) complete the multi-project and knowledge/research vertical slices, (5) Android release signing and physical Galaxy A30 acceptance, then (6) security/load/release acceptance. Keep production data untouched unless a specific migration and rollback plan is reviewed. Do not backfill the pre-PR #32 account as part of an unrelated task.
+
+**Owner-deferred:** independent off-site encrypted backup and clean restore automation. Do not start this until the owner explicitly asks.
+
+
+## Password reset implementation checkpoint — 2026-12-01 UTC
+
+Branch `feat/a30-password-reset` implements the previously missing reset API and Arabic/English UI. It adds Alembic `0010_password_reset_tokens`, SHA-256-only token storage, 30-minute expiry, single-use consumption, generic account-independent request responses, rate limiting, password hashing through the existing Argon2 path, refresh-session revocation across active memberships, audit events, and token invalidation after successful reset. Reset email delivery uses TLS SMTP and a configured trusted Pages origin; the raw token is sent only in the email background task and is never persisted.
+
+**External activation gate:** SMTP host, sender identity, and credentials are not configured. The request endpoint deliberately returns `503 SERVICE_UNAVAILABLE` until the required mail settings exist. The background task is best-effort and not durable; replace it with the existing durable outbox/worker path before claiming reliable delivery. No live reset email was sent, and no production account or password was modified.
+
+Render manifests now declare `PUBLIC_APP_URL` and the SMTP variables as optional unsynced configuration. Set `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and `SMTP_FROM_EMAIL` only after selecting and verifying a transactional email provider; keep TLS enabled. `SMTP_PORT` defaults to 587 with STARTTLS. Do not put credentials in GitHub files.
+
+Next: complete CI on this branch, review and merge the PR if all gates pass, verify the migration/deployment, then configure a verified transactional mail provider and test delivery with a dedicated test account. Continue with durable worker/event delivery, tenant knowledge retrieval, multi-project UI, Android signing/device tests, and final security/load acceptance. Keep production data unchanged. Owner-deferred independent off-site backup and restore remain out of scope.
+
+
+## Immediate access-token revocation follow-up — 2026-12-01 UTC
+
+Branch `fix/a30-immediate-session-revocation` closes the residual session gap in PR #42: a stateless access JWT could otherwise remain usable until its 15-minute expiry even after refresh-token revocation. New access JWTs include a per-user `ver` claim; authenticated requests compare it with `users.token_version`; password reset increments that version atomically with the password change. This invalidates existing access tokens immediately across all tenants. Migration `0011_user_token_version` is additive; the SQLite initializer upgrades existing local databases. Tests assert that the old access JWT is rejected and a new login token succeeds. This follow-up is not yet merged or deployed; await CI and post-deployment verification.
+
+
+## PR #42 merged and deployed — 2026-12-01 UTC
+
+PR [#42](https://github.com/aliwakkaf103-collab/My-workspace/pull/42) merged to main as `c159b085d4e7aa7f316dc10953259f61f7a20ad4`. Main CI [46628937638](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46628937638) passed all six jobs; post-merge uptime and PostHog workflows passed. Cloudflare Pages deployment `4aef9f5b-e10d-474d-9d56-2e292cd0b6f7` and Render API deployment `dep-dc7a94ajnfac739lvi20` are live from this commit. Direct API and Pages proxy readiness both returned HTTP 200, and deployed OpenAPI exposes the two password-reset routes. Read-only Neon inspection confirms Alembic `0010_password_reset_tokens` and the reset-token table are present.
+
+SMTP host, verified sender, and credentials are not configured. The endpoint intentionally returns 503 until they are set; no live email or production password change occurred. PR [#43](https://github.com/aliwakkaf103-collab/My-workspace/pull/43) adds per-user token-version checks for immediate access-token revocation after password reset; its CI and deployment are pending. Keep production database changes limited to additive Alembic migrations and verify the marker after each rollout.
+
+
+## Multi-project UI is merged and deployed — 2026-12-01 UTC
+
+PR #44 merged as `e417de80e1266474f26e9f7c17d840509c2c2400`; CI run [46632645855](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46632645855) passed all six jobs. Pages deployment `06f55d8b-e3b5-421f-bc50-7dbcdd9becb7` is live, and production app/proxy checks returned HTTP 200. The bilingual Projects screen supports create, rename, and active-project selection; project-scoped tasks, conversations, agent instances, memory, documents, and approvals are filtered. Document upload/search and memory creation include the active project ID. Archived projects cannot be selected; no destructive delete control exists. The production tenant still has no project; create its first project from the Projects screen. No production data was backfilled.
+
+
+## PR #43 merged and deployed — 2026-12-01 UTC
+
+PR #43 is merged to main as `6b48cdd8052fa66605c6d49adf478fd16eaa0d1d`; CI run [46630231255](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46630231255), uptime, and PostHog verification passed. Render API `dep-dc7acvks728c73bh3ka0` and Pages `5c8bdc4a-ae1f-4834-9737-67de897094cb` are live. Neon is at Alembic `0011_user_token_version`; the column exists. Direct and proxy readiness are HTTP 200. The PostgreSQL RLS integration test now verifies `/api/v1/me` after login; it passes. Per-user token version is checked on authenticated requests and incremented on password reset, invalidating old access JWTs immediately.
+
+SMTP host/sender/credentials remain absent, so password-reset email delivery is still disabled with a fail-closed 503. PR #44 is now merged and deployed; the production tenant still has no project record, and no production project data has been created or modified.
+
+
+## Current continuation point — 2026-12-01 UTC
+
+Continue from main commit `e417de80e1266474f26e9f7c17d840509c2c2400`. PRs #42, #43, and #44 are merged. Password reset API/UI, immediate access-token revocation, RLS-aware membership discovery, and multi-project UI are deployed. Do not claim email delivery until SMTP credentials and a verified sender are configured. The production tenant has no project yet; the new Projects screen enables first-project creation. Next engineering priorities: durable worker/outbox delivery without provisioning paid infrastructure, end-to-end tenant knowledge retrieval acceptance, Android release signing and physical-device validation, and production monitoring/security/load acceptance. Keep the owner-deferred independent off-site backup/restore work deferred. Main remains unprotected due the private-repository GitHub Team enforcement requirement.
+
+
+## Latest continuation checkpoint — 2026-12-01 12:22 UTC
+
+**Canonical workspace:** `aliwakkaf103-collab/My-workspace`, private repository, default branch `main`.  
+**PR #46 squash-merge commit:** `0d9d84625ce0fcdce5bd1a3b9d2293c726a58891`. Subsequent continuity-document updates are also committed directly to `main`; always read the current branch head before starting a new task.  
+**PR #46:** [merged](https://github.com/aliwakkaf103-collab/My-workspace/pull/46) at 2026-12-01 12:21:15 UTC using squash merge. Merge commit: `0d9d84625ce0fcdce5bd1a3b9d2293c726a58891`.
+
+### What PR #46 delivered
+
+- Added a PostgreSQL integration test that registers an isolated tenant, creates two projects through the authenticated API, renames one, checks project listing, creates and approves separate memory records, and verifies knowledge search returns only the selected project's record.
+- The test uses a deterministic embedding provider with the production pgvector dimension (1536), patched only inside the test; it does not require an external embedding API or production secret.
+- Memory-save and knowledge-search UI operations now catch API failures and display an error banner rather than leaving unhandled promise rejections.
+- Added the verified TypeScript duplicate-import and JSX wrapper-closure failures, their fixes, and prevention guidance to the existing `00_System/Build_Lessons.md`.
+
+### Validation and deployment state
+
+- PR head `7ea9cb8e119cfd44da006074b2f200f3e0f34fdf` passed all six PR CI jobs in run [46634999812](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46634999812): Python unit/contract/security, PostgreSQL migrations and tenant RLS integration, Android unit tests/APK build, Web production build/Playwright E2E, dependency/secret/container security, and workspace source validation.
+- After squash merge, GitHub started main push workflows on `0d9d84625ce0fcdce5bd1a3b9d2293c726a58891`: [A30 Source Validation run 46645291756](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291756) and [A30 Uptime Monitor run 46645291851](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291851). They were still in progress at this checkpoint. Recheck their final conclusions before claiming main-branch validation.
+- No post-merge production deployment or fresh live smoke check has been confirmed yet. The last previously verified Render/Pages deployment evidence remains in the historical sections below; do not infer that the new commit is deployed.
+- Repository metadata reports `main` is not protected and has no required status checks. GitHub's private-repository ruleset enforcement requires a Team plan; protection was not changed in this task.
+
+### Next continuation actions
+
+1. Check the two main-branch runs above and inspect all jobs if any fail; fix failures through a branch and PR, not by silently bypassing checks.
+2. Verify whether Cloudflare Pages and Render automatically deploy the new main commit; confirm deployment commit IDs and direct/proxy readiness before updating deployment status.
+3. Continue from the existing source at `Implementation/AI-Platform/`; do not rebuild or duplicate project documentation.
+4. Remaining acceptance work: configure verified SMTP credentials/sender and test password-reset email; safely create the first project for the existing production tenant through the supported UI (do not backfill directly in SQL); complete durable worker/outbox delivery and tenant knowledge/document retrieval acceptance; sign and physically test the Android app on Galaxy A30/Android 11; complete monitoring, rate-limit, security/load tests, and release approval.
+5. Keep the Render PostgreSQL source intact until its 2026-12-24 Free-plan expiry decision is resolved. Do not create paid services or perform destructive production-data changes without the required authorization and rollback plan.
+6. **Owner-deferred:** independent off-site encrypted backup and clean restore automation remain out of scope until explicitly requested.
+
+This handoff is the current continuation point for a new chat or another AI model. Read the root `AGENTS.md`, the required `00_System` files, this file, and `IMPLEMENTATION_MIGRATION.md` before changing the project.
+
+### Continuity documentation synchronization — 2026-12-01 UTC
+
+The PR #46 merge and the latest project status were synchronized into the existing canonical documents: this `AI_HANDOFF.md`, `README.md`, and `ROADMAP.md`. No duplicate handoff/status document was created. The README now points new assistants to this handoff and the required operating instructions. When resuming, fetch the current `main` head and read this handoff before taking action; do not assume the PR merge SHA is still the branch tip.
+
+
+## Latest main-branch validation refresh — 2026-12-01 UTC
+
+- Latest canonical `main` source-validation run [46645545597](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645545597) completed with **all six jobs successful** on commit `55a0b45f962babb92efdaf078fe33d7b9d81f38d`: PostgreSQL migrations/tenant RLS integration, Android unit tests/APK build, Python unit/contract/security tests, Web production build/Playwright E2E, dependency/secret/container security, and workspace source validation.
+- The earlier post-merge run [46645291756](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291756) failed only while downloading the PostgreSQL apt signing key: `curl` ended with an unexpected TLS EOF and `gpg` received no valid data. The latest run on the newer main commit passed the PostgreSQL integration job; this is treated as a transient external download failure, not an unresolved test failure.
+- A30 Uptime Monitor run [46645291851](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291851) completed successfully on the PR #46 merge commit. It does not by itself prove the latest documentation commit was deployed.
+- Current main head at this refresh: `55a0b45f962babb92efdaf078fe33d7b9d81f38d`. The branch remains unprotected.
+- Latest source validation is green. Deployment of this latest head and fresh production smoke tests are still not verified.
+
+
+## Autonomous continuation checkpoint — 2026-12-01 12:46 UTC
+
+This is the latest verified continuation state and supersedes earlier pending-status statements where they conflict.
+
+- Canonical repository: `aliwakkaf103-collab/My-workspace`, branch `main`, current head `c5ce20f7b5c7033df39176b3cb07e71286b56207`. GitHub repository metadata confirms the repository is **private**. Main remains unprotected; no open pull requests were found.
+- Main-branch validation: runs [46646490217](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46646490217), [46646495212](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46646495212), and [46646504095](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46646504095) all completed successfully. The latest run on the current main head passed all six validation jobs.
+- Cloudflare Pages project `a30-ai-executive` is connected to this repository's `main` branch. Latest production deployment `da40a81e-45b0-424e-b74a-c1c5d7ab191f` completed all stages successfully from commit `c5ce20f7b5c7033df39176b3cb07e71286b56207`; production URL: [https://a30-ai-executive.pages.dev](https://a30-ai-executive.pages.dev). Build configuration remains `npm ci && npm run build`, output `dist`, web root `Implementation/AI-Platform/apps/web`, Node 22.
+- A fresh live browser/API smoke test against this newest deployment was not completed in this pass: the external scrape route returned a Cloudflare verification interstitial for the API endpoints. Do not treat the successful build/deploy as fresh API proxy or authenticated-flow acceptance. Earlier verified Pages proxy readiness evidence remains in the dated sections above.
+- Render deployment status was not re-read in this pass. The connected Render tool requires explicit workspace selection before service operations; one workspace is visible, but it must not be selected without the user's confirmation. Do not infer the current Render deploy from older records.
+- The prior post-merge failure [46645291756](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46645291756) was followed by successful validation runs on later commits, including the current main head; it is not an outstanding CI failure.
+- No production data, service settings, account credentials, or paid resources were changed. The existing unresolved gates remain SMTP activation and email delivery acceptance, first project creation for the existing production tenant, durable worker/event acknowledgement and replay, live tenant knowledge retrieval acceptance, Android signing and physical Galaxy A30 testing, monitoring/security/load acceptance, main-branch protection, and the Render Free PostgreSQL expiry decision on 2026-12-24. Owner-deferred independent off-site backup/restore remains deferred.
+
+A daily A30 continuation automation has been created for 08:00 Asia/Damascus and its first run was requested immediately. This provides scheduled continuation attempts, not an always-running background process; each run must continue from this handoff and report only verified progress.
+
+
+## Latest live verification and external activation gates — 2026-12-01 12:50 UTC
+
+- Canonical `main` head after the continuity updates: `3b68169930ffca63c023ed20d37b26ea60f5d5f5`. The latest source-validation run [46649569331](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46649569331) completed successfully with all six jobs passing. The three earlier sequential documentation commits also passed their six-job workflows. No open PRs were found. The repository is private; `main` remains unprotected.
+- Cloudflare Pages production deployment [77ed1775](https://77ed1775.a30-ai-executive.pages.dev) completed successfully from the latest main head `3b68169930ffca63c023ed20d37b26ea60f5d5f5`; final deploy stage is `success`. Project remains connected to My-workspace `main` with the existing web build configuration.
+- Fresh live Browser Run checks on 2026-12-01: Pages same-origin `/api/v1/readyz` returned HTTP 200 and JSON `data.status=ready`, schema version `1.0`; direct Render API `/api/v1/readyz` also returned HTTP 200 and `data.status=ready`. This verifies the current Pages proxy reaches the live Render API. It does not verify login, registration, password-reset email, task execution, or the Render deployment commit ID.
+- Neon production database read-only inspection: active branch `br-proud-flower-bb58us5p` is `ready`; Alembic revision is `0011_user_token_version`. Counts: 1 user, 1 tenant, 1 tenant membership, and 0 projects, tasks, memory items, documents, document chunks, outbox events, and approval requests. The existing production account still has no project; use the supported Projects UI after an authenticated owner session is available. No production rows were changed.
+- Neon recovery branch `br-restless-salad-bbltr12s` and manual snapshot `snap-shy-thunder-bbncmcdn` remain available but unprotected. Automatic snapshot schedule is not configured. Owner-deferred independent off-site encrypted backup/restore remains deferred.
+- The Cloudflare account currently has zero managed DNS zones. For password-reset email, the code supports generic TLS SMTP but SMTP credentials/sender remain absent. Recommended no-cost provider candidate: [Resend Free](https://resend.com/pricing), currently listed as 3,000 emails/month with a 100/day limit; its [SMTP setup](https://resend.com/docs/send-with-smtp) uses host `smtp.resend.com`, port `587` with STARTTLS, username `resend`, and an API key as password. Resend requires a verified sending domain and an API key. No Resend account/domain/key was created; no credentials were requested or stored. The owner must supply/verify a domain through its DNS provider and add the API key securely as a Render secret before delivery can be tested. Do not enable paid overages or upgrade.
+- Render connector service/deploy metadata remains unverified because its tool requires the owner to confirm which workspace to select; no workspace was selected. Direct API readiness is confirmed independently as above.
+- A daily A30 continuation automation is enabled for approximately 08:00 Asia/Damascus; its first run was requested immediately. It is a scheduled daily continuation, not a persistent 24/7 worker.
+
+No application source code, production database data, account settings, paid services, or secrets were changed during this verification. Remaining gates: SMTP domain/key activation; authenticated first-project creation; durable event consumer acknowledgement/replay; live knowledge retrieval through agent tools; Android release signing and physical Galaxy A30 tests; monitoring/security/load/release acceptance; branch protection; and the Render Free PostgreSQL expiry decision before 2026-12-24.

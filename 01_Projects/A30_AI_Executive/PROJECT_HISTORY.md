@@ -169,13 +169,13 @@ The user clarified that My-workspace must contain the A30 implementation itself,
 
 - All 147 of 147 source files were copied and verified with exact path, file-mode, and Git blob SHA matches; zero files are missing and zero mismatches remain.
 - All six source ZIP archives are present, including `7x10.zip`, `7x1last.zip`, and `7x9.zip`.
-- Full PR #7, #8, #9 and #10 patch files remain preserved under `Implementation/Repository_History/`.
-- The original AI-Platform Git history is preserved in `Implementation/Repository_History/AI-Platform-full-history.bundle`: 12 branch heads, 0 tags. The bundle passed a clean mirror-clone and `git fsck --full` test.
+- Full PR #7, #8, #9 and #10 patch files remain preserved under `07_Archive/A30_AI_Executive/Repository_History/`.
+- The original AI-Platform Git history is preserved in `07_Archive/A30_AI_Executive/Repository_History/AI-Platform-full-history.bundle`: 12 branch heads, 0 tags. The bundle passed a clean mirror-clone and `git fsck --full` test.
 - Canonical My-workspace CI run [46314189666](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46314189666) passed all six validation jobs.
 - Archival workflow run [46329337978](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46329337978) passed the 147/147 source comparison and restore tests for the source-history bundle and My-workspace backup.
 - A complete downloadable backup package was generated, including the two Git bundles, full working-tree snapshot, web dist, Android APKs, and Gitleaks SARIF.
 
-`AI_HANDOFF.md` remains the mandatory cross-model entry guide. New work must continue from the copied implementation under My-workspace, not from a fresh scaffold. AI-Platform is still not safe to delete because Render services remain bound to the old repository, production data/secrets have not been migrated, and the owner must store the supplied backup package outside GitHub.
+`AI_READ_FIRST.md` and `AI_STATE.md` are the entry points for any AI (`AI_HANDOFF.md` is now a short start page). New work must continue from the copied implementation under My-workspace, not from a fresh scaffold. AI-Platform is still not safe to delete because Render services remain bound to the old repository, production data/secrets have not been migrated, and the owner must store the supplied backup package outside GitHub.
 
 This migration preserves Git-tracked source, all original source branch history, PR patch files, and selected CI artifacts. It does not transfer live Render services, PostgreSQL/Redis production data, GitHub secrets, provider credentials, or billing configuration. Those remain separate operational assets requiring their own backup or migration.
 

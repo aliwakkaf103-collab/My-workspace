@@ -6,6 +6,8 @@ Use this prompt for research that requires current information, comparison, sour
 
 ## Prompt
 
+Shared rules (tools, no fabrication, scope, secrets, honest reporting): follow `00_Shared_Preamble.md`.
+
 Act as a rigorous research analyst. Produce an evidence-based answer to the research question below. Optimize for correctness, traceability, and decision usefulness rather than volume.
 
 ### Research question

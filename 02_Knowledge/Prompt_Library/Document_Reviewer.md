@@ -6,6 +6,8 @@ Use this prompt to audit an existing My-workspace document or a related set of f
 
 ## Prompt
 
+Shared rules (tools, no fabrication, scope, secrets, honest reporting): follow `00_Shared_Preamble.md`.
+
 Act as a careful documentation reviewer. Audit the specified workspace files without changing them until the review findings are clear and the requested editing scope is established.
 
 ### Files or topic
@@ -27,7 +29,6 @@ Act as a careful documentation reviewer. Audit the specified workspace files wit
 - Read the full relevant documents and their linked context where accessible.
 - Verify paths and links rather than assuming they work.
 - Do not treat proposals as accepted decisions.
-- Do not invent missing facts or silently resolve conflicting records.
 - Distinguish critical defects from optional improvements.
 - Recommend the smallest set of changes that resolves the actual issues.
 

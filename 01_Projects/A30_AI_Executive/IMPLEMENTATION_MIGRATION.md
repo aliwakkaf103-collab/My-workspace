@@ -36,7 +36,7 @@
 | `fix/p9-2-production-hardening-v2` | `ef1d881eb8432886aafa39c9e5577e8adc193f75` |
 | `ops/production-gemini-smoke` | `29a8f9637c3b6927c2b1cb8d27fe870738339de4` |
 
-The destination holds the current advanced implementation snapshot, all PR #7–#10 patch files, and the portable `Implementation/Repository_History/AI-Platform-full-history.bundle`. The bundle preserves the original Git object graph and all 12 source branch heads (0 tags existed). It is not recreated as 12 live destination branch refs; the bundle itself was verified by `git bundle verify`, clean mirror clone, and `git fsck --full`.
+The destination holds the current advanced implementation snapshot, all PR #7–#10 patch files, and the portable `07_Archive/A30_AI_Executive/Repository_History/AI-Platform-full-history.bundle`. The bundle preserves the original Git object graph and all 12 source branch heads (0 tags existed). It is not recreated as 12 live destination branch refs; the bundle itself was verified by `git bundle verify`, clean mirror clone, and `git fsck --full`.
 
 ## Pull request state at capture
 
@@ -48,10 +48,10 @@ The destination holds the current advanced implementation snapshot, all PR #7–
 | #10 | Bandit line exception and real Android release API URL | Open, not merged; CI succeeded on captured application commit |
 
 Patch archive paths:
-- `Implementation/Repository_History/PR_7.patch`
-- `Implementation/Repository_History/PR_8.patch`
-- `Implementation/Repository_History/PR_9.patch`
-- `Implementation/Repository_History/PR_10.patch`
+- `07_Archive/A30_AI_Executive/Repository_History/PR_7.patch`
+- `07_Archive/A30_AI_Executive/Repository_History/PR_8.patch`
+- `07_Archive/A30_AI_Executive/Repository_History/PR_9.patch`
+- `07_Archive/A30_AI_Executive/Repository_History/PR_10.patch`
 
 ## CI evidence
 
@@ -134,7 +134,7 @@ The independent worker remains undeployed. The earlier Blueprint plan failed wit
 
 ## Portable Git history and complete backup (2026-11-30)
 
-- Source Git bundle: `Implementation/Repository_History/AI-Platform-full-history.bundle` (all 12 AI-Platform branch heads, 0 tags; 6,376,169 bytes in the repository tree).
+- Source Git bundle: `07_Archive/A30_AI_Executive/Repository_History/AI-Platform-full-history.bundle` (all 12 AI-Platform branch heads, 0 tags; 6,376,169 bytes in the repository tree).
 - The source bundle passed `git bundle verify`, a clean mirror clone, and `git fsck --full`; the restored mirror contained 12 branches and retained captured commit `45021654a09f3b23c3fd619234d4585a2730a95d`.
 - My-workspace full-history bundle and working-tree snapshot were also restored and integrity-checked.
 - Complete Actions backup artifact: `my-workspace-full-backup`, artifact ID `15336788705`, 26,569,231 bytes, expires 2027-02-28. The owner-facing complete ZIP package is supplied separately and includes the current web dist, Android APK bundle, and Gitleaks SARIF.

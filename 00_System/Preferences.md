@@ -11,11 +11,23 @@ This document records working preferences the user has explicitly expressed or c
 - If essential user choices remain, present all material questions together in one compact batch with clear options (and sensible defaults where possible); let the user answer and submit once, then continue without serial follow-up questions.
 - Resolve ordinary unknowns with clearly labeled, low-risk assumptions rather than interrupting progress. Ask only when a decision is consequential, irreversible, safety-sensitive, or cannot responsibly be inferred and has not been delegated.
 - Continue from the current state of the workspace instead of restarting explanations.
-- Do not expand the scope into building an application or autonomous system unless the user explicitly asks for that.
+- Do not expand the scope into building an application or autonomous system unless the user explicitly asks for that. **Exception: A30 AI Executive is explicitly authorized** (application, deployments and CI), within the standing rules below.
 - Treat GitHub as the central place for durable workspace documents and context.
 - Keep the workspace broad and extensible, not limited to programming or technology.
 - Do not invent personal details, goals, or preferences.
 - Use Syrian Arabic for conversational communication unless another language is requested.
+
+## Standing rules in force (A30 and general)
+
+Recorded 2026-12-02 from the user's standing instructions to his assistant.
+
+- **Free tier only.** No paid resources, subscriptions or infrastructure. The user cannot pay from Syria. Treat paid-only capabilities as unavailable, not as options to propose.
+- **Never claim untested success.** Report only what was actually run and verified, with date and method.
+- **Report honestly,** including failures, gaps and partial results.
+- **Language:** Syrian Arabic for conversation.
+- **Notify when batches ship.** Tell the user as soon as a batch of work goes live, not only in periodic summaries.
+- **No file collisions between parallel builders.** When several agents work at once, assign file ownership so they do not edit the same files.
+- **No irreversible actions outside the delegated scope** without asking: spending, production credential rotation, destructive production changes.
 
 ## Default collaboration approach
 
@@ -39,3 +51,5 @@ Add or revise these only after the user provides direction:
 ## Maintenance
 
 Update this file when the user states or confirms a durable working preference. If a preference changes, revise it rather than keeping contradictory instructions.
+
+_Last verified: 2026-12-02_

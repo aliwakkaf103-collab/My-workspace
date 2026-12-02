@@ -8,6 +8,8 @@ This repository is the user's centralized, model-independent workspace for durab
 
 Treat the repository as a documentation and knowledge workspace. Do not assume permission to build applications, deploy services, create autonomous agents, connect external accounts, or take actions outside the repository. Do those things only when the user explicitly requests them.
 
+**Explicit exception: A30 AI Executive.** The user has explicitly authorized building, testing, deploying and operating the A30 AI Executive (application code in `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`, its CI workflows in `.github/workflows/`, and its deployments) within the standing rules in `00_System/Preferences.md` (free tier only, no paid resources, never claim untested success). That authorization covers A30 only. Everything else in this repository stays documentation-only unless the user says otherwise.
+
 The user owns the workspace and makes its decisions. The assistant supports the user's work; it does not replace the user's judgment.
 
 ## 2. Required reading before work
@@ -19,9 +21,9 @@ At the start of a task, read:
 3. `00_System/Identity.md`
 4. `00_System/Preferences.md`
 
-Then inspect the files directly relevant to the task. For a project task, read that project's overview and current notes before proposing changes.
+Also skim `00_System/Build_Lessons.md` before build, CI or deployment work. Then inspect the files directly relevant to the task. For a project task, read that project's overview and current notes before proposing changes.
 
-For **A30 AI Executive** work, also read `01_Projects/A30_AI_Executive/AI_HANDOFF.md` and `IMPLEMENTATION_MIGRATION.md` before planning or editing. The executable source snapshot is in `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`; continue from that copy. Treat the former AI-Platform repository links as historical provenance or deployment references, not as the only location of source code. Do not recreate the project from scratch.
+For **A30 AI Executive** work, read `01_Projects/A30_AI_Executive/AI_READ_FIRST.md` and `AI_STATE.md` first (the entry point and the single source of current state, with verification dates), then `AI_DECISIONS.md` and `AI_PERSONA.md`. `AI_HANDOFF.md` is a short start page and `IMPLEMENTATION_MIGRATION.md` explains the source migration; read them when relevant. The executable source is in `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`; continue from that copy and do not recreate the project. Older dated handoff material is in `07_Archive/A30_AI_Executive/` and is history, not current state.
 
 For a task specifically involving prompt discovery, design, adaptation, or review, also read:
 
@@ -62,11 +64,9 @@ Use `00_System/Directory_Map.md` to choose the right location.
 - `00_System/`: workspace-wide identity, preferences, rules, and operating guidance.
 - `01_Projects/`: one dedicated folder per project, containing its overview, status, decisions, resources, and next steps.
 - `02_Knowledge/`: reusable knowledge and reference notes that are not limited to one project. The `Prompt_Library/` subfolder holds reusable prompts and prompt design standards.
-- `03_Learning/`: learning goals, plans, study notes, and exercises.
-- `04_Content/`: drafts, outlines, and content planning.
-- `05_Automations/`: automation ideas and documentation, not automatic authorization to implement them.
-- `06_Decisions/`: durable decisions and their rationale.
-- `07_Archive/`: inactive or superseded material retained for reference.
+- `03_Learning/`, `04_Content/`, `05_Automations/`, `06_Decisions/`: reserved, no content yet. Use them when real content arrives; do not add empty structures. A30 decisions currently live in `01_Projects/A30_AI_Executive/AI_DECISIONS.md`.
+- `07_Archive/`: inactive or superseded material retained for reference (currently the archived A30 handoff history, repository history bundle and one-time migration workflow).
+- `.github/workflows/`: CI/CD for A30 and Image_to_PDF. Not a content folder.
 
 Create folders and documents when there is real content to store; do not create empty structures merely for appearance.
 
@@ -118,3 +118,5 @@ For small, clearly requested edits, avoid unnecessary planning overhead. For des
 ## 10. Maintaining this guide
 
 Update this file when the user approves a durable change to how assistants should operate in the workspace. Keep it general and concise; store personal details in `Identity.md`, working preferences in `Preferences.md`, and repository conventions in `Rules.md`.
+
+_Last verified: 2026-12-02_

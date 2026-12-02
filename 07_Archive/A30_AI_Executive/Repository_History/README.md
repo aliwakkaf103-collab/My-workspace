@@ -1,8 +1,10 @@
 # AI-Platform Repository History Archive
 
+> Archived 2026-12-02 from `01_Projects/A30_AI_Executive/Implementation/Repository_History/`. Historical provenance only.
+
 This directory preserves the historical Git provenance of the A30 AI Executive implementation.
 
-- Active source snapshot: `../AI-Platform/`
+- Active source snapshot: `../../../01_Projects/A30_AI_Executive/Implementation/AI-Platform/`
 - Captured P9.3 + PR #10 source commit: `45021654a09f3b23c3fd619234d4585a2730a95d`
 - Source repository: `aliwakkaf103-collab/AI-Platform`
 - Historical PR patches: `PR_7.patch` through `PR_10.patch`

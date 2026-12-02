@@ -1,5 +1,7 @@
 # A30 AI Executive — Security and Trust Model
 
+> Repository-wide security policy, secret handling and incident response are canonical in [the root SECURITY.md](../../SECURITY.md). This file keeps only the A30-specific threat model and trust design.
+
 - **Status:** Consolidated design baseline
 - **Security posture:** Zero trust, least privilege, fail-closed authorization
 - **Date:** 2026-11-29
