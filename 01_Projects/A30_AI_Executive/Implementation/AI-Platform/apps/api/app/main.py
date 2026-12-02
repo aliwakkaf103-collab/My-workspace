@@ -1648,7 +1648,7 @@ def post_message(
         ).fetchone()
         seq = int(seq_row["max_seq"]) + 1
         msg_id = str(uuid4())
-    now = utc_now()
+        now = utc_now()
         conn.execute(
             """
             INSERT INTO messages (id, tenant_id, conversation_id, sequence_no, sender_type, sender_id, content, attachments, created_at)
