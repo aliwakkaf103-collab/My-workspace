@@ -66,6 +66,41 @@ class GeminiEmbeddingProvider:
         vec = [float(x) for x in payload["embedding"]["values"]]
         return EmbeddingResult(vector=vec, model=self.model_name, dimensions=len(vec), tokens_used=max(1, len(text.split())))
 
+    def embed_texts(self, texts: list[str]) -> list[EmbeddingResult]:
+        """Embed many texts with batchEmbedContents: one request per 100 texts.
+
+        Document indexing embeds dozens of chunks; one call per chunk blows the
+        free-tier per-minute quota and the proxy timeout. Batching keeps a whole
+        document within a couple of requests.
+        """
+        if not texts:
+            return []
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_name}:batchEmbedContents?key={self.api_key}"
+        out: list[EmbeddingResult] = []
+        with httpx.Client(timeout=60.0) as client:
+            for start in range(0, len(texts), 100):
+                group = texts[start : start + 100]
+                body = {
+                    "requests": [
+                        {"model": f"models/{self.model_name}", "content": {"parts": [{"text": t}]}, "outputDimensionality": self.dimensions}
+                        for t in group
+                    ]
+                }
+                resp = client.post(url, json=body)
+                if resp.status_code == 429:
+                    import time
+
+                    time.sleep(20)
+                    resp = client.post(url, json=body)
+                resp.raise_for_status()
+                embeddings = resp.json().get("embeddings", [])
+                if len(embeddings) != len(group):
+                    raise RuntimeError(f"batchEmbedContents returned {len(embeddings)} vectors for {len(group)} texts")
+                for t, e in zip(group, embeddings):
+                    vec = [float(x) for x in e["values"]]
+                    out.append(EmbeddingResult(vector=vec, model=self.model_name, dimensions=len(vec), tokens_used=max(1, len(t.split()))))
+        return out
+
 
 class DeterministicDevEmbeddingProvider:
     """Local dev/test-only deterministic embedding generator. Forbidden in production."""
