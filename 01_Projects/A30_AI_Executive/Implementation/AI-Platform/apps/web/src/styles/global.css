@@ -1284,3 +1284,8 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.usage-sub {
+  color: var(--text-muted);
+  font-size: 12px;
+}

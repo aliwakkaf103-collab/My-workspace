@@ -114,6 +114,7 @@ from app.rate_limit import (
     password_reset_confirm_limiter,
     password_reset_request_limiter,
 )
+from app.usage_purpose import flush_usage, purpose_of, start_buffer, tracked_generate
 from app.services.budget import check_budget_before_execution, get_or_create_budget, get_spend_summary
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from app.services.knowledge import hybrid_knowledge_search, recall_memories
@@ -2328,7 +2329,7 @@ def list_conversations(
 
 def _expand_search_query(query: str) -> list[str]:
     """One short model call that adds related keywords. Raises on provider failure (caller swallows)."""
-    resp, _profile, _reason = _get_chat_router().generate_with_fallback(
+    resp, _profile, _reason = tracked_generate(_get_chat_router(), "chat_search", 
         messages=[LLMMessage(role="system", content=EXPAND_PROMPT), LLMMessage(role="user", content=query[:200])],
         task_type="conversation_search",
         complexity="low",
@@ -2346,10 +2347,12 @@ def search_conversations_endpoint(
     ai: bool = True,
     ctx: TenantContext = Depends(require_perm("conversation:read")),
 ):
+    start_buffer()
     with db_session(tenant_id=ctx.tenant_id) as conn:
         result = search_conversations(
             conn, ctx.tenant_id, q, project_id=project_id, limit=limit, expand=_expand_search_query if ai else None
         )
+        flush_usage(conn, tenant_id=ctx.tenant_id, user_id=ctx.user_id, project_id=project_id)
     return ok_response(request, result)
 
 
@@ -2584,7 +2587,7 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_i
             "واستعملها بالجواب بس إذا كانت مرتبطة بسؤاله فعلاً، وإلا تجاهلها:\n" + notes
         )
     messages = [LLMMessage(role="system", content=system_prompt), *history]
-    resp, _profile, _reason = _get_chat_router().generate_with_fallback(
+    resp, _profile, _reason = tracked_generate(_get_chat_router(), "chat_reply", 
         messages=messages,
         task_type="conversation",
         complexity="low",
@@ -2757,7 +2760,7 @@ def _extract_memory_candidates(
                 "\n\nهاد المواضيع محفوظة عندك من قبل، لا تستخرج أي معلومة بتغطيها أو بتشبهها:\n- "
                 + "\n- ".join(known_subjects)
             )
-        resp, _profile, _reason = _get_chat_router().generate_with_fallback(
+        resp, _profile, _reason = tracked_generate(_get_chat_router(), "memory_extraction", 
             messages=[
                 LLMMessage(role="system", content=prompt),
                 LLMMessage(role="user", content=f"{speaker}: {user_text}\nA30: {reply_text}"),
@@ -2842,7 +2845,7 @@ def _extract_memory_candidates(
 
 def _generate_title_text(pairs: list[tuple[str, str]]) -> str:
     """One short model call for auto-titles. Raises on provider failure (the caller swallows it)."""
-    resp, _profile, _reason = _get_chat_router().generate_with_fallback(
+    resp, _profile, _reason = tracked_generate(_get_chat_router(), "chat_title", 
         messages=[LLMMessage(role=role, content=content) for role, content in pairs],
         task_type="conversation_title",
         complexity="low",
@@ -2912,8 +2915,9 @@ def post_message(
     ctx: TenantContext = Depends(require_perm("conversation:write")),
 ):
     reply_payload: dict[str, Any] = {"reply_status": "unavailable"}
+    start_buffer()
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
+        conv = conn.execute("SELECT id, project_id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
         if not conv:
             raise ApiError(404, "NOT_FOUND", "Conversation not found")
 
@@ -2962,6 +2966,7 @@ def post_message(
             candidates = _extract_memory_candidates(conn, ctx.tenant_id, ctx.user_id, conversation_id, body.content, reply_text)
             if candidates:
                 reply_payload["memory_candidates_created"] = candidates
+        flush_usage(conn, tenant_id=ctx.tenant_id, user_id=ctx.user_id, project_id=str(conv["project_id"]))
 
     return ok_response(request, {"message_id": msg_id, "sequence_no": seq, "status": "accepted", **reply_payload}, status_code=202)
 
@@ -3500,6 +3505,8 @@ def revoke_integration(request: Request, integration_id: str, ctx: TenantContext
 def list_usage(request: Request, limit: int = Query(default=25, ge=1, le=100), ctx: TenantContext = Depends(require_perm("usage:read"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
         rows = [dict(r) for r in conn.execute("SELECT * FROM usage_records WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?", (ctx.tenant_id, limit)).fetchall()]
+    for row in rows:
+        row["purpose"] = purpose_of(row.get("agent_key"))  # what the call was for (chat_reply, chat_title, ..., task_run)
     return ok_response(request, {"items": rows, "next_cursor": None})
 
 
