@@ -1634,6 +1634,8 @@ def post_message(
     body: MessageCreateRequest,
     ctx: TenantContext = Depends(require_perm("conversation:write")),
 ):
+    if contains_secret(body.content):
+        raise ApiError(400, "VALIDATION_ERROR", "Secrets, passwords, or API keys cannot be sent to the AI model")
     reply_payload: dict[str, Any] = {"reply_status": "unavailable"}
     with db_session(tenant_id=ctx.tenant_id) as conn:
         conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
@@ -1646,8 +1648,6 @@ def post_message(
         ).fetchone()
         seq = int(seq_row["max_seq"]) + 1
         msg_id = str(uuid4())
-        if contains_secret(body.content):
-        raise ApiError(400, "VALIDATION_ERROR", "Secrets, passwords, or API keys cannot be sent to the AI model")
     now = utc_now()
         conn.execute(
             """
