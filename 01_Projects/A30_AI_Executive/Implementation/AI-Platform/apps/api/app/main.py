@@ -1145,7 +1145,7 @@ def admin_health(request: Request, ctx: TenantContext = Depends(get_current_cont
             for r in conn.execute("SELECT status, COUNT(*) AS cnt FROM tasks GROUP BY status").fetchall():
                 by_status[r["status"]] = by_status.get(r["status"], 0) + r["cnt"]
             completed_24h += conn.execute("SELECT COUNT(*) AS cnt FROM tasks WHERE status = 'completed' AND completed_at >= ?", (cutoff,)).fetchone()["cnt"]
-            failed_24h += conn.execute("SELECT COUNT(*) AS cnt FROM tasks WHERE status IN ('failed', 'dead') AND updated_at >= ?", (cutoff,)).fetchone()["cnt"]
+            failed_24h += conn.execute("SELECT COUNT(*) AS cnt FROM tasks WHERE status IN ('failed', 'expired') AND updated_at >= ?", (cutoff,)).fetchone()["cnt"]
             ts = conn.execute("SELECT MAX(completed_at) AS ts FROM tasks WHERE status = 'completed'").fetchone()["ts"]
             if ts and (last_completed is None or str(ts) > str(last_completed)):
                 last_completed = str(ts)
@@ -1838,6 +1838,46 @@ def cancel_task(
     return ok_response(request, {"id": task_id, "status": final_status, "cancel_requested_at": now}, status_code=202)
 
 
+@app.post("/api/v1/tasks/{task_id}/retry", status_code=202, summary="Retry a failed/expired/cancelled task", tags=["Tasks"])
+def retry_task(
+    request: Request,
+    task_id: str,
+    ctx: TenantContext = Depends(require_perm("task:write")),
+):
+    """Requeue a finished-unsuccessfully task: back to pending with locks,
+    retry scheduling and error detail cleared so the worker claims it fresh."""
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT status FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Task not found")
+        if row["status"] not in ("failed", "expired", "cancelled"):
+            raise ApiError(409, "CONFLICT", f"Only failed, expired or cancelled tasks can be retried (current: {row['status']})")
+        now = utc_now()
+        conn.execute(
+            """
+            UPDATE tasks
+            SET status = 'pending', error_detail = NULL, result = NULL, next_retry_at = NULL,
+                locked_by = NULL, locked_at = NULL, lock_expires_at = NULL, cancel_requested_at = NULL,
+                started_at = NULL, completed_at = NULL, updated_at = ?
+            WHERE id = ? AND tenant_id = ?
+            """,
+            (now, task_id, ctx.tenant_id),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="task.retried",
+            resource_type="task",
+            resource_id=task_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": task_id, "status": "pending"}, status_code=202)
+
+
 # ============================================================
 # Conversations & Messages
 # ============================================================
@@ -1951,13 +1991,17 @@ _TASK_STATUS_TRIGGERS = (
 
 _TASK_STATUS_LABELS = {
     "pending": "لسا ما بدت",
+    "queued": "بالطابور",
+    "planning": "عم تنخطط",
+    "awaiting_approval": "بانتظار موافقتك",
     "blocked": "محجوبة",
     "running": "عم تشتغل هلأ",
     "retrying": "عم تنعاد",
+    "verifying": "عم تنتحقق",
     "completed": "خلصت ✅",
     "failed": "فشلت ❌",
-    "canceled": "ملغية",
-    "dead": "توقفت نهائياً",
+    "cancelled": "ملغية",
+    "expired": "انتهت مهلتها",
 }
 
 
@@ -1969,7 +2013,7 @@ def _task_status_reply(conn: Any, tenant_id: str, user_id: str, message: str) ->
     if not any(trig in normalized for trig in _TASK_STATUS_TRIGGERS):
         return None
     rows = conn.execute(
-        "SELECT title, status, result FROM tasks WHERE tenant_id = ? AND created_by = ? ORDER BY created_at DESC LIMIT 5",
+        "SELECT title, status, result, error_detail FROM tasks WHERE tenant_id = ? AND created_by = ? ORDER BY created_at DESC LIMIT 5",
         (tenant_id, user_id),
     ).fetchall()
     if not rows:
@@ -1978,6 +2022,16 @@ def _task_status_reply(conn: Any, tenant_id: str, user_id: str, message: str) ->
     for r in rows:
         label = _TASK_STATUS_LABELS.get(str(r["status"]), str(r["status"]))
         line = f"- {r['title']}: {label}"
+        if str(r["status"]) in ("failed", "expired"):
+            err_line = ""
+            try:
+                raw_err = r["error_detail"] if "error_detail" in r.keys() else None
+                parsed_err = raw_err if isinstance(raw_err, dict) else json.loads(raw_err or "{}")
+                err_line = str(parsed_err.get("error") or parsed_err.get("reason") or "").strip()
+            except Exception:
+                err_line = ""
+            if err_line:
+                line += f"\n  السبب: {err_line[:160]}"
         if str(r["status"]) == "completed":
             try:
                 raw_result = r["result"]
