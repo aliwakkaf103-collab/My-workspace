@@ -28,22 +28,22 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 - [ ] B05 Email-delivery log panel (mail_deliveries) — verify (merged+deployed 47f121c, B3)
 - [ ] B06 Integration health panel (Gmail token expiry) — verify (merged+deployed 47f121c, B3)
 - [ ] B07 Budget/usage overview per tenant — verify (merged+deployed 47f121c, B3)
-- [ ] B08 Emergency-stop switch UI — building (B3)
+- [ ] B08 Emergency-stop switch UI — verify (merged+deployed 924ff86, B3)
 - [ ] B09 Rules editor (soc/rules) — verify (merged+deployed 47f121c, B3)
 - [ ] B10 Weekly security digest generator — verify (merged+deployed 47f121c, B3)
 
 ## Lane C: Subscriber dashboards  (owns: `apps/web/src/subscriber/*`)
 
-- [ ] C01 Own tasks overview — building (B3)
-- [ ] C02 Own budget card — building (B3)
-- [ ] C03 Own memory browser — building (B3)
-- [ ] C04 Own documents list — building (B3)
-- [ ] C05 Own integrations page — building (B3)
-- [ ] C06 Own notifications center — building (B3)
-- [ ] C07 Own usage chart — building (B3)
-- [ ] C08 Own agents list — building (B3)
-- [ ] C09 Profile + language settings — building (B3)
-- [ ] C10 Data export request — building (B3)
+- [x] C01 Own tasks overview — live (merged+deployed 924ff86, B3; probed 2026-12-03: مساحتي accordion collapsed-by-default, expand works, real counts, 390px)
+- [x] C02 Own budget card — live (merged+deployed 924ff86, B3; probed 2026-12-03: مساحتي accordion collapsed-by-default, expand works, real counts, 390px)
+- [x] C03 Own memory browser — live (merged+deployed 924ff86, B3; probed 2026-12-03: مساحتي accordion collapsed-by-default, expand works, real counts, 390px)
+- [x] C04 Own documents list — live (merged+deployed 924ff86, B3; probed 2026-12-03: مساحتي accordion collapsed-by-default, expand works, real counts, 390px)
+- [x] C05 Own integrations page — live (merged+deployed 924ff86, B3; probed 2026-12-03: مساحتي accordion collapsed-by-default, expand works, real counts, 390px)
+- [x] C06 Own notifications center — live (merged+deployed 924ff86, B3; probed 2026-12-03: مساحتي accordion collapsed-by-default, expand works, real counts, 390px)
+- [x] C07 Own usage chart — live (merged+deployed 924ff86, B3; probed 2026-12-03: مساحتي accordion collapsed-by-default, expand works, real counts, 390px)
+- [x] C08 Own agents list — live (merged+deployed 924ff86, B3; probed 2026-12-03: مساحتي accordion collapsed-by-default, expand works, real counts, 390px)
+- [x] C09 Profile + language settings — live (merged+deployed 924ff86, B3; probed 2026-12-03: مساحتي accordion collapsed-by-default, expand works, real counts, 390px)
+- [x] C10 Data export request — live (merged+deployed 924ff86, B3; probed 2026-12-03: مساحتي accordion collapsed-by-default, expand works, real counts, 390px)
 
 ## Lane D: Chat experience  (owns: `apps/web/src/chat/*, apps/api/app/services/chat*`)
 
@@ -51,7 +51,7 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 - [ ] D02 Streaming replies — queued
 - [ ] D03 Arabic RTL composer polish — queued
 - [ ] D04 Voice-note input (browser MediaRecorder) — queued
-- [ ] D05 Message search — queued
+- [x] D05 Message search — live (merged 7a6316e, deployed 924ff86; probed 2026-12-03: Arabic content search, text+ai)
 - [ ] D06 Conversation rename/archive — queued
 - [ ] D07 Persona tone tuning (Syrian dialect, short/warm) — queued
 - [ ] D08 Attachment upload in chat — queued
@@ -60,8 +60,8 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 
 ## Lane E: Memory & knowledge  (owns: `apps/api/app/services/memory*, packages/domain/memory*`)
 
-- [ ] E01 Memory auto-curation tuning — building (B2)
-- [ ] E02 Memory correction API — building (B2)
+- [ ] E01 Memory auto-curation tuning — verify (merged+deployed 924ff86, B2)
+- [ ] E02 Memory correction API — verify (merged+deployed 924ff86, B2)
 - [ ] E03 Memory export — verify (merged+deployed 08dc7ae, B2)
 - [ ] E04 Memory retention policy job — verify (merged+deployed 08dc7ae, B2)
 - [ ] E05 Embedding backfill job (gemini-embedding-001) — verify (merged+deployed 08dc7ae, B2)
@@ -74,7 +74,7 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 ## Lane F: Agents & skills  (owns: `apps/worker/*, apps/skill_runner/*`)
 
 - [ ] F01 Agent catalog manifests validation — verify (merged+deployed 08dc7ae, B2)
-- [ ] F02 Skill sandbox limits audit — building (B2)
+- [ ] F02 Skill sandbox limits audit — verify (merged+deployed 924ff86, B2)
 - [ ] F03 Worker heartbeat dashboard feed — verify (merged+deployed 08dc7ae, B2)
 - [ ] F04 Stale-agent recovery test — verify (merged+deployed 08dc7ae, B2)
 - [ ] F05 Tool gateway allowlist review — verify (merged+deployed 08dc7ae, B2)
@@ -99,8 +99,8 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 
 ## Lane H: Platform, deploy & reliability  (owns: `render.yaml, scripts/*, .github/*`)
 
-- [ ] H01 Post-deploy smoke with auth token — building (B2)
-- [ ] H02 Auto-deploy trigger via Render API script — building (B2)
+- [ ] H01 Post-deploy smoke with auth token — verify (merged+deployed 924ff86, B2)
+- [ ] H02 Auto-deploy trigger via Render API script — verify (merged+deployed 924ff86, B2)
 - [ ] H03 Free-tier keepalive/cold-start mitigation — verify (merged+deployed 24219e0, B2)
 - [ ] H04 Structured error budget report — verify (merged+deployed 24219e0, B2)
 - [ ] H05 Log redaction test — verify (merged+deployed 08dc7ae, B2)
@@ -113,7 +113,7 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 ## Lane I: Security hardening  (owns: `packages/policies/*, apps/api/app/security.py`)
 
 - [ ] I01 CSRF coverage test across mutating routes — verify (merged+deployed 24219e0, B2)
-- [ ] I02 Security headers review — building (B2)
+- [ ] I02 Security headers review — verify (merged+deployed 924ff86, B2)
 - [ ] I03 Secret-scan pre-push hook — verify (merged+deployed 24219e0, B2)
 - [ ] I04 RLS coverage test for new tables — verify (merged+deployed 24219e0, B2)
 - [ ] I05 Rate limiter on email-code verify — queued
