@@ -1,7 +1,7 @@
 # A30 AI Executive — Verification and Acceptance Plan
 
-- **Status:** P9.3 is deployed as a live Render prototype; selected CI gates pass, while full A30 production acceptance remains incomplete
-- **Date:** 2026-11-29
+- **Status:** Main prototype is live and current main CI/uptime pass; PR #49 exact-head CI passes, while full A30 production acceptance remains incomplete
+- **Date:** 2026-12-02
 - **Traceability:** [TRACEABILITY.md](TRACEABILITY.md)
 
 ## Existing prototype evidence (V5, 2026-11-23)
@@ -525,3 +525,31 @@ The database cutover and basic production frontend/API connectivity are verified
 - Create the first project through the authenticated UI after the API is available; production currently has zero projects.
 - Obtain an independent review of PR #49 and complete rollback/monitoring/load/security acceptance before merge or production deployment.
 - The old Render Postgres Free source expires on 2026-12-24. The PR branch now removes it as a runtime dependency after the verified Neon migration marker, but that fix is not deployed until merged. Preserve the source until off-site backup/restore is verified.
+
+
+## Latest exact-head validation and production recheck — 2026-12-02 UTC
+
+### GitHub and CI
+
+- Current main: `ad163866487746a18c64d3a16af6cb26b9974907`; source-validation run [46815100833](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46815100833) completed successfully with all six jobs.
+- PR #49 exact head: `7691ed13c335f2e5d769288818046741728c9789`; run [46816260749](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46816260749) completed successfully with all six jobs.
+- Python unit/contract/security suite: 129 tests passed. NATS JetStream integration: 4 tests passed. PostgreSQL migrations/tenant RLS, Web production build/Playwright, Android Kotlin/APK, dependency/secret/container security, and workspace source validation all passed.
+- Android artifact `a30-workspace-android-apks` (ID `15574305042`) and R8 mapping artifact (ID `15573821761`) were uploaded. The optional owner release-keystore restore step was skipped; this does not establish production signing or physical-device acceptance.
+- PR #49 remains open/unmerged, has no submitted reviews or inline review threads, and is 125 commits ahead / 2 behind current main. GitHub reports it mergeable, but its exact-head CI did not include the two later main commits from PR #50. Reconcile and revalidate the combined tree before any merge.
+
+### Integrity regression fixed and validated
+
+- `dead_letter_outbox_message` now compares the received broker payload with the canonical tenant-scoped outbox payload before marking the source row dead-lettered.
+- A mismatched payload with a reused event ID is recorded under a SHA-256 dedupe key without suppressing the canonical outbox event. The regression test verifies that the canonical payload remains replayable after duplicate tampered deliveries.
+- This change is PR-only. No production migration or event consumer was deployed.
+
+### Live deployment and database evidence
+
+- Cloudflare Pages production deployment `91df450c-414a-438a-9a5b-4e65c8ce3c29` succeeded from main `ad163866...`. Uptime run [46815100836](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46815100836) verified Pages homepage HTTP 200, Render API readiness HTTP 200 after one cold-start timeout/retry, and Pages API proxy HTTP 200.
+- Neon read-only state: completed migration marker from `a30_ai_platform_db`, 33 tables, Alembic `0011_user_token_version`. Aggregate counts: 5 users, 5 tenants, 5 memberships, 4 projects, 4 tasks, 0 notifications, 8 outbox events; all 8 are marked published. These global counts do not establish the active tenant's project state.
+- Production has no `inbox_events` or `event_dead_letters` tables and no `consumer_acknowledged_at`, `stream_message_id`, or `dead_lettered_at` outbox columns. PR #49 migrations `0012`–`0014` remain unapplied. No production data/schema was changed.
+- Render admin configuration was not inspected because no workspace was selected. Main's current startup code still requires the Render source `MIGRATION_DATABASE_URL`; the PR #49 fix that removes that dependency after the verified Neon marker is not deployed.
+
+### Release boundary
+
+No production NATS/JetStream, event consumer, privileged dead-letter review path, approved email provider/delivery, independent always-on worker, Android release signing/device acceptance, measured monitoring/RPO/RTO, independent penetration/load testing, or final release acceptance is evidenced. The R2 backup workflow is only in the unmerged PR branch and has not run; owner-deferred off-site encrypted backup/restore remains deferred. The recorded Render PostgreSQL Free source expiry is 2026-12-24 and must be rechecked through the authorized Render workspace before action.

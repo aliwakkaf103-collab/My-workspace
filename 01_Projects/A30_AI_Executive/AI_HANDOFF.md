@@ -819,3 +819,45 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Create the first project through the authenticated UI after the API is available; production currently has zero projects.
 - Obtain an independent review of PR #49 and complete rollback/monitoring/load/security acceptance before merge or production deployment.
 - The old Render Postgres Free source expires on 2026-12-24. The PR branch now removes it as a runtime dependency after the verified Neon migration marker, but that fix is not deployed until merged. Preserve the source until off-site backup/restore is verified.
+
+
+## Continuation checkpoint — 2026-12-02 05:25 UTC
+
+### Canonical Git state and review candidate
+
+- Canonical private repository: `aliwakkaf103-collab/My-workspace`.
+- Current `main`: `ad163866487746a18c64d3a16af6cb26b9974907`. Main source-validation run [46815100833](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46815100833) completed successfully with all six jobs.
+- PR [#49](https://github.com/aliwakkaf103-collab/My-workspace/pull/49) remains open, unmerged, and mergeable. Exact head: `7691ed13c335f2e5d769288818046741728c9789`. Exact-head run [46816260749](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46816260749) completed successfully with all six jobs: Python unit/contract/security, PostgreSQL migrations/RLS, Web production build/Playwright, Android Kotlin/APK, dependency/secret/container security, and workspace source validation. Python reported 129 tests; the local NATS JetStream integration suite reported 4 tests. The Android optional release-keystore restore was skipped; debug/release APK artifacts and the R8 mapping were uploaded (artifact IDs `15574305042` and `15573821761`). This is CI evidence, not signed release or device acceptance.
+- PR #49 has no submitted reviews or inline review threads. PRs #47 and #48 remain open and divergent; #49 consolidates their retrieval/event-delivery work. Do not merge #47 or #48 separately.
+- PR #49 is 125 commits ahead and 2 commits behind current `main`; merge base is `90271c14cbd1bb642d9377fe056a95719552ba74`. GitHub currently reports it mergeable, but the PR-head CI run did not test a tree containing the later main commit from PR #50. Reconcile/revalidate the combined tree before any merge. Do not merge or deploy PR #49 while the release gates below remain open.
+- PR #50 is merged on main as `ad163866...`; it includes the PostgreSQL role/GUC context restoration after commit/rollback and related worker/audit/model-router fixes. PR #49's branch has not been synchronized to those two main commits.
+
+### Verified engineering change in this run
+
+- Hardened `dead_letter_outbox_message` in `apps/worker/worker/main.py`: it now fetches the canonical outbox payload under tenant RLS and compares it with the received broker payload before marking the source row dead-lettered.
+- If the payload matches, normal terminal dead-letter handling continues. If the broker payload reuses a valid event ID but differs from the canonical outbox payload, the mismatched message is recorded using a SHA-256 deduplication key and the canonical outbox row remains eligible for replay. This prevents a tampered/poison message from suppressing a legitimate event.
+- Added `test_12_dead_letter_mismatched_payload_does_not_suppress_outbox` in `tests/unit/test_worker_concurrency_p2.py`. It verifies duplicate mismatch recording is idempotent, the source outbox is not marked dead-lettered, and the canonical payload can still be replayed.
+- Code commit: `51e4f05337360ed4b786c79ad667017d19ec8119`; regression test and final assertion commits: `0e4a4ffbf3d6268367f1fbe51d969141528a3642` and `7691ed13c335f2e5d769288818046741728c9789`.
+- PR #49 description was updated to include this integrity guard. No production data, schema, credentials, service configuration, or deployment was changed.
+
+### Main deployment and uptime evidence
+
+- Cloudflare Pages project `a30-ai-executive` is connected to My-workspace `main`; production deployment `91df450c-414a-438a-9a5b-4e65c8ce3c29` succeeded from main commit `ad163866...`. Canonical URL: https://a30-ai-executive.pages.dev. PR preview deployments are disabled, so PR #49 was not deployed.
+- Uptime run [46815100836](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46815100836) passed. Its logs show Cloudflare Pages homepage HTTP 200, Render API `/api/v1/readyz` HTTP 200 after one 30-second timeout and retry, and Pages same-origin API proxy HTTP 200 with `status=ready`. This is a point-in-time availability check; it does not establish an always-on worker or authenticated user journey.
+- Render admin settings/logs were not inspected because the Render workspace has not been selected. No Render configuration was changed.
+
+### Neon production read-only state
+
+- Neon project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated`.
+- Migration marker: `completed`, source `a30_ai_platform_db`, 33 tables; Alembic revision `0011_user_token_version`.
+- Aggregate counts: users 5, tenants 5, tenant memberships 5, projects 4, tasks 4, notifications 0, outbox events 8. All 8 outbox rows currently have `published_at` set. These are global counts; they do not identify which tenant owns a project.
+- `inbox_events` and `event_dead_letters` are absent. The production `outbox_events` table also lacks `consumer_acknowledged_at`, `stream_message_id`, and `dead_lettered_at`. Therefore migrations `0012`–`0014` remain PR-only and no durable JetStream consumer/notification path is deployed. No production schema or rows were changed in this run.
+- Main's current `render_entrypoint.py` still requires `MIGRATION_DATABASE_URL` from the Render source database even when the Neon target is configured. PR #49 contains a fix to allow startup after the verified Neon migration marker without the old source URL; it is not merged/deployed. The recorded Render PostgreSQL Free source expiry remains 2026-12-24.
+
+### Explicitly deferred and unresolved
+
+- The encrypted R2 backup workflow file exists only on PR #49; it is absent from `main`, no workflow run or R2 upload occurred, and no bucket/credentials were provisioned. Keep it disabled. The owner-deferred off-site encrypted backup/restore work was not started.
+- Production NATS/JetStream endpoint, stream, TLS credentials, and live event-path acceptance remain unprovisioned.
+- Privileged dead-letter review/replay tooling, verified email-provider approval and real delivery, independent always-on worker, Android owner signing and physical Galaxy A30/Android 11 acceptance, monitoring/alerting, independent security/load testing, restore acceptance, and final release approval remain open.
+- The Render Free PostgreSQL expiry decision must be addressed before 2026-12-24. Recheck its exact state through the authorized Render workspace before action.
+- No PR merge, production deployment, production migration, data mutation, paid service, subscription, credential access/change, provider signup, or backup execution occurred in this run.

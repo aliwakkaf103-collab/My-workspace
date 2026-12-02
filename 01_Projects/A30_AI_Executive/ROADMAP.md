@@ -4,6 +4,16 @@
 - **Planning principle:** prove a safe vertical slice before expanding the system
 - **Date:** 2026-12-01
 
+## Latest execution checkpoint — 2026-12-02 UTC
+
+- Canonical `main` is `ad163866487746a18c64d3a16af6cb26b9974907`; run [46815100833](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46815100833) passed all six validation jobs. Cloudflare Pages production deployment `91df450c-414a-438a-9a5b-4e65c8ce3c29` succeeded from that main commit; uptime run [46815100836](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46815100836) verified Pages homepage, direct Render API readiness, and Pages proxy HTTP 200 (the direct API first timed out during cold start, then succeeded on retry).
+- PR #49 remains open/unmerged at exact head `7691ed13c335f2e5d769288818046741728c9789`; exact-head CI [46816260749](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46816260749) passed all six jobs. The worker dead-letter path now compares the incoming payload to the canonical tenant-scoped outbox payload before marking the source row dead-lettered. Mismatches are recorded by SHA-256 and leave the canonical event replayable; a regression test covers the tampered-payload case.
+- PR #49 has no independent review yet and is 125 commits ahead / 2 behind current main. Main's PR #50 changes are not present in the PR branch; validate the combined tree before any future merge. PRs #47 and #48 remain open/divergent and must not be merged separately.
+- Read-only Neon state: migration marker completed from `a30_ai_platform_db`, 33 tables, Alembic `0011_user_token_version`; aggregate counts are 5 users, 5 tenants, 5 memberships, 4 projects, 4 tasks, 0 notifications, and 8 outbox rows marked published. These counts do not establish the active tenant's project state. `inbox_events`, `event_dead_letters`, and the PR #49 outbox acknowledgement/dead-letter columns are absent; migrations `0012`–`0014` are not applied.
+- Main's current startup code still requires the Render source `MIGRATION_DATABASE_URL`; PR #49 contains the post-migration-marker removal of that dependency but is not deployed. The recorded Render PostgreSQL Free source expires 2026-12-24. Render admin settings were not inspected because the workspace was not selected.
+- The R2 backup workflow exists only on PR #49 and is absent from main; no run/upload/bucket/credentials were created. Owner-deferred off-site encrypted backup/restore remains deferred. Production NATS, email delivery, independent worker, Android signing/device acceptance, privileged dead-letter review, monitoring/security/load/restore and release approval remain open.
+
+
 
 ## Latest execution checkpoint — 2026-12-01 UTC
 
