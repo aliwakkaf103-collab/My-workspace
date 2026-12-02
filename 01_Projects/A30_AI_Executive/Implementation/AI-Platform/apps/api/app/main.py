@@ -93,6 +93,7 @@ from contracts import (
     SkillCreateRequest,
     SkillExecuteRequest,
     SkillUpdateRequest,
+    GmailSendRequest,
     TaskCancelRequest,
     TaskCreateRequest,
 )
@@ -1219,6 +1220,33 @@ def admin_delete_account(request: Request, user_id: str, ctx: TenantContext = De
         conn.execute("DELETE FROM refresh_tokens WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
     return ok_response(request, {"id": user_id, "email": target["email"], "deleted": True})
+
+
+@app.post("/api/v1/admin/gmail/send", summary="Send an email via the owner's Gmail connection (lockdown allowlist only)", tags=["Admin"])
+def admin_gmail_send(request: Request, body: GmailSendRequest, ctx: TenantContext = Depends(get_current_context)):
+    """Owner-only Gmail send through the verified tenant connection. Every
+    attempt (sent/failed) is recorded in mail_deliveries. Used for the
+    owner-approved sends; nothing sends without an explicit call."""
+    from app.services.transactional_mail import _send_via_gmail_api, build_plain_message, gmail_connection_token
+
+    to_addr = body.to.strip()
+    if not to_addr or "@" not in to_addr:
+        raise ApiError(400, "VALIDATION_ERROR", "Valid recipient required")
+    with db_session() as conn:
+        conn.set_user_context(ctx.user_id)
+        me = conn.execute("SELECT email FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
+        if not me or me["email"].strip().lower() not in allowed_emails():
+            raise ApiError(403, "POLICY_DENIED", "Owner account only")
+        sender = str(me["email"]).strip().lower()
+        token = gmail_connection_token(conn)
+        if not token:
+            raise ApiError(409, "CONFLICT", "Gmail is not connected - complete the Google consent flow first")
+        message = build_plain_message(sender, to_addr, body.subject.strip(), body.body)
+        if not _send_via_gmail_api(token, message):
+            _record_mail_delivery(conn, recipient=to_addr, kind="compose", channel="gmail", status="failed", error="gmail api rejected the send")
+            raise ApiError(502, "UPSTREAM_ERROR", "Gmail API rejected the send")
+        _record_mail_delivery(conn, recipient=to_addr, kind="compose", channel="gmail", status="sent")
+    return ok_response(request, {"sent": True, "to": to_addr, "from": sender})
 
 
 # ============================================================

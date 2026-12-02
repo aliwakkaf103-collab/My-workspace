@@ -655,6 +655,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/gmail/send:
+    post:
+      tags:
+      - Admin
+      summary: Send an email via the owner's Gmail connection (lockdown allowlist only)
+      operationId: admin_gmail_send_api_v1_admin_gmail_send_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GmailSendRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/admin/health:
     get:
       tags:
@@ -6242,6 +6266,28 @@ components:
           title: Approval Status
           pattern: ^(draft|disabled)$
           type: string
+    GmailSendRequest:
+      title: GmailSendRequest
+      required:
+      - to
+      - body
+      type: object
+      properties:
+        to:
+          title: To
+          type: string
+          minLength: 3
+          maxLength: 320
+        subject:
+          title: Subject
+          type: string
+          maxLength: 200
+          default: ''
+        body:
+          title: Body
+          type: string
+          minLength: 1
+          maxLength: 20000
     TaskCancelRequest:
       title: TaskCancelRequest
       type: object

@@ -130,6 +130,21 @@ def _gmail_connection_token(conn: Any) -> str | None:
         return None
 
 
+def build_plain_message(sender: str, recipient: str, subject: str, body: str) -> EmailMessage:
+    """General-purpose plain-text message (compose + the owner-approved sends)."""
+    message = EmailMessage()
+    message["From"] = sender
+    message["To"] = recipient
+    message["Subject"] = subject
+    message.set_content(body)
+    return message
+
+
+def gmail_connection_token(conn: Any) -> str | None:
+    """Public wrapper around the owner Gmail send connection lookup."""
+    return _gmail_connection_token(conn)
+
+
 def _send_via_gmail_api(access_token: str, message: EmailMessage) -> bool:
     raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
     body = json.dumps({"raw": raw}).encode()
