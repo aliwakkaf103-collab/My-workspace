@@ -212,7 +212,7 @@ function DashboardApp() {
   };
 
   const hour = new Date().getHours();
-  const greetingKey = hour < 12 ? "greetingMorning" : hour < 18 ? "greetingAfternoon" : "greetingEvening";
+  const greetingKey = hour >= 5 && hour < 12 ? "greetingMorning" : hour >= 12 && hour < 18 ? "greetingAfternoon" : "greetingEvening"; // 00:00-04:59 counts as evening/night
   const firstName = displayName.trim().split(/\s+/)[0] || "";
   const pad = (n: number) => String(n).padStart(2, "0");
   const lastUpdatedText = lastLoadedAt ? `${t("lastUpdated")} ${pad(lastLoadedAt.getHours())}:${pad(lastLoadedAt.getMinutes())}` : "";
