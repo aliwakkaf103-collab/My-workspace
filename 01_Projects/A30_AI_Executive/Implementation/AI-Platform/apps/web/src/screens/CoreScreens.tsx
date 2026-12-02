@@ -114,13 +114,13 @@ export function ProjectsScreen({
                 <div key={id} style={{ border: "1px solid var(--border-subtle)", borderRadius: 10, padding: 12, display: "grid", gap: 10 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
                     <div style={{ display: "grid", gap: 5 }}>
-                      <strong>{String(project.name || "")}</strong>
+                      <strong dir="auto">{String(project.name || "")}</strong>
                       <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                         <Badge>{String(project.key || "")}</Badge>
                         {selected && <Badge tone="success">{t("activeProject")}</Badge>}
                         {!isActive && <Badge tone="warning">{t("archivedProject")}</Badge>}
                       </div>
-                      {project.description ? <span style={{ color: "var(--text-secondary)", fontSize: 13 }}>{String(project.description)}</span> : null}
+                      {project.description ? <span style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{String(project.description)}</span> : null}
                     </div>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       <Button variant="secondary" disabled={!isActive || selected} onClick={() => onSelectProject(id)}>{t("setActiveProject")}</Button>
@@ -164,10 +164,10 @@ function PlatformHealthCard() {
   const tasks = (health.tasks as Record<string, unknown>) || {};
   return (
     <Card title={t("healthTitle")}>
-      <p>{t("healthCommit")}: <strong>{String(health.git_commit || "-")}</strong></p>
-      <p>{t("healthCompleted24")}: <strong>{String(tasks.completed_24h ?? 0)}</strong> · {t("healthFailed24")}: <strong>{String(tasks.failed_24h ?? 0)}</strong></p>
-      <p>{t("healthMessages24")}: <strong>{String(health.messages_24h ?? 0)}</strong> · {t("healthOutbox")}: <strong>{String(health.outbox_pending ?? 0)}</strong></p>
-      <p>{t("healthAccounts")}: <strong>{String(health.accounts ?? 0)}</strong></p>
+      <p>{t("healthCommit")}: <strong dir="auto">{String(health.git_commit || "-")}</strong></p>
+      <p>{t("healthCompleted24")}: <strong dir="auto">{String(tasks.completed_24h ?? 0)}</strong> · {t("healthFailed24")}: <strong dir="auto">{String(tasks.failed_24h ?? 0)}</strong></p>
+      <p>{t("healthMessages24")}: <strong dir="auto">{String(health.messages_24h ?? 0)}</strong> · {t("healthOutbox")}: <strong dir="auto">{String(health.outbox_pending ?? 0)}</strong></p>
+      <p>{t("healthAccounts")}: <strong dir="auto">{String(health.accounts ?? 0)}</strong></p>
     </Card>
   );
 }
@@ -243,7 +243,7 @@ function PendingApprovalsCard({
         pending.slice(0, 3).map((a) => (
           <div key={String(a.id)} className="approval-row">
             <div className="approval-info">
-              <strong>{String(a.action_type)}</strong>
+              <strong dir="auto">{String(a.action_type)}</strong>
               <Badge tone="warning">{String(a.risk_level)}</Badge>
               <span className="muted-text small">{relativeTime(a.created_at, t, lang)}</span>
             </div>
@@ -295,7 +295,7 @@ function RecentActivityCard({ audits }: { audits: Record<string, unknown>[] }) {
           return (
             <div key={String(row.id)} className="activity-row">
               <span className="activity-dot" style={{ background: tone }} aria-hidden="true" />
-              <span className="activity-text">{String(row.action || "")} · {String(row.resource_type || "")}</span>
+              <span className="activity-text" dir="auto">{String(row.action || "")} · {String(row.resource_type || "")}</span>
               <span className="muted-text small">{relativeTime(row.occurred_at, t, lang)}</span>
             </div>
           );
@@ -396,7 +396,7 @@ export function TasksScreen({
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "10px 4px" }}>
         {res && Boolean(res.summary) && (
-          <div style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, whiteSpace: "pre-wrap" }}>{String(res.summary)}</div>
+          <div style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, whiteSpace: "pre-wrap" }} dir="auto">{String(res.summary)}</div>
         )}
         {res && (
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -489,7 +489,7 @@ export function TasksScreen({
                 return (
                   <React.Fragment key={String(tk.id)}>
                     <tr onClick={() => setExpandedId(expanded ? null : String(tk.id))} style={{ cursor: "pointer" }}>
-                      <td data-label="Title">{String(tk.title)}</td>
+                      <td data-label="Title" dir="auto">{String(tk.title)}</td>
                       <td data-label="Type"><Badge>{String(tk.task_type)}</Badge></td>
                       <td data-label="Status"><Badge tone={tk.status === "completed" ? "success" : tk.status === "failed" ? "danger" : "warning"}>{String(tk.status)}</Badge></td>
                       <td data-label="Actions">
@@ -546,8 +546,8 @@ export function AgentsScreen({
         <div className="grid-cards">
           {catalog.map((ag) => (
             <div key={String(ag.agent_key)} style={{ background: "var(--bg-elevated)", padding: 14, borderRadius: 8, border: "1px solid var(--border-subtle)" }}>
-              <strong>{String(ag.name_ar || ag.agent_key)}</strong>
-              <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>{String(ag.responsibility)}</p>
+              <strong dir="auto">{String(ag.name_ar || ag.agent_key)}</strong>
+              <p style={{ fontSize: 13, color: "var(--text-secondary)" }} dir="auto">{String(ag.responsibility)}</p>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <Badge>max ${String(ag.max_cost_usd)}</Badge>
                 <Badge>{String(ag.default_complexity)}</Badge>

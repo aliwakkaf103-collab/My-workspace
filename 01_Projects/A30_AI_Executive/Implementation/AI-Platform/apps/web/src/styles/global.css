@@ -1338,3 +1338,47 @@ a {
   0%, 100% { box-shadow: 0 0 0 0 var(--tint-danger); }
   50% { box-shadow: 0 0 0 6px var(--tint-danger); }
 }
+
+/* ---- Notifications: each paragraph isolates its own direction (no stray leading period in RTL) ---- */
+.notif-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.notif-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.notif-title,
+.notif-body {
+  margin: 0;
+  text-align: start;
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+}
+
+.notif-title {
+  font-weight: 700;
+}
+
+.notif-body {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.notif-unread .notif-title::before {
+  content: "";
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
