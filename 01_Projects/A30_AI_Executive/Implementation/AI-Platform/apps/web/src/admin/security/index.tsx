@@ -6,6 +6,7 @@ import { IncidentsBoard } from "./IncidentsBoard";
 import { IntegrationHealthPanel } from "./IntegrationHealthPanel";
 import { LoginHeatmapPanel } from "./LoginHeatmapPanel";
 import { RateLimitPanel } from "./RateLimitPanel";
+import { RulesEditorPanel } from "./RulesEditorPanel";
 
 /**
  * Lane B registry: super-admin security panels mounted under the SOC screen.
@@ -17,6 +18,7 @@ export function AdminSecurityPanels() {
       <IncidentsBoard />
       <LoginHeatmapPanel />
       <IntegrationHealthPanel />
+      <RulesEditorPanel />
       <RateLimitPanel />
       <BudgetOverviewPanel />
       <AuditExplorerPanel />
