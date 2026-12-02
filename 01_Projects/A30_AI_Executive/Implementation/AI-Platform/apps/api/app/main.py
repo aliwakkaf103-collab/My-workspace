@@ -1784,6 +1784,34 @@ def _extract_memory_candidates(
         return 0
 
 
+@app.delete("/api/v1/conversations/{conversation_id}", summary="Delete conversation and its messages", tags=["Conversations"])
+def delete_conversation(
+    request: Request,
+    conversation_id: str,
+    ctx: TenantContext = Depends(require_perm("conversation:write")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
+        if not conv:
+            raise ApiError(404, "NOT_FOUND", "Conversation not found")
+        # messages.conversation_id is ON DELETE RESTRICT, so messages go first.
+        conn.execute("DELETE FROM messages WHERE tenant_id = ? AND conversation_id = ?", (ctx.tenant_id, conversation_id))
+        conn.execute("DELETE FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id))
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="conversation.deleted",
+            resource_type="conversation",
+            resource_id=conversation_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": conversation_id, "deleted": True})
+
+
 @app.post("/api/v1/conversations/{conversation_id}/messages", status_code=202, summary="Post message", tags=["Conversations"])
 def post_message(
     request: Request,

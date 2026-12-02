@@ -213,11 +213,13 @@ export function ConversationsScreen({
   const [messages, setMessages] = useState<Record<string, unknown>[]>([]);
   const [content, setContent] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     setSelectedId("");
     setMessages([]);
     setError(null);
+    setConfirmDeleteId(null);
   }, [projectId]);
 
   async function selectConv(id: string) {
@@ -238,6 +240,22 @@ export function ConversationsScreen({
       setTitle("");
       await onReload();
       await selectConv(created.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+    }
+  }
+
+  async function handleDeleteConv() {
+    if (!confirmDeleteId) return;
+    setError(null);
+    try {
+      await apiFetch(`/conversations/${confirmDeleteId}`, { method: "DELETE" });
+      if (selectedId === confirmDeleteId) {
+        setSelectedId("");
+        setMessages([]);
+      }
+      setConfirmDeleteId(null);
+      await onReload();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
     }
@@ -265,13 +283,15 @@ export function ConversationsScreen({
         </form>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
           {conversations.map((c) => (
-            <Button
-              key={String(c.id)}
-              variant={selectedId === String(c.id) ? "primary" : "secondary"}
-              onClick={() => selectConv(String(c.id))}
-            >
-              {String(c.title)}
-            </Button>
+            <span key={String(c.id)} style={{ display: "inline-flex", gap: 4 }}>
+              <Button
+                variant={selectedId === String(c.id) ? "primary" : "secondary"}
+                onClick={() => selectConv(String(c.id))}
+              >
+                {String(c.title)}
+              </Button>
+              <Button variant="danger" onClick={() => setConfirmDeleteId(String(c.id))} title={t("delete")}>×</Button>
+            </span>
           ))}
         </div>
         {selectedId && (
@@ -289,6 +309,15 @@ export function ConversationsScreen({
             </form>
           </div>
         )}
+        <ConfirmDialog
+          open={confirmDeleteId !== null}
+          title={t("confirmSensitiveTitle")}
+          message={t("confirmDeleteMsg")}
+          confirmLabel={t("confirm")}
+          cancelLabel={t("cancel")}
+          onCancel={() => setConfirmDeleteId(null)}
+          onConfirm={handleDeleteConv}
+        />
       </Card>
     </div>
   );
