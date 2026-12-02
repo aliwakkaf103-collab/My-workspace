@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, ApiList } from "../api/client";
+import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, ConfirmDialog, StateBanner } from "../components/ui";
 import { IconCaret, IconChat, IconClose } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
@@ -383,7 +384,7 @@ export function ConversationsScreen({
               <span>{t("back")}</span>
             </button>
             {renameTarget && renameTarget.id === selectedId ? (
-              <form onSubmit={submitRename} className="conv-rename-form">
+              <form onSubmit={guardedSubmit("conv:submitRename:1", submitRename)} className="conv-rename-form">
                 <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id: selectedId, value: e.target.value })} aria-label={t("renameConv")} />
                 <Button type="submit" className="btn btn-primary btn-mini" disabled={!renameTarget.value.trim()}>{t("save")}</Button>
                 <Button type="button" variant="secondary" className="btn btn-secondary btn-mini" onClick={() => setRenameTarget(null)}>{t("cancel")}</Button>
@@ -428,7 +429,7 @@ export function ConversationsScreen({
             )}
           </div>
           <AttachmentChips items={pendingAtts} onRemove={removePending} />
-          <form onSubmit={handleSend} className="conv-composer">
+          <form onSubmit={guardedSubmit("conv:handleSend:2", handleSend)} className="conv-composer">
             <AttachButton disabled={!projectId || sending} onFiles={addAttachmentFiles} />
             <VoiceRecorderButton
               disabled={!projectId || sending}
@@ -492,7 +493,7 @@ export function ConversationsScreen({
               return (
                 <div key={id} className="conv-row">
                   {renaming ? (
-                    <form onSubmit={submitRename} className="conv-rename-form conv-rename-row">
+                    <form onSubmit={guardedSubmit("conv:submitRename:3", submitRename)} className="conv-rename-form conv-rename-row">
                       <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id, value: e.target.value })} aria-label={t("renameConv")} />
                       <Button type="submit" className="btn btn-primary btn-mini" disabled={!renameTarget.value.trim()}>{t("save")}</Button>
                       <button type="button" className="icon-btn" aria-label={t("cancel")} onClick={() => setRenameTarget(null)}><IconClose /></button>
