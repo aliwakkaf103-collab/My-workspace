@@ -524,9 +524,9 @@ export function AuditAndAdminScreens({
         </label>
         <label>
           <span>{t("themeLabel")}</span>
-          <select className="select" value={theme} onChange={(e) => setTheme(e.target.value as "dark" | "light")}>
-            <option value="dark">{t("themeDark")}</option>
-            <option value="light">{t("themeLight")}</option>
+          <select className="select" value={theme} onChange={(e) => setTheme(e.target.value as "day" | "night")}>
+            <option value="night">{t("themeDark")}</option>
+            <option value="day">{t("themeLight")}</option>
           </select>
         </label>
       </div>

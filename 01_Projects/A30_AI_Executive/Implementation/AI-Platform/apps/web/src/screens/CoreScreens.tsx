@@ -173,11 +173,11 @@ function PlatformHealthCard() {
 
 function BudgetBar({ label, spend, limit, warn, critical }: { label: string; spend: number; limit: number; warn: number; critical: number }) {
   const pct = limit > 0 ? Math.min(100, (spend / limit) * 100) : 0;
-  const color = pct >= critical ? "#dc2626" : pct >= warn ? "#d97706" : "#16a34a";
+  const color = pct >= critical ? "var(--danger)" : pct >= warn ? "var(--warning)" : "var(--success)";
   return (
     <div style={{ marginBottom: 8 }}>
       <p style={{ margin: "0 0 4px" }}>{label}: <strong>${spend.toFixed(4)}</strong> / ${limit}</p>
-      <div style={{ height: 6, borderRadius: 3, background: "var(--border, #333)" }}>
+      <div style={{ height: 6, borderRadius: 3, background: "var(--border)" }}>
         <div style={{ height: 6, borderRadius: 3, width: pct + "%", background: color, transition: "width .4s" }} />
       </div>
     </div>
@@ -202,7 +202,7 @@ function LiveBudgetCard({ initial }: { initial: Record<string, unknown> | null }
     <Card title={t("chartUsageTitle")}>
       <BudgetBar label={t("dailySpend")} spend={Number(budget?.daily_spend_usd ?? 0)} limit={Number(budget?.daily_limit_usd ?? 10)} warn={warn} critical={critical} />
       <BudgetBar label={t("monthlySpend")} spend={Number(budget?.monthly_spend_usd ?? 0)} limit={Number(budget?.monthly_limit_usd ?? 200)} warn={warn} critical={critical} />
-      <p style={{ color: "#16a34a", fontSize: 11, margin: 0 }}>● {t("liveNow")}</p>
+      <p style={{ color: "var(--success)", fontSize: 11, margin: 0 }}>● {t("liveNow")}</p>
     </Card>
   );
 }
@@ -232,11 +232,11 @@ export function DashboardScreen({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div className="grid-cards">
-        <Card title={t("kpiProjects")}><strong style={{ fontSize: 28 }}>{projects.length}</strong></Card>
-        <Card title={t("kpiAgents")}><strong style={{ fontSize: 28 }}>{agents.length}</strong></Card>
-        <Card title={t("kpiTasks")}><strong style={{ fontSize: 28 }}>{tasks.length}</strong></Card>
+        <Card title={t("kpiProjects")}><strong style={{ fontSize: 24, fontWeight: 800, color: "var(--accent)" }}>{projects.length}</strong></Card>
+        <Card title={t("kpiAgents")}><strong style={{ fontSize: 24, fontWeight: 800, color: "var(--accent)" }}>{agents.length}</strong></Card>
+        <Card title={t("kpiTasks")}><strong style={{ fontSize: 24, fontWeight: 800, color: "var(--accent)" }}>{tasks.length}</strong></Card>
         <Card title={t("kpiApprovals")}>
-          <strong style={{ fontSize: 28 }}>{approvals.filter((a) => a.status === "pending").length}</strong>
+          <strong style={{ fontSize: 24, fontWeight: 800, color: "var(--accent)" }}>{approvals.filter((a) => a.status === "pending").length}</strong>
         </Card>
       </div>
       <div className="grid-cards">
@@ -443,7 +443,7 @@ export function TasksScreen({
           </div>
         )}
         {err && (
-          <div style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, color: "var(--danger, #d33)", whiteSpace: "pre-wrap" }}>
+          <div style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, color: "var(--danger)", whiteSpace: "pre-wrap" }}>
             {String(err.reason || err.error || JSON.stringify(err))}
           </div>
         )}
