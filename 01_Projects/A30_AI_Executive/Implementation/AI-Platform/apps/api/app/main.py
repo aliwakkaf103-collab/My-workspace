@@ -73,6 +73,7 @@ from contracts import (
     EmailCodeVerifyRequest,
     GoogleSignInCallbackRequest,
     IntegrationCreateRequest,
+    InviteCreateRequest,
     LogoutRequest,
     OAuthCallbackRequest,
     OAuthConnectRequest,
@@ -340,14 +341,28 @@ def _clear_auth_cookies(response: Response) -> None:
 
 @app.post("/api/v1/auth/register", status_code=201, summary="Register user and workspace", tags=["Auth"])
 def register_account(request: Request, body: RegisterRequest):
-    if not email_allowed(body.email):
-        raise ApiError(403, "REGISTRATION_CLOSED", "Registration is temporarily closed")
     email = body.email.strip().lower()
     now = utc_now()
     user_id = str(uuid4())
     tenant_id = str(uuid4())
     project_id = str(uuid4())
+    invite_row = None
     with db_session() as conn:
+        if not email_allowed(email):
+            # Registration is closed unless the caller holds a valid invite code.
+            if not body.invite_code:
+                raise ApiError(403, "REGISTRATION_CLOSED", "Registration is temporarily closed")
+            invite_row = conn.execute(
+                "SELECT * FROM invite_codes WHERE code_hash = ?",
+                (hash_token(body.invite_code.strip()),),
+            ).fetchone()
+            if (
+                not invite_row
+                or invite_row["revoked_at"]
+                or int(invite_row["uses"] or 0) >= int(invite_row["max_uses"] or 1)
+                or (invite_row["expires_at"] and str(invite_row["expires_at"]) < now)
+            ):
+                raise ApiError(403, "REGISTRATION_CLOSED", "Registration is temporarily closed")
         if conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone():
             raise ApiError(409, "CONFLICT", "Email is already registered")
         if conn.execute("SELECT id FROM tenants WHERE slug = ?", (body.tenant_slug,)).fetchone():
@@ -358,9 +373,20 @@ def register_account(request: Request, body: RegisterRequest):
             (tenant_id, body.tenant_slug, body.tenant_name, now, now),
         )
         conn.execute(
-            "INSERT INTO users (id, email, display_name, password_hash, mfa_enabled, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'active', ?, ?)",
-            (user_id, email, body.display_name, hash_password(body.password), False if conn.dialect == "postgresql" else 0, now, now),
+            "INSERT INTO users (id, email, display_name, password_hash, mfa_enabled, status, invited, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)",
+            (
+                user_id,
+                email,
+                body.display_name,
+                hash_password(body.password),
+                False if conn.dialect == "postgresql" else 0,
+                (True if conn.dialect == "postgresql" else 1) if invite_row else (False if conn.dialect == "postgresql" else 0),
+                now,
+                now,
+            ),
         )
+        if invite_row:
+            conn.execute("UPDATE invite_codes SET uses = uses + 1 WHERE id = ?", (invite_row["id"],))
         conn.set_tenant_context(tenant_id)
         conn.execute(
             "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (?, ?, ?, 'owner', 'active', ?)",
@@ -411,7 +437,7 @@ def create_session(request: Request, body: SessionCreateRequest):
         user = conn.execute("SELECT * FROM users WHERE email = ?", (body.email.strip().lower(),)).fetchone()
         if not user or user["status"] != "active" or not verify_password(body.password, user["password_hash"]):
             raise ApiError(401, "UNAUTHENTICATED", "Invalid credentials")
-        if not email_allowed(user["email"]):
+        if not email_allowed(user["email"]) and not user["invited"]:
             raise ApiError(403, "ACCESS_LOCKED", "Access is temporarily restricted")
 
         if needs_rehash(user["password_hash"]):
@@ -449,7 +475,7 @@ def request_email_code(request: Request, background_tasks: BackgroundTasks, body
     delivery: tuple[str, str, str, str] | None = None
     with db_session() as conn:
         user = conn.execute("SELECT id, email, display_name, status FROM users WHERE email = ?", (email,)).fetchone()
-        if user and user["status"] == "active" and email_allowed(str(user["email"])):
+        if user and user["status"] == "active" and (email_allowed(str(user["email"])) or user["invited"]):
             now = utc_now()
             conn.execute("UPDATE email_login_codes SET consumed_at = ? WHERE email = ? AND consumed_at IS NULL", (now, email))
             code = f"{secrets.randbelow(1000000):06d}"
@@ -490,7 +516,7 @@ def verify_email_code(request: Request, body: EmailCodeVerifyRequest):
         user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
         if not user or user["status"] != "active":
             raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired code")
-        if not email_allowed(user["email"]):
+        if not email_allowed(user["email"]) and not user["invited"]:
             raise ApiError(403, "ACCESS_LOCKED", "Access is temporarily restricted")
         return _issue_session(request, conn, dict(user), tenant_slug=None, device_id=body.device_id, auth_method="email_code")
 
@@ -539,7 +565,7 @@ def google_signin_callback(request: Request, body: GoogleSignInCallbackRequest):
         ).fetchone()
         if not user or user["status"] != "active":
             raise ApiError(403, "REGISTRATION_CLOSED", "No account exists for this Google identity yet")
-        if not email_allowed(user["email"]):
+        if not email_allowed(user["email"]) and not user["invited"]:
             raise ApiError(403, "ACCESS_LOCKED", "Access is temporarily restricted")
         if not user["google_sub"]:
             # Google verified ownership of this email, so the identity is safe to link.
@@ -998,6 +1024,66 @@ def get_me(request: Request, ctx: TenantContext = Depends(get_current_context)):
             "memberships": [dict(m) for m in memberships],
         },
     )
+
+
+def _require_owner_allowlist(conn: Any, user_id: str) -> None:
+    """Platform-owner gate: only accounts on the lockdown allowlist, independent of the lockdown switch."""
+    conn.set_user_context(str(user_id))
+    me = conn.execute("SELECT email FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not me or me["email"].strip().lower() not in allowed_emails():
+        raise ApiError(403, "POLICY_DENIED", "Owner account only")
+
+
+@app.post("/api/v1/admin/invites", status_code=201, summary="Create an invite code (owner only)", tags=["Admin"])
+def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContext = Depends(get_current_context)):
+    with db_session() as conn:
+        _require_owner_allowlist(conn, ctx.user_id)
+        raw_code = secrets.token_urlsafe(8)
+        invite_id = str(uuid4())
+        now = utc_now()
+        expires_at = None
+        if body.expires_in_hours:
+            expires_at = (datetime.now(timezone.utc) + timedelta(hours=body.expires_in_hours)).isoformat().replace("+00:00", "Z")
+        conn.execute(
+            "INSERT INTO invite_codes (id, code_hash, note, max_uses, uses, expires_at, revoked_at, created_by, created_at) VALUES (?, ?, ?, ?, 0, ?, NULL, ?, ?)",
+            (invite_id, hash_token(raw_code), body.note, body.max_uses, expires_at, ctx.user_id, now),
+        )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="admin.invite_created",
+            resource_type="invite_code",
+            resource_id=invite_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
+    return ok_response(
+        request,
+        {"id": invite_id, "code": raw_code, "max_uses": body.max_uses, "expires_at": expires_at, "note": body.note, "created_at": now},
+        status_code=201,
+    )
+
+
+@app.get("/api/v1/admin/invites", summary="List invite codes (owner only)", tags=["Admin"])
+def list_invites(request: Request, ctx: TenantContext = Depends(get_current_context)):
+    with db_session() as conn:
+        _require_owner_allowlist(conn, ctx.user_id)
+        rows = conn.execute(
+            "SELECT id, note, max_uses, uses, expires_at, revoked_at, created_at FROM invite_codes ORDER BY created_at DESC LIMIT 100"
+        ).fetchall()
+    return ok_response(request, {"items": [dict(r) for r in rows], "next_cursor": None})
+
+
+@app.post("/api/v1/admin/invites/{invite_id}/revoke", summary="Revoke an invite code (owner only)", tags=["Admin"])
+def revoke_invite(request: Request, invite_id: str, ctx: TenantContext = Depends(get_current_context)):
+    with db_session() as conn:
+        _require_owner_allowlist(conn, ctx.user_id)
+        now = utc_now()
+        conn.execute("UPDATE invite_codes SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", (now, invite_id))
+    return ok_response(request, {"id": invite_id, "revoked_at": now})
 
 
 @app.get("/api/v1/admin/accounts", summary="List registered accounts (lockdown allowlist only)", tags=["Admin"])

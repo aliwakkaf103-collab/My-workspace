@@ -49,6 +49,13 @@ class RegisterRequest(BaseModel):
     display_name: str = Field(min_length=1, max_length=120)
     tenant_name: str = Field(min_length=2, max_length=120)
     tenant_slug: str = Field(min_length=2, max_length=64, pattern=r"^[a-z0-9-]+$")
+    invite_code: str | None = None
+
+
+class InviteCreateRequest(BaseModel):
+    max_uses: int = Field(default=1, ge=1, le=100)
+    expires_in_hours: int | None = Field(default=None, ge=1, le=8760)
+    note: str = Field(default="", max_length=200)
 
 
 class SessionCreateRequest(BaseModel):

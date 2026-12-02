@@ -272,6 +272,102 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/invites:
+    post:
+      tags:
+      - Admin
+      summary: Create an invite code (owner only)
+      operationId: create_invite_api_v1_admin_invites_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+    get:
+      tags:
+      - Admin
+      summary: List invite codes (owner only)
+      operationId: list_invites_api_v1_admin_invites_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/invites/{invite_id}/revoke:
+    post:
+      tags:
+      - Admin
+      summary: Revoke an invite code (owner only)
+      operationId: revoke_invite_api_v1_admin_invites__invite_id__revoke_post
+      parameters:
+      - required: true
+        schema:
+          title: Invite Id
+          type: string
+        name: invite_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
   /api/v1/auth/email-code/request:
     post:
       tags:
@@ -5858,6 +5954,19 @@ components:
           type: string
         device_id:
           title: Device Id
+          type: string
+    InviteCreateRequest:
+      title: InviteCreateRequest
+      type: object
+      properties:
+        max_uses:
+          title: Max Uses
+          type: integer
+        expires_in_hours:
+          title: Expires In Hours
+          type: integer
+        note:
+          title: Note
           type: string
     GoogleSignInCallbackRequest:
       title: GoogleSignInCallbackRequest
