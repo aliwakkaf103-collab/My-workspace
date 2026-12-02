@@ -2,6 +2,7 @@ import React from "react";
 import { AuditExplorerPanel } from "./AuditExplorerPanel";
 import { EmailLogPanel } from "./EmailLogPanel";
 import { IncidentsBoard } from "./IncidentsBoard";
+import { IntegrationHealthPanel } from "./IntegrationHealthPanel";
 import { LoginHeatmapPanel } from "./LoginHeatmapPanel";
 import { RateLimitPanel } from "./RateLimitPanel";
 
@@ -14,6 +15,7 @@ export function AdminSecurityPanels() {
     <div className="admin-security-panels">
       <IncidentsBoard />
       <LoginHeatmapPanel />
+      <IntegrationHealthPanel />
       <RateLimitPanel />
       <AuditExplorerPanel />
       <EmailLogPanel />
