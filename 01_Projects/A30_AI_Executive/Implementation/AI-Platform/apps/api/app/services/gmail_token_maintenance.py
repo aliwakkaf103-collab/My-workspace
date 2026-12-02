@@ -100,8 +100,9 @@ def run_gmail_token_maintenance(*, warn_days: int | None = None) -> dict[str, in
                             """
                             SELECT id, tenant_id, user_id, access_token_enc, refresh_token_enc, expires_at
                             FROM oauth_tokens
-                            WHERE provider = 'google' AND revoked_at IS NULL AND CAST(scopes AS TEXT) LIKE '%gmail.send%'
-                            """
+                            WHERE provider = 'google' AND revoked_at IS NULL AND CAST(scopes AS TEXT) LIKE ?
+                            """,
+                            ("%gmail.send%",),
                         ).fetchall()
                     )
             except Exception:
