@@ -199,20 +199,22 @@ def _send_via_gmail_api(access_token: str, message: EmailMessage) -> bool:
         return False
 
 
-def deliver_login_code(conn: Any, *, recipient: str, display_name: str, code: str, purpose: str = "login") -> str:
-    """Send the one-time login code. Returns the channel used: gmail | smtp | log.
+def _send_with_channels(conn: Any, *, recipient: str, kind: str, build_message: Any, strict: bool, log_context: str) -> str:
+    """Shared channel cascade for transactional mail: gmail API -> SMTP -> log.
 
-    Raises nothing on the log channel; raises RuntimeError in production when no
-    channel is configured so the caller can invalidate the code.
+    build_message(sender) -> EmailMessage renders for the channel's From address
+    (A30_MAIL_FROM on the gmail path, SMTP_FROM_EMAIL on the smtp path).
+    ``strict`` raises RuntimeError in staging/production when no channel works,
+    for mails whose loss breaks a flow (login/register codes). Non-strict mails
+    (welcome, digests) fall back to the log channel and never raise.
     """
     sender = os.getenv("A30_MAIL_FROM", "aliwakkaf103@gmail.com").strip()
 
     token = (_gmail_connection_token(conn) if conn is not None else None) or owner_gmail_token()
     if token:
-        message = _build_login_code_message(sender, recipient, display_name, code, purpose)
-        if _send_via_gmail_api(token, message):
+        if _send_via_gmail_api(token, build_message(sender)):
             return "gmail"
-        logger.error("gmail send channel failed for login code")
+        logger.error("gmail send channel failed for %s", kind)
 
     try:
         from app.email import _required_config, is_email_configured
@@ -222,7 +224,7 @@ def deliver_login_code(conn: Any, *, recipient: str, display_name: str, code: st
             import smtplib
             import ssl
 
-            message = _build_login_code_message(smtp_from, recipient, display_name, code, purpose)
+            message = build_message(smtp_from)
             context = ssl.create_default_context()
             if use_ssl:
                 with smtplib.SMTP_SSL(host, port, timeout=10, context=context) as smtp:
@@ -240,9 +242,43 @@ def deliver_login_code(conn: Any, *, recipient: str, display_name: str, code: st
                     smtp.send_message(message)
             return "smtp"
     except Exception:
-        logger.exception("smtp send channel failed for login code")
+        logger.exception("smtp send channel failed for %s", kind)
 
-    if os.getenv("APP_ENV", "development").lower() in {"staging", "production"}:
-        raise RuntimeError("No transactional mail channel available for login code delivery")
-    logger.info("LOGIN CODE for %s: %s (log channel, development only)", recipient, code)
+    if strict and os.getenv("APP_ENV", "development").lower() in {"staging", "production"}:
+        raise RuntimeError(f"No transactional mail channel available for {kind} delivery")
+    logger.info("%s for %s: %s (log channel, development only)", kind.upper(), recipient, log_context)
     return "log"
+
+
+def deliver_login_code(conn: Any, *, recipient: str, display_name: str, code: str, purpose: str = "login") -> str:
+    """Send the one-time login code. Returns the channel used: gmail | smtp | log.
+
+    Raises nothing on the log channel; raises RuntimeError in production when no
+    channel is configured so the caller can invalidate the code.
+    """
+    return _send_with_channels(
+        conn,
+        recipient=recipient,
+        kind="login_code" if purpose != "register" else "register_code",
+        build_message=lambda sender: _build_login_code_message(sender, recipient, display_name, code, purpose),
+        strict=True,
+        log_context=code,
+    )
+
+
+def deliver_welcome_email(conn: Any, *, recipient: str, display_name: str, tenant_name: str) -> str:
+    """Send the post-registration welcome mail (G02, Arabic template).
+
+    Never raises: a lost welcome mail must not fail or roll back registration.
+    """
+    from app.services.mail_templates import render_template
+
+    rendered = render_template("welcome", display_name=display_name, tenant_name=tenant_name)
+    return _send_with_channels(
+        conn,
+        recipient=recipient,
+        kind="welcome",
+        build_message=lambda sender: build_plain_message(sender, recipient, rendered.subject, rendered.body),
+        strict=False,
+        log_context="welcome mail body logged",
+    )
