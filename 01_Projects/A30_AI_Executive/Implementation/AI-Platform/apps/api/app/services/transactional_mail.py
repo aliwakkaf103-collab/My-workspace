@@ -90,7 +90,7 @@ def _refresh_gmail_token(conn: Any, row: Any) -> str | None:
     return access_token
 
 
-def _gmail_connection_token(conn: Any) -> str | None:
+def _gmail_connection_token(conn: Any, force_refresh: bool = False) -> str | None:
     """Access token of the platform owner's Gmail send connection, when present.
 
     The connection is the tenant-level OAuth integration for provider 'google'
@@ -118,6 +118,8 @@ def _gmail_connection_token(conn: Any) -> str | None:
         expires_at = row["expires_at"] if "expires_at" in row.keys() else None
     except Exception:
         expires_at = None
+    if force_refresh and row["refresh_token_enc"]:
+        return _refresh_gmail_token(conn, row)
     if expires_at and is_past(expires_at):
         if row["refresh_token_enc"]:
             return _refresh_gmail_token(conn, row)
@@ -130,7 +132,7 @@ def _gmail_connection_token(conn: Any) -> str | None:
         return None
 
 
-def owner_gmail_token() -> str | None:
+def owner_gmail_token(force_refresh: bool = False) -> str | None:
     """Owner's Gmail send token, looked up under the owner's tenant context.
 
     oauth_tokens is FORCE-RLS: a plain session sees no rows, so a bare query
@@ -154,7 +156,7 @@ def owner_gmail_token() -> str | None:
                 return None
             tenant_id = str(m["tenant_id"])
         with db_session(tenant_id=tenant_id) as c2:
-            return _gmail_connection_token(c2)
+            return _gmail_connection_token(c2, force_refresh=force_refresh)
     except Exception:
         logger.exception("owner gmail token lookup failed")
         return None
@@ -298,6 +300,17 @@ def _send_with_channels(conn: Any, *, recipient: str, kind: str, build_message: 
         if send_with_retry(lambda: _send_via_gmail_api(token, message)):
             return "gmail"
         logger.error("gmail send channel failed for %s", kind)
+        # A stored access token can be rejected (401) while its expires_at still
+        # looks valid (revoked/rotated). Force one refresh and retry once.
+        fresh = None
+        try:
+            fresh = (_gmail_connection_token(conn, force_refresh=True) if conn is not None else None) or owner_gmail_token(force_refresh=True)
+        except Exception:
+            logger.exception("forced gmail token refresh failed")
+        if fresh and fresh != token:
+            if send_with_retry(lambda: _send_via_gmail_api(fresh, message)):
+                return "gmail"
+            logger.error("gmail send channel failed after forced refresh for %s", kind)
 
     try:
         from app.email import _required_config, is_email_configured

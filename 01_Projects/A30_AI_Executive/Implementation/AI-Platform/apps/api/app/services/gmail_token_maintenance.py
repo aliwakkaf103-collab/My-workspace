@@ -60,7 +60,7 @@ def _notify_once_daily(conn: Any, *, user_id: str, tenant_id: str, title: str, b
         """
         SELECT id FROM notifications
         WHERE user_id = ? AND notification_type = 'gmail_token_maintenance'
-          AND payload LIKE ? AND created_at >= ?
+          AND CAST(payload AS TEXT) LIKE ? AND created_at >= ?
         LIMIT 1
         """,
         (user_id, f'%"kind": "{kind}"%', today),
