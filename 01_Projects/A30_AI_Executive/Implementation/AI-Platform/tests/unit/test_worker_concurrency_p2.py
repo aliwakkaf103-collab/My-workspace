@@ -602,5 +602,58 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
             self.assertNotIn('private subject', by_id[memory_event_id]['body'])
 
 
+    def test_12_dead_letter_mismatched_payload_does_not_suppress_outbox(self) -> None:
+        with db_session(tenant_id=self.tenant_id) as conn:
+            event_id = enqueue_outbox_event(
+                conn,
+                tenant_id=self.tenant_id,
+                source="ai.test",
+                event_type="test.integrity-check.v1",
+                aggregate_type="task",
+                aggregate_id=str(uuid4()),
+                correlation_id=str(uuid4()),
+                data={"canonical": True},
+            )
+            event_row = conn.execute(
+                "SELECT payload FROM outbox_events WHERE id = ?",
+                (event_id,),
+            ).fetchone()
+            canonical_event = json.loads(event_row["payload"])
+
+        altered_event = {
+            **canonical_event,
+            "data": {**canonical_event["data"], "tampered": True},
+        }
+        message = SimpleNamespace(
+            subject=f"a30.events.{self.tenant_id}",
+            data=json.dumps(altered_event, ensure_ascii=False).encode("utf-8"),
+        )
+        failure = RuntimeError("simulated payload mismatch")
+        asyncio.run(dead_letter_outbox_message(message, failure, 5))
+        asyncio.run(dead_letter_outbox_message(message, failure, 6))
+
+        with db_session(tenant_id=self.tenant_id) as conn:
+            outbox = conn.execute(
+                "SELECT consumer_acknowledged_at, dead_lettered_at FROM outbox_events WHERE id = ?",
+                (event_id,),
+            ).fetchone()
+            dead_letters = conn.execute(
+                "SELECT event_id, dedupe_key, payload FROM event_dead_letters "
+                "WHERE consumer_name = ? AND tenant_id = ? AND event_id = ?",
+                ("a30-outbox-inbox-v1", self.tenant_id, event_id),
+            ).fetchall()
+            self.assertIsNone(outbox["consumer_acknowledged_at"])
+            self.assertIsNone(outbox["dead_lettered_at"])
+            self.assertEqual(len(dead_letters), 1)
+            self.assertEqual(dead_letters[0]["event_id"], event_id)
+            self.assertTrue(dead_letters[0]["dedupe_key"].startswith("sha256:"))
+            self.assertTrue(json.loads(dead_letters[0]["payload"])["data"]["tampered"])
+
+        broker = _FakeEventBus(alive=True)
+        self.assertEqual(dispatch_outbox_events(event_bus=broker, require_broker=True), 1)
+        self.assertEqual(json.loads(broker.events[0]["payload"]), canonical_event)
+
+
+
 if __name__ == "__main__":
     unittest.main()
