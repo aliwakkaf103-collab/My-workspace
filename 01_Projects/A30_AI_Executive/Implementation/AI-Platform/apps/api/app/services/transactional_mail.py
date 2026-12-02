@@ -1,0 +1,133 @@
+"""Transactional mail routing for A30.
+
+Ali's requirement: platform mail must originate from HIS address
+(aliwakkaf103@gmail.com, or a dedicated replacement he picks later). Render's
+free tier blocks outbound SMTP ports, so the primary path is the Gmail API
+(HTTPS) through his OAuth connection with the gmail.send scope. Until that
+connection exists, SMTP env config is honored (works off-Render and on paid
+tiers), and development falls back to logging the code so the flow stays
+testable end to end.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import logging
+import os
+import urllib.request
+from email.message import EmailMessage
+from typing import Any
+
+logger = logging.getLogger("a30.mail")
+
+GMAIL_SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
+
+
+def _build_login_code_message(sender: str, recipient: str, display_name: str, code: str) -> EmailMessage:
+    name = (display_name or "").strip() or "there"
+    message = EmailMessage()
+    message["Subject"] = "Your A30 sign-in code"
+    message["From"] = sender
+    message["To"] = recipient
+    message.set_content(
+        f"Hello {name},\n\n"
+        f"Your A30 AI Executive sign-in code is: {code}\n\n"
+        "It expires in 10 minutes and can only be used once. "
+        "If you did not request it, you can ignore this email.\n"
+    )
+    return message
+
+
+def _gmail_connection_token(conn: Any) -> str | None:
+    """Access token of the platform owner's Gmail send connection, when present.
+
+    The connection is the tenant-level OAuth integration for provider 'google'
+    whose scopes include gmail.send. Tokens live encrypted in the vault table;
+    refresh handling belongs to the OAuth adapter layer.
+    """
+    try:
+        row = conn.execute(
+            """
+            SELECT ot.access_token_enc
+            FROM oauth_tokens ot
+            WHERE ot.provider = 'google' AND ot.revoked_at IS NULL AND ot.scopes LIKE '%gmail.send%'
+            ORDER BY ot.created_at DESC LIMIT 1
+            """
+        ).fetchone()
+    except Exception:
+        return None
+    if not row:
+        return None
+    try:
+        from app.services.crypto_vault import decrypt_secret
+
+        return decrypt_secret(row["access_token_enc"])
+    except Exception:
+        logger.warning("gmail send token could not be decrypted")
+        return None
+
+
+def _send_via_gmail_api(access_token: str, message: EmailMessage) -> bool:
+    raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
+    body = json.dumps({"raw": raw}).encode()
+    req = urllib.request.Request(
+        GMAIL_SEND_URL,
+        data=body,
+        headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed Google host
+            return 200 <= resp.status < 300
+    except Exception:
+        logger.exception("gmail api send failed")
+        return False
+
+
+def deliver_login_code(conn: Any, *, recipient: str, display_name: str, code: str) -> str:
+    """Send the one-time login code. Returns the channel used: gmail | smtp | log.
+
+    Raises nothing on the log channel; raises RuntimeError in production when no
+    channel is configured so the caller can invalidate the code.
+    """
+    sender = os.getenv("A30_MAIL_FROM", "aliwakkaf103@gmail.com").strip()
+
+    token = _gmail_connection_token(conn) if conn is not None else None
+    if token:
+        message = _build_login_code_message(sender, recipient, display_name, code)
+        if _send_via_gmail_api(token, message):
+            return "gmail"
+        logger.error("gmail send channel failed for login code")
+
+    try:
+        from app.email import _required_config, is_email_configured
+
+        if is_email_configured():
+            host, port, smtp_from, username, password, use_ssl, starttls, _app_url = _required_config()
+            import smtplib
+            import ssl
+
+            message = _build_login_code_message(smtp_from, recipient, display_name, code)
+            context = ssl.create_default_context()
+            if use_ssl:
+                with smtplib.SMTP_SSL(host, port, timeout=10, context=context) as smtp:
+                    if username:
+                        smtp.login(username, password)
+                    smtp.send_message(message)
+            else:
+                with smtplib.SMTP(host, port, timeout=10) as smtp:
+                    smtp.ehlo()
+                    if starttls:
+                        smtp.starttls(context=context)
+                        smtp.ehlo()
+                    if username:
+                        smtp.login(username, password)
+                    smtp.send_message(message)
+            return "smtp"
+    except Exception:
+        logger.exception("smtp send channel failed for login code")
+
+    if os.getenv("APP_ENV", "development").lower() in {"staging", "production"}:
+        raise RuntimeError("No transactional mail channel available for login code delivery")
+    logger.info("LOGIN CODE for %s: %s (log channel, development only)", recipient, code)
+    return "log"

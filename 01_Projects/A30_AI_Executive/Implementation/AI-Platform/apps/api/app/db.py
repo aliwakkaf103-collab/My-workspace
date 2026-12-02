@@ -402,6 +402,16 @@ CREATE TABLE IF NOT EXISTS oauth_states (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS email_login_codes (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT NOT NULL,
+    consumed_at TEXT,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS oauth_tokens (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL REFERENCES tenants(id),
