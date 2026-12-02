@@ -60,29 +60,29 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 
 ## Lane E: Memory & knowledge  (owns: `apps/api/app/services/memory*, packages/domain/memory*`)
 
-- [ ] E01 Memory auto-curation tuning — queued
-- [ ] E02 Memory correction API — queued
-- [ ] E03 Memory export — queued
-- [ ] E04 Memory retention policy job — queued
-- [ ] E05 Embedding backfill job (gemini-embedding-001) — queued
-- [ ] E06 Retrieval classification filter — queued
-- [ ] E07 Source provenance display — queued
-- [ ] E08 Duplicate-memory merge — queued
-- [ ] E09 Document chunking quality check — queued
-- [ ] E10 Knowledge freshness flags — queued
+- [ ] E01 Memory auto-curation tuning — building (B2)
+- [ ] E02 Memory correction API — building (B2)
+- [ ] E03 Memory export — building (B2)
+- [ ] E04 Memory retention policy job — building (B2)
+- [ ] E05 Embedding backfill job (gemini-embedding-001) — building (B2)
+- [ ] E06 Retrieval classification filter — building (B2)
+- [ ] E07 Source provenance display — building (B2)
+- [ ] E08 Duplicate-memory merge — building (B2)
+- [ ] E09 Document chunking quality check — building (B2)
+- [ ] E10 Knowledge freshness flags — building (B2)
 
 ## Lane F: Agents & skills  (owns: `apps/worker/*, apps/skill_runner/*`)
 
-- [ ] F01 Agent catalog manifests validation — queued
-- [ ] F02 Skill sandbox limits audit — queued
-- [ ] F03 Worker heartbeat dashboard feed — queued
-- [ ] F04 Stale-agent recovery test — queued
-- [ ] F05 Tool gateway allowlist review — queued
-- [ ] F06 Skill foundry draft flow — queued
-- [ ] F07 Approval timeout handling — queued
-- [ ] F08 Retry/idempotency test pack — queued
-- [ ] F09 Agent cost attribution — queued
-- [ ] F10 Agent run timeline view — queued
+- [ ] F01 Agent catalog manifests validation — building (B2)
+- [ ] F02 Skill sandbox limits audit — building (B2)
+- [ ] F03 Worker heartbeat dashboard feed — building (B2)
+- [ ] F04 Stale-agent recovery test — building (B2)
+- [ ] F05 Tool gateway allowlist review — building (B2)
+- [ ] F06 Skill foundry draft flow — building (B2)
+- [ ] F07 Approval timeout handling — building (B2)
+- [ ] F08 Retry/idempotency test pack — building (B2)
+- [ ] F09 Agent cost attribution — building (B2)
+- [ ] F10 Agent run timeline view — building (B2)
 
 ## Lane G: Email & integrations  (owns: `apps/api/app/services/transactional_mail.py, integrations*`)
 
@@ -103,10 +103,10 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 - [ ] H02 Auto-deploy trigger via Render API script — queued
 - [ ] H03 Free-tier keepalive/cold-start mitigation — queued
 - [ ] H04 Structured error budget report — queued
-- [ ] H05 Log redaction test — queued
+- [ ] H05 Log redaction test — building (B2)
 - [ ] H06 Migration dry-run check in CI — queued
 - [ ] H07 Backup export script (free, manual) — queued
-- [ ] H08 Env-var drift checker — queued
+- [ ] H08 Env-var drift checker — building (B2)
 - [ ] H09 Per-file isolated test runner in CI — queued
 - [ ] H10 Dependency audit report — queued
 
