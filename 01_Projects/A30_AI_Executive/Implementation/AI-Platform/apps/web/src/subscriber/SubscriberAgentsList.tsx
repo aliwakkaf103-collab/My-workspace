@@ -1,0 +1,93 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { apiFetch, ApiList } from "../api/client";
+import { Badge, Button, Card } from "../components/ui";
+import { useI18n } from "../i18n/I18nContext";
+
+/**
+ * C08: subscriber's own agents list. Shows tenant-scoped agent instances
+ * with state, autonomy level and last heartbeat, plus a state tally.
+ */
+export function SubscriberAgentsList() {
+  const { t } = useI18n();
+  const [items, setItems] = useState<Record<string, unknown>[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch<ApiList>("/agents/instances?limit=100");
+      setItems(res.items || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const counts = useMemo(() => {
+    const tally: Record<string, number> = {};
+    for (const item of items) {
+      const state = String(item.state || "unknown");
+      tally[state] = (tally[state] || 0) + 1;
+    }
+    return tally;
+  }, [items]);
+
+  const stateTone = (state: string): "neutral" | "success" | "warning" | "danger" => {
+    if (["running", "active"].includes(state)) return "success";
+    if (["failed", "error", "stopped"].includes(state)) return "danger";
+    if (["paused", "created", "starting"].includes(state)) return "warning";
+    return "neutral";
+  };
+
+  return (
+    <Card
+      title={t("subAgentsTitle")}
+      actions={
+        <Button variant="secondary" onClick={() => void load()} disabled={loading}>
+          {t("subRefresh")}
+        </Button>
+      }
+    >
+      {error && <p className="text-danger">{error}</p>}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+        {Object.entries(counts).map(([state, count]) => (
+          <Badge key={state} tone={stateTone(state)}>
+            {state}: {count}
+          </Badge>
+        ))}
+      </div>
+      {items.length === 0 && !loading && <span>{t("subAgentsEmpty")}</span>}
+      {items.length > 0 && (
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>{t("subAgentsColId")}</th>
+              <th>{t("subAgentsColState")}</th>
+              <th>{t("subAgentsColAutonomy")}</th>
+              <th>{t("subAgentsColHeartbeat")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr key={String(item.id)}>
+                <td style={{ fontFamily: "monospace", fontSize: 12 }}>{String(item.id || "").slice(0, 8)}</td>
+                <td>
+                  <Badge tone={stateTone(String(item.state || ""))}>{String(item.state || "")}</Badge>
+                </td>
+                <td>{String(item.autonomy_level ?? "")}</td>
+                <td>{item.last_heartbeat_at ? String(item.last_heartbeat_at).slice(0, 19).replace("T", " ") : t("subAgentsNoHeartbeat")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
