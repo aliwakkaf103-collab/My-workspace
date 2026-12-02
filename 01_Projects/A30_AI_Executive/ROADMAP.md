@@ -439,7 +439,7 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Latest code commit `8af84aedc55fe5fc63ccfaf0f06e73c8a0e8ee11` passed all six CI jobs in [run 46707118756](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46707118756): Python unit/contract/security, dependency/secret/container security, Web build and Playwright E2E, PostgreSQL migrations/RLS/backup-restore, Android Kotlin tests/APK build, and workspace source validation.
 - The optional Android release-keystore restore step was skipped. Debug/release APK build artifacts and R8 mapping were uploaded; production release signing is not configured.
 - Additional safe fixes on the PR branch: immediate task cancellation now emits `task.cancelled.v1`; the local outbox sink is disabled unless explicitly enabled; the worker handles SIGTERM/SIGINT and closes NATS during shutdown; the verified Neon migration marker now allows startup without the old Render source URL and synchronizes the restricted runtime-role password on each boot.
-- The encrypted backup workflow is `.github/workflows/a30-encrypted-offsite-backup.yml`. It is gated by `A30_R2_BACKUP_ENABLED=true`, runs only on `main`, encrypts with age before R2 upload, and verifies the uploaded object. The restore script accepts age-encrypted dumps and restores only into an isolated `a30_restore_*` database. The local backup/restore path passed PostgreSQL CI; the actual R2 upload path has not run because R2 is not enabled and credentials are not provisioned.
+- The encrypted R2 backup workflow and age-based off-site script changes were removed from PR #49. No R2 bucket, credentials, upload, or off-site restore path was created. Independent off-site encrypted backup/restore remains owner-deferred; do not reintroduce it without explicit owner request.
 
 ### Live deployment and data checks
 - Cloudflare Pages project `a30-ai-executive` is connected to `main`. Its latest production deployment `f3b7d65e-0746-4fa8-a22d-21f54367602b` succeeded on commit `90271c14...` at 2026-12-01 12:50 UTC.
@@ -453,11 +453,11 @@ No production data, schema, credentials, paid services, subscriptions, or hostin
 - Select the Render workspace and inspect service logs/settings; decide whether to upgrade the Free web service for always-on behavior.
 - Provision production NATS/JetStream with persistent storage, TLS, and credentials; complete live event delivery and privileged dead-letter recovery.
 - Configure a verified email sender/domain and Resend HTTPS credentials. Prefer Resend over SMTP on Render Free because outbound SMTP ports 25/465/587 are blocked.
-- Enable R2, create a private bucket and bucket-scoped token, generate/store the age private identity offline, create a read-only BYPASSRLS backup role, add the documented GitHub variables/secrets, and set an explicit object-retention policy before enabling the schedule.
+- Owner-deferred: independent off-site encrypted backup/restore remains out of scope. Do not enable R2, create a bucket or backup role, generate an age identity, or add backup credentials until the owner explicitly requests it.
 - Configure owner-controlled Android release signing and perform physical Galaxy A30 / Android 11 acceptance.
 - Create the first project through the authenticated UI after the API is available; production currently has zero projects.
 - Obtain an independent review of PR #49 and complete rollback/monitoring/load/security acceptance before merge or production deployment.
-- The old Render Postgres Free source expires on 2026-12-24. The PR branch now removes it as a runtime dependency after the verified Neon migration marker, but that fix is not deployed until merged. Preserve the source until off-site backup/restore is verified.
+- The old Render Postgres Free source expires on 2026-12-24. The PR startup-decoupling fix is not deployed until reviewed and merged. Recheck the source through the authorized Render workspace and resolve the runtime dependency before expiry; do not start owner-deferred off-site backup/restore work as a workaround.
 
 
 ## Documentation checkpoint validation — 2026-12-02 UTC

@@ -83,7 +83,7 @@ Do not use the current Redis stream as the only record for business-critical eve
 
 - [ ] Production PostgreSQL dump completed and checksum verified.
 - [ ] Neon target populated from a verified source dump; schema, row counts, sequences, roles, and tenant RLS compared.
-- [ ] Encrypted off-site copy stored outside GitHub and the hosting account.
+- [ ] [Owner-deferred; do not start without explicit request] Encrypted off-site copy stored outside GitHub and the hosting account.
 - [ ] Restore completed in an isolated target.
 - [ ] Tenant RLS and application-role restrictions verified after restore.
 - [ ] Backup schedule, retention, failure alerts, and access controls validated.
