@@ -1613,6 +1613,8 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str) -> str
         """,
         (tenant_id, conversation_id),
     ).fetchall()
+    if any(contains_secret(str(row["content"])) for row in rows):
+        raise RuntimeError("Conversation history contains credential-like content; model forwarding blocked")
     history = [
         LLMMessage(role="user" if row["sender_type"] == "user" else "assistant", content=str(row["content"]))
         for row in reversed(rows)

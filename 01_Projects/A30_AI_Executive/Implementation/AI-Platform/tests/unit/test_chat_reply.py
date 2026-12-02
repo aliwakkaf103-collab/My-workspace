@@ -139,5 +139,67 @@ class TestChatReply(unittest.TestCase):
         self.assertEqual(messages, [])
 
 
+    def test_legacy_credential_pattern_in_history_blocks_provider_forwarding(self) -> None:
+        import app.main as main_module
+        from app.db import db_session
+        from uuid import uuid4
+
+        c = self.client
+        conv_id = self._new_conversation()
+        with db_session() as conn:
+            conversation = conn.execute(
+                "SELECT tenant_id FROM conversations WHERE id = ?",
+                (conv_id,),
+            ).fetchone()
+            tenant_id = str(conversation["tenant_id"])
+            max_seq = conn.execute(
+                "SELECT COALESCE(MAX(sequence_no), 0) AS max_seq FROM messages WHERE conversation_id = ?",
+                (conv_id,),
+            ).fetchone()["max_seq"]
+            conn.execute(
+                """
+                INSERT INTO messages
+                    (id, tenant_id, conversation_id, sequence_no, sender_type, sender_id, content, attachments, created_at)
+                VALUES (?, ?, ?, ?, 'agent', NULL, ?, '[]', ?)
+                """,
+                (
+                    str(uuid4()),
+                    tenant_id,
+                    conv_id,
+                    int(max_seq) + 1,
+                    "password=legacy-not-a-real-secret",
+                    "2026-12-02T00:00:00Z",
+                ),
+            )
+
+        original = main_module._get_chat_router
+        called = False
+
+        class Router:
+            def generate_with_fallback(self, **kwargs):
+                nonlocal called
+                called = True
+                raise AssertionError("credential-like history must not reach a model provider")
+
+        main_module._get_chat_router = lambda: Router()
+        try:
+            posted = c.post(
+                f"/api/v1/conversations/{conv_id}/messages",
+                json={"content": "hello"},
+                headers=self.headers,
+            )
+        finally:
+            main_module._get_chat_router = original
+
+        self.assertEqual(posted.status_code, 202, posted.text)
+        self.assertEqual(posted.json()["data"]["reply_status"], "unavailable")
+        self.assertFalse(called)
+        messages = c.get(
+            f"/api/v1/conversations/{conv_id}/messages",
+            headers=self.headers,
+        ).json()["data"]["items"]
+        self.assertEqual([m["sender_type"] for m in messages], ["agent", "user"])
+
+
 if __name__ == "__main__":
     unittest.main()
