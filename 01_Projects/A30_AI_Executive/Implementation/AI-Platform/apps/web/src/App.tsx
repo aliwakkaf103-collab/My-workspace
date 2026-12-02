@@ -14,6 +14,7 @@ import {
 } from "./screens/KnowledgeAndGovernanceScreens";
 import { SocSecurityScreen } from "./screens/SocSecurityScreen";
 import { SubscriberPanels } from "./subscriber";
+import { PwaInstallPrompt } from "./pwa/InstallPrompt";
 import { AdminSecurityPanels } from "./admin/security";
 import { TranslationKey } from "./i18n/translations";
 import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
@@ -359,6 +360,7 @@ export default function App() {
     <I18nProvider>
       <FreezeNotice />
       <DashboardApp />
+      <PwaInstallPrompt />
     </I18nProvider>
   );
 }

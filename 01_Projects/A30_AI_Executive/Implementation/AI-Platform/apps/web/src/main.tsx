@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./styles/global.css";
 import { initializePostHog } from "./analytics";
+import { registerServiceWorker } from "./pwa/registerServiceWorker";
 
 function captureResetTokenBeforeAnalytics(): void {
   const fragment = window.location.hash;
@@ -30,6 +31,7 @@ function captureGoogleHandoffBeforeAnalytics(): void {
 
 captureResetTokenBeforeAnalytics();
 captureGoogleHandoffBeforeAnalytics();
+registerServiceWorker();
 
 async function bootstrap() {
   await initializePostHog();
