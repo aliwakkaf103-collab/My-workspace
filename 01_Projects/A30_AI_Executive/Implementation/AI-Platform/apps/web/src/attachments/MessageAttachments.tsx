@@ -1,0 +1,72 @@
+import { useEffect, useState } from "react";
+import { apiFetchBlob } from "../api/client";
+import { IconFile } from "../components/icons";
+import { useI18n } from "../i18n/I18nContext";
+
+type AttachmentRow = Record<string, unknown>;
+
+// Renders non-grounding attachments stored on a message. Images are fetched
+// authenticated (GET /chat/attachments/{id} -> image bytes) and shown inline;
+// documents render as filename chips. Falls back to a chip if the bytes are
+// unavailable (e.g. backend not deployed yet).
+function ImageAttachment({ att }: { att: AttachmentRow }) {
+  const { t } = useI18n();
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const id = String(att.attachment_id || "");
+
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    let cancelled = false;
+    if (!id) {
+      setFailed(true);
+      return;
+    }
+    apiFetchBlob(`/chat/attachments/${encodeURIComponent(id)}`)
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [id]);
+
+  if (failed || !id) {
+    return (
+      <span className="msg-attach-doc" dir="auto">
+        <IconFile width={14} height={14} /> {String(att.filename || t("attachmentDoc"))}
+      </span>
+    );
+  }
+  if (!url) return <span className="msg-attach-img msg-attach-loading" aria-hidden="true" />;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="msg-attach-img-link">
+      <img className="msg-attach-img" src={url} alt={String(att.filename || "")} loading="lazy" />
+    </a>
+  );
+}
+
+export function MessageAttachments({ attachments }: { attachments: AttachmentRow[] }) {
+  const { t } = useI18n();
+  const items = attachments.filter((a) => a && (a.type === "image" || a.type === "document" || a.type === "file"));
+  if (!items.length) return null;
+  return (
+    <div className="msg-attachments">
+      {items.map((a, i) =>
+        a.type === "image" ? (
+          <ImageAttachment key={String(a.attachment_id || i)} att={a} />
+        ) : (
+          <span key={String(a.document_id || a.attachment_id || i)} className="msg-attach-doc" dir="auto">
+            <IconFile width={14} height={14} /> {String(a.filename || t("attachmentDoc"))}
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
