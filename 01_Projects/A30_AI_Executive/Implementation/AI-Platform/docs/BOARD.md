@@ -21,29 +21,29 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 
 ## Lane B: Super-admin security dashboards  (owns: `apps/web/src/admin/security/*`)
 
-- [ ] B01 SOC incidents board polish — queued
-- [ ] B02 Audit-event explorer with filters — queued
-- [ ] B03 Login-attempt heatmap — queued
-- [ ] B04 Rate-limit hit panel — queued
-- [ ] B05 Email-delivery log panel (mail_deliveries) — queued
-- [ ] B06 Integration health panel (Gmail token expiry) — queued
-- [ ] B07 Budget/usage overview per tenant — queued
-- [ ] B08 Emergency-stop switch UI — queued
-- [ ] B09 Rules editor (soc/rules) — queued
-- [ ] B10 Weekly security digest generator — queued
+- [ ] B01 SOC incidents board polish — building (B3)
+- [ ] B02 Audit-event explorer with filters — building (B3)
+- [ ] B03 Login-attempt heatmap — building (B3)
+- [ ] B04 Rate-limit hit panel — building (B3)
+- [ ] B05 Email-delivery log panel (mail_deliveries) — building (B3)
+- [ ] B06 Integration health panel (Gmail token expiry) — building (B3)
+- [ ] B07 Budget/usage overview per tenant — building (B3)
+- [ ] B08 Emergency-stop switch UI — building (B3)
+- [ ] B09 Rules editor (soc/rules) — building (B3)
+- [ ] B10 Weekly security digest generator — building (B3)
 
 ## Lane C: Subscriber dashboards  (owns: `apps/web/src/subscriber/*`)
 
-- [ ] C01 Own tasks overview — queued
-- [ ] C02 Own budget card — queued
-- [ ] C03 Own memory browser — queued
-- [ ] C04 Own documents list — queued
-- [ ] C05 Own integrations page — queued
-- [ ] C06 Own notifications center — queued
-- [ ] C07 Own usage chart — queued
-- [ ] C08 Own agents list — queued
-- [ ] C09 Profile + language settings — queued
-- [ ] C10 Data export request — queued
+- [ ] C01 Own tasks overview — building (B3)
+- [ ] C02 Own budget card — building (B3)
+- [ ] C03 Own memory browser — building (B3)
+- [ ] C04 Own documents list — building (B3)
+- [ ] C05 Own integrations page — building (B3)
+- [ ] C06 Own notifications center — building (B3)
+- [ ] C07 Own usage chart — building (B3)
+- [ ] C08 Own agents list — building (B3)
+- [ ] C09 Profile + language settings — building (B3)
+- [ ] C10 Data export request — building (B3)
 
 ## Lane D: Chat experience  (owns: `apps/web/src/chat/*, apps/api/app/services/chat*`)
 
@@ -86,16 +86,16 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 
 ## Lane G: Email & integrations  (owns: `apps/api/app/services/transactional_mail.py, integrations*`)
 
-- [ ] G01 Gmail token refresh job + expiry alert (Testing mode 7 days) — queued
-- [ ] G02 Welcome email template (Arabic) — queued
-- [ ] G03 Password-reset mail via gmail channel — queued
-- [ ] G04 Mail send rate guard — queued
-- [ ] G05 Mail templates registry — queued
-- [ ] G06 Google OAuth publish checklist doc — queued
-- [ ] G07 Calendar read-only integration spike — queued
-- [ ] G08 Integration disconnect/revoke UI — queued
-- [ ] G09 Delivery retry with backoff — queued
-- [ ] G10 Inbound-safe mail summary (read-only) — queued
+- [ ] G01 Gmail token refresh job + expiry alert (Testing mode 7 days) — building (B3)
+- [ ] G02 Welcome email template (Arabic) — building (B3)
+- [ ] G03 Password-reset mail via gmail channel — building (B3)
+- [ ] G04 Mail send rate guard — building (B3)
+- [ ] G05 Mail templates registry — building (B3)
+- [ ] G06 Google OAuth publish checklist doc — building (B3)
+- [ ] G07 Calendar read-only integration spike — building (B3)
+- [ ] G08 Integration disconnect/revoke UI — building (B3)
+- [ ] G09 Delivery retry with backoff — building (B3)
+- [ ] G10 Inbound-safe mail summary (read-only) — building (B3)
 
 ## Lane H: Platform, deploy & reliability  (owns: `render.yaml, scripts/*, .github/*`)
 
