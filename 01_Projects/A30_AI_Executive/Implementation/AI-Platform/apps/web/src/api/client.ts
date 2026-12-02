@@ -200,3 +200,43 @@ export async function apiFetch<T>(path: string, init?: RequestInit, allowRetry =
 
   return (payload.data !== undefined ? payload.data : (payload as unknown as T));
 }
+
+// Binary sibling of apiFetch: same auth/CSRF/retry handling, returns the raw
+// blob for endpoints that stream bytes (chat attachment images) instead of JSON.
+export async function apiFetchBlob(path: string, init?: RequestInit, allowRetry = true): Promise<Blob> {
+  const method = (init?.method || "GET").toUpperCase();
+  const csrf = method !== "GET" ? getCookie("ai_csrf_token") : "";
+  const accessToken = getStoredAccessToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    credentials: "include",
+    headers: {
+      ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...getPostHogHeaders(),
+      ...(init?.headers || {}),
+    },
+  });
+
+  if (res.status === 401 && allowRetry && !path.startsWith("/auth/")) {
+    const refreshed = await tryRefreshSession();
+    if (refreshed) {
+      return apiFetchBlob(path, init, false);
+    }
+  }
+
+  if (!res.ok) {
+    let code = "INTERNAL_ERROR";
+    let msg = "Request failed";
+    try {
+      const payload = (await res.json()) as { error?: { code?: string; message?: string }; message?: string };
+      code = payload?.error?.code || code;
+      msg = payload?.error?.message || payload?.message || msg;
+    } catch {
+      // non-JSON error body; keep defaults
+    }
+    throw new ApiClientError(code, localizeApiMessage(code, msg), res.status);
+  }
+
+  return res.blob();
+}
