@@ -16,7 +16,20 @@ function captureResetTokenBeforeAnalytics(): void {
   window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
 }
 
+function captureGoogleHandoffBeforeAnalytics(): void {
+  const params = new URLSearchParams(window.location.search);
+  const ticket = params.get("gt");
+  const gErr = params.get("google_error");
+  if (!ticket && !gErr) return;
+  const gw = window as Window & { __A30_GOOGLE_TICKET__?: string; __A30_GOOGLE_ERROR__?: string };
+  if (ticket) gw.__A30_GOOGLE_TICKET__ = ticket;
+  if (gErr) gw.__A30_GOOGLE_ERROR__ = gErr;
+  // Strip the one-time ticket before PostHog initializes or captures a page view.
+  window.history.replaceState(null, document.title, window.location.pathname + window.location.hash);
+}
+
 captureResetTokenBeforeAnalytics();
+captureGoogleHandoffBeforeAnalytics();
 
 async function bootstrap() {
   await initializePostHog();

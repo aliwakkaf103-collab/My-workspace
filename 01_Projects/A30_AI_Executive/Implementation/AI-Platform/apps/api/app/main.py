@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
+import urllib.parse
 import sys
 import hmac
 import logging
@@ -54,6 +56,7 @@ from app.security import (
     verify_password,
 )
 from contracts import (
+    GoogleTicketRequest,
     RegisterCodeRequest,
     AgentDefinitionApproveRequest,
     AgentDefinitionCreateRequest,
@@ -395,13 +398,20 @@ def request_registration_code(request: Request, background_tasks: BackgroundTask
         return ok_response(request, generic, status_code=202)
     delivery = None
     with db_session() as conn:
-        invite_row = conn.execute("SELECT * FROM invite_codes WHERE code_hash = ?", (hash_token(body.invite_code.strip()),)).fetchone()
-        valid = bool(
-            invite_row
-            and not invite_row["revoked_at"]
-            and int(invite_row["uses"] or 0) < int(invite_row["max_uses"] or 1)
-            and not is_past(invite_row["expires_at"])
-        )
+        if email_allowed(email):
+            valid = True  # open registration for this address: no invite needed
+        else:
+            invite_row = (
+                conn.execute("SELECT * FROM invite_codes WHERE code_hash = ?", (hash_token(body.invite_code.strip()),)).fetchone()
+                if body.invite_code
+                else None
+            )
+            valid = bool(
+                invite_row
+                and not invite_row["revoked_at"]
+                and int(invite_row["uses"] or 0) < int(invite_row["max_uses"] or 1)
+                and not is_past(invite_row["expires_at"])
+            )
         exists = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
         if valid and not exists and "@" in email:
             key = _registration_code_key(email)
@@ -444,7 +454,8 @@ def register_account(request: Request, body: RegisterRequest):
                 or is_past(invite_row["expires_at"])
             ):
                 raise ApiError(403, "REGISTRATION_CLOSED", "Registration is temporarily closed")
-            # Invite-link registration must prove control of the email address.
+        # Every new sign-up must prove control of the email address.
+        if invite_row or registration_code_required():
             _consume_registration_code(conn, email, body.email_code)
         if conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone():
             raise ApiError(409, "CONFLICT", "Email is already registered")
@@ -625,6 +636,116 @@ def verify_email_code(request: Request, body: EmailCodeVerifyRequest):
         if not email_allowed(user["email"]) and not user["invited"]:
             raise ApiError(403, "ACCESS_LOCKED", "Access is temporarily restricted")
         return _issue_session(request, conn, dict(user), tenant_slug=None, device_id=body.device_id, auth_method="email_code")
+
+
+def registration_code_required() -> bool:
+    """Email-code verification for every sign-up. On by default in production/staging;
+    off in development unless A30_REQUIRE_REGISTRATION_CODE=true (keeps local test fixtures simple)."""
+    raw = os.getenv("A30_REQUIRE_REGISTRATION_CODE")
+    if raw is not None:
+        return raw.strip().lower() in {"1", "true", "yes"}
+    return os.getenv("APP_ENV", "development").lower() in {"production", "staging"}
+
+
+def _web_url() -> str:
+    return os.getenv("A30_WEB_URL", "https://ai-platform-0f4e.onrender.com").strip().rstrip("/")
+
+
+def _google_ticket_key(ticket: str) -> str:
+    return "gt:" + hash_token(ticket)
+
+
+def _provision_google_account(conn: Any, *, email: str, name: str, sub: str) -> dict[str, Any]:
+    """Create user + own tenant + primary project for a verified Google identity."""
+    now = utc_now()
+    user_id, tenant_id, project_id = str(uuid4()), str(uuid4()), str(uuid4())
+    local = re.sub(r"[^a-z0-9]+", "-", email.split("@")[0].lower()).strip("-") or "user"
+    slug = f"{local[:40]}-{uuid4().hex[:6]}"
+    display = (name or email.split("@")[0]).strip()[:120] or "User"
+    pg = conn.dialect == "postgresql"
+    conn.execute(
+        "INSERT INTO tenants (id, slug, name, plan, status, created_at, updated_at) VALUES (?, ?, ?, 'standard', 'active', ?, ?)",
+        (tenant_id, slug, f"{display} workspace"[:120], now, now),
+    )
+    conn.execute(
+        "INSERT INTO users (id, email, display_name, password_hash, mfa_enabled, status, invited, google_sub, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)",
+        (user_id, email, display, hash_password(secrets.token_urlsafe(32)), False if pg else 0, False if pg else 0, sub, now, now),
+    )
+    conn.set_tenant_context(tenant_id)
+    conn.execute(
+        "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (?, ?, ?, 'owner', 'active', ?)",
+        (str(uuid4()), tenant_id, user_id, now),
+    )
+    conn.execute(
+        "INSERT INTO projects (id, tenant_id, owner_id, key, name, description, status, created_at, updated_at) VALUES (?, ?, ?, 'main', ?, ?, 'active', ?, ?)",
+        (project_id, tenant_id, user_id, f"{display} workspace"[:120], "Primary A30 workspace", now, now),
+    )
+    record_audit_event(conn, tenant_id=tenant_id, actor_type="user", actor_id=user_id, action="auth.registered", resource_type="user", resource_id=user_id, outcome="success", metadata={"method": "google", "email_verified": True})
+    return {"id": user_id, "email": email, "status": "active", "invited": 0, "token_version": 0, "google_sub": sub, "display_name": display}
+
+
+@app.get("/api/v1/auth/google/callback", summary="Google redirect target: sign in or sign up, then hand off to the web app", tags=["Auth"], include_in_schema=True)
+def google_signin_redirect(request: Request, code: str | None = None, state: str | None = None, error: str | None = None):
+    from fastapi.responses import RedirectResponse
+
+    def back(**params: str) -> RedirectResponse:
+        return RedirectResponse(f"{_web_url()}/?{urllib.parse.urlencode(params)}", status_code=302)
+
+    config = google_signin_config()
+    if error or not config or not code or not state:
+        return back(google_error="cancelled" if error else "not_configured")
+    if not verify_google_state(state, settings.secret_key):
+        return back(google_error="state")
+    try:
+        tokens = exchange_google_code(code=code, config=config)
+        id_token = tokens.get("id_token") if isinstance(tokens, dict) else None
+        identity = verify_google_id_token(id_token=id_token, client_id=config["client_id"]) if id_token else None
+    except Exception:
+        logger.exception("google sign-in exchange failed")
+        return back(google_error="exchange")
+    if not identity:
+        return back(google_error="identity")
+    email = str(identity["email"]).strip().lower()
+    ticket = secrets.token_urlsafe(32)
+    try:
+        with db_session() as conn:
+            user = conn.execute("SELECT * FROM users WHERE google_sub = ? OR email = ?", (identity["sub"], email)).fetchone()
+            if user:
+                if user["status"] != "active":
+                    return back(google_error="closed")
+                if not email_allowed(user["email"]) and not user["invited"]:
+                    return back(google_error="locked")
+                if not user["google_sub"]:
+                    conn.execute("UPDATE users SET google_sub = ?, updated_at = ? WHERE id = ?", (identity["sub"], utc_now(), user["id"]))
+                user_id = str(user["id"])
+            else:
+                if not email_allowed(email):
+                    return back(google_error="closed")
+                user_id = str(_provision_google_account(conn, email=email, name=str(identity.get("name") or ""), sub=str(identity["sub"]))["id"])
+            conn.execute(
+                "INSERT INTO email_login_codes (id, email, code_hash, attempts, expires_at, consumed_at, created_at) VALUES (?, ?, ?, 0, ?, NULL, ?)",
+                (str(uuid4()), _google_ticket_key(ticket), user_id, (datetime.now(timezone.utc) + timedelta(minutes=2)).isoformat().replace("+00:00", "Z"), utc_now()),
+            )
+    except Exception:
+        logger.exception("google sign-in provisioning failed")
+        return back(google_error="server")
+    return back(gt=ticket)
+
+
+@app.post("/api/v1/auth/google/exchange", summary="Trade the one-time Google hand-off ticket for a session", tags=["Auth"])
+def google_signin_exchange(request: Request, body: GoogleTicketRequest):
+    with db_session() as conn:
+        row = conn.execute(
+            "SELECT * FROM email_login_codes WHERE email = ? AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1",
+            (_google_ticket_key(body.ticket),),
+        ).fetchone()
+        if not row or is_past(row["expires_at"]):
+            raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired sign-in ticket")
+        conn.execute("UPDATE email_login_codes SET consumed_at = ? WHERE id = ?", (utc_now(), row["id"]))
+        user = conn.execute("SELECT * FROM users WHERE id = ?", (str(row["code_hash"]),)).fetchone()
+        if not user or user["status"] != "active":
+            raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired sign-in ticket")
+        return _issue_session(request, conn, dict(user), tenant_slug=None, device_id=body.device_id, auth_method="google")
 
 
 @app.get("/api/v1/auth/google/start", summary="Start Sign in with Google", tags=["Auth"])

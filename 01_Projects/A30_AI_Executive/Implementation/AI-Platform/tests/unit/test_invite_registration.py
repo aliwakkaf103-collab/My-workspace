@@ -82,6 +82,24 @@ class TestInviteRegistration(unittest.TestCase):
             self.assertEqual(sent["purpose"], "register")
         return sent.get("code")
 
+    def _request_code_no_invite(self, email: str) -> str | None:
+        import app.main as main_mod
+
+        sent: dict[str, str] = {}
+
+        def fake_deliver(conn, *, recipient, display_name, code, purpose="login"):
+            sent["code"] = code
+            return "log"
+
+        original = main_mod.deliver_login_code
+        main_mod.deliver_login_code = fake_deliver
+        try:
+            res = self.client.post("/api/v1/auth/register/code", json={"email": email})
+            self.assertEqual(res.status_code, 202, res.text)
+        finally:
+            main_mod.deliver_login_code = original
+        return sent.get("code")
+
     def _register(self, email: str, slug: str, invite: str | None = None, verified: bool = True):
         email_code = self._request_code(email, invite) if (invite and verified) else None
         payload = {
@@ -221,6 +239,77 @@ class TestInviteRegistration(unittest.TestCase):
         self.assertNotIn("علي", prompt)
         self.assertIn("Sami", prompt)
         self.assertEqual(_chat_system_prompt(True, "Ali"), _CHAT_SYSTEM_PROMPT)
+
+
+    def test_11_open_registration_also_requires_email_code(self) -> None:
+        from app.rate_limit import password_reset_request_limiter
+
+        password_reset_request_limiter.reset()
+        saved = os.environ.get("A30_REQUIRE_REGISTRATION_CODE")
+        saved_lock = os.environ.get("A30_LOCKDOWN")
+        os.environ["A30_REQUIRE_REGISTRATION_CODE"] = "true"
+        os.environ["A30_LOCKDOWN"] = "false"
+        try:
+            payload = {"email": "open-reg@example.test", "password": "Strong-Invite-Password-2026!", "display_name": "Open",
+                       "tenant_name": "Open WS", "tenant_slug": "open-reg-ws"}
+            res = self.client.post("/api/v1/auth/register", json=payload)
+            self.assertEqual(res.status_code, 403, res.text)
+            self.assertEqual(res.json()["error"]["code"], "EMAIL_VERIFICATION_REQUIRED")
+            code = self._request_code_no_invite("open-reg@example.test")
+            self.assertTrue(code)
+            ok = self.client.post("/api/v1/auth/register", json={**payload, "email_code": code})
+            self.assertEqual(ok.status_code, 201, ok.text)
+        finally:
+            for k, v in (("A30_REQUIRE_REGISTRATION_CODE", saved), ("A30_LOCKDOWN", saved_lock)):
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    def test_12_google_redirect_provisions_verified_account_and_ticket_is_single_use(self) -> None:
+        import app.main as m
+
+        env = {"GOOGLE_SIGNIN_CLIENT_ID": "cid", "GOOGLE_SIGNIN_CLIENT_SECRET": "sec",
+               "GOOGLE_SIGNIN_REDIRECT_URI": "https://api.test/api/v1/auth/google/callback", "A30_WEB_URL": "https://web.test"}
+        saved = {k: os.environ.get(k) for k in (*env, "A30_LOCKDOWN")}
+        os.environ.update(env)
+        os.environ["A30_LOCKDOWN"] = "false"
+        orig = (m.exchange_google_code, m.verify_google_id_token)
+        m.exchange_google_code = lambda **kw: {"id_token": "x"}
+        m.verify_google_id_token = lambda **kw: {"sub": "g-sub-123", "email": "new.google@example.test", "name": "Gina Google"}
+        try:
+            from urllib.parse import parse_qs, urlparse
+            from app.services.google_signin import issue_state
+            state = issue_state(m.settings.secret_key)
+            r = self.client.get(f"/api/v1/auth/google/callback?code=abc&state={state}", follow_redirects=False)
+            self.assertEqual(r.status_code, 302, r.text)
+            loc = urlparse(r.headers["location"])
+            self.assertEqual(f"{loc.scheme}://{loc.netloc}", "https://web.test")
+            ticket = parse_qs(loc.query)["gt"][0]
+            ex = self.client.post("/api/v1/auth/google/exchange", json={"ticket": ticket})
+            self.assertEqual(ex.status_code, 200, ex.text)
+            hdr = {"Authorization": f"Bearer {ex.json()['data']['access_token']}"}
+            me = self.client.get("/api/v1/me", headers=hdr).json()["data"]
+            self.assertEqual(me["user"]["email"], "new.google@example.test")
+            self.assertEqual(me["user"]["display_name"], "Gina Google")
+            self.assertEqual(len(self.client.get("/api/v1/projects", headers=hdr).json()["data"]["items"]), 1)
+            # ticket cannot be replayed
+            self.assertEqual(self.client.post("/api/v1/auth/google/exchange", json={"ticket": ticket}).status_code, 401)
+            # bad state is rejected and never mints a ticket
+            bad = self.client.get("/api/v1/auth/google/callback?code=abc&state=bogus", follow_redirects=False)
+            self.assertIn("google_error=state", bad.headers["location"])
+            # under lockdown an unknown Google identity is refused
+            os.environ["A30_LOCKDOWN"] = "true"
+            m.verify_google_id_token = lambda **kw: {"sub": "g-sub-999", "email": "stranger.google@example.test", "name": "S"}
+            closed = self.client.get(f"/api/v1/auth/google/callback?code=abc&state={issue_state(m.settings.secret_key)}", follow_redirects=False)
+            self.assertIn("google_error=closed", closed.headers["location"])
+        finally:
+            m.exchange_google_code, m.verify_google_id_token = orig
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
     def test_06_invites_endpoint_is_owner_only(self) -> None:
         # The invited (non-allowlisted) account cannot manage invites.

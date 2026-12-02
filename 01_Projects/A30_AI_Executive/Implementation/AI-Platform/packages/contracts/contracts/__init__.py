@@ -68,7 +68,7 @@ class SessionCreateRequest(BaseModel):
 
 class RegisterCodeRequest(BaseModel):
     email: str = Field(min_length=5, max_length=255)
-    invite_code: str = Field(min_length=1, max_length=200)
+    invite_code: str | None = Field(default=None, max_length=200)
 
 
 class EmailCodeRequest(BaseModel):
@@ -78,6 +78,11 @@ class EmailCodeRequest(BaseModel):
 class EmailCodeVerifyRequest(BaseModel):
     email: str = Field(min_length=3)
     code: str = Field(min_length=6, max_length=6, pattern=r"^[0-9]{6}$")
+    device_id: str | None = None
+
+
+class GoogleTicketRequest(BaseModel):
+    ticket: str = Field(min_length=10, max_length=200)
     device_id: str | None = None
 
 
