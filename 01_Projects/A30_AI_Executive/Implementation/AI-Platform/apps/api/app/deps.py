@@ -8,6 +8,7 @@ from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.db import db_session
+from app.lockdown import email_allowed
 from app.security import decode_access_token
 from domain import Role, TenantContext
 from policies import has_permission
@@ -68,7 +69,7 @@ def get_current_context(
         conn.set_user_context(str(user_id))
         row = conn.execute(
             """
-            SELECT tm.role, u.status AS user_status, u.token_version AS token_version, t.status AS tenant_status
+            SELECT tm.role, u.status AS user_status, u.token_version AS token_version, t.status AS tenant_status, u.email AS user_email
             FROM tenant_memberships tm
             JOIN users u ON u.id = tm.user_id
             JOIN tenants t ON t.id = tm.tenant_id
@@ -79,6 +80,8 @@ def get_current_context(
 
     if not row or row["user_status"] != "active" or row["tenant_status"] != "active":
         raise ApiError(403, "POLICY_DENIED", "Active tenant membership required")
+    if not email_allowed(str(row["user_email"])):
+        raise ApiError(403, "ACCESS_LOCKED", "Access is temporarily restricted")
     if int(claims.get("ver", 0)) != int(row["token_version"] or 0):
         raise ApiError(401, "UNAUTHENTICATED", "Session has been revoked")
 
