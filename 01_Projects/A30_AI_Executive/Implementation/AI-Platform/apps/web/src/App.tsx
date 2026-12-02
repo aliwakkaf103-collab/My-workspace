@@ -27,6 +27,7 @@ function DashboardApp() {
   const [screen, setScreen] = useState<ScreenId>("dashboard");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [chatResetKey, setChatResetKey] = useState(0);
+  const [openRequest, setOpenRequest] = useState<{ id: string; key: number } | null>(null);
   const [convView, setConvView] = useState<"chat" | "list">("chat");
   const [lastLoadedAt, setLastLoadedAt] = useState<Date | null>(null);
   const [loading, setLoading] = useState(false);
@@ -212,9 +213,21 @@ function DashboardApp() {
   const selectScreen = (id: ScreenId) => {
     // Tapping the conversations entry always opens a fresh chat, even when already on that screen.
     if (id === "conversations") setChatResetKey((k) => k + 1);
+    setOpenRequest(null); // a stale "open this conversation" request must not hijack a later fresh chat
     setScreen(id);
     setDrawerOpen(false);
   };
+
+  // Choosing a specific conversation (sidebar recent list) opens THAT conversation, never a fresh chat.
+  const openChat = (id: string) => {
+    setOpenRequest((prev) => ({ id, key: (prev?.key ?? 0) + 1 }));
+    setScreen("conversations");
+    setDrawerOpen(false);
+  };
+  const recentChats = activeConversations
+    .filter((c) => String(c.last_message || "").length > 0)
+    .slice(0, 6)
+    .map((c) => ({ id: String(c.id), title: String(c.title || "").trim() || t("newChat") }));
 
   const hour = new Date().getHours();
   const greetingKey = hour >= 5 && hour < 12 ? "greetingMorning" : hour >= 12 && hour < 18 ? "greetingAfternoon" : "greetingEvening"; // 00:00-04:59 counts as evening/night
@@ -261,7 +274,7 @@ function DashboardApp() {
       />
 
       <div className="workspace-body">
-        <SidebarNav screen={screen} onSelect={selectScreen} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+        <SidebarNav screen={screen} onSelect={selectScreen} open={drawerOpen} onClose={() => setDrawerOpen(false)} recentChats={recentChats} onOpenChat={openChat} />
 
         <main className="main-content">
           {error && <StateBanner tone="error" message={error} onRetry={loadAll} retryLabel={t("retry")} />}
@@ -295,6 +308,7 @@ function DashboardApp() {
               startView={screen === "history" ? "list" : "chat"}
               resetKey={chatResetKey}
               onViewChange={setConvView}
+              openRequest={openRequest}
             />
           )}
           {screen === "mySpace" && <SubscriberPanels />}
