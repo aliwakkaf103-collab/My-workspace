@@ -210,6 +210,36 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+def _retry_delays() -> list[float]:
+    """Backoff schedule (seconds) before each retry, env-tunable (G09).
+
+    A30_MAIL_RETRY_ATTEMPTS (default 3 total tries) and
+    A30_MAIL_RETRY_BASE_DELAY (default 1.0s, doubling per retry).
+    """
+    attempts = max(1, _env_int("A30_MAIL_RETRY_ATTEMPTS", 3))
+    base = float(os.getenv("A30_MAIL_RETRY_BASE_DELAY", "1.0") or 1.0)
+    return [base * (2 ** i) for i in range(attempts - 1)]
+
+
+def send_with_retry(send_fn: Any, *, sleep: Any = None) -> bool:
+    """Run send_fn() with backoff retries (G09). send_fn returns True/False.
+
+    Retries cover transient Gmail API 5xx/network failures (the send helpers
+    already collapse those to False); permanent failures exhaust quickly.
+    """
+    import time
+
+    sleeper = sleep if sleep is not None else time.sleep
+    if send_fn():
+        return True
+    for delay in _retry_delays():
+        logger.warning("mail send failed; retrying in %.1fs", delay)
+        sleeper(delay)
+        if send_fn():
+            return True
+    return False
+
+
 def check_mail_rate_guard(conn: Any, *, recipient: str, kind: str) -> None:
     """Defense-in-depth send throttle at the mail layer (G04).
 
@@ -264,7 +294,8 @@ def _send_with_channels(conn: Any, *, recipient: str, kind: str, build_message: 
 
     token = (_gmail_connection_token(conn) if conn is not None else None) or owner_gmail_token()
     if token:
-        if _send_via_gmail_api(token, build_message(sender)):
+        message = build_message(sender)
+        if send_with_retry(lambda: _send_via_gmail_api(token, message)):
             return "gmail"
         logger.error("gmail send channel failed for %s", kind)
 
