@@ -76,12 +76,12 @@ export function MemoryScreen({
         .map((m) => (
         <div key={String(m.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
           <div>
-            <strong>{String(m.subject)}</strong>{" "}
+            <strong dir="auto">{String(m.subject)}</strong>{" "}
             <Badge>{String(m.category || m.memory_type)}</Badge>{" "}
             <Badge>{m.status === "candidate" ? t("memoryPendingApproval") : t("memoryActiveLabel")}</Badge>
             {m.source === "chat-extraction" && <Badge>{t("memoryFromChat")}</Badge>}
             {(() => { const prov = m.provenance as Record<string, unknown> | undefined; const cur = prov?.auto_curation as Record<string, unknown> | undefined; return cur ? <span title={cur.reason ? `${t("memoryCurationReason")}: ${String(cur.reason)}` : undefined}><Badge>{t("memoryAutoCurated")}: {String(cur.decision)}</Badge></span> : null; })()}
-            <div style={{ color: "var(--text-secondary)", fontSize: 13 }}>{String(m.content)}</div>
+            <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{String(m.content)}</div>
           </div>
           <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
             {m.status === "candidate" && (
@@ -189,13 +189,13 @@ export function KnowledgeScreen({
         {results.map((r, idx) => (
           <div key={idx} style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, marginBottom: 8 }}>
             <Badge>{String(r.source_type)}</Badge> <Badge tone="warning">{t("untrustedBadge")}</Badge>
-            <strong style={{ marginInlineStart: 8 }}>{String(r.filename || r.subject || "")}</strong>
-            <div style={{ color: "var(--text-secondary)", fontSize: 13 }}>{String(r.snippet)}</div>
+            <strong style={{ marginInlineStart: 8 }} dir="auto">{String(r.filename || r.subject || "")}</strong>
+            <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{String(r.snippet)}</div>
           </div>
         ))}
         {documents.map((d) => (
           <div key={String(d.id)} style={{ display: "flex", justifyContent: "space-between", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
-            <span><strong>{String(d.filename)}</strong> — <Badge>{String(d.status)} ({String(d.progress_pct ?? 0)}%)</Badge></span>
+            <span><strong dir="auto">{String(d.filename)}</strong> — <Badge>{String(d.status)} ({String(d.progress_pct ?? 0)}%)</Badge></span>
             <Button variant="danger" onClick={() => setDeleteDocId(String(d.id))}>{t("delete")}</Button>
           </div>
         ))}
@@ -237,7 +237,7 @@ export function ToolsAndApprovalsScreen({
         {approvals.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : approvals.map((a) => (
           <div key={String(a.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
             <div>
-              <strong>{String(a.action_type)}</strong> <Badge tone="warning">{String(a.risk_level)}</Badge> <Badge>{String(a.status)}</Badge>
+              <strong dir="auto">{String(a.action_type)}</strong> <Badge tone="warning">{String(a.risk_level)}</Badge> <Badge>{String(a.status)}</Badge>
             </div>
             {a.status === "pending" && (
               <div style={{ display: "flex", gap: 8 }}>
@@ -252,9 +252,9 @@ export function ToolsAndApprovalsScreen({
         <div className="grid-cards">
           {tools.map((tl) => (
             <div key={String(tl.name)} style={{ background: "var(--bg-elevated)", padding: 12, borderRadius: 8 }}>
-              <strong>{String(tl.name)}</strong>{" "}
+              <strong dir="auto">{String(tl.name)}</strong>{" "}
               <Badge tone={tl.side_effect ? "danger" : "success"}>{tl.side_effect ? "side-effect" : "read-only"}</Badge>
-              <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>{String(tl.description)}</p>
+              <p style={{ fontSize: 13, color: "var(--text-secondary)" }} dir="auto">{String(tl.description)}</p>
             </div>
           ))}
         </div>
@@ -279,6 +279,23 @@ export function ToolsAndApprovalsScreen({
       />
     </div>
   );
+}
+
+// Known system notifications arrive in English from the backend; show them in the UI language.
+export function localizedNotification(n: Record<string, unknown>, t: (key: TranslationKey) => string): { title: string; body: string } {
+  let kind = "";
+  try {
+    const raw = n.payload;
+    const payload = typeof raw === "string" ? JSON.parse(raw) : (raw as Record<string, unknown> | null);
+    kind = String(payload?.kind || "");
+  } catch {
+    kind = "";
+  }
+  if (String(n.notification_type) === "gmail_token_maintenance") {
+    if (kind === "expiry_warning") return { title: t("notifGmailExpiringTitle"), body: t("notifGmailExpiringBody") };
+    if (kind === "refresh_failed") return { title: t("notifGmailReauthTitle"), body: t("notifGmailReauthBody") };
+  }
+  return { title: String(n.title ?? ""), body: String(n.body ?? "") };
 }
 
 export function BudgetsUsageScreen({
@@ -335,9 +352,9 @@ export function BudgetsUsageScreen({
                     <strong>{purposeLabel(String(u.purpose || "task_run"))}</strong>
                     {String(u.purpose || "task_run") === "task_run" && u.agent_key ? <span className="usage-sub"> · {String(u.agent_key)}</span> : null}
                   </td>
-                  <td data-label="Model">{String(u.provider)} / {String(u.model)}</td>
-                  <td data-label="Tokens">{String(u.tokens_in)} / {String(u.tokens_out)}</td>
-                  <td data-label="Cost">${String(u.cost_usd)}</td>
+                  <td data-label="Model"><bdi dir="ltr">{String(u.provider)} / {String(u.model)}</bdi></td>
+                  <td data-label="Tokens"><bdi dir="ltr">{String(u.tokens_in)} / {String(u.tokens_out)}</bdi></td>
+                  <td data-label="Cost"><bdi dir="ltr">${String(u.cost_usd)}</bdi></td>
                 </tr>
               ))}
             </tbody>
@@ -394,8 +411,8 @@ export function AuditAndAdminScreens({
             <tbody>
               {audits.map((a) => (
                 <tr key={String(a.id)}>
-                  <td data-label="Action">{String(a.action)}</td>
-                  <td data-label="Resource">{String(a.resource_type)}</td>
+                  <td data-label="Action" dir="auto">{String(a.action)}</td>
+                  <td data-label="Resource" dir="auto">{String(a.resource_type)}</td>
                   <td data-label="Outcome"><Badge>{String(a.outcome)}</Badge></td>
                   <td data-label="Time" dir="ltr">{String(a.occurred_at)}</td>
                 </tr>
@@ -411,8 +428,18 @@ export function AuditAndAdminScreens({
     return (
       <Card title={t("navNotifications")}>
         {notifications.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : notifications.map((n) => (
-          <div key={String(n.id)} style={{ display: "flex", justifyContent: "space-between", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
-            <div><strong>{String(n.title)}</strong> — {String(n.body)}</div>
+          <div key={String(n.id)} className={`notif-row${n.read_at ? "" : " notif-unread"}`}>
+            <div className="notif-text">
+              {(() => {
+                const loc = localizedNotification(n, t);
+                return (
+                  <>
+                    <p className="notif-title" dir="auto">{loc.title}</p>
+                    {loc.body ? <p className="notif-body" dir="auto">{loc.body}</p> : null}
+                  </>
+                );
+              })()}
+            </div>
             {!n.read_at && (
               <Button variant="secondary" onClick={async () => { await apiFetch(`/notifications/${n.id}/read`, { method: "POST" }); await onReload(); }}>
                 {t("markRead")}
@@ -447,7 +474,7 @@ export function AuditAndAdminScreens({
           </form>
           {devices.map((d) => (
             <div key={String(d.id)} style={{ padding: 8, borderBottom: "1px solid var(--border-subtle)" }}>
-              <strong>{String(d.device_name)}</strong> ({String(d.model)} / {String(d.platform)})
+              <strong dir="auto">{String(d.device_name)}</strong> ({String(d.model)} / {String(d.platform)})
             </div>
           ))}
         </Card>
@@ -485,7 +512,7 @@ export function AuditAndAdminScreens({
           {invites.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : invites.map((inv) => (
             <div key={String(inv.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
               <div>
-                <strong>{String(inv.note || "-")}</strong>{" "}
+                <strong dir="auto">{String(inv.note || "-")}</strong>{" "}
                 <Badge>{String(inv.uses)}/{String(inv.max_uses)}</Badge>{" "}
                 {inv.revoked_at ? <Badge>{t("inviteRevoked")}</Badge> : <Badge>{t("memoryActiveLabel")}</Badge>}
                 <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="ltr">{String(inv.created_at)}</div>
@@ -500,7 +527,7 @@ export function AuditAndAdminScreens({
           <IntegrationsPanel integrations={integrations} onReload={onReload} />
           {skills.map((s) => (
             <div key={String(s.id)} style={{ display: "flex", justifyContent: "space-between", padding: 8 }}>
-              <span>{String(s.name)} v{String(s.version)} — <Badge>{String(s.approval_status)}</Badge></span>
+              <span dir="auto">{String(s.name)} v{String(s.version)} — <Badge>{String(s.approval_status)}</Badge></span>
               {s.approval_status !== "approved" && (
                 <Button variant="secondary" onClick={async () => { await apiFetch(`/skills/${s.id}/activate`, { method: "POST" }); await onReload(); }}>
                   {t("activateSkill")}
@@ -518,7 +545,7 @@ export function AuditAndAdminScreens({
     return (
       <Card title={t("navAccount")}>
         <p>{t("email")}: <strong dir="ltr">{String(user.email || "")}</strong></p>
-        <p>{t("displayName")}: <strong>{String(user.display_name || "")}</strong></p>
+        <p>{t("displayName")}: <strong dir="auto">{String(user.display_name || "")}</strong></p>
         <p>{t("workspaceName")}: <strong dir="ltr">{String(me?.active_tenant_id || "")}</strong></p>
       </Card>
     );
