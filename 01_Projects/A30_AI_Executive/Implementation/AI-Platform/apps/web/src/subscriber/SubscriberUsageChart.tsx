@@ -63,7 +63,6 @@ export function SubscriberUsageChart() {
 
   return (
     <Card
-      title={t("subUsageTitle")}
       actions={
         <Button variant="secondary" onClick={() => void load()} disabled={loading}>
           {t("subRefresh")}

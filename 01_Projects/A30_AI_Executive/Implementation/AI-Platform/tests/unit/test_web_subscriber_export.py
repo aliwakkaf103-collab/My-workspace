@@ -14,12 +14,12 @@ def test_export_panel_downloads_client_side_bundle():
         assert verb not in panel, verb
     for path in ('"/me"', "/tasks", "/memory/search", "/documents", "/integrations", "/notifications", "/usage", "/budgets"):
         assert path in panel, path
-    assert "subExportTitle" in panel
 
 
 def test_lane_c_registry_mounts_export_panel():
     registry = (WEB / "subscriber" / "index.tsx").read_text()
-    assert "SubscriberDataExport" in registry
+    assert "<SubscriberDataExport />" in registry
+    assert "CollapsibleSection" in registry
 
 
 def test_translations_cover_export_keys_in_both_langs():

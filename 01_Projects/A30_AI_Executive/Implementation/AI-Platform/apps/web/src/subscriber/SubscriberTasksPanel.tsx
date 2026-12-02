@@ -56,7 +56,6 @@ export function SubscriberTasksPanel() {
 
   return (
     <Card
-      title={t("subTasksTitle")}
       actions={
         <Button variant="secondary" onClick={() => void load()} disabled={loading}>
           {t("subRefresh")}
