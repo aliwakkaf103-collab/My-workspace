@@ -2224,11 +2224,15 @@ def _apply_auto_curation(conn: Any, tenant_id: str, item_id: str, *, actor_id: s
             coerce_embedding=_coerce_embedding,
         )
         if outcome["decision"] == "review":
-            if outcome.get("conflict_with_id") and not item.get("conflict_with_id"):
-                conn.execute(
-                    "UPDATE memory_items SET conflict_with_id = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-                    (outcome["conflict_with_id"], utc_now(), item_id, tenant_id),
-                )
+            review_prov = parse_json_field(item.get("provenance"), default={})
+            if not isinstance(review_prov, dict):
+                review_prov = {}
+            review_prov["auto_curated"] = True
+            review_prov["auto_curation"] = {"decision": "review", "reason": outcome["reason"], "at": utc_now()}
+            conn.execute(
+                "UPDATE memory_items SET conflict_with_id = ?, provenance = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+                (outcome.get("conflict_with_id") or item.get("conflict_with_id"), json.dumps(review_prov, ensure_ascii=False), utc_now(), item_id, tenant_id),
+            )
             return outcome
 
         new_status = "active" if outcome["decision"] == "promote" else "rejected"
@@ -2320,7 +2324,15 @@ def _extract_memory_candidates(
                 (tenant_id, item["subject"]),
             ).fetchone()
             if duplicate:
-                continue
+                existing_content = conn.execute(
+                    "SELECT content FROM memory_items WHERE id = ?", (duplicate["id"],)
+                ).fetchone()
+                if existing_content and str(existing_content["content"]).strip() == str(item["content"]).strip():
+                    continue
+                # Same subject, different content: a correction or conflict.
+                # Route it to the review queue (auto-curation marks it
+                # "conflict-with-active") instead of silently dropping the update.
+                item["conflict_with_id"] = str(duplicate["id"])
             emb = get_embedding_provider().embed_text(f"{item['subject']}: {item['content']}")
             # Same fact rephrased lands under a different subject, so also skip
             # anything semantically near-identical the tenant already has.
@@ -2331,7 +2343,7 @@ def _extract_memory_candidates(
                 """,
                 (tenant_id,),
             ).fetchall()
-            if any(
+            if not item.get("conflict_with_id") and any(
                 cosine_similarity(emb.vector, _coerce_embedding(row["embedding"])) > 0.85
                 for row in near
             ):
@@ -2348,7 +2360,7 @@ def _extract_memory_candidates(
                 """
                 INSERT INTO memory_items
                     (id, tenant_id, project_id, owner_user_id, subject, memory_type, category, status, content, sensitivity, confidence, source, provenance, embedding, embedding_model, conflict_with_id, created_at, updated_at)
-                VALUES (?, ?, NULL, ?, ?, ?, ?, 'candidate', ?, 'internal', 0.7, 'chat-extraction', ?, ?, ?, NULL, ?, ?)
+                VALUES (?, ?, NULL, ?, ?, ?, ?, 'candidate', ?, 'internal', 0.7, 'chat-extraction', ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     new_item_id,
@@ -2361,6 +2373,7 @@ def _extract_memory_candidates(
                     json.dumps(provenance, ensure_ascii=False),
                     json.dumps(emb.vector),
                     emb.model,
+                    item.get("conflict_with_id"),
                     now,
                     now,
                 ),
