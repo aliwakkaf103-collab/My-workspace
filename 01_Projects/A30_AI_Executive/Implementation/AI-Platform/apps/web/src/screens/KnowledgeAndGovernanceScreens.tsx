@@ -18,12 +18,14 @@ export function MemoryScreen({
   const [content, setContent] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
 
   useEffect(() => {
     setSubject("");
     setContent("");
     setDeleteId(null);
     setError(null);
+    setFilter("");
   }, [projectId]);
 
   async function handleSave(e: React.FormEvent) {
@@ -51,18 +53,24 @@ export function MemoryScreen({
       {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navMemory")}>
       <form onSubmit={handleSave} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-        <input className="input" style={{ flex: "1 1 160px" }} value={subject} disabled={!projectId} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" />
+        <input className="input" style={{ flex: "1 1 160px" }} value={subject} disabled={!projectId} onChange={(e) => setSubject(e.target.value)} placeholder={t("memorySubjectPlaceholder")} />
         <select className="select" style={{ flex: "0 0 150px" }} value={category} disabled={!projectId} onChange={(e) => setCategory(e.target.value)}>
-          <option value="fact">fact</option>
-          <option value="preference">preference</option>
-          <option value="project_context">project_context</option>
-          <option value="instruction">instruction</option>
-          <option value="reference">reference</option>
+          <option value="fact">{t("memoryCatFact")}</option>
+          <option value="preference">{t("memoryCatPreference")}</option>
+          <option value="project_context">{t("memoryCatProjectContext")}</option>
+          <option value="instruction">{t("memoryCatInstruction")}</option>
+          <option value="reference">{t("memoryCatReference")}</option>
         </select>
-        <input className="input" style={{ flex: "2 1 240px" }} value={content} disabled={!projectId} onChange={(e) => setContent(e.target.value)} placeholder="Content" />
+        <input className="input" style={{ flex: "2 1 240px" }} value={content} disabled={!projectId} onChange={(e) => setContent(e.target.value)} placeholder={t("memoryContentPlaceholder")} />
         <Button type="submit" disabled={!projectId}>{t("save")}</Button>
       </form>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10, flexWrap: "wrap" }}>
+        <input className="input" style={{ flex: "1 1 200px" }} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("memorySearchPlaceholder")} />
+        <Badge>{memories.filter((m) => m.status === "candidate").length} {t("memoryCandidatesCount")}</Badge>
+        <Badge>{memories.filter((m) => m.status !== "candidate").length} {t("memoryActiveCount")}</Badge>
+      </div>
       {memories.length === 0 ? <p style={{ color: "var(--text-secondary)" }}>{t("emptyState")}</p> : [...memories]
+        .filter((m) => { const f = filter.trim().toLowerCase(); return !f || String(m.subject).toLowerCase().includes(f) || String(m.content).toLowerCase().includes(f); })
         .sort((a, b) => (a.status === "candidate" ? 0 : 1) - (b.status === "candidate" ? 0 : 1))
         .map((m) => (
         <div key={String(m.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
@@ -71,7 +79,7 @@ export function MemoryScreen({
             <Badge>{String(m.category || m.memory_type)}</Badge>{" "}
             <Badge>{m.status === "candidate" ? t("memoryPendingApproval") : t("memoryActiveLabel")}</Badge>
             {m.source === "chat-extraction" && <Badge>{t("memoryFromChat")}</Badge>}
-            {(() => { const prov = m.provenance as Record<string, unknown> | undefined; const cur = prov?.auto_curation as Record<string, unknown> | undefined; return cur ? <Badge>{t("memoryAutoCurated")}: {String(cur.decision)}</Badge> : null; })()}
+            {(() => { const prov = m.provenance as Record<string, unknown> | undefined; const cur = prov?.auto_curation as Record<string, unknown> | undefined; return cur ? <span title={cur.reason ? `${t("memoryCurationReason")}: ${String(cur.reason)}` : undefined}><Badge>{t("memoryAutoCurated")}: {String(cur.decision)}</Badge></span> : null; })()}
             <div style={{ color: "var(--text-secondary)", fontSize: 13 }}>{String(m.content)}</div>
           </div>
           <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
