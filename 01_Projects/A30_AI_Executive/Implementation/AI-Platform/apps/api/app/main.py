@@ -104,7 +104,7 @@ from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableErro
 from providers.tool_gateway import ProductionToolGateway
 from worker.agents import AGENT_CATALOG
 from app.services.planner import build_execution_plan
-from providers.embeddings import get_embedding_provider
+from providers.embeddings import cosine_similarity, get_embedding_provider
 from providers.llm import LLMMessage
 from providers.router import ModelRouter
 from worker.documents import DocumentSecurityError, process_document_bytes, validate_uploaded_bytes
@@ -1630,6 +1630,147 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str) -> str
     return resp.content.strip()
 
 
+_MEMORY_EXTRACTION_PROMPT = (
+    "من هاد الحوار القصير بين علي ومساعده A30، استخرج فقط الحقائق الدائمة الجديدة يلي ذكرها علي بكلامه هو: "
+    "تفضيلاته، مشاريعه، قواعده، أو معلومات شخصية مهمة رح يحتاجها المساعد بالمستقبل. "
+    "تجاهل كل شي قاله A30، حتى لو كان صحيحاً أو مهماً، وتجاهل التحيات والأسئلة يلي ما فيها معلومة جديدة عن علي. "
+    "رد فقط بمصفوفة JSON بدون أي نص زيادة، بالشكل: "
+    '[{"subject": "عنوان قصير", "memory_type": "semantic", "category": "preference", "content": "الحقيقة بجملة وحدة"}] '
+    "القيم المسموحة لـ memory_type: working, episodic, semantic, procedural, profile. "
+    "القيم المسموحة لـ category: preference, fact, project_context, instruction, reference. "
+    "وإذا ما في شي يستاهل التذكر، رد بـ [] فقط."
+)
+
+_EXTRACTION_MEMORY_TYPES = {"working", "episodic", "semantic", "procedural", "profile"}
+_EXTRACTION_CATEGORIES = {"preference", "fact", "project_context", "instruction", "reference"}
+
+
+def _parse_extraction_json(text: str) -> list[dict[str, str]]:
+    """Parse the model's extraction output; returns [] on anything malformed."""
+    start, end = text.find("["), text.rfind("]")
+    if start == -1 or end == -1 or end <= start:
+        return []
+    try:
+        data = json.loads(text[start : end + 1])
+    except (ValueError, TypeError):
+        return []
+    if not isinstance(data, list):
+        return []
+    out: list[dict[str, str]] = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        subject = str(item.get("subject", "")).strip()[:120]
+        content = str(item.get("content", "")).strip()[:600]
+        if not subject or not content:
+            continue
+        memory_type = str(item.get("memory_type", "semantic")).strip()
+        category = str(item.get("category", "fact")).strip()
+        out.append(
+            {
+                "subject": subject,
+                "memory_type": memory_type if memory_type in _EXTRACTION_MEMORY_TYPES else "semantic",
+                "category": category if category in _EXTRACTION_CATEGORIES else "fact",
+                "content": content,
+            }
+        )
+    return out
+
+
+def _coerce_embedding(raw: Any) -> list[float]:
+    if isinstance(raw, str):
+        parsed = parse_json_field(raw, default=[])
+        return list(parsed) if isinstance(parsed, list) else []
+    return list(raw) if raw else []
+
+
+def _extract_memory_candidates(
+    conn: Any,
+    tenant_id: str,
+    user_id: str,
+    conversation_id: str,
+    user_text: str,
+    reply_text: str,
+) -> int:
+    """Extract durable facts from the exchange into candidate memory items.
+
+    Candidates land in Ali's approval queue (status 'candidate', source
+    'chat-extraction'); nothing becomes active without his approval. Never
+    raises: a failed extraction must not break chat.
+    """
+    try:
+        resp, _profile, _reason = _get_chat_router().generate_with_fallback(
+            messages=[
+                LLMMessage(role="system", content=_MEMORY_EXTRACTION_PROMPT),
+                LLMMessage(role="user", content=f"علي: {user_text}\nA30: {reply_text}"),
+            ],
+            task_type="memory_extraction",
+            complexity="low",
+            remaining_budget_usd=1.0,
+        )
+        created = 0
+        for item in _parse_extraction_json(resp.content)[:3]:
+            if contains_secret(item["content"]):
+                continue
+            duplicate = conn.execute(
+                """
+                SELECT id FROM memory_items
+                WHERE tenant_id = ? AND subject = ? AND status IN ('active', 'candidate')
+                LIMIT 1
+                """,
+                (tenant_id, item["subject"]),
+            ).fetchone()
+            if duplicate:
+                continue
+            emb = get_embedding_provider().embed_text(f"{item['subject']}: {item['content']}")
+            # Same fact rephrased lands under a different subject, so also skip
+            # anything semantically near-identical the tenant already has.
+            near = conn.execute(
+                """
+                SELECT embedding FROM memory_items
+                WHERE tenant_id = ? AND status IN ('active', 'candidate') AND embedding IS NOT NULL
+                """,
+                (tenant_id,),
+            ).fetchall()
+            if any(
+                cosine_similarity(emb.vector, _coerce_embedding(row["embedding"])) > 0.85
+                for row in near
+            ):
+                continue
+            now = utc_now()
+            provenance = {
+                "extracted_at": now,
+                "actor_id": "chat-extraction",
+                "policy_version": "v2.0",
+                "conversation_id": conversation_id,
+            }
+            conn.execute(
+                """
+                INSERT INTO memory_items
+                    (id, tenant_id, project_id, owner_user_id, subject, memory_type, category, status, content, sensitivity, confidence, source, provenance, embedding, embedding_model, conflict_with_id, created_at, updated_at)
+                VALUES (?, ?, NULL, ?, ?, ?, ?, 'candidate', ?, 'internal', 0.7, 'chat-extraction', ?, ?, ?, NULL, ?, ?)
+                """,
+                (
+                    str(uuid4()),
+                    tenant_id,
+                    user_id,
+                    item["subject"],
+                    item["memory_type"],
+                    item["category"],
+                    item["content"],
+                    json.dumps(provenance, ensure_ascii=False),
+                    json.dumps(emb.vector),
+                    emb.model,
+                    now,
+                    now,
+                ),
+            )
+            created += 1
+        return created
+    except Exception:
+        return 0
+
+
 @app.post("/api/v1/conversations/{conversation_id}/messages", status_code=202, summary="Post message", tags=["Conversations"])
 def post_message(
     request: Request,
@@ -1674,6 +1815,9 @@ def post_message(
                 (reply_id, ctx.tenant_id, conversation_id, seq + 1, reply_text, utc_now()),
             )
             reply_payload = {"reply_status": "sent", "reply_message_id": reply_id, "reply_content": reply_text}
+            candidates = _extract_memory_candidates(conn, ctx.tenant_id, ctx.user_id, conversation_id, body.content, reply_text)
+            if candidates:
+                reply_payload["memory_candidates_created"] = candidates
 
     return ok_response(request, {"message_id": msg_id, "sequence_no": seq, "status": "accepted", **reply_payload}, status_code=202)
 
