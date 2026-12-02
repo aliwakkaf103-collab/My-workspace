@@ -301,9 +301,48 @@ function DashboardApp() {
   );
 }
 
+function FreezeNotice() {
+  const [frozen, setFrozen] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const base = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
+    fetch(`${base}/public/status`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (alive && j && j.data && j.data.frozen === true) setFrozen(true);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!frozen) return null;
+  return (
+    <div
+      role="status"
+      dir="rtl"
+      lang="ar"
+      data-testid="freeze-notice"
+      style={{
+        position: "sticky",
+        top: 0,
+        zIndex: 1000,
+        padding: "12px 16px",
+        textAlign: "center",
+        fontWeight: 600,
+        background: "#b45309",
+        color: "#fff",
+      }}
+    >
+      المنصة مغلقة مؤقتاً لأعمال التطوير والتحسين، وستعود قريباً بإذن الله. شكراً لصبركم.
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <I18nProvider>
+      <FreezeNotice />
       <DashboardApp />
     </I18nProvider>
   );
