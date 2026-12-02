@@ -1872,6 +1872,51 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
       security:
       - HTTPBearer: []
+  /api/v1/memory/auto-curate:
+    post:
+      tags:
+      - Memory
+      summary: Auto-curate pending memory candidates
+      operationId: auto_curate_memory_api_v1_memory_auto_curate_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      security:
+      - HTTPBearer: []
   /api/v1/memory/items/{item_id}/approve:
     post:
       tags:

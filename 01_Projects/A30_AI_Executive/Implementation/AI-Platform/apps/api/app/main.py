@@ -99,6 +99,7 @@ from app.rate_limit import (
 from app.services.budget import check_budget_before_execution, get_or_create_budget, get_spend_summary
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from app.services.knowledge import hybrid_knowledge_search, recall_memories
+from app.services.memory_curation import auto_curate_enabled, decide_candidate
 from providers.oauth import OAUTH_PROVIDERS, generate_pkce_pair, get_oauth_adapter
 from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest_security_event
 from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
@@ -1721,6 +1722,81 @@ def _coerce_embedding(raw: Any) -> list[float]:
     return list(raw) if raw else []
 
 
+def _load_active_memory_items(conn: Any, tenant_id: str) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        "SELECT id, subject, category, content, embedding FROM memory_items WHERE tenant_id = ? AND status = 'active'",
+        (tenant_id,),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def _apply_auto_curation(conn: Any, tenant_id: str, item_id: str, *, actor_id: str, correlation_id: str | None = None, trace_id: str | None = None) -> dict[str, Any]:
+    """Run automatic curation on one stored candidate. Never raises: curation failure leaves the item queued for manual review."""
+    try:
+        if not auto_curate_enabled():
+            return {"decision": "review", "reason": "disabled", "conflict_with_id": None}
+        item = conn.execute(
+            "SELECT * FROM memory_items WHERE id = ? AND tenant_id = ? AND status = 'candidate'",
+            (item_id, tenant_id),
+        ).fetchone()
+        if not item:
+            return {"decision": "review", "reason": "not-a-candidate", "conflict_with_id": None}
+        item = dict(item)
+        outcome = decide_candidate(
+            subject=str(item["subject"]),
+            content=str(item["content"]),
+            confidence=float(item["confidence"] or 0.0),
+            sensitivity=str(item["sensitivity"] or "internal"),
+            embedding=_coerce_embedding(item["embedding"]),
+            active_items=_load_active_memory_items(conn, tenant_id),
+            coerce_embedding=_coerce_embedding,
+        )
+        if outcome["decision"] == "review":
+            if outcome.get("conflict_with_id") and not item.get("conflict_with_id"):
+                conn.execute(
+                    "UPDATE memory_items SET conflict_with_id = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+                    (outcome["conflict_with_id"], utc_now(), item_id, tenant_id),
+                )
+            return outcome
+
+        new_status = "active" if outcome["decision"] == "promote" else "rejected"
+        now = utc_now()
+        provenance = parse_json_field(item.get("provenance"), default={})
+        if not isinstance(provenance, dict):
+            provenance = {}
+        provenance["auto_curated"] = True
+        provenance["auto_curation"] = {"decision": outcome["decision"], "reason": outcome["reason"], "at": now}
+        conn.execute(
+            "UPDATE memory_items SET status = ?, provenance = ?, reviewed_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (new_status, json.dumps(provenance, ensure_ascii=False), now, now, item_id, tenant_id),
+        )
+        enqueue_outbox_event(
+            conn,
+            tenant_id=tenant_id,
+            source="ai.memory",
+            event_type="memory.auto_curated.v1",
+            aggregate_type="memory_item",
+            aggregate_id=item_id,
+            correlation_id=correlation_id,
+            data={"memory_item_id": item_id, "subject": item["subject"], "decision": outcome["decision"], "reason": outcome["reason"]},
+        )
+        record_audit_event(
+            conn,
+            tenant_id=tenant_id,
+            actor_type="system",
+            actor_id="memory-auto-curation",
+            action=f"memory.auto_{outcome['decision']}",
+            resource_type="memory_item",
+            resource_id=item_id,
+            outcome="success",
+            correlation_id=correlation_id,
+            trace_id=trace_id,
+        )
+        return outcome
+    except Exception:
+        return {"decision": "review", "reason": "curation-error", "conflict_with_id": None}
+
+
 def _extract_memory_candidates(
     conn: Any,
     tenant_id: str,
@@ -1788,6 +1864,7 @@ def _extract_memory_candidates(
             ):
                 continue
             now = utc_now()
+            new_item_id = str(uuid4())
             provenance = {
                 "extracted_at": now,
                 "actor_id": "chat-extraction",
@@ -1801,7 +1878,7 @@ def _extract_memory_candidates(
                 VALUES (?, ?, NULL, ?, ?, ?, ?, 'candidate', ?, 'internal', 0.7, 'chat-extraction', ?, ?, ?, NULL, ?, ?)
                 """,
                 (
-                    str(uuid4()),
+                    new_item_id,
                     tenant_id,
                     user_id,
                     item["subject"],
@@ -1815,6 +1892,7 @@ def _extract_memory_candidates(
                     now,
                 ),
             )
+            _apply_auto_curation(conn, tenant_id, new_item_id, actor_id=user_id)
             created += 1
         return created
     except Exception:
@@ -1956,6 +2034,13 @@ def create_memory_item(
             """,
             (ctx.tenant_id, body.subject, body.category),
         ).fetchone()
+        if existing_active and existing_active["content"] == body.content:
+            # The identical fact is already live: storing it again would be pure noise.
+            return ok_response(
+                request,
+                {"id": str(existing_active["id"]), "status": "active", "duplicate": True, "conflict_with_id": None},
+                status_code=200,
+            )
         if existing_active and existing_active["content"] != body.content:
             conflict_id = str(existing_active["id"])
 
@@ -1995,7 +2080,43 @@ def create_memory_item(
             correlation_id=ctx.correlation_id,
             data={"memory_item_id": item_id, "subject": body.subject, "category": body.category, "conflict_with_id": conflict_id},
         )
-    return ok_response(request, {"id": item_id, "status": "candidate", "conflict_with_id": conflict_id, "created_at": now}, status_code=201)
+        curation = _apply_auto_curation(
+            conn, ctx.tenant_id, item_id, actor_id=ctx.user_id, correlation_id=ctx.correlation_id, trace_id=ctx.trace_id
+        )
+    final_status = {"promote": "active", "reject": "rejected"}.get(curation["decision"], "candidate")
+    return ok_response(
+        request,
+        {
+            "id": item_id,
+            "status": final_status,
+            "auto_curation": curation,
+            "conflict_with_id": curation.get("conflict_with_id") or conflict_id,
+            "created_at": now,
+        },
+        status_code=201,
+    )
+
+
+@app.post("/api/v1/memory/auto-curate", summary="Auto-curate pending memory candidates", tags=["Memory"])
+def auto_curate_memory(request: Request, ctx: TenantContext = Depends(require_perm("memory:approve"))):
+    """Sweep every queued candidate through automatic curation: clear facts go
+    active, duplicates/noise are rejected, and only genuine conflicts or
+    sensitive/low-confidence items stay in the review queue."""
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = conn.execute(
+            "SELECT id FROM memory_items WHERE tenant_id = ? AND status = 'candidate' ORDER BY created_at ASC",
+            (ctx.tenant_id,),
+        ).fetchall()
+        summary = {"promoted": 0, "rejected": 0, "kept": 0}
+        details: list[dict[str, Any]] = []
+        for row in rows:
+            outcome = _apply_auto_curation(
+                conn, ctx.tenant_id, str(row["id"]), actor_id=ctx.user_id, correlation_id=ctx.correlation_id, trace_id=ctx.trace_id
+            )
+            key = {"promote": "promoted", "reject": "rejected"}.get(outcome["decision"], "kept")
+            summary[key] += 1
+            details.append({"id": str(row["id"]), **outcome})
+    return ok_response(request, {"processed": len(rows), **summary, "items": details})
 
 
 @app.post("/api/v1/memory/items/{item_id}/approve", summary="Approve or reject memory item", tags=["Memory"])
