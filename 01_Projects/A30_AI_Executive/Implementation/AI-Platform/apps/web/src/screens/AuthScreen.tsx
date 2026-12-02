@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { apiFetch, ApiClientError, storeAuthTokens, type AuthTokenSet } from "../api/client";
 import { Button, Card, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
@@ -23,6 +23,8 @@ function readResetToken(): string {
   return token;
 }
 
+type GoogleWindow = Window & { __A30_GOOGLE_TICKET__?: string; __A30_GOOGLE_ERROR__?: string };
+
 export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void }) {
   const { t, lang, setLang } = useI18n();
   const [resetToken, setResetToken] = useState(readResetToken);
@@ -46,10 +48,51 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  useEffect(() => {
+    const gw = window as GoogleWindow;
+    const ticket = gw.__A30_GOOGLE_TICKET__;
+    const gErr = gw.__A30_GOOGLE_ERROR__;
+    delete gw.__A30_GOOGLE_TICKET__;
+    delete gw.__A30_GOOGLE_ERROR__;
+    if (gErr) {
+      setError(
+        gErr === "closed" || gErr === "locked"
+          ? t("authRegistrationClosed")
+          : gErr === "cancelled"
+            ? t("authGoogleCancelled")
+            : t("authGoogleFailed"),
+      );
+      return;
+    }
+    if (!ticket) return;
+    setLoading(true);
+    apiFetch<AuthTokenSet>("/auth/google/exchange", { method: "POST", body: JSON.stringify({ ticket }) })
+      .then((session) => {
+        storeAuthTokens(session);
+        onAuthenticated();
+      })
+      .catch(() => setError(t("authGoogleFailed")))
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function startGoogle() {
+    setError(null);
+    setSuccess(null);
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ authorization_url: string }>("/auth/google/start");
+      window.location.assign(res.authorization_url);
+    } catch {
+      setError(t("authGoogleFailed"));
+      setLoading(false);
+    }
+  }
+
   async function sendRegistrationCode() {
     setError(null);
     setSuccess(null);
-    if (!email.trim() || !inviteCode.trim()) {
+    if (!email.trim()) {
       setError(t("authEmailCodeNeedEmail"));
       return;
     }
@@ -57,7 +100,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
     try {
       await apiFetch("/auth/register/code", {
         method: "POST",
-        body: JSON.stringify({ email: email.trim(), invite_code: inviteCode.trim() }),
+        body: JSON.stringify({ email: email.trim(), ...(inviteCode.trim() ? { invite_code: inviteCode.trim() } : {}) }),
       });
       setSuccess(t("authEmailCodeSent"));
     } catch (err) {
@@ -212,7 +255,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
                       <span>{t("authInviteCode")}</span>
                       <input className="input" dir="ltr" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} placeholder={t("authInviteCodeHint")} />
                     </label>
-                    {inviteCode.trim() && (
+                    {(
                       <>
                         <Button type="button" disabled={loading} onClick={sendRegistrationCode}>
                           {t("authSendEmailCode")}
@@ -239,6 +282,14 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
               </>
             )}
           </form>
+
+          {mode !== "reset" && (
+            <div style={{ marginTop: 14 }}>
+              <Button type="button" variant="secondary" disabled={loading} onClick={startGoogle} data-testid="google-signin">
+                {mode === "login" ? t("authGoogleSignIn") : t("authGoogleSignUp")}
+              </Button>
+            </div>
+          )}
 
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, fontSize: 13 }}>
             <button type="button" className="nav-item" style={{ width: "auto", padding: 4 }} onClick={() => { setError(null); setSuccess(null); setMode(mode === "login" ? "register" : "login"); }}>
