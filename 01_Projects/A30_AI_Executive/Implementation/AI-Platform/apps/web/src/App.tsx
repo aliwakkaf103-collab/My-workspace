@@ -243,7 +243,7 @@ function DashboardApp() {
             {theme === "night" ? t("themeToggleToDay") : t("themeToggleToNight")}
           </Button>
           <Button variant="secondary" onClick={loadAll}>{t("refresh")}</Button>
-          <Button variant="danger" onClick={handleLogout}>{t("logout")}</Button>
+          <Button variant="secondary" onClick={handleLogout}>{t("logout")}</Button>
         </div>
       </header>
 
