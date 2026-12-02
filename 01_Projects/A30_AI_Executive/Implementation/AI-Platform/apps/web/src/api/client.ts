@@ -58,6 +58,41 @@ function getStoredRefreshToken(): string {
   }
 }
 
+const AR_MESSAGES: Record<string, string> = {
+  "Invalid credentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  "Invalid or expired code": "الرمز غير صحيح أو منتهي الصلاحية.",
+  "Email is already registered": "هذا البريد الإلكتروني مسجّل مسبقاً.",
+  "Tenant slug is already taken": "معرّف المساحة مستخدم مسبقاً، جرّب معرّفاً آخر.",
+  "Missing authentication token": "انتهت الجلسة، سجّل الدخول من جديد.",
+  "Session has been revoked": "انتهت الجلسة، سجّل الدخول من جديد.",
+  "Refresh token expired": "انتهت الجلسة، سجّل الدخول من جديد.",
+  "Invalid or expired token": "انتهت الجلسة، سجّل الدخول من جديد.",
+  "Access is temporarily restricted": "الوصول مقيّد مؤقتاً.",
+  "Registration is temporarily closed": "التسجيل مغلق مؤقتاً.",
+  "Missing or invalid CSRF token": "تعذّر التحقق من الطلب، حدّث الصفحة وأعد المحاولة.",
+  "Gmail is not connected - complete the Google consent flow first": "Gmail غير مربوط بعد، أكمل الربط عبر Google أولاً.",
+  "Request failed": "فشل الطلب، أعد المحاولة.",
+};
+const AR_BY_CODE: Record<string, string> = {
+  UNAUTHENTICATED: "انتهت الجلسة أو بيانات الدخول غير صحيحة.",
+  RATE_LIMITED: "محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.",
+  INTERNAL_ERROR: "حدث خطأ في الخادم، أعد المحاولة بعد قليل.",
+  NOT_FOUND: "العنصر المطلوب غير موجود.",
+  POLICY_DENIED: "هذا الإجراء غير مسموح لحسابك.",
+  UPSTREAM_ERROR: "تعذّر الاتصال بخدمة خارجية، أعد المحاولة.",
+};
+
+function localizeApiMessage(code: string, msg: string): string {
+  let lang = "ar";
+  try {
+    lang = window.localStorage.getItem("ai_pref_lang") === "en" ? "en" : "ar";
+  } catch {
+    /* default ar */
+  }
+  if (lang === "en") return msg;
+  return AR_MESSAGES[msg] || AR_BY_CODE[code] || msg;
+}
+
 export class ApiClientError extends Error {
   readonly code: string;
   readonly status: number;
@@ -160,7 +195,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit, allowRetry =
   if (!res.ok) {
     const code = payload?.error?.code || "INTERNAL_ERROR";
     const msg = payload?.error?.message || payload?.message || "Request failed";
-    throw new ApiClientError(code, msg, res.status);
+    throw new ApiClientError(code, localizeApiMessage(code, msg), res.status);
   }
 
   return (payload.data !== undefined ? payload.data : (payload as unknown as T));

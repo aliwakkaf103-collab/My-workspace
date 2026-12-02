@@ -28,7 +28,7 @@ type GoogleWindow = Window & { __A30_GOOGLE_TICKET__?: string; __A30_GOOGLE_ERRO
 export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void }) {
   const { t, lang, setLang } = useI18n();
   const [resetToken, setResetToken] = useState(readResetToken);
-  const [mode, setMode] = useState<AuthMode>(resetToken ? "reset" : "login");
+  const [mode, setMode] = useState<AuthMode>(resetToken ? "reset" : /^\/(register|signup)\/?$/.test(window.location.pathname) ? "register" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [resetPassword, setResetPassword] = useState("");
@@ -216,7 +216,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
                 {!resetToken && (
                   <label>
                     <span>{t("email")}</span>
-                    <input className="input" dir="ltr" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                    <input className="input" dir="ltr" type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
                   </label>
                 )}
                 {resetToken && (
@@ -241,11 +241,11 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
                   <>
                     <label>
                       <span>{t("displayName")}</span>
-                      <input className="input" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+                      <input className="input" name="name" autoComplete="name" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
                     </label>
                     <label>
                       <span>{t("workspaceName")}</span>
-                      <input className="input" required value={tenantName} onChange={(e) => { setTenantName(e.target.value); setTenantSlug(toWorkspaceSlug(e.target.value)); }} />
+                      <input className="input" name="organization" autoComplete="organization" required value={tenantName} onChange={(e) => { setTenantName(e.target.value); setTenantSlug(toWorkspaceSlug(e.target.value)); }} />
                     </label>
                     <label>
                       <span>{t("workspaceSlug")}</span>
@@ -262,7 +262,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
                         </Button>
                         <label>
                           <span>{t("authEmailCode")}</span>
-                          <input className="input" dir="ltr" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/[^0-9]/g, ""))} placeholder="123456" />
+                          <input className="input" dir="ltr" name="one-time-code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/[^0-9]/g, ""))} placeholder="123456" />
                         </label>
                       </>
                     )}
@@ -270,11 +270,11 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
                 )}
                 <label>
                   <span>{t("email")}</span>
-                  <input className="input" dir="ltr" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input className="input" dir="ltr" type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
                 </label>
                 <label>
                   <span>{t("password")}</span>
-                  <input className="input" dir="ltr" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <input className="input" dir="ltr" type="password" name="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
                 </label>
                 <Button type="submit" disabled={loading}>
                   {mode === "login" ? t("signIn") : t("register")}
