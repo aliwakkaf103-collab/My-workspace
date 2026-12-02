@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import contextmanager
 import json
 import os
 import sys
@@ -23,7 +24,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_FILE.name}"
 os.environ["APP_ENV"] = "development"
 
 from app.db import db_session, init_db  # noqa: E402
-from app.helpers import acknowledge_outbox_event, enqueue_outbox_event  # noqa: E402
+from app.helpers import acknowledge_outbox_event, enqueue_outbox_event, utc_now  # noqa: E402
 from providers import ToolGateway, ToolResult  # noqa: E402
 from worker.event_bus import NatsJetStreamEventBus  # noqa: E402
 from worker.main import _claim_task_ids, _handle_outbox_domain_event, check_stale_agent_heartbeats, consume_outbox_message, dead_letter_outbox_message, dispatch_outbox_events, process_pending_tasks, reclaim_expired_locks, run_forever  # noqa: E402
@@ -659,6 +660,124 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
         self.assertEqual(json.loads(replayed[0]["payload"]), canonical_event)
 
 
+
+
+    def test_14_consumer_skips_event_already_marked_dead_lettered(self) -> None:
+        task_id = self._insert_task(title="Do not notify a dead-lettered task", status="completed")
+        with db_session(tenant_id=self.tenant_id) as conn:
+            event_id = enqueue_outbox_event(
+                conn,
+                tenant_id=self.tenant_id,
+                source="ai.tasks",
+                event_type="task.completed.v1",
+                aggregate_type="task",
+                aggregate_id=task_id,
+                correlation_id=str(uuid4()),
+                data={"task_id": task_id},
+            )
+            event_row = conn.execute(
+                "SELECT payload FROM outbox_events WHERE id = ? AND tenant_id = ?",
+                (event_id, self.tenant_id),
+            ).fetchone()
+            conn.execute(
+                "UPDATE outbox_events SET dead_lettered_at = ? WHERE id = ? AND tenant_id = ?",
+                (utc_now(), event_id, self.tenant_id),
+            )
+            event = json.loads(event_row["payload"])
+
+        message = SimpleNamespace(
+            subject=f"a30.events.{self.tenant_id}",
+            data=json.dumps(event, ensure_ascii=False).encode("utf-8"),
+        )
+        asyncio.run(consume_outbox_message(message))
+
+        with db_session(tenant_id=self.tenant_id) as conn:
+            self.assertEqual(
+                conn.execute(
+                    "SELECT event_id FROM inbox_events WHERE consumer_name = ? AND event_id = ?",
+                    ("a30-outbox-inbox-v1", event_id),
+                ).fetchall(),
+                [],
+            )
+            self.assertEqual(
+                conn.execute(
+                    "SELECT id FROM notifications WHERE id = ? AND tenant_id = ?",
+                    (event_id, self.tenant_id),
+                ).fetchall(),
+                [],
+            )
+
+    def test_15_stale_scan_does_not_override_a_newer_agent_heartbeat(self) -> None:
+        definition_id = str(uuid4())
+        instance_id = str(uuid4())
+        with db_session(tenant_id=self.tenant_id) as conn:
+            conn.execute(
+                """INSERT INTO agent_definitions
+                   (id, tenant_id, project_id, key, name, created_by, created_at, updated_at)
+                   VALUES (?, ?, ?, 'heartbeat-race-test', 'Heartbeat Race Test', ?, ?, ?)""",
+                (
+                    definition_id,
+                    self.tenant_id,
+                    self.project_id,
+                    self.user_id,
+                    "2026-12-01T00:00:00Z",
+                    "2026-12-01T00:00:00Z",
+                ),
+            )
+            conn.execute(
+                """INSERT INTO agent_instances
+                   (id, tenant_id, project_id, definition_id, definition_version, state, autonomy_level, config, operation_id, last_heartbeat_at, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, 1, 'running', 1, '{}', ?, '2020-01-01T00:00:00Z', ?, ?)""",
+                (
+                    instance_id,
+                    self.tenant_id,
+                    self.project_id,
+                    definition_id,
+                    str(uuid4()),
+                    "2026-12-01T00:00:00Z",
+                    "2026-12-01T00:00:00Z",
+                ),
+            )
+
+        @contextmanager
+        def heartbeat_race_session(*args, **kwargs):
+            with db_session(*args, **kwargs) as conn:
+                original_execute = conn.execute
+
+                def execute_with_race(sql, params=None):
+                    cursor = original_execute(sql, params)
+                    if "SELECT id, tenant_id, operation_id FROM agent_instances" in sql:
+                        stale_rows = cursor.fetchall()
+                        original_execute(
+                            "UPDATE agent_instances SET last_heartbeat_at = ? WHERE id = ? AND tenant_id = ?",
+                            (utc_now(), instance_id, self.tenant_id),
+                        )
+                        return SimpleNamespace(fetchall=lambda: stale_rows)
+                    return cursor
+
+                conn.execute = execute_with_race
+                yield conn
+
+        with (
+            patch("worker.main._active_tenant_ids", return_value=[self.tenant_id]),
+            patch("worker.main.db_session", side_effect=heartbeat_race_session),
+        ):
+            check_stale_agent_heartbeats()
+
+        with db_session(tenant_id=self.tenant_id) as conn:
+            instance = conn.execute(
+                "SELECT state, last_heartbeat_at FROM agent_instances WHERE id = ? AND tenant_id = ?",
+                (instance_id, self.tenant_id),
+            ).fetchone()
+            self.assertEqual(instance["state"], "running")
+            self.assertGreater(instance["last_heartbeat_at"], "2020-01-01T00:00:00Z")
+            self.assertEqual(
+                conn.execute(
+                    "SELECT id FROM outbox_events WHERE aggregate_type = 'agent_instance' AND aggregate_id = ? AND tenant_id = ?",
+                    (instance_id, self.tenant_id),
+                ).fetchall(),
+                [],
+            )
 
 if __name__ == "__main__":
     unittest.main()
