@@ -299,6 +299,16 @@ class DocumentUploadRequest(BaseModel):
     chunk_overlap: int = Field(default=150, ge=0, le=1000)
 
 
+class VoiceTranscribeRequest(BaseModel):
+    mime_type: str = Field(min_length=1, max_length=128)
+    audio_base64: str = Field(min_length=1)
+
+
+class VoiceTtsRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    voice: str | None = Field(default=None, max_length=64)
+
+
 class BudgetUpdateRequest(BaseModel):
     daily_limit_usd: float = Field(gt=0)
     monthly_limit_usd: float = Field(gt=0)
