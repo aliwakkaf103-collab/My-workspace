@@ -450,15 +450,28 @@ def create_session(request: Request, body: SessionCreateRequest):
         return _issue_session(request, conn, dict(user), tenant_slug=body.tenant_slug, device_id=body.device_id, auth_method="password")
 
 
+def _record_mail_delivery(conn: Any, *, recipient: str, kind: str, channel: str, status: str, error: str | None = None) -> None:
+    """Owner-visible log of every transactional send attempt. Never raises."""
+    try:
+        conn.execute(
+            "INSERT INTO mail_deliveries (id, recipient, kind, channel, status, error, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (str(uuid4()), recipient, kind, channel, status, (error or "")[:300] or None, utc_now()),
+        )
+    except Exception:
+        log_event("mail.delivery_log_failed")
+
+
 def _deliver_login_code(email: str, display_name: str, code: str, code_id: str) -> None:
     """Background delivery of a one-time login code; invalidates the code when no channel exists."""
     try:
         with db_session() as conn:
-            deliver_login_code(conn, recipient=email, display_name=display_name, code=code)
-    except Exception:
+            channel = deliver_login_code(conn, recipient=email, display_name=display_name, code=code)
+            _record_mail_delivery(conn, recipient=email, kind="login_code", channel=channel, status="sent")
+    except Exception as exc:
         logger.exception("login code delivery failed")
         with db_session() as conn:
             conn.execute("UPDATE email_login_codes SET consumed_at = ? WHERE id = ?", (utc_now(), code_id))
+            _record_mail_delivery(conn, recipient=email, kind="login_code", channel="none", status="failed", error=str(exc))
         metrics.inc("login_code_email_failures_total")
 
 
@@ -1170,6 +1183,20 @@ def admin_health(request: Request, ctx: TenantContext = Depends(get_current_cont
             "audit_events_24h": audit_24h,
         },
     )
+
+
+@app.get("/api/v1/admin/email-log", summary="Recent transactional email deliveries (lockdown allowlist only)", tags=["Admin"])
+def admin_email_log(request: Request, ctx: TenantContext = Depends(get_current_context)):
+    """Owner-only log of transactional email attempts (channel, status, error)."""
+    with db_session() as conn:
+        conn.set_user_context(ctx.user_id)
+        me = conn.execute("SELECT email FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
+        if not me or me["email"].strip().lower() not in allowed_emails():
+            raise ApiError(403, "POLICY_DENIED", "Owner account only")
+        rows = conn.execute(
+            "SELECT id, recipient, kind, channel, status, error, created_at FROM mail_deliveries ORDER BY created_at DESC LIMIT 50"
+        ).fetchall()
+    return ok_response(request, {"count": len(rows), "deliveries": [dict(r) for r in rows]})
 
 
 # ============================================================
