@@ -1,5 +1,6 @@
 import React from "react";
 import { SubscriberBudgetCard } from "./SubscriberBudgetCard";
+import { SubscriberMemoryBrowser } from "./SubscriberMemoryBrowser";
 import { SubscriberTasksPanel } from "./SubscriberTasksPanel";
 
 /**
@@ -12,6 +13,7 @@ export function SubscriberPanels() {
     <div className="subscriber-panels">
       <SubscriberTasksPanel />
       <SubscriberBudgetCard />
+      <SubscriberMemoryBrowser />
     </div>
   );
 }
