@@ -242,6 +242,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/register/code:
+    post:
+      tags:
+      - Auth
+      summary: Email a verification code for invite registration
+      operationId: request_registration_code_api_v1_auth_register_code_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterCodeRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/auth/register:
     post:
       tags:
@@ -6162,6 +6186,23 @@ components:
         refresh_token:
           title: Refresh Token
           type: string
+    RegisterCodeRequest:
+      title: RegisterCodeRequest
+      required:
+      - email
+      - invite_code
+      type: object
+      properties:
+        email:
+          title: Email
+          maxLength: 255
+          minLength: 5
+          type: string
+        invite_code:
+          title: Invite Code
+          maxLength: 200
+          minLength: 1
+          type: string
     RegisterRequest:
       title: RegisterRequest
       required:
@@ -6191,6 +6232,10 @@ components:
           title: Tenant Name
           maxLength: 120
           minLength: 2
+          type: string
+        email_code:
+          title: Email Code
+          pattern: ^[0-9]{6}$
           type: string
         tenant_slug:
           title: Tenant Slug

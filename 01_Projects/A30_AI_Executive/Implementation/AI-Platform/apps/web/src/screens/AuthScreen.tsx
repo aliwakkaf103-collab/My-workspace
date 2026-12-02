@@ -41,9 +41,31 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
       return "";
     }
   });
+  const [emailCode, setEmailCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  async function sendRegistrationCode() {
+    setError(null);
+    setSuccess(null);
+    if (!email.trim() || !inviteCode.trim()) {
+      setError(t("authEmailCodeNeedEmail"));
+      return;
+    }
+    setLoading(true);
+    try {
+      await apiFetch("/auth/register/code", {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim(), invite_code: inviteCode.trim() }),
+      });
+      setSuccess(t("authEmailCodeSent"));
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : t("offlineRetry"));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -79,6 +101,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
             tenant_name: tenantName,
             tenant_slug: normalizedSlug,
             ...(inviteCode.trim() ? { invite_code: inviteCode.trim() } : {}),
+            ...(emailCode.trim() ? { email_code: emailCode.trim() } : {}),
           }),
         });
         setSuccess(t("authLoginTitle"));
@@ -113,7 +136,9 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
         setError(
           err.code === "ACCESS_LOCKED"
             ? t("authAccountLocked")
-            : err.code === "REGISTRATION_CLOSED"
+            : err.code === "EMAIL_VERIFICATION_REQUIRED"
+              ? t("authEmailCodeInvalid")
+              : err.code === "REGISTRATION_CLOSED"
               ? t("authRegistrationClosed")
               : mode === "reset" && err.code === "SERVICE_UNAVAILABLE"
                 ? t("authResetUnavailable")
@@ -187,6 +212,17 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
                       <span>{t("authInviteCode")}</span>
                       <input className="input" dir="ltr" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} placeholder={t("authInviteCodeHint")} />
                     </label>
+                    {inviteCode.trim() && (
+                      <>
+                        <Button type="button" disabled={loading} onClick={sendRegistrationCode}>
+                          {t("authSendEmailCode")}
+                        </Button>
+                        <label>
+                          <span>{t("authEmailCode")}</span>
+                          <input className="input" dir="ltr" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/[^0-9]/g, ""))} placeholder="123456" />
+                        </label>
+                      </>
+                    )}
                   </>
                 )}
                 <label>

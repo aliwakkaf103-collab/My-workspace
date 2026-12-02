@@ -50,6 +50,7 @@ class RegisterRequest(BaseModel):
     tenant_name: str = Field(min_length=2, max_length=120)
     tenant_slug: str = Field(min_length=2, max_length=64, pattern=r"^[a-z0-9-]+$")
     invite_code: str | None = None
+    email_code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
 
 
 class InviteCreateRequest(BaseModel):
@@ -63,6 +64,11 @@ class SessionCreateRequest(BaseModel):
     password: str
     tenant_slug: str | None = None
     device_id: str | None = None
+
+
+class RegisterCodeRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    invite_code: str = Field(min_length=1, max_length=200)
 
 
 class EmailCodeRequest(BaseModel):
