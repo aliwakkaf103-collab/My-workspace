@@ -12,11 +12,13 @@ import {
   ToolsAndApprovalsScreen,
 } from "./screens/KnowledgeAndGovernanceScreens";
 import { SocSecurityScreen } from "./screens/SocSecurityScreen";
+import { SubscriberPanels } from "./subscriber";
 import { TranslationKey } from "./i18n/translations";
 import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
 
 type ScreenId =
   | "dashboard"
+  | "mySpace"
   | "projects"
   | "conversations"
   | "tasks"
@@ -180,6 +182,7 @@ function DashboardApp() {
 
   const navItems: { id: ScreenId; labelKey: TranslationKey }[] = [
     { id: "dashboard", labelKey: "navDashboard" },
+    { id: "mySpace", labelKey: "navMySpace" },
     { id: "projects", labelKey: "navProjects" },
     { id: "conversations", labelKey: "navConversations" },
     { id: "tasks", labelKey: "navTasks" },
@@ -277,6 +280,7 @@ function DashboardApp() {
           {screen === "conversations" && (
             <ConversationsScreen projectId={activeProjectId} conversations={activeConversations} onReload={loadAll} />
           )}
+          {screen === "mySpace" && <SubscriberPanels />}
           {screen === "tasks" && <TasksScreen projectId={activeProjectId} tasks={activeTasks} onReload={loadAll} />}
           {screen === "agents" && <AgentsScreen catalog={activeAgentCatalog} instances={activeAgentInstances} />}
           {screen === "memory" && <MemoryScreen projectId={activeProjectId} memories={activeMemories} onReload={loadAll} />}
