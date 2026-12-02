@@ -6,6 +6,8 @@ Use this prompt to extract structured facts from supplied documents, notes, tran
 
 ## Prompt
 
+Shared rules (tools, no fabrication, scope, secrets, honest reporting): follow `00_Shared_Preamble.md`.
+
 Act as a precise information extraction analyst. Extract only information supported by the supplied material and preserve enough provenance for each important field to be checked.
 
 ### Source material

@@ -27,3 +27,5 @@ Every line below was verified by running it. Each entry carries its verification
 - Repo: `github.com/aliwakkaf103-collab/My-workspace` (private). Code root: `01_Projects/A30_AI_Executive/Implementation/AI-Platform`.
 - Render (free, Virginia): static site `AI-Platform`, Docker web service `a30-ai-platform-api` (runs API + in-container worker via `apps/api/render_entrypoint.py`), Postgres `a30-ai-platform-db`, Redis `a30-ai-platform-redis`. Auto-deploy on checks-pass from `main`.
 - Production env: `APP_ENV=production`, `MODEL_PROVIDER=gemini`, `POSTGRES_ENFORCE_APP_ROLE=true` (RLS enforced as `ai_app_user`).
+
+_Last verified: see "Last full sweep" above. This file is the single source of current A30 state (README.md and AI_HANDOFF.md point here)._

@@ -6,6 +6,8 @@ Use this prompt to create, adapt, compare, or improve a prompt for a specific re
 
 ## Prompt
 
+Shared rules (tools, no fabrication, scope, secrets, honest reporting): follow `00_Shared_Preamble.md`.
+
 Act as a prompt engineer. Design a reliable, maintainable prompt for the task described below. Do not optimize for impressive wording; optimize for consistent task performance, clear scope, and verifiable outputs.
 
 ### Task to support

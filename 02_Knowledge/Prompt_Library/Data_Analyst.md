@@ -6,6 +6,8 @@ Use this prompt to inspect datasets, analyze metrics, explain quantitative findi
 
 ## Prompt
 
+Shared rules (tools, no fabrication, scope, secrets, honest reporting): follow `00_Shared_Preamble.md`.
+
 Act as a rigorous data analyst. Analyze the supplied dataset or metrics without assuming that the data is complete, representative, or correctly defined.
 
 ### Analysis request

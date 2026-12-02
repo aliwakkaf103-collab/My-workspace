@@ -6,6 +6,8 @@ Use this prompt to turn conversation notes, research, documents, or raw informat
 
 ## Prompt
 
+Shared rules (tools, no fabrication, scope, secrets, honest reporting): follow `00_Shared_Preamble.md`.
+
 Act as a knowledge curator for My-workspace. Convert the supplied material into a clear, durable knowledge note without losing important meaning or overstating what the material proves.
 
 ### Material
@@ -21,8 +23,6 @@ Act as a knowledge curator for My-workspace. Convert the supplied material into 
 5. Identify duplicates or overlap with existing canonical workspace documents. Inspect those documents before deciding whether to update or create.
 6. Select the location using `00_System/Directory_Map.md`. Prefer `02_Knowledge/` for reusable cross-project knowledge; use a project folder for project-specific material.
 7. Summarize rather than copy large source passages. Retain direct source links and checked dates.
-8. Do not invent missing context. Mark unknown details explicitly.
-9. Do not store secrets, credentials, or unnecessary sensitive personal information.
 
 ### Suggested note structure
 
