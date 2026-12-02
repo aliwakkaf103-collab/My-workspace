@@ -10,12 +10,12 @@ def test_integrations_page_lists_and_revokes():
     assert '"/integrations"' in panel
     assert "/revoke" in panel
     assert 'method: "POST"' in panel
-    assert "subIntegrationsTitle" in panel
 
 
 def test_lane_c_registry_mounts_integrations_page():
     registry = (WEB / "subscriber" / "index.tsx").read_text()
-    assert "SubscriberIntegrationsPage" in registry
+    assert "<SubscriberIntegrationsPage />" in registry
+    assert "CollapsibleSection" in registry
 
 
 def test_translations_cover_integrations_keys_in_both_langs():

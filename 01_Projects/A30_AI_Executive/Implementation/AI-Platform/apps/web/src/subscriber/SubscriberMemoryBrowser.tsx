@@ -34,7 +34,7 @@ export function SubscriberMemoryBrowser() {
   }, [load]);
 
   return (
-    <Card title={t("subMemoryTitle")}>
+    <Card>
       <form
         onSubmit={(e) => {
           e.preventDefault();

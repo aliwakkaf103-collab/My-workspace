@@ -9,7 +9,6 @@ def test_documents_list_exists_and_fetches_documents():
     panel = (WEB / "subscriber" / "SubscriberDocumentsList.tsx").read_text()
     assert "/documents" in panel
     assert "apiFetch" in panel
-    assert "subDocsTitle" in panel
     # Read-only panel: registering/uploading documents belongs to other lanes.
     for verb in ('method: "POST"', 'method: "PUT"', 'method: "PATCH"', 'method: "DELETE"'):
         assert verb not in panel, verb
@@ -17,7 +16,8 @@ def test_documents_list_exists_and_fetches_documents():
 
 def test_lane_c_registry_mounts_documents_list():
     registry = (WEB / "subscriber" / "index.tsx").read_text()
-    assert "SubscriberDocumentsList" in registry
+    assert "<SubscriberDocumentsList />" in registry
+    assert "CollapsibleSection" in registry
 
 
 def test_translations_cover_documents_keys_in_both_langs():

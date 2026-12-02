@@ -59,7 +59,6 @@ export function SubscriberIntegrationsPage() {
 
   return (
     <Card
-      title={t("subIntegrationsTitle")}
       actions={
         <Button variant="secondary" onClick={() => void load()} disabled={loading}>
           {t("subRefresh")}
