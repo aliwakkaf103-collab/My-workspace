@@ -28,7 +28,7 @@ from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, 
 from app.db import db_session, init_db
 from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
 from app.envelope import build_openapi_schema, error_response, ok_response
-from app.lockdown import email_allowed
+from app.lockdown import allowed_emails, email_allowed
 from app.helpers import (
     dump_model,
     enqueue_outbox_event,
@@ -836,6 +836,38 @@ def get_me(request: Request, ctx: TenantContext = Depends(get_current_context)):
             "user": dict(user) if user else None,
             "active_tenant_id": ctx.tenant_id,
             "memberships": [dict(m) for m in memberships],
+        },
+    )
+
+
+@app.get("/api/v1/admin/accounts", summary="List registered accounts (lockdown allowlist only)", tags=["Admin"])
+def list_accounts(request: Request, ctx: TenantContext = Depends(get_current_context)):
+    """Temporary audit endpoint: enumerates registered accounts so the owner can
+    see exactly who exists on the platform. Reachable only by accounts on the
+    lockdown allowlist — checked directly, not via the lockdown switch, so it
+    stays owner-only even after the lockdown is lifted.
+    """
+    with db_session() as conn:
+        conn.set_user_context(ctx.user_id)
+        me = conn.execute("SELECT email FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
+        if not me or me["email"].strip().lower() not in allowed_emails():
+            raise ApiError(403, "POLICY_DENIED", "Owner account only")
+    with db_session() as conn:
+        rows = conn.execute(
+            """
+            SELECT u.id, u.email, u.display_name, u.status, u.created_at,
+                   t.slug AS tenant_slug, tm.role AS tenant_role
+            FROM users u
+            LEFT JOIN tenant_memberships tm ON tm.user_id = u.id AND tm.status = 'active'
+            LEFT JOIN tenants t ON t.id = tm.tenant_id
+            ORDER BY u.created_at ASC
+            """,
+        ).fetchall()
+    return ok_response(
+        request,
+        {
+            "count": len(rows),
+            "accounts": [dict(r) for r in rows],
         },
     )
 
