@@ -84,6 +84,10 @@ export const TRANSLATIONS = {
     navAccount: "إعدادات الحساب",
     navPreferences: "اللغة والمظهر",
     navSoc: "الأمن الدفاعي (SOC)",
+    loginHeatmap: "خريطة محاولات تسجيل الدخول",
+    loginHeatmapGrid: "شبكة أيام الأسبوع × الساعة",
+    loginHeatmapHint: "الأخضر: محاولات ناجحة، الأحمر: فيها فاشلة. آخر 100 حدث.",
+
     incidentsBoard: "لوحة الحوادث الأمنية",
     incidentFilterStatus: "تصفية حسب الحالة",
     incidentFilterAll: "الكل",
@@ -324,6 +328,10 @@ export const TRANSLATIONS = {
     navAccount: "Account Settings",
     navPreferences: "Language & Theme",
     navSoc: "Defensive SOC",
+    loginHeatmap: "Login-attempt heatmap",
+    loginHeatmapGrid: "Weekday x hour grid",
+    loginHeatmapHint: "Green: successful, red: includes failures. Last 100 events.",
+
     incidentsBoard: "Security incidents board",
     incidentFilterStatus: "Filter by status",
     incidentFilterAll: "All",
