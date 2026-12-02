@@ -798,6 +798,11 @@ a {
     color: var(--accent);
   }
 
+  /* Keep the PWA install banner above the bottom tab bar on mobile. */
+  .pwa-install-banner {
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px) + 12px) !important;
+  }
+
   .main-content {
     padding: 16px 14px calc(58px + 16px + env(safe-area-inset-bottom, 0px));
   }
