@@ -105,7 +105,7 @@ The confirmed Render API service is a Free web service. Its `render_entrypoint.p
 
 - Render documents that Free web services spin down after 15 minutes without inbound HTTP/WebSocket traffic, take about one minute to wake, may restart at any time, and have ephemeral filesystems.
 - Render's Free plan does not provide separate Background Worker services, persistent disks, or scaling beyond one instance. A worker process co-hosted inside the web service stops when that service spins down or restarts.
-- Render Free blocks outbound SMTP ports 25, 465, and 587. The existing SMTP sender therefore cannot deliver from the current Free service; the new HTTPS email API adapter is the compatible code path, subject to provider approval and verified sender setup.
+- Render Free blocks outbound SMTP ports 25, 465, and 587. The current PR #49 Render manifest still sets `EMAIL_PROVIDER=smtp`, so adding a Resend key alone will not select the HTTPS adapter. Switch to `resend` only after owner approval, provider terms review, sender/domain verification, and explicit secret provisioning. The existing SMTP sender therefore cannot deliver from the current Free service; the new HTTPS email API adapter is the compatible code path, subject to provider approval and verified sender setup.
 - Do not use keep-alive pings as a production reliability substitute. An always-on API and independent durable worker require an explicitly approved runtime that supports those guarantees. Do not upgrade or create paid services without the owner's explicit financial approval.
 - Official limitations: https://render.com/docs/free
 
