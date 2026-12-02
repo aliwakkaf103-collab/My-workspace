@@ -75,6 +75,8 @@ from contracts import (
     IncidentStatusUpdateRequest,
     SecurityEventIngestRequest,
     ConversationCreateRequest,
+    VoiceTranscribeRequest,
+    VoiceTtsRequest,
     DeviceEnrollRequest,
     DocumentCreateRequest,
     DocumentUploadRequest,
@@ -2877,6 +2879,50 @@ def rename_conversation(
             (title, utc_now(), conversation_id, ctx.tenant_id),
         )
     return ok_response(request, {"id": conversation_id, "title": title})
+
+
+@app.post("/api/v1/chat/transcribe", summary="Transcribe a voice note to text", tags=["Conversations"])
+def transcribe_voice(
+    request: Request,
+    body: VoiceTranscribeRequest,
+    ctx: TenantContext = Depends(require_perm("conversation:write")),
+):
+    import base64 as _b64
+
+    from app.services.voice import record_voice_usage, transcribe_voice_note
+    from providers.voice import VoiceError
+
+    try:
+        raw = _b64.b64decode(body.audio_base64, validate=True)
+    except Exception:
+        raise ApiError(400, "VALIDATION_ERROR", "Invalid base64 audio payload")
+    try:
+        call = transcribe_voice_note(audio_bytes=raw, mime_type=body.mime_type)
+    except VoiceError as exc:
+        raise ApiError(400, "VALIDATION_ERROR", str(exc))
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        record_voice_usage(conn, tenant_id=ctx.tenant_id, user_id=ctx.user_id, project_id=None, purpose="voice_transcribe", call=call)
+    return ok_response(request, {"text": call.payload, "model": call.model, "latency_ms": call.latency_ms})
+
+
+@app.post("/api/v1/chat/tts", summary="Speak text aloud (WAV audio)", tags=["Conversations"])
+def speak_reply(
+    request: Request,
+    body: VoiceTtsRequest,
+    ctx: TenantContext = Depends(require_perm("conversation:write")),
+):
+    from fastapi import Response
+
+    from app.services.voice import record_voice_usage, speak_text
+    from providers.voice import VoiceError
+
+    try:
+        call = speak_text(text=body.text, voice=body.voice)
+    except VoiceError as exc:
+        raise ApiError(400, "VALIDATION_ERROR", str(exc))
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        record_voice_usage(conn, tenant_id=ctx.tenant_id, user_id=ctx.user_id, project_id=None, purpose="voice_tts", call=call)
+    return Response(content=call.payload, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
 
 @app.delete("/api/v1/conversations/{conversation_id}", summary="Delete conversation and its messages", tags=["Conversations"])

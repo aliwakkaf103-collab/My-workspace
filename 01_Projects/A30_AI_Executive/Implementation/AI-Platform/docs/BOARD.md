@@ -50,7 +50,7 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 - [ ] D01 Results-in-chat cards — queued
 - [ ] D02 Streaming replies — queued
 - [ ] D03 Arabic RTL composer polish — queued
-- [ ] D04 Voice-note input (browser MediaRecorder) — queued
+- [ ] D04 Voice-note input (browser MediaRecorder) — building (lead: transcribe + TTS backend, multimodal A)
 - [x] D05 Message search — live (merged 7a6316e, deployed 924ff86; probed 2026-12-03: Arabic content search, text+ai)
 - [ ] D06 Conversation rename/archive — queued
 - [ ] D07 Persona tone tuning (Syrian dialect, short/warm) — queued
