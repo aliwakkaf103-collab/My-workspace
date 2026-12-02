@@ -88,3 +88,16 @@ export const IconCaret = (p: IconProps) => (
 export const IconRefresh = (p: IconProps) => (
   <Svg {...p}><path d="M20 11a8 8 0 0 0-14-4L4 9" /><path d="M4 4v5h5" /><path d="M4 13a8 8 0 0 0 14 4l2-2" /><path d="M20 20v-5h-5" /></Svg>
 );
+
+export const IconMic = (p: IconProps) => (
+  <Svg {...p}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" /></Svg>
+);
+export const IconStop = (p: IconProps) => (
+  <Svg {...p}><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none" /></Svg>
+);
+export const IconSpeaker = (p: IconProps) => (
+  <Svg {...p}><path d="M11 5 6.5 8.5H3v7h3.5L11 19z" /><path d="M15 9a4 4 0 0 1 0 6" /><path d="M17.5 6.5a8 8 0 0 1 0 11" /></Svg>
+);
+export const IconPause = (p: IconProps) => (
+  <Svg {...p}><rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none" /><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none" /></Svg>
+);
