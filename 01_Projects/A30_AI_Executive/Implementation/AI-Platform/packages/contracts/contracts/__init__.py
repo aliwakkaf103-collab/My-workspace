@@ -58,6 +58,12 @@ class SessionCreateRequest(BaseModel):
     device_id: str | None = None
 
 
+class GoogleSignInCallbackRequest(BaseModel):
+    code: str = Field(min_length=1)
+    state: str = Field(min_length=1)
+    device_id: str | None = None
+
+
 class PasswordResetRequest(BaseModel):
     email: str = Field(min_length=5, max_length=255)
 

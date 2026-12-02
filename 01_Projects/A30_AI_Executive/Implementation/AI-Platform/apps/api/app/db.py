@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS users (
     token_version INTEGER NOT NULL DEFAULT 0,
     mfa_enabled INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'active',
+    google_sub TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );

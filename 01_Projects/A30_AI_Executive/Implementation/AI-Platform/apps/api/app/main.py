@@ -67,6 +67,7 @@ from contracts import (
     DeviceEnrollRequest,
     DocumentCreateRequest,
     DocumentUploadRequest,
+    GoogleSignInCallbackRequest,
     IntegrationCreateRequest,
     LogoutRequest,
     OAuthCallbackRequest,
@@ -100,6 +101,17 @@ from app.services.budget import check_budget_before_execution, get_or_create_bud
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from app.services.knowledge import hybrid_knowledge_search, recall_memories
 from app.services.memory_curation import auto_curate_enabled, decide_candidate
+from app.services.google_signin import (
+    STATE_TTL_SECONDS as GOOGLE_STATE_TTL_SECONDS,
+)
+from app.services.google_signin import (
+    build_authorization_url as build_google_authorization_url,
+    exchange_code as exchange_google_code,
+    google_signin_config,
+    issue_state as issue_google_state,
+    verify_id_token as verify_google_id_token,
+    verify_state as verify_google_state,
+)
 from providers.oauth import OAUTH_PROVIDERS, generate_pkce_pair, get_oauth_adapter
 from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest_security_event
 from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
@@ -401,60 +413,128 @@ def create_session(request: Request, body: SessionCreateRequest):
                 (hash_password(body.password), utc_now(), user["id"]),
             )
 
-        conn.set_user_context(str(user["id"]))
+        return _issue_session(request, conn, dict(user), tenant_slug=body.tenant_slug, device_id=body.device_id, auth_method="password")
 
-        if body.tenant_slug:
-            membership = conn.execute(
-                """
-                SELECT tm.tenant_id, tm.role
-                FROM tenant_memberships tm
-                JOIN tenants t ON t.id = tm.tenant_id
-                WHERE tm.user_id = ? AND t.slug = ? AND tm.status = 'active' AND t.status = 'active'
-                """,
-                (user["id"], body.tenant_slug),
-            ).fetchone()
-        else:
-            membership = conn.execute(
-                """
-                SELECT tm.tenant_id, tm.role
-                FROM tenant_memberships tm
-                JOIN tenants t ON t.id = tm.tenant_id
-                WHERE tm.user_id = ? AND tm.status = 'active' AND t.status = 'active'
-                ORDER BY tm.created_at ASC LIMIT 1
-                """,
-                (user["id"],),
-            ).fetchone()
 
-        if not membership:
-            raise ApiError(403, "POLICY_DENIED", "No active tenant membership found")
+@app.get("/api/v1/auth/google/start", summary="Start Sign in with Google", tags=["Auth"])
+def google_signin_start(request: Request):
+    config = google_signin_config()
+    if not config:
+        raise ApiError(501, "GOOGLE_SIGNIN_NOT_CONFIGURED", "Sign in with Google is not configured yet")
+    state = issue_google_state(settings.secret_key)
+    return ok_response(
+        request,
+        {
+            "authorization_url": build_google_authorization_url(client_id=config["client_id"], redirect_uri=config["redirect_uri"], state=state),
+            "state": state,
+            "expires_in": GOOGLE_STATE_TTL_SECONDS,
+        },
+    )
 
-        tenant_id = str(membership["tenant_id"])
-        user_id = str(user["id"])
-        role = str(membership["role"])
-        conn.set_tenant_context(tenant_id)
 
-        access_token = create_access_token({"sub": user_id, "tenant_id": tenant_id, "role": role, "ver": int(user["token_version"] or 0)})
-        raw_refresh = generate_refresh_token(user_id=user_id, tenant_id=tenant_id, ttl_seconds=settings.refresh_token_ttl_seconds)
-        csrf_token = generate_csrf_token()
-        now = utc_now()
-        refresh_exp = utc_after(hours=max(1, settings.refresh_token_ttl_seconds // 3600))
-        conn.execute(
+@app.post("/api/v1/auth/google/callback", summary="Finish Sign in with Google", tags=["Auth"])
+def google_signin_callback(request: Request, body: GoogleSignInCallbackRequest):
+    config = google_signin_config()
+    if not config:
+        raise ApiError(501, "GOOGLE_SIGNIN_NOT_CONFIGURED", "Sign in with Google is not configured yet")
+    if not verify_google_state(body.state, settings.secret_key):
+        raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired Google sign-in state")
+    try:
+        tokens = exchange_google_code(code=body.code, config=config)
+    except Exception:
+        raise ApiError(401, "UNAUTHENTICATED", "Google sign-in code exchange failed")
+    id_token = tokens.get("id_token") if isinstance(tokens, dict) else None
+    if not id_token:
+        raise ApiError(401, "UNAUTHENTICATED", "Google did not return an identity token")
+    try:
+        identity = verify_google_id_token(id_token=id_token, client_id=config["client_id"])
+    except Exception:
+        identity = None
+    if not identity:
+        raise ApiError(401, "UNAUTHENTICATED", "Google identity could not be verified")
+
+    with db_session() as conn:
+        user = conn.execute(
+            "SELECT * FROM users WHERE google_sub = ? OR email = ?",
+            (identity["sub"], identity["email"]),
+        ).fetchone()
+        if not user or user["status"] != "active":
+            raise ApiError(403, "REGISTRATION_CLOSED", "No account exists for this Google identity yet")
+        if not email_allowed(user["email"]):
+            raise ApiError(403, "ACCESS_LOCKED", "Access is temporarily restricted")
+        if not user["google_sub"]:
+            # Google verified ownership of this email, so the identity is safe to link.
+            conn.execute(
+                "UPDATE users SET google_sub = ?, updated_at = ? WHERE id = ?",
+                (identity["sub"], utc_now(), user["id"]),
+            )
+        return _issue_session(request, conn, dict(user), tenant_slug=None, device_id=body.device_id, auth_method="google")
+
+
+def _issue_session(
+    request: Request,
+    conn: Any,
+    user: dict[str, Any],
+    *,
+    tenant_slug: str | None,
+    device_id: str | None,
+    auth_method: str,
+):
+    """Shared session issuance for every sign-in method (password, Google, email code)."""
+    conn.set_user_context(str(user["id"]))
+
+    if tenant_slug:
+        membership = conn.execute(
             """
-            INSERT INTO refresh_tokens (id, tenant_id, user_id, token_hash, family_id, device_id, expires_at, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            SELECT tm.tenant_id, tm.role
+            FROM tenant_memberships tm
+            JOIN tenants t ON t.id = tm.tenant_id
+            WHERE tm.user_id = ? AND t.slug = ? AND tm.status = 'active' AND t.status = 'active'
             """,
-            (str(uuid4()), tenant_id, user_id, hash_token(raw_refresh), str(uuid4()), body.device_id, refresh_exp, now),
-        )
-        record_audit_event(
-            conn,
-            tenant_id=tenant_id,
-            actor_type="user",
-            actor_id=user_id,
-            action="auth.session.created",
-            resource_type="session",
-            resource_id=user_id,
-            outcome="success",
-        )
+            (user["id"], tenant_slug),
+        ).fetchone()
+    else:
+        membership = conn.execute(
+            """
+            SELECT tm.tenant_id, tm.role
+            FROM tenant_memberships tm
+            JOIN tenants t ON t.id = tm.tenant_id
+            WHERE tm.user_id = ? AND tm.status = 'active' AND t.status = 'active'
+            ORDER BY tm.created_at ASC LIMIT 1
+            """,
+            (user["id"],),
+        ).fetchone()
+
+    if not membership:
+        raise ApiError(403, "POLICY_DENIED", "No active tenant membership found")
+
+    tenant_id = str(membership["tenant_id"])
+    user_id = str(user["id"])
+    role = str(membership["role"])
+    conn.set_tenant_context(tenant_id)
+
+    access_token = create_access_token({"sub": user_id, "tenant_id": tenant_id, "role": role, "ver": int(user["token_version"] or 0)})
+    raw_refresh = generate_refresh_token(user_id=user_id, tenant_id=tenant_id, ttl_seconds=settings.refresh_token_ttl_seconds)
+    csrf_token = generate_csrf_token()
+    now = utc_now()
+    refresh_exp = utc_after(hours=max(1, settings.refresh_token_ttl_seconds // 3600))
+    conn.execute(
+        """
+        INSERT INTO refresh_tokens (id, tenant_id, user_id, token_hash, family_id, device_id, expires_at, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (str(uuid4()), tenant_id, user_id, hash_token(raw_refresh), str(uuid4()), device_id, refresh_exp, now),
+    )
+    record_audit_event(
+        conn,
+        tenant_id=tenant_id,
+        actor_type="user",
+        actor_id=user_id,
+        action="auth.session.created",
+        resource_type="session",
+        resource_id=user_id,
+        outcome="success",
+    )
 
     resp = ok_response(
         request,
@@ -470,7 +550,7 @@ def create_session(request: Request, body: SessionCreateRequest):
         },
     )
     _set_auth_cookies(resp, access_token=access_token, refresh_token=raw_refresh, csrf_token=csrf_token)
-    capture_event("user_logged_in", user_id, {"auth_method": "password"})
+    capture_event("user_logged_in", user_id, {"auth_method": auth_method})
     return resp
 
 
