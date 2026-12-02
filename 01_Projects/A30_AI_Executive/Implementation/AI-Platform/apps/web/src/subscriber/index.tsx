@@ -3,6 +3,7 @@ import { SubscriberBudgetCard } from "./SubscriberBudgetCard";
 import { SubscriberDocumentsList } from "./SubscriberDocumentsList";
 import { SubscriberIntegrationsPage } from "./SubscriberIntegrationsPage";
 import { SubscriberNotificationsCenter } from "./SubscriberNotificationsCenter";
+import { SubscriberAgentsList } from "./SubscriberAgentsList";
 import { SubscriberUsageChart } from "./SubscriberUsageChart";
 import { SubscriberMemoryBrowser } from "./SubscriberMemoryBrowser";
 import { SubscriberTasksPanel } from "./SubscriberTasksPanel";
@@ -22,6 +23,7 @@ export function SubscriberPanels() {
       <SubscriberIntegrationsPage />
       <SubscriberNotificationsCenter />
       <SubscriberUsageChart />
+      <SubscriberAgentsList />
     </div>
   );
 }
