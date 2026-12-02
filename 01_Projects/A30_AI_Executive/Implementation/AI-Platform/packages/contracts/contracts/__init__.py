@@ -169,6 +169,12 @@ class TaskCreateRequest(BaseModel):
     budget_max_usd: float = Field(default=5.0, gt=0)
 
 
+class GmailSendRequest(BaseModel):
+    to: str = Field(min_length=3, max_length=320)
+    subject: str = Field(default="", max_length=200)
+    body: str = Field(min_length=1, max_length=20000)
+
+
 class TaskCancelRequest(BaseModel):
     reason: str = "cancelled_by_user"
 
