@@ -1930,7 +1930,69 @@ def _get_chat_router() -> ModelRouter:
     return _chat_router
 
 
-def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str) -> tuple[str, list[dict[str, str]]]:
+_TASK_STATUS_TRIGGERS = (
+    "شو صار بمه",
+    "شو صار بالمه",
+    "وين وصلت مه",
+    "وين صارت مه",
+    "وين وصلو المه",
+    "حالة المه",
+    "حالة مهام",
+    "خلصت المهمة",
+    "خلصت مهمتي",
+    "شو أخبار المه",
+    "اخبار المهام",
+    "أخبار المهام",
+    "المهام تبعي",
+    "task status",
+    "status of my task",
+    "my tasks",
+)
+
+_TASK_STATUS_LABELS = {
+    "pending": "لسا ما بدت",
+    "blocked": "محجوبة",
+    "running": "عم تشتغل هلأ",
+    "retrying": "عم تنعاد",
+    "completed": "خلصت ✅",
+    "failed": "فشلت ❌",
+    "canceled": "ملغية",
+    "dead": "توقفت نهائياً",
+}
+
+
+def _task_status_reply(conn: Any, tenant_id: str, user_id: str, message: str) -> str | None:
+    """Answer "شو صار بمهمتي" style questions from the real tasks table.
+
+    Deterministic (no LLM): exact live status, in Syrian Arabic, for free."""
+    normalized = message.strip().lower()
+    if not any(trig in normalized for trig in _TASK_STATUS_TRIGGERS):
+        return None
+    rows = conn.execute(
+        "SELECT title, status, result FROM tasks WHERE tenant_id = ? AND created_by = ? ORDER BY created_at DESC LIMIT 5",
+        (tenant_id, user_id),
+    ).fetchall()
+    if not rows:
+        return "ما في عندك مهام مسجلة بعد. ابعت مهمة من شاشة المهام وبتابعها معك أول بأول."
+    lines = []
+    for r in rows:
+        label = _TASK_STATUS_LABELS.get(str(r["status"]), str(r["status"]))
+        line = f"- {r['title']}: {label}"
+        if str(r["status"]) == "completed":
+            try:
+                raw_result = r["result"]
+                # PG returns JSONB already parsed; SQLite returns text.
+                parsed = raw_result if isinstance(raw_result, dict) else json.loads(raw_result or "{}")
+                summary = str(parsed.get("summary", "")).strip()
+            except Exception:
+                summary = ""
+            if summary:
+                line += f"\n  {summary[:200]}"
+        lines.append(line)
+    return "آخر مهامك:\n" + "\n".join(lines)
+
+
+def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_id: str | None = None) -> tuple[str, list[dict[str, str]]]:
     """Generate the assistant reply and report which memories/documents grounded it."""
     """Generate A30's reply from the recent conversation history. Raises on provider failure."""
     rows = conn.execute(
@@ -1949,6 +2011,13 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str) -> tup
         (str(row["content"]) for row in rows if row["sender_type"] == "user"),
         "",
     )
+    if user_id:
+        try:
+            task_reply = _task_status_reply(conn, tenant_id, user_id, latest_user_message)
+        except Exception:
+            task_reply = None  # task-status intent must never break chat
+        if task_reply:
+            return task_reply, []
     try:
         memories = recall_memories(conn, tenant_id=tenant_id, query=latest_user_message, limit=5)
     except Exception:
@@ -2281,7 +2350,7 @@ def post_message(
         # A30 answers right away: generate the reply and store it as the next
         # message so the client's reload after send shows it immediately.
         try:
-            reply_text, grounding_sources = _generate_chat_reply(conn, ctx.tenant_id, conversation_id)
+            reply_text, grounding_sources = _generate_chat_reply(conn, ctx.tenant_id, conversation_id, ctx.user_id)
         except Exception:
             reply_text, grounding_sources = "", []
         if reply_text:
