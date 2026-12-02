@@ -42,6 +42,7 @@ GOOGLE_CONFIG = OAuthProviderConfig(
         "profile",
         "https://www.googleapis.com/auth/calendar.readonly",
         "https://www.googleapis.com/auth/gmail.readonly",
+        "https://www.googleapis.com/auth/gmail.send",
         "https://www.googleapis.com/auth/drive.readonly",
     },
 )
@@ -65,7 +66,7 @@ OAUTH_PROVIDERS: dict[str, OAuthProviderConfig] = {
 def get_allowed_redirect_uris() -> set[str]:
     raw = os.getenv(
         "OAUTH_ALLOWED_REDIRECT_URIS",
-        "http://localhost:5173/oauth/callback,https://app.a30-executive.local/oauth/callback,com.a30.executive://oauth/callback",
+        "http://localhost:5173/oauth/callback,https://app.a30-executive.local/oauth/callback,com.a30.executive://oauth/callback,https://a30-ai-platform-api.onrender.com/api/v1/integrations/google/callback",
     )
     return {u.strip() for u in raw.split(",") if u.strip()}
 

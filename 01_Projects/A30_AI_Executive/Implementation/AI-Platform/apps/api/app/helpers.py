@@ -14,8 +14,8 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def utc_after(hours: int = 24) -> str:
-    return (datetime.now(timezone.utc) + timedelta(hours=hours)).isoformat().replace("+00:00", "Z")
+def utc_after(hours: float = 24, seconds: float = 0) -> str:
+    return (datetime.now(timezone.utc) + timedelta(hours=hours, seconds=seconds)).isoformat().replace("+00:00", "Z")
 
 
 def dump_model(model: Any) -> dict[str, Any]:

@@ -39,17 +39,70 @@ def _build_login_code_message(sender: str, recipient: str, display_name: str, co
     return message
 
 
+GMAIL_TOKEN_URL = "https://oauth2.googleapis.com/token"
+
+
+def _refresh_gmail_token(conn: Any, row: Any) -> str | None:
+    """Exchange the stored refresh token for a fresh access token and persist it."""
+    import os
+
+    from app.helpers import utc_after, utc_now
+    from app.services.crypto_vault import decrypt_secret, encrypt_secret
+
+    refresh_token = decrypt_secret(row["refresh_token_enc"])
+    client_id = os.getenv("GOOGLE_OAUTH_CLIENT_ID", "")
+    client_secret = os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", "")
+    if not client_id or not client_secret:
+        logger.error("gmail token refresh blocked: GOOGLE_OAUTH_CLIENT_ID/SECRET not configured")
+        return None
+    body = urllib.parse.urlencode(
+        {
+            "grant_type": "refresh_token",
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "refresh_token": refresh_token,
+        }
+    ).encode()
+    req = urllib.request.Request(
+        GMAIL_TOKEN_URL, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed Google host
+            payload = json.loads(resp.read().decode())
+    except Exception:
+        logger.exception("gmail token refresh request failed")
+        return None
+    access_token = payload.get("access_token")
+    if not access_token:
+        logger.error("gmail token refresh returned no access_token")
+        return None
+    now = utc_now()
+    conn.execute(
+        "UPDATE oauth_tokens SET access_token_enc = ?, expires_at = ?, rotated_at = ? WHERE id = ?",
+        (
+            encrypt_secret(access_token),
+            utc_after(seconds=int(payload.get("expires_in", 3600))),
+            now,
+            row["id"],
+        ),
+    )
+    return access_token
+
+
 def _gmail_connection_token(conn: Any) -> str | None:
     """Access token of the platform owner's Gmail send connection, when present.
 
     The connection is the tenant-level OAuth integration for provider 'google'
     whose scopes include gmail.send. Tokens live encrypted in the vault table;
-    refresh handling belongs to the OAuth adapter layer.
+    an expired access token is refreshed here when a refresh token exists.
     """
+    from app.helpers import utc_now
+    from app.services.crypto_vault import decrypt_secret
+
     try:
         row = conn.execute(
             """
-            SELECT ot.access_token_enc
+            SELECT ot.id, ot.access_token_enc, ot.refresh_token_enc, ot.expires_at
             FROM oauth_tokens ot
             WHERE ot.provider = 'google' AND ot.revoked_at IS NULL AND ot.scopes LIKE '%gmail.send%'
             ORDER BY ot.created_at DESC LIMIT 1
@@ -60,8 +113,15 @@ def _gmail_connection_token(conn: Any) -> str | None:
     if not row:
         return None
     try:
-        from app.services.crypto_vault import decrypt_secret
-
+        expires_at = row["expires_at"] if "expires_at" in row.keys() else None
+    except Exception:
+        expires_at = None
+    if expires_at and str(expires_at) <= utc_now():
+        if row["refresh_token_enc"]:
+            return _refresh_gmail_token(conn, row)
+        logger.error("gmail access token expired and no refresh token stored")
+        return None
+    try:
         return decrypt_secret(row["access_token_enc"])
     except Exception:
         logger.warning("gmail send token could not be decrypted")

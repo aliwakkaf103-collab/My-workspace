@@ -3458,8 +3458,8 @@ def finish_oauth_callback(
         )
         conn.execute(
             """
-            INSERT INTO oauth_tokens (id, tenant_id, user_id, connection_id, provider, access_token_enc, refresh_token_enc, scopes, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO oauth_tokens (id, tenant_id, user_id, connection_id, provider, access_token_enc, refresh_token_enc, scopes, expires_at, rotated_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 str(uuid4()),
@@ -3470,6 +3470,8 @@ def finish_oauth_callback(
                 encrypt_secret(token_res["access_token"]),
                 encrypt_secret(token_res["refresh_token"]) if token_res.get("refresh_token") else None,
                 st["scopes"],
+                utc_after(seconds=int(token_res["expires_in"])) if token_res.get("expires_in") else None,
+                now,
                 now,
             ),
         )
