@@ -167,7 +167,19 @@ def main() -> int:
             docs = client.get("/api/v1/documents", headers=headers, params={"limit": 100})
             if docs.status_code == 200:
                 payload = docs.json().get("data", {})
-                existing_docs = {str(d.get("filename")) for d in payload.get("items", [])}
+                for d in payload.get("items", []):
+                    name = str(d.get("filename"))
+                    if not name.startswith("chatgpt-export/"):
+                        existing_docs.add(name)
+                        continue
+                    status = str(d.get("status"))
+                    if status == "indexed":
+                        existing_docs.add(name)
+                    elif status in ("failed", "processing", "pending"):
+                        # incomplete upload from an earlier run: remove and re-upload
+                        client.delete(f"/api/v1/documents/{d.get('id')}", headers=headers)
+                        print(f"  removed incomplete doc: {name} ({status})", file=sys.stderr)
+                        time.sleep(args.delay)
             mems = client.get("/api/v1/memory/search", headers=headers, params={"limit": 100})
             if mems.status_code == 200:
                 existing_subjects = {str(m.get("subject")) for m in mems.json().get("data", {}).get("items", [])}
@@ -201,7 +213,9 @@ def main() -> int:
                             stats["docs_uploaded"] += 1
                         else:
                             print(f"  doc upload failed ({r.status_code}): {filename} {r.text[:120]}", file=sys.stderr)
-                        time.sleep(args.delay)
+                        # pace by size: embedding quota is tokens/minute, big docs
+                        # nearly exhaust a minute's budget on their own
+                        time.sleep(max(args.delay, len(body) / 2000))
                     else:
                         stats["docs_uploaded"] += 1
 
@@ -230,16 +244,12 @@ def main() -> int:
                     facts = distill(client, api_key, transcript, sorted(existing_subjects))
                 except Exception as exc:  # model errors must not kill the run
                     print(f"  distill failed for {title[:40]}: {exc}", file=sys.stderr)
-                    facts = []
+                    continue  # not recorded as distilled; retried on the next run
                 time.sleep(args.distill_delay)
                 stats["convs_distilled"] += 1
-                distilled_state.add(i)
-                try:
-                    STATE_FILE.write_text(json.dumps(sorted(distilled_state)))
-                except Exception:
-                    pass
                 if not facts:
                     print(f"  no facts from: {title[:50]}", file=sys.stderr)
+                all_created = True
                 for fact in facts:
                     if fact["subject"] in existing_subjects:
                         continue
@@ -251,8 +261,15 @@ def main() -> int:
                         stats["candidates"] += 1
                         existing_subjects.add(fact["subject"])
                     else:
+                        all_created = False
                         print(f"  memory create failed ({r.status_code}): {fact['subject'][:40]} {r.text[:120]}", file=sys.stderr)
                     time.sleep(args.delay)
+                if all_created:
+                    distilled_state.add(i)
+                    try:
+                        STATE_FILE.write_text(json.dumps(sorted(distilled_state)))
+                    except Exception:
+                        pass
 
     print(json.dumps(stats, ensure_ascii=False))
     return 0
