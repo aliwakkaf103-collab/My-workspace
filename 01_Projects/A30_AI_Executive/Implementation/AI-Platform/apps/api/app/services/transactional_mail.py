@@ -19,7 +19,7 @@ import urllib.request
 from email.message import EmailMessage
 from typing import Any
 
-from app.helpers import is_past, utc_now
+from app.helpers import is_past, utc_after, utc_now
 
 logger = logging.getLogger("a30.mail")
 
@@ -199,6 +199,57 @@ def _send_via_gmail_api(access_token: str, message: EmailMessage) -> bool:
         return False
 
 
+class MailRateLimitedError(RuntimeError):
+    """Raised when the mail rate guard (G04) refuses a send."""
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return max(0, int(os.getenv(name, "").strip() or default))
+    except ValueError:
+        return default
+
+
+def check_mail_rate_guard(conn: Any, *, recipient: str, kind: str) -> None:
+    """Defense-in-depth send throttle at the mail layer (G04).
+
+    The HTTP endpoints have their own limiters; this guard caps actual sends
+    recorded in mail_deliveries so a bug or a new call path cannot turn the
+    owner's Gmail connection into a spam cannon and get it suspended.
+    Limits (per rolling hour, env-tunable, 0 disables a dimension):
+      A30_MAIL_RATE_PER_RECIPIENT_HOUR (default 10) across all kinds
+      A30_MAIL_RATE_PER_KIND_HOUR      (default 5)  for one kind to one recipient
+    Raises MailRateLimitedError when over the limit. Never raises on lookup
+    failure (a logging-table problem must not break sign-in mails).
+    """
+    if conn is None:
+        return
+    per_recipient = _env_int("A30_MAIL_RATE_PER_RECIPIENT_HOUR", 10)
+    per_kind = _env_int("A30_MAIL_RATE_PER_KIND_HOUR", 5)
+    if not per_recipient and not per_kind:
+        return
+    try:
+        window_start = utc_after(seconds=-3600)
+        if per_recipient:
+            row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM mail_deliveries WHERE recipient = ? AND status = 'sent' AND created_at > ?",
+                (recipient, window_start),
+            ).fetchone()
+            if row and int(row["cnt"]) >= per_recipient:
+                raise MailRateLimitedError(f"mail rate guard: {per_recipient}/hour per recipient reached")
+        if per_kind:
+            row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM mail_deliveries WHERE recipient = ? AND kind = ? AND status = 'sent' AND created_at > ?",
+                (recipient, kind, window_start),
+            ).fetchone()
+            if row and int(row["cnt"]) >= per_kind:
+                raise MailRateLimitedError(f"mail rate guard: {per_kind}/hour per kind reached for {kind}")
+    except MailRateLimitedError:
+        raise
+    except Exception:
+        logger.warning("mail rate guard lookup failed; allowing send", exc_info=True)
+
+
 def _send_with_channels(conn: Any, *, recipient: str, kind: str, build_message: Any, strict: bool, log_context: str) -> str:
     """Shared channel cascade for transactional mail: gmail API -> SMTP -> log.
 
@@ -208,6 +259,7 @@ def _send_with_channels(conn: Any, *, recipient: str, kind: str, build_message: 
     for mails whose loss breaks a flow (login/register codes). Non-strict mails
     (welcome, digests) fall back to the log channel and never raise.
     """
+    check_mail_rate_guard(conn, recipient=recipient, kind=kind)
     sender = os.getenv("A30_MAIL_FROM", "owner@example.invalid").strip()
 
     token = (_gmail_connection_token(conn) if conn is not None else None) or owner_gmail_token()
