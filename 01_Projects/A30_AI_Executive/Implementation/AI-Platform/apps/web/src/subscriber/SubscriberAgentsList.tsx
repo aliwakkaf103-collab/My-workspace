@@ -48,7 +48,6 @@ export function SubscriberAgentsList() {
 
   return (
     <Card
-      title={t("subAgentsTitle")}
       actions={
         <Button variant="secondary" onClick={() => void load()} disabled={loading}>
           {t("subRefresh")}

@@ -9,12 +9,12 @@ def test_subscriber_tasks_panel_exists_and_fetches_tasks():
     panel = (WEB / "subscriber" / "SubscriberTasksPanel.tsx").read_text()
     assert "/tasks" in panel
     assert "apiFetch" in panel
-    assert "subTasksTitle" in panel
 
 
 def test_lane_c_registry_mounts_tasks_panel():
     registry = (WEB / "subscriber" / "index.tsx").read_text()
-    assert "SubscriberTasksPanel" in registry
+    assert "<SubscriberTasksPanel />" in registry
+    assert "CollapsibleSection" in registry
     assert "export function SubscriberPanels" in registry
 
 

@@ -48,7 +48,6 @@ export function SubscriberNotificationsCenter() {
 
   return (
     <Card
-      title={t("subNotificationsTitle")}
       actions={
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {unread > 0 && <Badge tone="warning">{t("subNotificationsUnread")}: {unread}</Badge>}

@@ -10,12 +10,12 @@ def test_profile_panel_fetches_me_and_switches_language():
     assert '"/me"' in panel
     assert "setLang" in panel
     assert "memberships" in panel
-    assert "subProfileTitle" in panel
 
 
 def test_lane_c_registry_mounts_profile_panel():
     registry = (WEB / "subscriber" / "index.tsx").read_text()
-    assert "SubscriberProfileSettings" in registry
+    assert "<SubscriberProfileSettings />" in registry
+    assert "CollapsibleSection" in registry
 
 
 def test_translations_cover_profile_keys_in_both_langs():
