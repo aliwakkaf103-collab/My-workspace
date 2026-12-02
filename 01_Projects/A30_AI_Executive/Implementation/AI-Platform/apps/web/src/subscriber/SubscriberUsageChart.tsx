@@ -1,0 +1,113 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { apiFetch, ApiList } from "../api/client";
+import { Button, Card } from "../components/ui";
+import { useI18n } from "../i18n/I18nContext";
+
+const DAYS = 14;
+
+/**
+ * C07: subscriber's own usage chart. Aggregates /usage records (tenant-scoped
+ * on the API) into daily cost buckets for the last 14 days and renders a
+ * simple CSS bar chart plus a per-model cost breakdown.
+ */
+export function SubscriberUsageChart() {
+  const { t } = useI18n();
+  const [records, setRecords] = useState<Record<string, unknown>[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch<ApiList>("/usage?limit=100");
+      setRecords(res.items || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const daily = useMemo(() => {
+    const buckets: { day: string; cost: number }[] = [];
+    const index: Record<string, number> = {};
+    for (let i = DAYS - 1; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 24 * 3600 * 1000).toISOString().slice(0, 10);
+      index[d] = buckets.length;
+      buckets.push({ day: d, cost: 0 });
+    }
+    for (const r of records) {
+      const day = String(r.created_at || "").slice(0, 10);
+      const i = index[day];
+      if (i !== undefined) buckets[i].cost += Number(r.cost_usd) || 0;
+    }
+    return buckets;
+  }, [records]);
+
+  const byModel = useMemo(() => {
+    const totals: Record<string, number> = {};
+    for (const r of records) {
+      const model = String(r.model || "unknown");
+      totals[model] = (totals[model] || 0) + (Number(r.cost_usd) || 0);
+    }
+    return Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  }, [records]);
+
+  const maxCost = Math.max(...daily.map((b) => b.cost), 0.000001);
+  const total = daily.reduce((sum, b) => sum + b.cost, 0);
+
+  return (
+    <Card
+      title={t("subUsageTitle")}
+      actions={
+        <Button variant="secondary" onClick={() => void load()} disabled={loading}>
+          {t("subRefresh")}
+        </Button>
+      }
+    >
+      {error && <p className="text-danger">{error}</p>}
+      <div style={{ marginBottom: 8 }}>
+        {t("subUsageTotal")}: ${total.toFixed(4)}
+      </div>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 120, marginBottom: 16 }}>
+        {daily.map((b) => (
+          <div
+            key={b.day}
+            title={`${b.day}: $${b.cost.toFixed(4)}`}
+            style={{
+              flex: 1,
+              height: `${Math.max(2, (b.cost / maxCost) * 100)}%`,
+              background: "var(--accent, #4f7cff)",
+              borderRadius: 3,
+              minHeight: 2,
+            }}
+          />
+        ))}
+      </div>
+      {byModel.length > 0 && (
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>{t("subUsageColModel")}</th>
+              <th>{t("subUsageColCost")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {byModel.map(([model, cost]) => (
+              <tr key={model}>
+                <td>{model}</td>
+                <td>${cost.toFixed(4)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {records.length === 0 && !loading && <span>{t("subUsageEmpty")}</span>}
+    </Card>
+  );
+}
