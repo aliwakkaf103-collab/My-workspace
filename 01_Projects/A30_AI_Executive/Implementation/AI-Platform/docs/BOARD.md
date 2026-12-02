@@ -86,15 +86,15 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 
 ## Lane G: Email & integrations  (owns: `apps/api/app/services/transactional_mail.py, integrations*`)
 
-- [ ] G01 Gmail token refresh job + expiry alert (Testing mode 7 days) — building (B3)
-- [ ] G02 Welcome email template (Arabic) — building (B3)
-- [ ] G03 Password-reset mail via gmail channel — building (B3)
-- [ ] G04 Mail send rate guard — building (B3)
-- [ ] G05 Mail templates registry — building (B3)
+- [ ] G01 Gmail token refresh job + expiry alert (Testing mode 7 days) — built, not scheduled (merged 09d952c, B3)
+- [ ] G02 Welcome email template (Arabic) — verify (merged+deployed 09d952c, B3)
+- [ ] G03 Password-reset mail via gmail channel — verify (merged+deployed 09d952c, B3)
+- [ ] G04 Mail send rate guard — verify (merged+deployed 09d952c, B3)
+- [ ] G05 Mail templates registry — verify (merged+deployed 09d952c, B3)
 - [ ] G06 Google OAuth publish checklist doc — building (B3)
 - [ ] G07 Calendar read-only integration spike — building (B3)
 - [ ] G08 Integration disconnect/revoke UI — building (B3)
-- [ ] G09 Delivery retry with backoff — building (B3)
+- [ ] G09 Delivery retry with backoff — verify (merged+deployed 09d952c, B3)
 - [ ] G10 Inbound-safe mail summary (read-only) — building (B3)
 
 ## Lane H: Platform, deploy & reliability  (owns: `render.yaml, scripts/*, .github/*`)
