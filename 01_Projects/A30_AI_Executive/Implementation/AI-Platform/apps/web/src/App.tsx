@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { apiFetch, ApiList } from "./api/client";
+import { apiFetch, ApiList, clearAuthTokens } from "./api/client";
 import { Button, StateBanner } from "./components/ui";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 import { AuthScreen } from "./screens/AuthScreen";
@@ -159,6 +159,7 @@ function DashboardApp() {
     try {
       await apiFetch("/auth/logout", { method: "POST" });
     } finally {
+      clearAuthTokens();
       resetAnalytics();
       setMe(null);
       setAuthenticated(false);
