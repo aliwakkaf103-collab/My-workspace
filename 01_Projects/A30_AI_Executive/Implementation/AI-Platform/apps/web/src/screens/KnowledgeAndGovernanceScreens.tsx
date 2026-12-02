@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { apiFetch, ApiList } from "../api/client";
 import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
+import { TranslationKey } from "../i18n/translations";
 
 export function MemoryScreen({
   projectId,
@@ -292,6 +293,14 @@ export function BudgetsUsageScreen({
   const { t } = useI18n();
   const [daily, setDaily] = useState(String(budget?.daily_limit_usd ?? "10"));
   const [monthly, setMonthly] = useState(String(budget?.monthly_limit_usd ?? "200"));
+  const purposeKeys: Record<string, TranslationKey> = {
+    chat_reply: "purposeChatReply",
+    chat_title: "purposeChatTitle",
+    chat_search: "purposeChatSearch",
+    memory_extraction: "purposeMemoryExtraction",
+    task_run: "purposeTaskRun",
+  };
+  const purposeLabel = (key: string) => (purposeKeys[key] ? t(purposeKeys[key]) : key);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -318,12 +327,15 @@ export function BudgetsUsageScreen({
         </form>
         <div className="table-wrap">
           <table className="data-table">
-            <thead><tr><th>Provider</th><th>Model</th><th>Tokens In/Out</th><th>Cost (USD)</th></tr></thead>
+            <thead><tr><th>{t("usagePurpose")}</th><th>Model</th><th>Tokens In/Out</th><th>Cost (USD)</th></tr></thead>
             <tbody>
               {usage.map((u) => (
                 <tr key={String(u.id)}>
-                  <td data-label="Provider">{String(u.provider)}</td>
-                  <td data-label="Model">{String(u.model)}</td>
+                  <td data-label={t("usagePurpose")}>
+                    <strong>{purposeLabel(String(u.purpose || "task_run"))}</strong>
+                    {String(u.purpose || "task_run") === "task_run" && u.agent_key ? <span className="usage-sub"> · {String(u.agent_key)}</span> : null}
+                  </td>
+                  <td data-label="Model">{String(u.provider)} / {String(u.model)}</td>
                   <td data-label="Tokens">{String(u.tokens_in)} / {String(u.tokens_out)}</td>
                   <td data-label="Cost">${String(u.cost_usd)}</td>
                 </tr>
