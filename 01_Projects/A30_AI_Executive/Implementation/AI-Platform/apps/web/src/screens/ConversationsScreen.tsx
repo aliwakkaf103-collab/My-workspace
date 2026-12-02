@@ -55,6 +55,8 @@ export function ConversationsScreen({
   resetKey = 0,
   onViewChange,
   openRequest,
+  onActiveChat,
+  onNewChatRequest,
 }: {
   projectId: string;
   conversations: Row[];
@@ -63,6 +65,8 @@ export function ConversationsScreen({
   resetKey?: number;
   onViewChange?: (view: "chat" | "list") => void;
   openRequest?: { id: string; key: number } | null;
+  onActiveChat?: (id: string) => void;
+  onNewChatRequest?: () => void;
 }) {
   const { t, lang } = useI18n();
   const [view, setView] = useState<"chat" | "list">(startView);
@@ -71,6 +75,10 @@ export function ConversationsScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
   const [selectedId, setSelectedId] = useState("");
+  useEffect(() => {
+    onActiveChat?.(selectedId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
   const [messages, setMessages] = useState<Row[]>([]);
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
@@ -296,6 +304,11 @@ export function ConversationsScreen({
             ) : (
               <>
                 <h2 className="conv-title" dir="auto">{currentTitle}</h2>
+                {selectedId && onNewChatRequest && (
+                  <button type="button" className="icon-btn conv-new-btn" aria-label={t("newChat")} title={t("newChat")} onClick={onNewChatRequest}>
+                    +
+                  </button>
+                )}
                 {selectedId && (
                   <button type="button" className="icon-btn" aria-label={t("renameConv")} title={t("renameConv")} onClick={() => setRenameTarget({ id: selectedId, value: String(current?.title || "") })}>
                     ✎
@@ -351,7 +364,7 @@ export function ConversationsScreen({
             aria-label={t("searchConvs")}
             disabled={!projectId}
           />
-          <Button onClick={() => { startDraft(); setView("chat"); }} disabled={!projectId}>+ {t("newChat")}</Button>
+          <Button onClick={() => { if (onNewChatRequest) onNewChatRequest(); else { startDraft(); setView("chat"); } }} disabled={!projectId}>+ {t("newChat")}</Button>
         </div>
 
         {searching_ ? (

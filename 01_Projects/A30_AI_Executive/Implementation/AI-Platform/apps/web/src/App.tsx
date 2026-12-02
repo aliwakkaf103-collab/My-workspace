@@ -24,10 +24,11 @@ function DashboardApp() {
   const { t, lang } = useI18n();
   const [authenticated, setAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [screen, setScreen] = useState<ScreenId>("dashboard");
+  const [screen, setScreen] = useState<ScreenId>("conversations") // fresh launch = a new empty chat (the home face);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [chatResetKey, setChatResetKey] = useState(0);
   const [openRequest, setOpenRequest] = useState<{ id: string; key: number } | null>(null);
+  const [lastChatId, setLastChatId] = useState<string>(""); // conversation last open ("" = a fresh draft)
   const [convView, setConvView] = useState<"chat" | "list">("chat");
   const [lastLoadedAt, setLastLoadedAt] = useState<Date | null>(null);
   const [loading, setLoading] = useState(false);
@@ -211,10 +212,25 @@ function DashboardApp() {
   const activeProject = activeProjects.find((project) => String(project.id) === activeProjectId);
 
   const selectScreen = (id: ScreenId) => {
-    // Tapping the conversations entry always opens a fresh chat, even when already on that screen.
-    if (id === "conversations") setChatResetKey((k) => k + 1);
-    setOpenRequest(null); // a stale "open this conversation" request must not hijack a later fresh chat
+    // The conversations tab RESUMES the chat the user was last in. A fresh chat only comes from a fresh
+    // launch (initial state) or the explicit new-chat action (startNewChat).
+    if (id === "conversations") {
+      if (!(screen === "conversations" && convView === "chat")) {
+        setOpenRequest((prev) => (lastChatId ? { id: lastChatId, key: (prev?.key ?? 0) + 1 } : null));
+      }
+    } else {
+      setOpenRequest(null); // a stale "open this conversation" request must not hijack a later visit
+    }
     setScreen(id);
+    setDrawerOpen(false);
+  };
+
+  // Explicit new-chat action (header +, list +, sidebar): the only way to a fresh chat after launch.
+  const startNewChat = () => {
+    setChatResetKey((k) => k + 1);
+    setOpenRequest(null);
+    setLastChatId("");
+    setScreen("conversations");
     setDrawerOpen(false);
   };
 
@@ -274,7 +290,7 @@ function DashboardApp() {
       />
 
       <div className="workspace-body">
-        <SidebarNav screen={screen} onSelect={selectScreen} open={drawerOpen} onClose={() => setDrawerOpen(false)} recentChats={recentChats} onOpenChat={openChat} />
+        <SidebarNav screen={screen} onSelect={selectScreen} open={drawerOpen} onClose={() => setDrawerOpen(false)} recentChats={recentChats} onOpenChat={openChat} onNewChat={startNewChat} />
 
         <main className="main-content">
           {error && <StateBanner tone="error" message={error} onRetry={loadAll} retryLabel={t("retry")} />}
@@ -309,6 +325,8 @@ function DashboardApp() {
               resetKey={chatResetKey}
               onViewChange={setConvView}
               openRequest={openRequest}
+              onActiveChat={setLastChatId}
+              onNewChatRequest={startNewChat}
             />
           )}
           {screen === "mySpace" && <SubscriberPanels />}
