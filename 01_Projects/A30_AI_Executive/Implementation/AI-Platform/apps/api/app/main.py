@@ -27,7 +27,7 @@ for pkg in ("apps/worker", "packages/domain", "packages/contracts", "packages/po
         sys.path.insert(0, pkg_path)
 
 from app.config import settings, validate_security_config
-from app.email import is_email_configured, send_password_reset_email
+from app.email import is_email_configured, send_password_reset_email  # noqa: F401  (import names kept patchable for tests)
 from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
 from app.db import db_session, init_db
 from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
@@ -114,7 +114,13 @@ from app.services.budget import check_budget_before_execution, get_or_create_bud
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from app.services.knowledge import hybrid_knowledge_search, recall_memories
 from app.services.memory_curation import auto_curate_enabled, decide_candidate
-from app.services.transactional_mail import deliver_login_code, deliver_welcome_email
+from app.services.transactional_mail import (
+    deliver_login_code,
+    deliver_password_reset,
+    deliver_welcome_email,
+    public_app_url,
+    reset_delivery_configured,
+)
 
 logger = logging.getLogger("a30.api")
 from app.services.google_signin import (
@@ -1102,10 +1108,24 @@ def logout_session(request: Request, body: LogoutRequest | None = Body(default=N
 
 
 def _deliver_password_reset_email(user_id: str, recipient: str, display_name: str, raw_token: str, token_digest: str) -> None:
-    """Send the reset link after the generic response; invalidate the token if delivery fails."""
+    """Send the reset link after the generic response; invalidate the token if delivery fails.
+
+    G03: delivery goes through the shared transactional cascade (owner Gmail
+    connection first, SMTP fallback) instead of SMTP only.
+    """
     try:
-        send_password_reset_email(recipient=recipient, display_name=display_name, token=raw_token)
-    except Exception:
+        app_url = public_app_url()
+        if not app_url:
+            raise RuntimeError("PUBLIC_APP_URL is not configured")
+        with db_session() as conn:
+            channel = deliver_password_reset(
+                conn,
+                recipient=recipient,
+                display_name=display_name,
+                reset_url=f"{app_url}/#reset?token={raw_token}",
+            )
+            _record_mail_delivery(conn, recipient=recipient, kind="password_reset", channel=channel, status="sent")
+    except Exception as exc:
         try:
             with db_session() as conn:
                 conn.set_user_context(user_id)
@@ -1113,6 +1133,7 @@ def _deliver_password_reset_email(user_id: str, recipient: str, display_name: st
                     "UPDATE password_reset_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL",
                     (utc_now(), token_digest),
                 )
+                _record_mail_delivery(conn, recipient=recipient, kind="password_reset", channel="none", status="failed", error=str(exc))
         except Exception:
             pass
         metrics.inc("password_reset_email_failures_total")
@@ -1135,7 +1156,7 @@ def request_password_reset(
     if not ip_allowed or not email_allowed:
         return ok_response(request, generic, status_code=202)
 
-    if not is_email_configured():
+    if not reset_delivery_configured():
         raise ApiError(503, "SERVICE_UNAVAILABLE", "Password reset email delivery is not configured")
 
     delivery: tuple[str, str, str, str, str] | None = None
