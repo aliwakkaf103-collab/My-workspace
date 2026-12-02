@@ -29,6 +29,7 @@ for pkg in ("apps/worker", "packages/domain", "packages/contracts", "packages/po
 from pydantic import BaseModel, Field
 
 from app.auto_title import maybe_autotitle
+from app.conv_search import EXPAND_PROMPT, parse_expansion, search_conversations
 from app.config import settings, validate_security_config
 from app.email import is_email_configured, send_password_reset_email  # noqa: F401  (import names kept patchable for tests)
 from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
@@ -2310,8 +2311,46 @@ def list_conversations(
         query += " ORDER BY created_at DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
+        page = rows[:limit]
+        for row in page:
+            last = conn.execute(
+                "SELECT content, sender_type, created_at FROM messages WHERE tenant_id = ? AND conversation_id = ? ORDER BY sequence_no DESC LIMIT 1",
+                (ctx.tenant_id, row["id"]),
+            ).fetchone()
+            row["last_message"] = re.sub(r"\s+", " ", str(last["content"])).strip()[:160] if last else ""
+            row["last_message_sender"] = str(last["sender_type"]) if last else None
+            row["last_message_at"] = str(last["created_at"]) if last else None
+    # Newest activity first (WhatsApp-style); cursor paging above still follows creation order.
+    page.sort(key=lambda r: str(r.get("last_message_at") or r.get("created_at") or "").replace("T", " "), reverse=True)
     next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
-    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
+    return ok_response(request, {"items": page, "next_cursor": next_cursor})
+
+
+def _expand_search_query(query: str) -> list[str]:
+    """One short model call that adds related keywords. Raises on provider failure (caller swallows)."""
+    resp, _profile, _reason = _get_chat_router().generate_with_fallback(
+        messages=[LLMMessage(role="system", content=EXPAND_PROMPT), LLMMessage(role="user", content=query[:200])],
+        task_type="conversation_search",
+        complexity="low",
+        remaining_budget_usd=1.0,
+    )
+    return parse_expansion(resp.content)
+
+
+@app.get("/api/v1/conversations/search", summary="Search conversations by title and content", tags=["Conversations"])
+def search_conversations_endpoint(
+    request: Request,
+    q: str = Query(min_length=1, max_length=200),
+    project_id: str | None = None,
+    limit: int = Query(default=20, ge=1, le=50),
+    ai: bool = True,
+    ctx: TenantContext = Depends(require_perm("conversation:read")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        result = search_conversations(
+            conn, ctx.tenant_id, q, project_id=project_id, limit=limit, expand=_expand_search_query if ai else None
+        )
+    return ok_response(request, result)
 
 
 @app.post("/api/v1/conversations", status_code=201, summary="Create conversation", tags=["Conversations"])

@@ -2129,6 +2129,55 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
       security:
       - HTTPBearer: []
+  /api/v1/conversations/search:
+    get:
+      tags:
+      - Conversations
+      summary: Search conversations by title and content
+      operationId: search_conversations_endpoint_api_v1_conversations_search_get
+      parameters:
+      - required: true
+        schema:
+          title: Q
+          type: string
+          minLength: 1
+          maxLength: 200
+        name: q
+        in: query
+      - required: false
+        schema:
+          title: Project Id
+          type: string
+        name: project_id
+        in: query
+      - required: false
+        schema:
+          title: Limit
+          type: integer
+          default: 20
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: Ai
+          type: boolean
+          default: true
+        name: ai
+        in: query
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/conversations/{conversation_id}:
     patch:
       tags:

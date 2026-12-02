@@ -4,7 +4,8 @@ import { StateBanner, Button } from "./components/ui";
 import { BottomTabBar, PageHeader, ScreenId, SidebarNav, Topbar } from "./components/chrome";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 import { AuthScreen } from "./screens/AuthScreen";
-import { AgentsScreen, ConversationsScreen, DashboardScreen, ProjectsScreen, TasksScreen } from "./screens/CoreScreens";
+import { ConversationsScreen } from "./screens/ConversationsScreen";
+import { AgentsScreen, DashboardScreen, ProjectsScreen, TasksScreen } from "./screens/CoreScreens";
 import {
   AuditAndAdminScreens,
   BudgetsUsageScreen,
@@ -25,6 +26,7 @@ function DashboardApp() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [screen, setScreen] = useState<ScreenId>("dashboard");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [chatResetKey, setChatResetKey] = useState(0);
   const [lastLoadedAt, setLastLoadedAt] = useState<Date | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +61,7 @@ function DashboardApp() {
       const [meRes, p, c, tk, cat, inst, mem, doc, tl, ap, bdg, usg, au, ntf, dev, intg, sk, sAs, sEv, sRu, sIn] = await Promise.all([
         apiFetch<Record<string, unknown>>("/me"),
         apiFetch<ApiList>("/projects"),
-        apiFetch<ApiList>("/conversations"),
+        apiFetch<ApiList>("/conversations?limit=100"),
         apiFetch<ApiList>("/tasks"),
         apiFetch<ApiList>("/agents/catalog"),
         apiFetch<ApiList>("/agents/instances"),
@@ -207,6 +209,8 @@ function DashboardApp() {
   const activeProject = activeProjects.find((project) => String(project.id) === activeProjectId);
 
   const selectScreen = (id: ScreenId) => {
+    // Tapping the conversations entry always opens a fresh chat, even when already on that screen.
+    if (id === "conversations") setChatResetKey((k) => k + 1);
     setScreen(id);
     setDrawerOpen(false);
   };
@@ -222,6 +226,7 @@ function DashboardApp() {
     mySpace: "navMySpace",
     projects: "navProjects",
     conversations: "navConversations",
+    history: "navChatHistory",
     tasks: "navTasks",
     agents: "navAgents",
     memory: "navMemory",
@@ -279,8 +284,14 @@ function DashboardApp() {
           {screen === "projects" && (
             <ProjectsScreen projects={projects} activeProjectId={activeProjectId} onSelectProject={setActiveProjectId} onReload={loadAll} />
           )}
-          {screen === "conversations" && (
-            <ConversationsScreen projectId={activeProjectId} conversations={activeConversations} onReload={loadAll} />
+          {(screen === "conversations" || screen === "history") && (
+            <ConversationsScreen
+              projectId={activeProjectId}
+              conversations={activeConversations}
+              onReload={loadAll}
+              startView={screen === "history" ? "list" : "chat"}
+              resetKey={chatResetKey}
+            />
           )}
           {screen === "mySpace" && <SubscriberPanels />}
           {screen === "tasks" && <TasksScreen projectId={activeProjectId} tasks={activeTasks} onReload={loadAll} />}
