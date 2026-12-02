@@ -68,7 +68,7 @@ class TestModelRouterAndBudgetP4(unittest.TestCase):
 
     def test_02_router_respects_budget_and_falls_back_on_failure(self) -> None:
         catalog = [
-            ModelProfile("gemini", "gemini-2.5-flash", 2, 0.00015, 0.0006, 400),
+            ModelProfile("gemini", "gemini-3.5-flash-lite", 2, 0.00015, 0.0006, 600),
             ModelProfile("openai", "gpt-4o-mini", 2, 0.00015, 0.0006, 500),
             ModelProfile("openai", "gpt-4o", 3, 0.0025, 0.01, 1200),
         ]
