@@ -1,6 +1,7 @@
 import React from "react";
 import { AuditExplorerPanel } from "./AuditExplorerPanel";
 import { EmailLogPanel } from "./EmailLogPanel";
+import { RateLimitPanel } from "./RateLimitPanel";
 
 /**
  * Lane B registry: super-admin security panels mounted under the SOC screen.
@@ -9,6 +10,7 @@ import { EmailLogPanel } from "./EmailLogPanel";
 export function AdminSecurityPanels() {
   return (
     <div className="admin-security-panels">
+      <RateLimitPanel />
       <AuditExplorerPanel />
       <EmailLogPanel />
     </div>
