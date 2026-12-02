@@ -304,6 +304,12 @@ class VoiceTranscribeRequest(BaseModel):
     audio_base64: str = Field(min_length=1)
 
 
+class ChatAttachmentUploadRequest(BaseModel):
+    filename: str = Field(min_length=1, max_length=255)
+    mime_type: str = Field(min_length=1, max_length=64)
+    data_base64: str = Field(min_length=1)
+
+
 class VoiceTtsRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     voice: str | None = Field(default=None, max_length=64)
