@@ -453,6 +453,16 @@ def create_session(request: Request, body: SessionCreateRequest):
         return _issue_session(request, conn, dict(user), tenant_slug=body.tenant_slug, device_id=body.device_id, auth_method="password")
 
 
+def _scopes_param(value: Any) -> str:
+    """JSONB scopes come back from PG as a list but must be written as JSON text.
+
+    SQLite returns the stored JSON text; PG (psycopg) returns a parsed list, and
+    passing that list straight into an INSERT fails with 'invalid input syntax
+    for type json' (this broke the live Google consent callback).
+    """
+    return value if isinstance(value, str) else json.dumps(value)
+
+
 def _record_mail_delivery(conn: Any, *, recipient: str, kind: str, channel: str, status: str, error: str | None = None) -> None:
     """Owner-visible log of every transactional send attempt. Never raises."""
     try:
@@ -1229,7 +1239,7 @@ def admin_gmail_send(request: Request, body: GmailSendRequest, ctx: TenantContex
     """Owner-only Gmail send through the verified tenant connection. Every
     attempt (sent/failed) is recorded in mail_deliveries. Used for the
     owner-approved sends; nothing sends without an explicit call."""
-    from app.services.transactional_mail import _send_via_gmail_api, build_plain_message, gmail_connection_token
+    from app.services.transactional_mail import _send_via_gmail_api, build_plain_message, gmail_connection_token, owner_gmail_token
 
     to_addr = body.to.strip()
     if not to_addr or "@" not in to_addr:
@@ -1240,7 +1250,7 @@ def admin_gmail_send(request: Request, body: GmailSendRequest, ctx: TenantContex
         if not me or me["email"].strip().lower() not in allowed_emails():
             raise ApiError(403, "POLICY_DENIED", "Owner account only")
         sender = str(me["email"]).strip().lower()
-        token = gmail_connection_token(conn)
+        token = gmail_connection_token(conn) or owner_gmail_token()
         if not token:
             raise ApiError(409, "CONFLICT", "Gmail is not connected - complete the Google consent flow first")
         message = build_plain_message(sender, to_addr, body.subject.strip(), body.body)
@@ -3829,7 +3839,7 @@ def google_oauth_browser_callback(code: str | None = None, state: str | None = N
                 INSERT INTO tool_connections (id, tenant_id, provider, name, credential_ref, scopes, status, created_at, updated_at)
                 VALUES (?, ?, 'google', 'Google Account', ?, ?, 'active', ?, ?)
                 """,
-                (conn_id, tenant_id, f"oauth_vault://{conn_id}", st["scopes"], now, now),
+                (conn_id, tenant_id, f"oauth_vault://{conn_id}", _scopes_param(st["scopes"]), now, now),
             )
             conn.execute(
                 """
@@ -3843,7 +3853,7 @@ def google_oauth_browser_callback(code: str | None = None, state: str | None = N
                     conn_id,
                     encrypt_secret(token_res["access_token"]),
                     encrypt_secret(token_res["refresh_token"]) if token_res.get("refresh_token") else None,
-                    st["scopes"],
+                    _scopes_param(st["scopes"]),
                     utc_after(seconds=int(token_res["expires_in"])) if token_res.get("expires_in") else None,
                     now,
                     now,
@@ -3905,7 +3915,7 @@ def finish_oauth_callback(
             INSERT INTO tool_connections (id, tenant_id, provider, name, credential_ref, scopes, status, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)
             """,
-            (conn_id, ctx.tenant_id, body.provider, f"{body.provider.title()} Account", f"oauth_vault://{conn_id}", st["scopes"], now, now),
+            (conn_id, ctx.tenant_id, body.provider, f"{body.provider.title()} Account", f"oauth_vault://{conn_id}", _scopes_param(st["scopes"]), now, now),
         )
         conn.execute(
             """
@@ -3920,7 +3930,7 @@ def finish_oauth_callback(
                 body.provider,
                 encrypt_secret(token_res["access_token"]),
                 encrypt_secret(token_res["refresh_token"]) if token_res.get("refresh_token") else None,
-                st["scopes"],
+                _scopes_param(st["scopes"]),
                 utc_after(seconds=int(token_res["expires_in"])) if token_res.get("expires_in") else None,
                 now,
                 now,
