@@ -49,10 +49,10 @@
     "confidence": 1.0
   },
   {
-    "subject": "Rule: merges to main need his OK",
+    "subject": "Rule: merges to main are delegated to Instinct",
     "memory_type": "procedural",
     "category": "instruction",
-    "content": "Every merge to the main branch needs Ali's explicit approval, each time. Prepare branches and pull requests; never merge autonomously.",
+    "content": "Since December 2, 2026, Ali has delegated merges to main to Instinct as standing authority (his own words, voice message): merge autonomously, verify first, do not come back for each merge. He can revoke this at any time. Before this date, every merge needed his per-merge OK.",
     "confidence": 1.0
   },
   {
