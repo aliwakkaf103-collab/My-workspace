@@ -14,6 +14,7 @@ import httpx
 class LLMMessage:
     role: str  # system | user | assistant | tool
     content: str
+    images: tuple = ()  # ((mime_type, base64_data), ...) for vision-capable providers
 
 
 @dataclass(frozen=True)
@@ -223,7 +224,11 @@ class GeminiLLMProvider:
         t0 = time.monotonic()
         sys_parts = [m.content for m in messages if m.role == "system"]
         contents = [
-            {"role": "model" if m.role == "assistant" else "user", "parts": [{"text": m.content}]}
+            {
+                "role": "model" if m.role == "assistant" else "user",
+                "parts": [{"text": m.content}]
+                + [{"inline_data": {"mime_type": mt, "data": b64}} for mt, b64 in (getattr(m, "images", ()) or ())],
+            }
             for m in messages
             if m.role != "system"
         ]

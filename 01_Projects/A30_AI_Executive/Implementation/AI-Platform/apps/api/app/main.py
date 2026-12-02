@@ -77,6 +77,7 @@ from contracts import (
     ConversationCreateRequest,
     VoiceTranscribeRequest,
     VoiceTtsRequest,
+    ChatAttachmentUploadRequest,
     DeviceEnrollRequest,
     DocumentCreateRequest,
     DocumentUploadRequest,
@@ -2529,20 +2530,43 @@ def _task_status_reply(conn: Any, tenant_id: str, user_id: str, message: str) ->
     return "آخر مهامك:\n" + "\n".join(lines)
 
 
+def _message_images(conn: Any, tenant_id: str, row: Any) -> tuple:
+    """Resolve image attachment ids on the newest user message into (mime, base64) pairs.
+    Tenant-scoped; any failure just means the reply is text-only."""
+    try:
+        atts = parse_json_field(row["attachments"], default=[])
+        ids = [str(a.get("attachment_id")) for a in atts if isinstance(a, dict) and a.get("type") == "image" and a.get("attachment_id")]
+        out = []
+        for att_id in ids[:_CHAT_IMAGE_MAX_PER_MESSAGE]:
+            r = conn.execute(
+                "SELECT mime_type, data_base64 FROM chat_attachments WHERE id = ? AND tenant_id = ?", (att_id, tenant_id)
+            ).fetchone()
+            if r:
+                out.append((str(r["mime_type"]), str(r["data_base64"])))
+        return tuple(out)
+    except Exception:
+        logger.warning('chat image resolve failed', exc_info=True)
+        return ()
+
+
 def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_id: str | None = None) -> tuple[str, list[dict[str, str]]]:
     """Generate the assistant reply and report which memories/documents grounded it."""
     """Generate A30's reply from the recent conversation history. Raises on provider failure."""
     rows = conn.execute(
         """
-        SELECT sender_type, content FROM messages
+        SELECT sender_type, content, attachments FROM messages
         WHERE tenant_id = ? AND conversation_id = ?
         ORDER BY sequence_no DESC LIMIT 20
         """,
         (tenant_id, conversation_id),
     ).fetchall()
     history = [
-        LLMMessage(role="user" if row["sender_type"] == "user" else "assistant", content=str(row["content"]))
-        for row in reversed(rows)
+        LLMMessage(
+            role="user" if row["sender_type"] == "user" else "assistant",
+            content=str(row["content"]),
+            images=_message_images(conn, tenant_id, row) if idx == len(rows) - 1 and row["sender_type"] == "user" else (),
+        )
+        for idx, row in enumerate(reversed(rows))
     ]
     latest_user_message = next(
         (str(row["content"]) for row in rows if row["sender_type"] == "user"),
@@ -2923,6 +2947,84 @@ def speak_reply(
     with db_session(tenant_id=ctx.tenant_id) as conn:
         record_voice_usage(conn, tenant_id=ctx.tenant_id, user_id=ctx.user_id, project_id=None, purpose="voice_tts", call=call)
     return Response(content=call.payload, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
+_CHAT_IMAGE_MIMES = {"image/png", "image/jpeg", "image/webp"}
+_CHAT_IMAGE_MAX_BYTES = 4 * 1024 * 1024
+_CHAT_IMAGE_MAX_PER_MESSAGE = 4
+
+
+def _sniff_image_mime(raw: bytes) -> str | None:
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if raw.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+@app.post("/api/v1/chat/attachments", status_code=201, summary="Upload an image for a chat message", tags=["Conversations"])
+def upload_chat_attachment(
+    request: Request,
+    body: ChatAttachmentUploadRequest,
+    ctx: TenantContext = Depends(require_perm("conversation:write")),
+):
+    import base64
+    import binascii
+
+    mime = body.mime_type.strip().lower()
+    if mime == "image/jpg":
+        mime = "image/jpeg"
+    if mime not in _CHAT_IMAGE_MIMES:
+        raise ApiError(400, "VALIDATION_ERROR", "Only PNG, JPEG or WebP images are supported")
+    if len(body.data_base64) > _CHAT_IMAGE_MAX_BYTES * 4 // 3 + 16:
+        raise ApiError(413, "PAYLOAD_TOO_LARGE", "Image is larger than 4 MB")
+    try:
+        raw = base64.b64decode(body.data_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise ApiError(400, "VALIDATION_ERROR", "Image data is not valid base64")
+    if not raw or len(raw) > _CHAT_IMAGE_MAX_BYTES:
+        raise ApiError(413, "PAYLOAD_TOO_LARGE", "Image is larger than 4 MB")
+    sniffed = _sniff_image_mime(raw)
+    if sniffed is None:
+        raise ApiError(400, "VALIDATION_ERROR", "File content is not a PNG, JPEG or WebP image")
+    attachment_id = str(uuid4())
+    filename = (body.filename.strip().replace("\\", "/").split("/")[-1] or "image")[:255]
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conn.execute(
+            "INSERT INTO chat_attachments (id, tenant_id, user_id, filename, mime_type, size_bytes, data_base64, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (attachment_id, ctx.tenant_id, ctx.user_id, filename, sniffed, len(raw), base64.b64encode(raw).decode("ascii"), utc_now()),
+        )
+    return ok_response(
+        request,
+        {"attachment_id": attachment_id, "type": "image", "mime_type": sniffed, "filename": filename, "size": len(raw)},
+        status_code=201,
+    )
+
+
+@app.get("/api/v1/chat/attachments/{attachment_id}", summary="Download a chat image", tags=["Conversations"])
+def get_chat_attachment(
+    request: Request,
+    attachment_id: str,
+    ctx: TenantContext = Depends(require_perm("conversation:read")),
+):
+    import base64
+
+    from fastapi import Response
+
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute(
+            "SELECT mime_type, data_base64 FROM chat_attachments WHERE id = ? AND tenant_id = ?",
+            (attachment_id, ctx.tenant_id),
+        ).fetchone()
+    if not row:
+        raise ApiError(404, "NOT_FOUND", "Attachment not found")
+    return Response(
+        content=base64.b64decode(row["data_base64"]),
+        media_type=row["mime_type"],
+        headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @app.delete("/api/v1/conversations/{conversation_id}", summary="Delete conversation and its messages", tags=["Conversations"])
