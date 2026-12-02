@@ -1871,20 +1871,21 @@ def _apply_auto_curation(conn: Any, tenant_id: str, item_id: str, *, actor_id: s
             event_type="memory.auto_curated.v1",
             aggregate_type="memory_item",
             aggregate_id=item_id,
-            correlation_id=correlation_id,
+            correlation_id=correlation_id or str(uuid4()),
             data={"memory_item_id": item_id, "subject": item["subject"], "decision": outcome["decision"], "reason": outcome["reason"]},
         )
         record_audit_event(
             conn,
             tenant_id=tenant_id,
             actor_type="system",
-            actor_id="memory-auto-curation",
+            actor_id=None,
             action=f"memory.auto_{outcome['decision']}",
             resource_type="memory_item",
             resource_id=item_id,
             outcome="success",
             correlation_id=correlation_id,
             trace_id=trace_id,
+            metadata={"actor": "memory-auto-curation", "reason": outcome["reason"]},
         )
         return outcome
     except Exception:
