@@ -474,7 +474,7 @@ export function TasksScreen({
           </div>
         )}
         {err && (
-          <div style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, color: "var(--danger)", whiteSpace: "pre-wrap" }}>
+          <div role="alert" style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, color: "var(--danger)", whiteSpace: "pre-wrap" }}>
             {String(err.reason || err.error || t("taskErrorGeneric"))}
           </div>
         )}
