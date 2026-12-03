@@ -63,6 +63,107 @@ function MessageSources({ sources }: { sources: Row[] }) {
   );
 }
 
+async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Fallback for webviews/older browsers without the async clipboard API.
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+// Per-bubble actions: copy text (all messages); retry/dismiss (failed sends).
+// Opened by the corner button, a long-press on the bubble, or right-click.
+function MessageActions({
+  text,
+  failed,
+  open,
+  onOpenChange,
+  onRetry,
+  onDismiss,
+}: {
+  text: string;
+  failed?: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRetry?: () => void;
+  onDismiss?: () => void;
+}) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (event: MouseEvent | TouchEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) onOpenChange(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="msg-actions-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className="msg-actions-btn"
+        aria-label={t("messageActions")}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => onOpenChange(!open)}
+      >
+        ⋯
+      </button>
+      {open && (
+        <div className="msg-actions-menu" role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={async () => {
+              const ok = await copyToClipboard(text);
+              if (ok) {
+                setCopied(true);
+                setTimeout(() => { setCopied(false); onOpenChange(false); }, 1200);
+              } else {
+                onOpenChange(false);
+              }
+            }}
+          >
+            {copied ? t("copiedMsg") : t("copyMessage")}
+          </button>
+          {failed && onRetry && (
+            <button type="button" role="menuitem" onClick={() => { onOpenChange(false); onRetry(); }}>
+              {t("retrySend")}
+            </button>
+          )}
+          {failed && onDismiss && (
+            <button type="button" role="menuitem" className="danger" onClick={() => { onOpenChange(false); onDismiss(); }}>
+              {t("dismissFailed")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ConversationsScreen({
   projectId,
   conversations,
@@ -110,6 +211,9 @@ export function ConversationsScreen({
   const [searchMode, setSearchMode] = useState("text");
   const [searching, setSearching] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [msgMenuFor, setMsgMenuFor] = useState<string | null>(null);
+  const [failedSend, setFailedSend] = useState<{ text: string; attachments: Record<string, unknown>[] } | null>(null);
+  const longPressRef = useRef<number | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [newBelow, setNewBelow] = useState(false);
   // Set by handleSend so the next messages render always lands on Ali's own
@@ -340,9 +444,31 @@ export function ConversationsScreen({
     const sentViaVoice = voiceDraftRef.current;
     voiceDraftRef.current = false;
     setVoiceAutoplayId(null);
+    // content requires min_length 1 server-side; an attachment-only message
+    // falls back to the first filename as its caption.
+    const body = text || String(readyAtts[0]?.filename || "مرفق");
+    const attachments = buildMessageAttachments(readyAtts);
     setSending(true);
     setError(null);
     forceScrollRef.current = true;
+    try {
+      const ok = await postMessage(body, attachments, sentViaVoice);
+      if (ok) {
+        setContent("");
+        setFailedSend(null);
+        pendingAtts.forEach((p) => { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl); });
+        setPendingAtts([]);
+      } else {
+        // Keep the draft and park a retryable failed bubble in the thread.
+        setFailedSend({ text: body, attachments });
+      }
+    } finally {
+      setSending(false);
+    }
+  }
+
+  // The actual send, shared by handleSend and the failed-bubble retry.
+  async function postMessage(body: string, attachments: Record<string, unknown>[], sentViaVoice: boolean): Promise<boolean> {
     try {
       let id = selectedId;
       if (!id) {
@@ -352,14 +478,7 @@ export function ConversationsScreen({
         setSelectedId(id);
       }
       setHighlightId(null);
-      // content requires min_length 1 server-side; an attachment-only message
-      // falls back to the first filename as its caption.
-      const body = text || String(readyAtts[0]?.filename || "مرفق");
-      const attachments = buildMessageAttachments(readyAtts);
       await apiFetch(`/conversations/${id}/messages`, { method: "POST", body: JSON.stringify({ content: body, attachments }) });
-      setContent("");
-      pendingAtts.forEach((p) => { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl); });
-      setPendingAtts([]);
       const loaded = await loadMessages(id);
       setMessages(loaded);
       if (sentViaVoice) {
@@ -367,11 +486,47 @@ export function ConversationsScreen({
         if (lastReply) setVoiceAutoplayId(String(lastReply.id));
       }
       await onReload();
+      return true;
     } catch (err) {
       setError(friendlyError(err));
+      return false;
+    }
+  }
+
+  async function retryFailedSend() {
+    if (!failedSend || sending) return;
+    setSending(true);
+    setError(null);
+    forceScrollRef.current = true;
+    try {
+      const ok = await postMessage(failedSend.text, failedSend.attachments, false);
+      if (ok) {
+        setFailedSend(null);
+        // The composer still holds the failed draft: clear it only if untouched.
+        if (content.trim() === failedSend.text.trim()) setContent("");
+      }
     } finally {
       setSending(false);
     }
+  }
+
+  // Long-press (touch) or right-click (desktop) opens the bubble's action menu.
+  function bubbleLongPressProps(id: string) {
+    return {
+      onTouchStart: () => {
+        longPressRef.current = window.setTimeout(() => setMsgMenuFor(id), 500);
+      },
+      onTouchEnd: () => {
+        if (longPressRef.current) { window.clearTimeout(longPressRef.current); longPressRef.current = null; }
+      },
+      onTouchMove: () => {
+        if (longPressRef.current) { window.clearTimeout(longPressRef.current); longPressRef.current = null; }
+      },
+      onContextMenu: (e: React.MouseEvent) => {
+        e.preventDefault();
+        setMsgMenuFor(id);
+      },
+    };
   }
 
   async function submitRename(e: React.FormEvent) {
@@ -466,15 +621,30 @@ export function ConversationsScreen({
                 const atts = Array.isArray(m.attachments) ? (m.attachments as Row[]) : [];
                 const sources = atts.filter((a) => a && a.type === "grounding_source");
                 return (
-                  <div key={String(m.id)} id={`msg-${String(m.id)}`} className={`msg ${mine ? "msg-mine" : "msg-agent"} ${highlightId === String(m.id) ? "msg-flash" : ""}`}>
+                  <div key={String(m.id)} id={`msg-${String(m.id)}`} className={`msg ${mine ? "msg-mine" : "msg-agent"} ${highlightId === String(m.id) ? "msg-flash" : ""}`} {...bubbleLongPressProps(String(m.id))}>
                     <span className="msg-who">{mine ? t("senderYou") : t("senderA30")}</span>
                     <span dir="auto" className="msg-text">{String(m.content)}</span>
                     <MessageAttachments attachments={atts} />
                     {!mine && <TtsPlayButton text={String(m.content)} autoplay={voiceAutoplayId === String(m.id)} />}
                     {sources.length > 0 && <MessageSources sources={sources} />}
+                    <MessageActions text={String(m.content)} open={msgMenuFor === String(m.id)} onOpenChange={(v) => setMsgMenuFor(v ? String(m.id) : null)} />
                   </div>
                 );
               })
+            )}
+            {failedSend && (
+              <div className="msg msg-mine msg-failed" {...bubbleLongPressProps("local-failed")}>
+                <span className="msg-who">{t("senderYou")} · {t("sendFailed")}</span>
+                <span dir="auto" className="msg-text">{failedSend.text}</span>
+                <MessageActions
+                  text={failedSend.text}
+                  failed
+                  open={msgMenuFor === "local-failed"}
+                  onOpenChange={(v) => setMsgMenuFor(v ? "local-failed" : null)}
+                  onRetry={retryFailedSend}
+                  onDismiss={() => setFailedSend(null)}
+                />
+              </div>
             )}
           </div>
           {(showScrollBottom || newBelow) && (
