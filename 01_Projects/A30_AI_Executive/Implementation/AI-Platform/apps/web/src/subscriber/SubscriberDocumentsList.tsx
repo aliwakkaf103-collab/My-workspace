@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
+import { statusLabel } from "../i18n/statusLabel";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -75,7 +76,7 @@ export function SubscriberDocumentsList() {
                 <td>{String(doc.mime_type || "")}</td>
                 <td>{fmtSize(doc.size_bytes)}</td>
                 <td>
-                  <Badge tone={statusTone(String(doc.status || ""))}>{String(doc.status || "")}</Badge>
+                  <Badge tone={statusTone(String(doc.status || ""))}>{statusLabel(t, doc.status || "")}</Badge>
                 </td>
                 <td>{formatDateTime(doc.created_at, lang)}</td>
               </tr>
