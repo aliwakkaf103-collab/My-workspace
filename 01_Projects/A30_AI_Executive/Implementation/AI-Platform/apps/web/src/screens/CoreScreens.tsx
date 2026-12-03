@@ -4,6 +4,7 @@ import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
+import { agentDisplayName, localizeNumberText } from "./agentLabels";
 import { RISK_KEYS } from "./KnowledgeAndGovernanceScreens";
 
 export function ProjectsScreen({
@@ -631,10 +632,10 @@ export function AgentsScreen({
         <div className="grid-cards">
           {catalog.map((ag) => (
             <div key={String(ag.agent_key)} style={{ background: "var(--bg-elevated)", padding: 14, borderRadius: 8, border: "1px solid var(--border-subtle)" }}>
-              <strong dir="auto">{String(ag.name_ar || ag.agent_key)}</strong>
+              <strong dir="auto">{agentDisplayName(ag, lang)}</strong>
               <p style={{ fontSize: 13, color: "var(--text-secondary)" }} dir="auto">{String(ag.responsibility)}</p>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <Badge>{t("agentMaxCost").replace("{n}", String(ag.max_cost_usd))}</Badge>
+                <Badge>{t("agentMaxCost").replace("{n}", localizeNumberText(ag.max_cost_usd, lang))}</Badge>
                 <Badge>{agentEnumLabel(ag.default_complexity, AGENT_COMPLEXITY_KEYS, t)}</Badge>
               </div>
             </div>
