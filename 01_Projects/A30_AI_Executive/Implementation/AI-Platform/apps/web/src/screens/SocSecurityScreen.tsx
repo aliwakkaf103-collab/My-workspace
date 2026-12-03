@@ -246,16 +246,16 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       <Card>
         <SectionHeader title={t("socAssetsTitle")} />
         <form onSubmit={guardedSubmit("soc:handleRegisterAsset:1", handleRegisterAsset)} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
-          <select value={assetType} onChange={(e) => setAssetType(e.target.value)} className="input">
+          <select aria-label={t("socAssetType")} value={assetType} onChange={(e) => setAssetType(e.target.value)} className="input">
             <option value="domain">domain</option>
             <option value="ip_cidr">ip_cidr</option>
             <option value="service">service</option>
             <option value="cloud_account">cloud_account</option>
             <option value="repository">repository</option>
           </select>
-          <input className="input" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t("socAssetIdentifier")} required />
-          <input className="input" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t("socAssetDisplayName")} required />
-          <input className="input" value={authProof} onChange={(e) => setAuthProof(e.target.value)} placeholder={t("socAuthProof")} required />
+          <input className="input" aria-label={t("socAssetIdentifier")} value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t("socAssetIdentifier")} required />
+          <input className="input" aria-label={t("socAssetDisplayName")} value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t("socAssetDisplayName")} required />
+          <input className="input" aria-label={t("socAuthProof")} value={authProof} onChange={(e) => setAuthProof(e.target.value)} placeholder={t("socAuthProof")} required />
           <Button type="submit">{t("socRegisterAsset")}</Button>
         </form>
         {assets.length === 0 ? (
@@ -285,14 +285,14 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
         <Card>
           <SectionHeader title={t("socEventsTitle")} />
           <form onSubmit={guardedSubmit("soc:handleIngestEvent:2", handleIngestEvent)} style={{ display: "grid", gap: 8, marginBottom: 12 }}>
-            <select className="input" value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>
+            <select className="input" aria-label={t("socSelectAsset")} value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>
               <option value="">{t("socSelectAsset")}</option>
               {activeAssets.map((a) => (
                 <option key={String(a.id)} value={String(a.id)}>{String(a.display_name)}</option>
               ))}
             </select>
-            <input className="input" value={eventType} onChange={(e) => setEventType(e.target.value)} placeholder="event_type" required />
-            <input className="input" value={eventSummary} onChange={(e) => setEventSummary(e.target.value)} placeholder={t("socEventSummary")} required />
+            <input className="input" aria-label={t("socEventType")} value={eventType} onChange={(e) => setEventType(e.target.value)} placeholder="event_type" required />
+            <input className="input" aria-label={t("socEventSummary")} value={eventSummary} onChange={(e) => setEventSummary(e.target.value)} placeholder={t("socEventSummary")} required />
             <Button type="submit">{t("socIngestEvent")}</Button>
           </form>
           {events.slice(0, 10).map((ev) => (
@@ -312,8 +312,8 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
         <Card>
           <SectionHeader title={t("socRulesTitle")} />
           <form onSubmit={guardedSubmit("soc:handleCreateRule:3", handleCreateRule)} style={{ display: "grid", gap: 8, marginBottom: 12 }}>
-            <input className="input" value={ruleKey} onChange={(e) => setRuleKey(e.target.value)} placeholder="rule_key" required />
-            <input className="input" value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder={t("socRuleName")} required />
+            <input className="input" aria-label={t("socRuleKey")} value={ruleKey} onChange={(e) => setRuleKey(e.target.value)} placeholder="rule_key" required />
+            <input className="input" aria-label={t("socRuleName")} value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder={t("socRuleName")} required />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
               <select className="input" value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)}>
                 <option value="low">low</option>
@@ -321,8 +321,8 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
                 <option value="high">high</option>
                 <option value="critical">critical</option>
               </select>
-              <input className="input" value={mitreTactic} onChange={(e) => setMitreTactic(e.target.value)} placeholder="Tactic" />
-              <input className="input" value={mitreTechnique} onChange={(e) => setMitreTechnique(e.target.value)} placeholder="Technique" />
+              <input className="input" aria-label={t("socMitreTactic")} value={mitreTactic} onChange={(e) => setMitreTactic(e.target.value)} placeholder="Tactic" />
+              <input className="input" aria-label={t("socMitreTechnique")} value={mitreTechnique} onChange={(e) => setMitreTechnique(e.target.value)} placeholder="Technique" />
             </div>
             <Button type="submit">{t("socCreateRule")}</Button>
           </form>
@@ -341,20 +341,20 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       <Card>
         <SectionHeader title={t("socIncidentsTitle")} />
         <form onSubmit={guardedSubmit("soc:handleCorrelateIncident:4", handleCorrelateIncident)} style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-          <input className="input" value={incidentTitle} onChange={(e) => setIncidentTitle(e.target.value)} placeholder={t("socIncidentTitlePlaceholder")} style={{ flex: 1 }} />
+          <input className="input" aria-label={t("socIncidentTitlePlaceholder")} value={incidentTitle} onChange={(e) => setIncidentTitle(e.target.value)} placeholder={t("socIncidentTitlePlaceholder")} style={{ flex: 1 }} />
           <Button type="submit">{t("socRunCorrelation")}</Button>
         </form>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
-          <select className="input" value={responseAction} onChange={(e) => setResponseAction(e.target.value)}>
+          <select className="input" aria-label={t("socResponseAction")} value={responseAction} onChange={(e) => setResponseAction(e.target.value)}>
             <option value="revoke_session">revoke_session</option>
             <option value="block_ip">block_ip</option>
             <option value="rotate_credential">rotate_credential</option>
             <option value="isolate_workload">isolate_workload</option>
             <option value="notify_soc">notify_soc</option>
           </select>
-          <input className="input" value={responseTarget} onChange={(e) => setResponseTarget(e.target.value)} placeholder={t("socResponseTarget")} />
-          <input className="input" value={responseReason} onChange={(e) => setResponseReason(e.target.value)} placeholder={t("socResponseReason")} />
+          <input className="input" aria-label={t("socResponseTarget")} value={responseTarget} onChange={(e) => setResponseTarget(e.target.value)} placeholder={t("socResponseTarget")} />
+          <input className="input" aria-label={t("socResponseReason")} value={responseReason} onChange={(e) => setResponseReason(e.target.value)} placeholder={t("socResponseReason")} />
           {lastResponseId && (
             <Button variant="primary" onClick={handleExecuteResponse}>{t("socExecuteApproved")}</Button>
           )}
