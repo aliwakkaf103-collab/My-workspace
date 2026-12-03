@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { isPlainEnterSubmit } from "../components/keys";
+import { isEscapeDismiss, isPlainEnterSubmit } from "../components/keys";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, ConfirmDialog, StateBanner } from "../components/ui";
@@ -1056,7 +1056,7 @@ export function ConversationsScreen({
             </button>
             {renameTarget && renameTarget.id === selectedId ? (
               <form onSubmit={guardedSubmit("conv:submitRename:1", submitRename)} className="conv-rename-form">
-                <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id: selectedId, value: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") setRenameTarget(null); }} aria-label={t("renameConv")} />
+                <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id: selectedId, value: e.target.value })} onKeyDown={(e) => { if (isEscapeDismiss(e)) setRenameTarget(null); }} aria-label={t("renameConv")} />
                 <Button type="submit" className="btn btn-primary btn-mini" disabled={!renameTarget.value.trim()}>{t("save")}</Button>
                 <Button type="button" variant="secondary" className="btn btn-secondary btn-mini" onClick={() => setRenameTarget(null)}>{t("cancel")}</Button>
               </form>
@@ -1113,7 +1113,7 @@ export function ConversationsScreen({
                 value={chatQuery}
                 onChange={(e) => setChatQuery(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Escape") {
+                  if (isEscapeDismiss(e)) {
                     setChatQuery("");
                     setChatSearchOpen(false);
                   }
@@ -1294,7 +1294,7 @@ export function ConversationsScreen({
                   }
                   return;
                 }
-                if (e.key !== "Escape") return;
+                if (!isEscapeDismiss(e)) return;
                 // A row menu owns this Escape: its document handler closes it, and
                 // the query must survive (React's onKeyDown fires before it).
                 if (menuId !== null) return;
@@ -1359,7 +1359,7 @@ export function ConversationsScreen({
                 <div key={id} className={`conv-row${selectedId === id ? " conv-row-active" : ""}`} {...rowLongPressProps(id)}>
                   {renaming ? (
                     <form onSubmit={guardedSubmit("conv:submitRename:3", submitRename)} className="conv-rename-form conv-rename-row">
-                      <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id, value: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") setRenameTarget(null); }} aria-label={t("renameConv")} />
+                      <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id, value: e.target.value })} onKeyDown={(e) => { if (isEscapeDismiss(e)) setRenameTarget(null); }} aria-label={t("renameConv")} />
                       <Button type="submit" className="btn btn-primary btn-mini" disabled={!renameTarget.value.trim()}>{t("save")}</Button>
                       <button type="button" className="icon-btn" aria-label={t("cancel")} onClick={() => setRenameTarget(null)}><IconClose /></button>
                     </form>
