@@ -470,6 +470,19 @@ CREATE TABLE IF NOT EXISTS skill_runs (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS skill_versions (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    skill_id TEXT NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+    version_no INTEGER NOT NULL,
+    manifest TEXT NOT NULL DEFAULT '{}',
+    description TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL,
+    UNIQUE (skill_id, version_no)
+);
+
 CREATE TABLE IF NOT EXISTS oauth_states (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL REFERENCES tenants(id),
