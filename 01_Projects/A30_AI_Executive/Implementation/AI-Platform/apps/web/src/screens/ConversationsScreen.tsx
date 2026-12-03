@@ -274,6 +274,7 @@ export function ConversationsScreen({
   const [expandedMsgs, setExpandedMsgs] = useState<Set<string>>(new Set());
   const [fullTimeMsgs, setFullTimeMsgs] = useState<Set<string>>(new Set());
   const [failedSend, setFailedSend] = useState<{ text: string; attachments: Record<string, unknown>[] } | null>(null);
+  const [draftsVersion, setDraftsVersion] = useState(0);
   const longPressRef = useRef<number | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [newBelow, setNewBelow] = useState(false);
@@ -385,6 +386,7 @@ export function ConversationsScreen({
       if (draft.trim()) localStorage.setItem(`a30_conv_draft_${prev}`, draft);
       else localStorage.removeItem(`a30_conv_draft_${prev}`);
       setContent(localStorage.getItem(`a30_conv_draft_${next}`) || "");
+      setDraftsVersion((v) => v + 1); // re-render rows so the draft indicator updates
     } catch { /* storage unavailable: drafts simply don't persist */ }
     draftConvRef.current = next;
   }
@@ -392,6 +394,7 @@ export function ConversationsScreen({
   function clearDraft(...ids: (string | null)[]) {
     try {
       ids.forEach((id) => localStorage.removeItem(`a30_conv_draft_${id || "new"}`));
+      setDraftsVersion((v) => v + 1);
     } catch { /* storage unavailable */ }
   }
 
@@ -1173,7 +1176,13 @@ export function ConversationsScreen({
                         <span className="conv-main">
                           <span className="conv-title-line" dir="auto">{String(c.title)}</span>
                           <span className="conv-preview" dir="auto">
-                            {preview ? (c.last_message_sender === "user" ? t("youPrefix") : "") + preview : "\u00a0"}
+                            {(() => {
+                              void draftsVersion; // re-read storage after every draft change
+                              let draft = "";
+                              try { draft = (localStorage.getItem(`a30_conv_draft_${id}`) || "").trim(); } catch { /* unavailable */ }
+                              if (draft) return <><span className="conv-draft-prefix">{t("draftPrefix")}</span>{draft}</>;
+                              return preview ? (c.last_message_sender === "user" ? t("youPrefix") : "") + preview : "\u00a0";
+                            })()}
                           </span>
                         </span>
                         <span className="conv-time">{when}</span>
