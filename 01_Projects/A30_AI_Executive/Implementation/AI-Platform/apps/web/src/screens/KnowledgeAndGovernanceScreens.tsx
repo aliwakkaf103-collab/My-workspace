@@ -372,6 +372,15 @@ export function BudgetsUsageScreen({
   const { t } = useI18n();
   const [daily, setDaily] = useState(String(budget?.daily_limit_usd ?? "10"));
   const [monthly, setMonthly] = useState(String(budget?.monthly_limit_usd ?? "200"));
+  // The budget arrives after first render and changes after a save; keep the inputs in sync so the
+  // form never shows (or saves) the 10/200 fallback over the real limits.
+  const budgetDaily = budget?.daily_limit_usd;
+  const budgetMonthly = budget?.monthly_limit_usd;
+  useEffect(() => {
+    if (budgetDaily !== undefined && budgetDaily !== null) setDaily(String(budgetDaily));
+    if (budgetMonthly !== undefined && budgetMonthly !== null) setMonthly(String(budgetMonthly));
+  }, [budgetDaily, budgetMonthly]);
+  const [budgetSaved, setBudgetSaved] = useState(false);
   const purposeKeys: Record<string, TranslationKey> = {
     chat_reply: "purposeChatReply",
     chat_title: "purposeChatTitle",
@@ -386,6 +395,7 @@ export function BudgetsUsageScreen({
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setBudgetError(null);
+    setBudgetSaved(false);
     const d = parseBoundedAmount(daily, 100000);
     const m = parseBoundedAmount(monthly, 1000000);
     if (d === null || m === null) {
@@ -402,6 +412,7 @@ export function BudgetsUsageScreen({
         body: JSON.stringify({ daily_limit_usd: d, monthly_limit_usd: m }),
       });
       await onReload();
+      setBudgetSaved(true);
     } catch (err) {
       setBudgetError(friendlyError(err));
     }
@@ -411,6 +422,7 @@ export function BudgetsUsageScreen({
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <Card title={t("navBudgets")}>
         {budgetError && <StateBanner tone="error" message={budgetError} />}
+        {budgetSaved && !budgetError && <StateBanner tone="success" message={t("budgetSaved")} />}
         <form onSubmit={guardedSubmit("kg:handleSave:3", handleSave)} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
           <label style={{ flex: "1 1 160px" }}>
             <span>{t("dailyLimit")}</span>
