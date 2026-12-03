@@ -205,6 +205,7 @@ export function ConversationsScreen({
   const [error, setError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
+  const rowPressRef = useRef<number | null>(null);
   const [renameTarget, setRenameTarget] = useState<{ id: string; value: string } | null>(null);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
@@ -303,6 +304,25 @@ export function ConversationsScreen({
       cursor = res.next_cursor;
     }
     return all;
+  }
+
+  // Long-press (touch) or right-click (desktop) opens a list row's ⋯ menu.
+  function rowLongPressProps(id: string) {
+    return {
+      onTouchStart: () => {
+        rowPressRef.current = window.setTimeout(() => setMenuId(id), 500);
+      },
+      onTouchEnd: () => {
+        if (rowPressRef.current) { window.clearTimeout(rowPressRef.current); rowPressRef.current = null; }
+      },
+      onTouchMove: () => {
+        if (rowPressRef.current) { window.clearTimeout(rowPressRef.current); rowPressRef.current = null; }
+      },
+      onContextMenu: (e: React.MouseEvent) => {
+        e.preventDefault();
+        setMenuId(id);
+      },
+    };
   }
 
   async function openConversation(id: string, targetMessageId: string | null = null) {
@@ -733,7 +753,7 @@ export function ConversationsScreen({
               const preview = String(c.last_message || "");
               const when = relativeTime(c.last_message_at || c.created_at, t, lang);
               return (
-                <div key={id} className="conv-row">
+                <div key={id} className={`conv-row${selectedId === id ? " conv-row-active" : ""}`} {...rowLongPressProps(id)}>
                   {renaming ? (
                     <form onSubmit={guardedSubmit("conv:submitRename:3", submitRename)} className="conv-rename-form conv-rename-row">
                       <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id, value: e.target.value })} aria-label={t("renameConv")} />
@@ -742,7 +762,7 @@ export function ConversationsScreen({
                     </form>
                   ) : (
                     <>
-                      <button type="button" className="conv-row-btn" onClick={() => openConversation(id)}>
+                      <button type="button" className="conv-row-btn" aria-current={selectedId === id ? "true" : undefined} onClick={() => openConversation(id)}>
                         <span className="conv-avatar" aria-hidden="true">{(String(c.title || "?").trim()[0] || "?").toUpperCase()}</span>
                         <span className="conv-main">
                           <span className="conv-title-line" dir="auto">{String(c.title)}</span>
