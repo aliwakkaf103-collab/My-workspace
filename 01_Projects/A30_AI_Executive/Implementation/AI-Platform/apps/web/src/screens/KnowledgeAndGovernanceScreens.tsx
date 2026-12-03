@@ -504,6 +504,7 @@ export function AuditAndAdminScreens({
   const [inviteMaxUses, setInviteMaxUses] = useState(1);
   const [freshCode, setFreshCode] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [revokeInviteId, setRevokeInviteId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -641,11 +642,32 @@ export function AuditAndAdminScreens({
                 <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{formatDateTime(inv.created_at, lang)}</div>
               </div>
               {!inv.revoked_at && (
-                <Button variant="danger" onClick={async () => { setInviteError(null); try { await apiFetch(`/admin/invites/${inv.id}/revoke`, { method: "POST" }); const list = await apiFetch<{ items: Record<string, unknown>[] }>("/admin/invites"); setInvites(list.items); } catch (err) { setInviteError(friendlyError(err)); } }}>{t("inviteRevoke")}</Button>
+                <Button variant="danger" onClick={() => setRevokeInviteId(String(inv.id))}>{t("inviteRevoke")}</Button>
               )}
             </div>
           ))}
         </Card>
+        <ConfirmDialog
+          open={revokeInviteId !== null}
+          title={t("confirmSensitiveTitle")}
+          message={t("confirmRevokeInviteMsg")}
+          confirmLabel={t("confirm")}
+          cancelLabel={t("cancel")}
+          onCancel={() => setRevokeInviteId(null)}
+          onConfirm={async () => {
+            if (revokeInviteId) {
+              setInviteError(null);
+              try {
+                await apiFetch(`/admin/invites/${revokeInviteId}/revoke`, { method: "POST" });
+                const list = await apiFetch<{ items: Record<string, unknown>[] }>("/admin/invites");
+                setInvites(list.items);
+              } catch (err) {
+                setInviteError(friendlyError(err));
+              }
+            }
+            setRevokeInviteId(null);
+          }}
+        />
         <Card title={`${t("integrationsLabel")} (${integrations.length}) · ${t("skillsLabel")} (${skills.length})`}>
           <IntegrationsPanel integrations={integrations} onReload={onReload} />
           {skills.map((s) => (
