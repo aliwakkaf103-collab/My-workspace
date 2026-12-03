@@ -86,72 +86,117 @@ function DashboardApp() {
   const [socRules, setSocRules] = useState<Record<string, unknown>[]>([]);
   const [socIncidents, setSocIncidents] = useState<Record<string, unknown>[]>([]);
 
+  type Rows = Record<string, unknown>[];
+  type Lazy = "tasks" | "catalog" | "instances" | "memory" | "documents" | "tools" | "approvals" | "budget" | "usage" | "audits" | "devices" | "integrations" | "skills" | "socAssets" | "socEvents" | "socRules" | "socIncidents";
+  // Only /me, /projects, /conversations and /notifications load at launch; every other
+  // endpoint loads the first time a screen needs it (then refreshes with onReload).
+  const LAZY: Record<Lazy, { path: string; soft?: boolean; apply: (d: ApiList & Record<string, unknown>) => void }> = {
+    tasks: { path: "/tasks", apply: (d) => setTasks(qaItems("tasks", d.items) as Rows) },
+    catalog: { path: "/agents/catalog", apply: (d) => setAgentCatalog(d.items) },
+    instances: { path: "/agents/instances", apply: (d) => setAgentInstances(d.items) },
+    memory: { path: "/memory/search", apply: (d) => setMemories(qaItems("memories", d.items) as Rows) },
+    documents: { path: "/documents", apply: (d) => setDocuments(d.items) },
+    tools: { path: "/tools", apply: (d) => setTools(d.items) },
+    approvals: { path: "/approvals", apply: (d) => setApprovals(qaItems("approvals", d.items) as Rows) },
+    budget: { path: "/budgets", apply: (d) => setBudget(d) },
+    usage: { path: "/usage", apply: (d) => setUsage(qaItems("usage", d.items) as Rows) },
+    audits: { path: "/audit/events", soft: true, apply: (d) => setAudits(qaItems("audits", d.items) as Rows) },
+    devices: { path: "/devices", apply: (d) => setDevices(qaItems("devices", d.items) as Rows) },
+    integrations: { path: "/integrations", soft: true, apply: (d) => setIntegrations(d.items) },
+    skills: { path: "/skills", apply: (d) => setSkills(qaItems("skills", d.items) as Rows) },
+    socAssets: { path: "/soc/assets", soft: true, apply: (d) => setSocAssets(d.items) },
+    socEvents: { path: "/soc/events", soft: true, apply: (d) => setSocEvents(d.items) },
+    socRules: { path: "/soc/rules", soft: true, apply: (d) => setSocRules(d.items) },
+    socIncidents: { path: "/soc/incidents", soft: true, apply: (d) => setSocIncidents(d.items) },
+  };
+  const ACCOUNT_NEEDS: Lazy[] = ["audits", "devices", "integrations", "skills"];
+  const SCREEN_NEEDS: Partial<Record<ScreenId, Lazy[]>> = {
+    dashboard: ["tasks", "instances", "approvals", "budget", "audits"],
+    tasks: ["tasks"],
+    agents: ["catalog", "instances"],
+    memory: ["memory"],
+    knowledge: ["documents"],
+    toolsApprovals: ["tools", "approvals"],
+    budgets: ["budget", "usage"],
+    soc: ["socAssets", "socEvents", "socRules", "socIncidents"],
+    audit: ACCOUNT_NEEDS,
+    notifications: ACCOUNT_NEEDS,
+    admin: ACCOUNT_NEEDS,
+    account: ACCOUNT_NEEDS,
+    preferences: ACCOUNT_NEEDS,
+  };
+
   // A background refresh (after a send, rename, mark-read, reconnect) that fails must not
-  // paint the red banner over data that is already on screen. Only the first load and the
-  // user's own Retry press surface the error.
+  // paint the red banner over data that is already on screen. Only a first load of something
+  // and the user's own Retry press surface the error.
   const loadedOnceRef = useRef(false);
   const manualReloadRef = useRef(false);
-  const loadAll = useCallback(async () => {
+  const loadedLazyRef = useRef<Set<Lazy>>(new Set());
+  const screenRef = useRef<ScreenId>(screen);
+  screenRef.current = screen;
+
+  // core=true also refreshes the launch set; names are the lazy endpoints to (re)fetch.
+  const runLoad = useCallback(async (core: boolean, names: Lazy[]) => {
+    if (!core && names.length === 0) return;
     setLoading(true);
     const manual = manualReloadRef.current;
     manualReloadRef.current = false;
-    if (!loadedOnceRef.current || manual) setError(null);
+    if (manual || (core && !loadedOnceRef.current)) setError(null);
+    let firstError: unknown = null;
+    const note = (err: unknown, firstTime: boolean) => {
+      if ((firstTime || manual) && firstError === null) firstError = err;
+    };
     try {
-      const [meRes, p, c, tk, cat, inst, mem, doc, tl, ap, bdg, usg, au, ntf, dev, intg, sk, sAs, sEv, sRu, sIn] = await Promise.all([
-        apiFetch<Record<string, unknown>>("/me"),
-        apiFetch<ApiList>("/projects"),
-        apiFetch<ApiList>("/conversations?limit=100"),
-        apiFetch<ApiList>("/tasks"),
-        apiFetch<ApiList>("/agents/catalog"),
-        apiFetch<ApiList>("/agents/instances"),
-        apiFetch<ApiList>("/memory/search"),
-        apiFetch<ApiList>("/documents"),
-        apiFetch<ApiList>("/tools"),
-        apiFetch<ApiList>("/approvals"),
-        apiFetch<Record<string, unknown>>("/budgets"),
-        apiFetch<ApiList>("/usage"),
-        apiFetch<ApiList>("/audit/events").catch(() => ({ items: [] })),
-        apiFetch<ApiList>("/notifications"),
-        apiFetch<ApiList>("/devices"),
-        apiFetch<ApiList>("/integrations").catch(() => ({ items: [] })),
-        apiFetch<ApiList>("/skills"),
-        apiFetch<ApiList>("/soc/assets").catch(() => ({ items: [] })),
-        apiFetch<ApiList>("/soc/events").catch(() => ({ items: [] })),
-        apiFetch<ApiList>("/soc/rules").catch(() => ({ items: [] })),
-        apiFetch<ApiList>("/soc/incidents").catch(() => ({ items: [] })),
-      ]);
-      setMe(meRes);
-      const currentUser = meRes.user as Record<string, unknown> | undefined;
-      if (typeof currentUser?.id === "string") identifyUser(currentUser.id);
-      setProjects(p.items);
-      setConversations(c.items);
-      setTasks(qaItems("tasks", tk.items));
-      setAgentCatalog(cat.items);
-      setAgentInstances(inst.items);
-      setMemories(qaItems("memories", mem.items));
-      setDocuments(doc.items);
-      setTools(tl.items);
-      setApprovals(qaItems("approvals", ap.items));
-      setBudget(bdg);
-      setUsage(qaItems("usage", usg.items));
-      setAudits(qaItems("audits", au.items));
-      setNotifications(qaItems("notifications", ntf.items));
-      setDevices(qaItems("devices", dev.items));
-      setIntegrations(intg.items);
-      setSkills(qaItems("skills", sk.items));
-      setSocAssets(sAs.items);
-      setSocEvents(sEv.items);
-      setSocRules(sRu.items);
-      setSocIncidents(sIn.items);
-      setLastLoadedAt(new Date());
-      loadedOnceRef.current = true;
-      setError(null);
-    } catch (err) {
-      if (!loadedOnceRef.current || manual) setError(friendlyError(err));
+      const jobs: Promise<void>[] = [];
+      if (core) {
+        jobs.push(
+          Promise.all([
+            apiFetch<Record<string, unknown>>("/me"),
+            apiFetch<ApiList>("/projects"),
+            apiFetch<ApiList>("/conversations?limit=100"),
+            apiFetch<ApiList>("/notifications"),
+          ]).then(([meRes, p, c, ntf]) => {
+            setMe(meRes);
+            const currentUser = meRes.user as Record<string, unknown> | undefined;
+            if (typeof currentUser?.id === "string") identifyUser(currentUser.id);
+            setProjects(p.items);
+            setConversations(c.items);
+            setNotifications(qaItems("notifications", ntf.items) as Rows);
+            loadedOnceRef.current = true;
+          }, (err) => note(err, !loadedOnceRef.current)),
+        );
+      }
+      for (const name of names) {
+        const def = LAZY[name];
+        const firstTime = !loadedLazyRef.current.has(name);
+        const req = apiFetch<ApiList & Record<string, unknown>>(def.path);
+        jobs.push((def.soft ? req.catch(() => ({ items: [] }) as unknown as ApiList & Record<string, unknown>) : req).then((d) => {
+          def.apply(d);
+          loadedLazyRef.current.add(name);
+        }, (err) => note(err, firstTime)));
+      }
+      await Promise.all(jobs);
+      if (core) setLastLoadedAt(new Date());
+      if (firstError !== null) setError(friendlyError(firstError));
+      else if (manual || core) setError(null);
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    const needed = new Set<Lazy>([...loadedLazyRef.current, ...(SCREEN_NEEDS[screenRef.current] || [])]);
+    await runLoad(true, [...needed]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runLoad]);
+
+  // Screen change: fetch only what that screen needs and has not loaded yet.
+  useEffect(() => {
+    if (!authenticated) return;
+    const missing = (SCREEN_NEEDS[screen] || []).filter((n) => !loadedLazyRef.current.has(n));
+    if (missing.length) void runLoad(false, missing);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authenticated, screen]);
 
   useEffect(() => {
     (async () => {
