@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TSX = (ROOT / "apps/web/src/screens/ConversationsScreen.tsx").read_text()
-CORE = (ROOT / "apps/web/src/screens/CoreScreens.tsx").read_text()
+CORE = (ROOT / "apps/web/src/screens/digits.ts").read_text()
 
 
 def test_unread_badge_localizes_digits():
