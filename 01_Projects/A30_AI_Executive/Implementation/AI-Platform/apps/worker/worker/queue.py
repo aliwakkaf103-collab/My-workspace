@@ -16,7 +16,8 @@ except ImportError:  # pragma: no cover - optional when redis package is absent 
 
 
 def compute_backoff_seconds(attempt: int, *, base: float = 2.0, cap: float = 120.0) -> float:
-    exp = min(cap, base * (2 ** max(0, attempt - 1)))
+    # Clamp the exponent: a float * huge int raises OverflowError (attempt >~1000) instead of hitting the cap.
+    exp = min(cap, base * (2 ** min(max(0, attempt - 1), 60)))
     jitter = random.uniform(0, min(1.0, exp * 0.25))
     return round(exp + jitter, 3)
 
