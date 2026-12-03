@@ -38,6 +38,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    // Keep the browser/PWA chrome colour in step with the chosen theme.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "night" ? "#0d1117" : "#1e3a5f");
   }, [theme]);
 
   const value: I18nContextValue = {
