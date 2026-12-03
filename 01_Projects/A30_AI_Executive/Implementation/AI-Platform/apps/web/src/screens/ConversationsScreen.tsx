@@ -15,6 +15,7 @@ import { MessageAttachments } from "../attachments/MessageAttachments";
 import {
   buildMessageAttachments,
   classifyFile,
+  precheckFile,
   resolveDocMime,
   MAX_IMAGE_BYTES,
   MAX_IMAGES_PER_MESSAGE,
@@ -848,6 +849,11 @@ export function ConversationsScreen({
         if (file.size > MAX_IMAGE_BYTES * 2) {
           // Downscale usually halves size; only reject clearly unrecoverable files up front.
         }
+      }
+      const precheck = precheckFile(file, kind);
+      if (precheck) {
+        setError(t(precheck === "empty" ? "attachmentEmpty" : "attachmentTooLarge"));
+        continue;
       }
       const localId = nextLocalId();
       const pending: PendingAttachment = {
