@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { SESSION_EXPIRED_COPY } from "../api/sessionExpiry";
 import { apiFetch, ApiClientError, storeAuthTokens, type AuthTokenSet } from "../api/client";
 import { Button, Card, StateBanner } from "../components/ui";
 import { SkipLink } from "../components/SkipLink";
@@ -26,7 +27,7 @@ function readResetToken(): string {
 
 type GoogleWindow = Window & { __A30_GOOGLE_TICKET__?: string; __A30_GOOGLE_ERROR__?: string };
 
-export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void }) {
+export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuthenticated: () => void; sessionExpired?: boolean }) {
   const { t, lang, setLang } = useI18n();
   const [resetToken, setResetToken] = useState(readResetToken);
   const [mode, setMode] = useState<AuthMode>(resetToken ? "reset" : /^\/(register|signup)\/?$/.test(window.location.pathname) ? "register" : "login");
@@ -206,6 +207,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
           </Button>
         </div>
         <Card className="login-card" title={mode === "login" ? t("authLoginTitle") : mode === "register" ? t("authRegisterTitle") : t("authResetTitle")}>
+          {sessionExpired && !error && !success && <StateBanner tone="info" message={SESSION_EXPIRED_COPY[lang === "en" ? "en" : "ar"]} id="auth-session-expired" />}
           {error && <StateBanner tone="error" message={error} id="auth-error" />}
           {success && <StateBanner tone="success" message={success} id="auth-success" />}
 

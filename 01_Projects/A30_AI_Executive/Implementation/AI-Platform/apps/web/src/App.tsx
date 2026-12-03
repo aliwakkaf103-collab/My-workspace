@@ -38,6 +38,7 @@ function DashboardApp() {
   const { t, lang } = useI18n();
   const [authenticated, setAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [screen, setScreen] = useState<ScreenId>("conversations") // fresh launch = a new empty chat (the home face);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [chatResetKey, setChatResetKey] = useState(0);
@@ -292,6 +293,7 @@ function DashboardApp() {
 
   useEffect(() => {
     const onExpired = () => {
+      setSessionExpired(true);
       clearAuthTokens();
       setMe(null);
       setAuthenticated(false);
@@ -322,7 +324,7 @@ function DashboardApp() {
   }
 
   if (!authenticated) {
-    return <AuthScreen onAuthenticated={() => setAuthenticated(true)} />;
+    return <AuthScreen sessionExpired={sessionExpired} onAuthenticated={() => { setSessionExpired(false); setAuthenticated(true); }} />;
   }
 
   const inActiveProject = (items: Record<string, unknown>[]) => items.filter((item) => {
