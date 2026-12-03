@@ -3897,11 +3897,14 @@ def list_notifications(
     request: Request,
     cursor: str | None = None,
     limit: int = Query(default=50, ge=1, le=100),
+    unread_only: bool = False,
     ctx: TenantContext = Depends(require_perm("notification:read")),
 ):
     with db_session(tenant_id=ctx.tenant_id) as conn:
         sql = "SELECT * FROM notifications WHERE tenant_id = ? AND user_id = ?"
         params: list[Any] = [ctx.tenant_id, ctx.user_id]
+        if unread_only:
+            sql += " AND read_at IS NULL"
         if cursor:
             sql += " AND created_at < ?"
             params.append(cursor)
