@@ -759,6 +759,17 @@ a {
     transform: translateX(0);
   }
 
+  /* Closed drawer is off-canvas only: also hide it from Tab order and the AX tree
+     (visibility flips after the slide-out so the transition still plays). */
+  .sidebar:not(.drawer-open) {
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+  }
+  .sidebar.drawer-open {
+    visibility: visible;
+    transition: transform 0.2s ease, visibility 0s;
+  }
+
   .drawer-head {
     display: flex;
     justify-content: space-between;
@@ -2090,6 +2101,13 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 .sidebar .nav-item {
   height: auto;
+}
+
+/* Night theme: the browser-default placeholder (#757575) is 3.79:1 on the dark surface; AA needs 4.5. */
+[data-theme="night"] input::placeholder,
+[data-theme="night"] textarea::placeholder {
+  color: #9aa3b2;
+  opacity: 1;
 }
 
 /* Long placeholders end in an ellipsis instead of being cut off mid-word. */
