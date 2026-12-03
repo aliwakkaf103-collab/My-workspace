@@ -183,15 +183,21 @@ function DashboardApp() {
   }, [authenticated, screen]);
 
   useEffect(() => {
-    // W12: no hint cookie and no stored tokens means this browser has never
-    // logged in, so skip the /me + refresh + preferences 401 chain entirely.
-    if (!hasSessionHint()) {
-      setAuthenticated(false);
-      setCheckingSession(false);
-      return;
-    }
     (async () => {
       try {
+        // W12: no hint cookie and no stored tokens usually means "never logged
+        // in", so skip the /me + refresh 401 chain. But on this deployment the
+        // web and API are different origins, so the hint cookie is unreadable
+        // here and a cookie-only session (stored tokens cleared) is invisible.
+        // One quiet always-200 probe covers that case; anything else goes
+        // straight to the login screen with zero 401s.
+        if (!hasSessionHint()) {
+          const state = await apiFetch<{ authenticated?: boolean }>("/auth/session-state", undefined, false).catch(() => null);
+          if (!state?.authenticated) {
+            setAuthenticated(false);
+            return;
+          }
+        }
         await apiFetch("/me");
         setAuthenticated(true);
       } catch (err) {

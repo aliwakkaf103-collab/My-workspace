@@ -1554,6 +1554,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/auth/session-state:
+    get:
+      tags:
+      - Auth
+      summary: Probe whether a session cookie verifies (always 200)
+      operationId: session_state_api_v1_auth_session_state_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /api/v1/budgets:
     get:
       tags:
