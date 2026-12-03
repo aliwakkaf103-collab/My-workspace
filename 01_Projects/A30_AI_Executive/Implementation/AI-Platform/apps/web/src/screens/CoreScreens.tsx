@@ -12,7 +12,9 @@ import { TranslationKey } from "../i18n/translations";
 import { projectFormError } from "./projectForm";
 import { agentDisplayName, agentResponsibility, localizeNumberText } from "./agentLabels";
 import { TaskTree } from "../components/TaskTree";
-import { RISK_KEYS } from "./KnowledgeAndGovernanceScreens";
+import { RISK_KEYS } from "./riskKeys";
+import { localizeDigits, localizeDigitsText } from "./digits";
+export { localizeDigits, localizeDigitsText };
 
 export function ProjectsScreen({
   projects,
@@ -237,18 +239,6 @@ function LiveBudgetCard({ initial }: { initial: Record<string, unknown> | null }
 
 // Arabic plural + digit handling for relative timestamps: Syrian forms
 // (دقيقة/دقيقتين/دقايق, ساعة/ساعتين/ساعات) with Eastern Arabic digits.
-export function localizeDigits(n: number, lang: string): string {
-  void lang; // Western digits everywhere (product decision).
-  return String(n);
-}
-
-// Same digit conversion for strings that are already formatted ("09:41"),
-// where round-tripping through Number would drop the zero padding.
-export function localizeDigitsText(text: string, lang: string): string {
-  void lang;
-  return text;
-}
-
 export function relativeTime(iso: unknown, t: (key: TranslationKey) => string, lang: string): string {
   const ms = Date.now() - new Date(String(iso || "")).getTime();
   if (!Number.isFinite(ms)) return "";
