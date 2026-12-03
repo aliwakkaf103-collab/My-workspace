@@ -901,6 +901,9 @@ export const TRANSLATIONS = {
     filterAllStatuses: "كل الحالات",
     skillRunHistory: "سجل التشغيل",
     skillRunsEmpty: "لا يوجد تشغيلات بعد لهذه المهارة.",
+    // --- Wave 7 (P14): AR wording is a placeholder for Ali's review. ---
+    personaToneLabel: "نبرة المساعد",
+    personaToneHint: "اسحب لضبط نبرة ردود المساعد. ما بتغيّر شخصية المساعد نفسها.",
   },
   en: {
     appTitle: "A30 AI Executive — Command Center",
@@ -1802,6 +1805,9 @@ export const TRANSLATIONS = {
     filterAllStatuses: "All statuses",
     skillRunHistory: "Run history",
     skillRunsEmpty: "No runs for this skill yet.",
+    // --- Wave 7 (P14) ---
+    personaToneLabel: "Assistant tone",
+    personaToneHint: "Adjust how the assistant's replies sound. Does not change the persona itself.",
   },
 } as const;
 
