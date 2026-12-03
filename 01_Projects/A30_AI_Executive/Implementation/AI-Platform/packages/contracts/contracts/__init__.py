@@ -311,7 +311,14 @@ class IntegrationCreateRequest(BaseModel):
     provider: str = Field(min_length=2, max_length=64)
     name: str = Field(min_length=1, max_length=120)
     credential_ref: str = Field(min_length=4, max_length=255)
-    scopes: list[str] = Field(default_factory=list)
+    scopes: list[str] = Field(default_factory=list, max_length=50)
+
+    @field_validator("scopes")
+    @classmethod
+    def _scope_items_bounded(cls, v: list[str]) -> list[str]:
+        if any(len(s) > 200 for s in v):
+            raise ValueError("each scope must be at most 200 characters")
+        return v
 
 
 class PaginatedResponse(BaseModel):
