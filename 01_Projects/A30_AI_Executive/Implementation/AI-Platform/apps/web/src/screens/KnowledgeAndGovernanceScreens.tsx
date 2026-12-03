@@ -98,7 +98,7 @@ export function MemoryScreen({
             <Badge>{MEMORY_CATEGORY_KEYS[String(m.category || m.memory_type)] ? t(MEMORY_CATEGORY_KEYS[String(m.category || m.memory_type)]) : String(m.category || m.memory_type)}</Badge>{" "}
             <Badge>{m.status === "candidate" ? t("memoryPendingApproval") : t("memoryActiveLabel")}</Badge>
             {m.source === "chat-extraction" && <Badge>{t("memoryFromChat")}</Badge>}
-            {(() => { const prov = m.provenance as Record<string, unknown> | undefined; const cur = prov?.auto_curation as Record<string, unknown> | undefined; return cur ? <span title={cur.reason ? `${t("memoryCurationReason")}: ${String(cur.reason)}` : undefined}><Badge>{t("memoryAutoCurated")}: {String(cur.decision)}</Badge></span> : null; })()}
+            {(() => { const prov = m.provenance as Record<string, unknown> | undefined; const cur = prov?.auto_curation as Record<string, unknown> | undefined; return cur ? <span title={cur.reason ? `${t("memoryCurationReason")}: ${String(cur.reason)}` : undefined}><Badge>{t("memoryAutoCurated")}: {MEMORY_DECISION_KEYS[String(cur.decision)] ? t(MEMORY_DECISION_KEYS[String(cur.decision)]) : String(cur.decision)}</Badge></span> : null; })()}
             <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{String(m.content)}</div>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -284,6 +284,8 @@ export function KnowledgeScreen({
 export const RISK_KEYS: Record<string, TranslationKey> = { low: "riskLow", medium: "riskMedium", high: "riskHigh" };
 // Audit outcomes arrive in English from the backend; localize the known ones.
 const AUDIT_OUTCOME_KEYS: Record<string, TranslationKey> = { success: "outcomeSuccess", failure: "outcomeFailure", failed: "outcomeFailure", denied: "outcomeDenied" };
+// Auto-curation decisions arrive in English from the backend; localize the known ones.
+const MEMORY_DECISION_KEYS: Record<string, TranslationKey> = { promote: "memoryDecisionPromote", review: "memoryDecisionReview", reject: "memoryDecisionReject" };
 const APPROVAL_STATUS_KEYS: Record<string, TranslationKey> = { pending: "approvalStatusPending", approved: "approvalStatusApproved", rejected: "approvalStatusRejected" };
 const SKILL_STATUS_KEYS: Record<string, TranslationKey> = { approved: "skillStatusApproved", pending: "skillStatusPending", rejected: "skillStatusRejected", draft: "skillStatusDraft" };
 
