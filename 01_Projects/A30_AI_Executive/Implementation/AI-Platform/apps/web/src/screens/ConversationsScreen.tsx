@@ -19,7 +19,6 @@ import {
   classifyFile,
   precheckFile,
   resolveDocMime,
-  precheckFile,
   MAX_IMAGE_BYTES,
   MAX_IMAGES_PER_MESSAGE,
   nextLocalId,
