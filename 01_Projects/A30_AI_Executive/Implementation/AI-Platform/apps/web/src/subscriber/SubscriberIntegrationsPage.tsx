@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
-import { Badge, Button, Card } from "../components/ui";
+import { Badge, Button, Card, ConfirmDialog } from "../components/ui";
 import { statusLabel } from "../i18n/statusLabel";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -14,6 +14,7 @@ export function SubscriberIntegrationsPage() {
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -94,7 +95,7 @@ export function SubscriberIntegrationsPage() {
                     <Badge tone={statusTone(String(item.status || ""))}>{statusLabel(t, item.status || "")}</Badge>
                   </td>
                   <td>
-                    <Button variant="danger" onClick={() => void revoke(id)} disabled={revokingId === id}>
+                    <Button variant="danger" onClick={() => setConfirmRevokeId(id)} disabled={revokingId === id}>
                       {t("subIntegrationsDisconnect")}
                     </Button>
                   </td>
@@ -104,6 +105,19 @@ export function SubscriberIntegrationsPage() {
           </tbody>
         </table>
       )}
+      <ConfirmDialog
+        open={confirmRevokeId !== null}
+        title={t("confirmSensitiveTitle")}
+        message={t("confirmDisconnectIntegrationMsg")}
+        confirmLabel={t("confirm")}
+        cancelLabel={t("cancel")}
+        onCancel={() => setConfirmRevokeId(null)}
+        onConfirm={async () => {
+          const id = confirmRevokeId;
+          setConfirmRevokeId(null);
+          if (id) await revoke(id);
+        }}
+      />
     </Card>
   );
 }
