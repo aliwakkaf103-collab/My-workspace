@@ -1,0 +1,63 @@
+// W14: API error code -> localized copy. One row per code the API can return.
+// Unknown codes fall back to the HTTP status line, then to GENERIC_ERROR; the
+// raw server message is never shown in English.
+export interface ErrorCopy {
+  ar: string;
+  en: string;
+}
+
+export const GENERIC_ERROR: ErrorCopy = {
+  ar: "فشل الطلب، أعد المحاولة.",
+  en: "The request failed, please retry.",
+};
+
+export const ERROR_COPY_BY_CODE: Record<string, ErrorCopy> = {
+  UNAUTHENTICATED: { ar: "انتهت الجلسة أو بيانات الدخول غير صحيحة.", en: "Your session expired or the sign-in details are wrong." },
+  RATE_LIMITED: { ar: "محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.", en: "Too many attempts. Wait a moment and retry." },
+  INTERNAL_ERROR: { ar: "حدث خطأ في الخادم، أعد المحاولة بعد قليل.", en: "A server error occurred. Retry in a moment." },
+  NOT_FOUND: { ar: "العنصر المطلوب غير موجود.", en: "The requested item was not found." },
+  CONFLICT: { ar: "يوجد تعارض مع بيانات موجودة، حدّث الصفحة وأعد المحاولة.", en: "This conflicts with existing data. Refresh and retry." },
+  POLICY_DENIED: { ar: "هذا الإجراء غير مسموح لحسابك.", en: "This action is not allowed for your account." },
+  UPSTREAM_ERROR: { ar: "تعذّر الاتصال بخدمة خارجية، أعد المحاولة.", en: "An external service is unavailable right now. Please retry." },
+  VALIDATION_ERROR: { ar: "توجد قيمة غير صحيحة في المدخلات، راجعها وأعد المحاولة.", en: "Some input is invalid. Check it and retry." },
+  SERVICE_UNAVAILABLE: { ar: "الخدمة غير متاحة حالياً، جرّب بعد قليل.", en: "The service is unavailable right now. Try again shortly." },
+  MAINTENANCE_MODE: { ar: "المنصة في الصيانة حالياً، جرّب بعد قليل.", en: "The platform is under maintenance. Try again shortly." },
+  ACCESS_LOCKED: { ar: "الوصول مقفل مؤقتاً.", en: "Access is temporarily locked." },
+  REGISTRATION_CLOSED: { ar: "التسجيل مغلق مؤقتاً.", en: "Registration is temporarily closed." },
+  INVALID_RESET_TOKEN: { ar: "رابط إعادة التعيين غير صالح أو منتهٍ، اطلب رابطاً جديداً.", en: "The reset link is invalid or expired. Request a new one." },
+  EMAIL_VERIFICATION_REQUIRED: { ar: "يجب تأكيد بريدك الإلكتروني أولاً.", en: "Verify your email address first." },
+  WEAK_PASSWORD: { ar: "كلمة المرور ضعيفة، اختر كلمة مرور أقوى.", en: "That password is too weak. Choose a stronger one." },
+  PAYLOAD_TOO_LARGE: { ar: "الملف أو الطلب كبير جداً، صغّره وأعد المحاولة.", en: "The file or request is too large. Reduce it and retry." },
+  GOOGLE_SIGNIN_NOT_CONFIGURED: { ar: "تسجيل الدخول عبر Google غير مفعّل.", en: "Google sign-in is not enabled." },
+  PLAN_NOT_PENDING: { ar: "هذه الخطة لم تعد بانتظار القرار.", en: "This plan is no longer waiting for a decision." },
+  PLAN_APPROVAL_REQUIRED: { ar: "هذه الخطة تحتاج إلى موافقتك أولاً.", en: "This plan needs your approval first." },
+  REVIEW_EXHAUSTED: { ar: "استُنفدت محاولات المراجعة لهذه المهمة.", en: "The review attempts for this task are used up." },
+  NO_RESULT: { ar: "لا توجد نتيجة لهذه المهمة بعد.", en: "There is no result for this task yet." },
+  INVALID_PAIRING_CODE: { ar: "رمز الاقتران غير صحيح أو منتهي.", en: "The pairing code is invalid or expired." },
+  HANDOFF_CAP_REACHED: { ar: "تم بلوغ الحد الأقصى لتحويلات المهام.", en: "The task handoff limit has been reached." },
+  CHILD_CAP_REACHED: { ar: "تم بلوغ الحد الأقصى للمهام الفرعية.", en: "The sub-task limit has been reached." },
+  COMMAND_NOT_ALLOWED: { ar: "هذا الأمر غير مسموح به.", en: "This command is not allowed." },
+  CSRF_FAILED: { ar: "تعذّر التحقق من الطلب، حدّث الصفحة وأعد المحاولة.", en: "The request could not be verified. Refresh and retry." },
+  NETWORK_ERROR: { ar: "تعذّر الاتصال بالخادم. تأكد من الإنترنت وأعد المحاولة.", en: "Unable to reach the server. Check your connection and retry." },
+};
+
+export const ERROR_COPY_BY_STATUS: Record<number, ErrorCopy> = {
+  400: { ar: "الطلب غير صحيح، راجع المدخلات وأعد المحاولة.", en: "The request is invalid. Check your input and retry." },
+  401: { ar: "انتهت الجلسة، سجّل الدخول من جديد.", en: "Your session expired. Sign in again." },
+  403: { ar: "هذا الإجراء غير مسموح لحسابك.", en: "This action is not allowed for your account." },
+  404: { ar: "العنصر المطلوب غير موجود.", en: "The requested item was not found." },
+  409: { ar: "يوجد تعارض مع بيانات موجودة، حدّث الصفحة وأعد المحاولة.", en: "This conflicts with existing data. Refresh and retry." },
+  413: { ar: "الطلب كبير جداً، صغّره وأعد المحاولة.", en: "The request is too large. Reduce it and retry." },
+  422: { ar: "توجد قيمة غير صحيحة في المدخلات، راجعها وأعد المحاولة.", en: "Some input is invalid. Check it and retry." },
+  429: { ar: "محاولات كثيرة، انتظر قليلاً وأعد المحاولة.", en: "Too many attempts. Wait a moment and retry." },
+  500: { ar: "حدث خطأ في الخادم، أعد المحاولة بعد قليل.", en: "A server error occurred. Retry in a moment." },
+  502: { ar: "الخادم قيد التشغيل، أعد المحاولة بعد لحظات.", en: "The server is waking up, retry in a moment." },
+  503: { ar: "الخدمة غير متاحة حالياً، جرّب بعد قليل.", en: "The service is unavailable right now. Try again shortly." },
+  504: { ar: "تأخر الخادم في الرد، أعد المحاولة.", en: "The server took too long to answer, retry." },
+};
+
+/** Code first, then HTTP status, then the generic line. Never raw server text. */
+export function errorCopyFor(code: string, status: number, lang: "ar" | "en"): string {
+  const row = ERROR_COPY_BY_CODE[code] ?? ERROR_COPY_BY_STATUS[status] ?? GENERIC_ERROR;
+  return row[lang];
+}
