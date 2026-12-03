@@ -98,6 +98,22 @@ class ApiCase(unittest.TestCase):
     def _decide(self, command_id: str, decision: str, hdrs=None):
         return self.req("POST", f"/api/v1/device-commands/{command_id}/decision", hdrs=hdrs, json={"decision": decision, "reason": decision})
 
+    def test_phone_action_kinds_allowlisted_and_validated(self):
+        kinds = {i["kind"]: i for i in self.req("GET", "/api/v1/device-commands/allowlist").json()["data"]["items"]}
+        for k in ("device.open_app", "device.notify", "device.torch"):
+            self.assertIn(k, kinds)
+        ok = self._queue("device.open_app", payload={"package": "com.whatsapp"})
+        self.assertEqual(ok.status_code, 201 if ok.status_code == 201 else 200, ok.text)
+        self.assertEqual(ok.json()["data"]["status"], "queued")
+        self.assertEqual(self._queue("device.open_app", payload={"package": "not a package"}).status_code, 422)
+        self.assertEqual(self._queue("device.open_app", payload={}).status_code, 422)
+        self.assertEqual(self._queue("device.notify", payload={"title": "t", "text": "hi"}).json()["data"]["status"], "queued")
+        self.assertEqual(self._queue("device.notify", payload={"text": "x" * 301}).status_code, 422)
+        self.assertEqual(self._queue("device.notify", payload={"title": "x" * 81, "text": "hi"}).status_code, 422)
+        self.assertEqual(self._queue("device.torch", payload={"on": True}).json()["data"]["status"], "queued")
+        self.assertEqual(self._queue("device.torch", payload={"on": "yes"}).status_code, 422)
+        self.assertEqual(self._queue("messages.send", payload={}).json()["data"]["status"], "pending_approval")
+
     def _get(self, command_id: str) -> dict:
         items = self.req("GET", f"/api/v1/devices/{self.device_id}/commands").json()["data"]["items"]
         return next(i for i in items if i["id"] == command_id)

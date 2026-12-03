@@ -12,6 +12,7 @@ Builds on op 12's queue (app.device_pairing):
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -38,12 +39,36 @@ COMMAND_ALLOWLIST: dict[str, dict[str, str]] = {
     "calls.end": {"risk": "sensitive", "description": "End the current phone call."},
     "payments.initiate": {"risk": "sensitive", "description": "Start a payment flow on the device."},
     "payments.status": {"risk": "sensitive", "description": "Read status of a payment flow on the device."},
+    "device.open_app": {"risk": "low", "description": "Open an installed app by package name."},
+    "device.notify": {"risk": "low", "description": "Show a notification on the phone."},
+    "device.torch": {"risk": "low", "description": "Turn the flashlight on or off."},
 }
 
 APPROVAL_PREFIXES = ("messages.", "calls.", "payments.")
 
 DEFAULT_TIMEOUT_SECONDS = 120
 MAX_TIMEOUT_SECONDS = 3600
+
+
+_PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$")
+
+
+def validate_command_payload(kind: str, payload: dict[str, Any]) -> str | None:
+    """Return an error message for an invalid payload of a safe phone-action kind, else None."""
+    if kind == "device.open_app":
+        pkg = payload.get("package")
+        if not isinstance(pkg, str) or len(pkg) > 150 or not _PACKAGE_RE.match(pkg):
+            return "payload.package must be an Android package name"
+    elif kind == "device.notify":
+        text, title = payload.get("text"), payload.get("title")
+        if not isinstance(text, str) or not text.strip() or len(text) > 300:
+            return "payload.text is required (max 300 characters)"
+        if title is not None and (not isinstance(title, str) or len(title) > 80):
+            return "payload.title must be a string of at most 80 characters"
+    elif kind == "device.torch":
+        if not isinstance(payload.get("on"), bool):
+            return "payload.on must be true or false"
+    return None
 
 
 def command_requires_approval(kind: str) -> bool:
