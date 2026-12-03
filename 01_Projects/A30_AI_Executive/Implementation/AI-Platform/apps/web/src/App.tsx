@@ -417,6 +417,7 @@ function DashboardApp() {
               openRequest={openRequest}
               onActiveChat={setLastChatId}
               onNewChatRequest={startNewChat}
+              onMakeSkill={() => setScreen("admin")}
             />
           )}
           {screen === "mySpace" && (
