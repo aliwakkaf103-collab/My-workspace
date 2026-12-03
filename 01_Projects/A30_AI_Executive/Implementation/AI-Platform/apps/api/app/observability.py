@@ -19,10 +19,12 @@ if not _logger.handlers:
 
 
 def log_event(event: str, **fields: Any) -> None:
+    from app.log_redaction import redact_fields
+
     record = {
         "ts": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "event": event,
-        **{k: v for k, v in fields.items() if v is not None},
+        **redact_fields({k: v for k, v in fields.items() if v is not None}),
     }
     _logger.info(json.dumps(record, ensure_ascii=False, default=str))
 
