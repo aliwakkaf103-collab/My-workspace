@@ -74,7 +74,10 @@ def validate_json_schema(payload: dict[str, Any], schema: dict[str, Any]) -> lis
     for k, val in payload.items():
         if k in props:
             expected = props[k].get("type")
-            if expected in type_map and not isinstance(val, type_map[expected]):
+            # bool is a subclass of int in Python: True must not satisfy integer/number (JSON Schema keeps them distinct).
+            if expected in type_map and (
+                not isinstance(val, type_map[expected]) or (expected in ("integer", "number") and isinstance(val, bool))
+            ):
                 errors.append(f"Field '{k}' must be of type {expected}")
             if expected == "string" and isinstance(val, str):
                 max_len = props[k].get("maxLength")
