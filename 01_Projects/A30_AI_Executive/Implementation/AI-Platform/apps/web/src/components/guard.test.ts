@@ -42,4 +42,8 @@ describe("parseBoundedAmount", () => {
     expect(parseBoundedAmount("0", 100)).toBe(0);
     for (const bad of ["", " ", "abc", "-1", "101", "Infinity", "NaN"]) expect(parseBoundedAmount(bad, 100)).toBeNull();
   });
+  it("rejects non-decimal numeric syntax that Number() would accept", () => {
+    for (const bad of ["0x10", "1e3", "0b101", "1_000", ".5", "5."]) expect(parseBoundedAmount(bad, 10000)).toBeNull();
+    expect(parseBoundedAmount("2.50", 100)).toBe(2.5);
+  });
 });
