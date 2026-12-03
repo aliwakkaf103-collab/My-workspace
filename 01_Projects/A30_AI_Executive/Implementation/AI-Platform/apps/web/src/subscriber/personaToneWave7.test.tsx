@@ -1,10 +1,10 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/I18nContext";
 import { TRANSLATIONS } from "../i18n/translations";
 import { PersonaToneSlider } from "./PersonaToneSlider";
+import i18nContextSource from "../i18n/I18nContext.tsx?raw";
 
 describe("PersonaToneSlider (P14)", () => {
   it("renders a 0-100 slider labelled in Arabic by default", () => {
@@ -24,7 +24,9 @@ describe("PersonaToneSlider (P14)", () => {
 });
 
 describe("I18nContext server sync (W29)", () => {
-  const src = readFileSync(new URL("../i18n/I18nContext.tsx", import.meta.url), "utf8");
+  // vite ?raw import: assertions read the provider source without node:fs.
+  const src = i18nContextSource;
+
 
   it("loads server prefs on mount and on the a30:auth login event", () => {
     expect(src).toContain('apiFetch<ServerPrefs>("/users/me/preferences")');
