@@ -417,6 +417,13 @@ const TASK_STATUS_KEYS: Record<string, TranslationKey> = {
   queued: "statusQueued", pending: "statusPending", running: "statusRunning", completed: "statusCompleted",
   failed: "statusFailed", cancelled: "statusCancelled", expired: "statusExpired",
 };
+const TASK_TYPE_KEYS: Record<string, TranslationKey> = {
+  research: "taskTypeResearch",
+  conversation: "taskTypeConversation",
+  conversation_search: "taskTypeConversationSearch",
+  conversation_title: "taskTypeConversationTitle",
+  memory_extraction: "taskTypeMemoryExtraction",
+};
 
 export function TasksScreen({
   projectId,
@@ -566,7 +573,7 @@ export function TasksScreen({
                           {String(tk.title)}
                         </button>
                       </td>
-                      <td data-label={t("colType")}><Badge>{String(tk.task_type)}</Badge></td>
+                      <td data-label={t("colType")}><Badge>{TASK_TYPE_KEYS[String(tk.task_type)] ? t(TASK_TYPE_KEYS[String(tk.task_type)]) : String(tk.task_type)}</Badge></td>
                       <td data-label={t("colStatus")}><Badge tone={tk.status === "completed" ? "success" : tk.status === "failed" ? "danger" : "warning"}>{TASK_STATUS_KEYS[String(tk.status)] ? t(TASK_STATUS_KEYS[String(tk.status)]) : String(tk.status)}</Badge></td>
                       <td data-label={t("colActions")}>
                         {!TERMINAL.includes(String(tk.status)) && (
