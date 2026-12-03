@@ -1,5 +1,19 @@
 # A30 current state, verified facts only
 
+## UPDATE 2026-12-04 ~01:55 (+03). This block supersedes the older lines below where they conflict.
+
+Deployed: main `0188d09d`, API and web live (readyz ready). Local gate on it: tsc ok, vitest 381, pytest 791 + 798 (1 skipped), web build ok. Repo is PUBLIC since 2026-12-04 01:30 (Ali's choice); a secret scan of all history found no credentials. Personal data was removed from current code and docs (old history still has it, no rewrite). Owner/mail addresses are now env vars on the API service (A30_LOCKDOWN_ALLOWED_EMAILS, A30_MAIL_FROM, A30_DIGEST_TO).
+
+GitHub Actions: all "A30 Android build" runs #7 to #14 failed in 3 s with "recent account payments have failed or your spending limit needs to be increased" (private-repo billing block, not a config bug). After going public, run 47220015977 on 47bcc4f8 passed: unit tests, debug APK built (artifact A30-debug-apk, 12.7 MB). The APK from this run is built, not yet installed or run on a device.
+
+Honest checklist (live = probed on the deployed build with a qa account or real browser):
+- LIVE-PROVEN: Wave 8 contacts import, onboarding GET, 404 and status pages; Wave 7 comments, timeline, preferences; Wave 6 pin (after the PG boolean fix), share-summary (really sent a Gmail), memory import, non-owner 403 on S25/S26; contacts RLS (0036: forced, user isolation, cross-tenant empty); language sync, offline indicator, draft autosave, quick capture, command palette (Ctrl+K and Ctrl+Shift+K), 390 px no horizontal scroll, print, upload progress and cancel; session hint cookie set and cleared on login and logout; logged-out first visit makes 1 call (session-state 200) with 0 console errors; Gmail sign-in code sent after the env move.
+- BUILT AND NOT LIVE-TESTED: S24/S27 (unit only), S25/S26/P27 owner paths, S14/S15 owner path, P19 budget warning, P23 reindex and P24 citations (need an embedding call), W27 bulk bar (no selectable items found in the UI), subscriber table sort and pager (no subscriber table for qa28), W30 admin cards (qa28 not admin), P28 dismissal and card UI, Arabic mobile width for Wave 7 and 8 screens, weekly digest mail, B2's espresso login test (never compiled on a device), Lighthouse after the PostHog deferral, S21 per-route limits.
+- FOUND AND FIXED THIS ROUND: W24 pin returned 500 on Postgres (fixed in 035b397b); web build break in global.css on e135e930 (2 min, no outage; the gate now runs the web build); bidi mail subject.
+- ACCEPTED RISKS: users, tenants, email_login_codes, invite_codes, mail_deliveries, password_reset_tokens have no RLS because the runtime role is ai_app_user for every session (owner-only policies would lock out login). They hold hashes and no tenant ids. 0037 was dropped.
+- Web and API are different origins (both under onrender.com): the API cookies are not sent from the page, the session is the Bearer tokens in localStorage. "Cookie-only auto-login" does not exist in a browser on this deployment.
+- NOT STARTED: S08 owner-only role-change route; ADR-0002 backfill (safe to defer); AI_READ_FIRST merge-policy wording (needs Ali's decision); pages.dev retirement (no Cloudflare credentials, Ali has the manual steps).
+
 Last refresh: 2026-12-03 ~22:45 (owner local time (UTC+3)). Every line says how it was checked. "Live" means checked on the deployed build. "Local" means unit or build tests only. The two are never added together.
 Numbers below were re-checked by the lead at 2026-12-03 ~23:10 +03 against the deployed commit 4cc4b379, the local gate and live probes.
 
