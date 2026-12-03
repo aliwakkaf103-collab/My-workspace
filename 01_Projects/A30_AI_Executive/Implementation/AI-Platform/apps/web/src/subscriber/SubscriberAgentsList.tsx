@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
+import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 
 /**
@@ -8,7 +9,7 @@ import { useI18n } from "../i18n/I18nContext";
  * with state, autonomy level and last heartbeat, plus a state tally.
  */
 export function SubscriberAgentsList() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +82,7 @@ export function SubscriberAgentsList() {
                   <Badge tone={stateTone(String(item.state || ""))}>{String(item.state || "")}</Badge>
                 </td>
                 <td>{String(item.autonomy_level ?? "")}</td>
-                <td>{item.last_heartbeat_at ? String(item.last_heartbeat_at).slice(0, 19).replace("T", " ") : t("subAgentsNoHeartbeat")}</td>
+                <td>{item.last_heartbeat_at ? formatDateTime(item.last_heartbeat_at, lang) : t("subAgentsNoHeartbeat")}</td>
               </tr>
             ))}
           </tbody>
