@@ -2905,12 +2905,19 @@ def _extract_memory_candidates(
             emb = get_embedding_provider().embed_text(f"{item['subject']}: {item['content']}")
             # Same fact rephrased lands under a different subject, so also skip
             # anything semantically near-identical the tenant already has.
+            # Bounded: compare against the most recently updated memories only;
+            # an unbounded scan re-read every embedding on every extraction.
+            try:
+                near_limit = max(1, min(5000, int(os.getenv("MEMORY_NEARDUPE_SCAN_LIMIT", "500"))))
+            except ValueError:
+                near_limit = 500
             near = conn.execute(
                 """
                 SELECT embedding FROM memory_items
                 WHERE tenant_id = ? AND status IN ('active', 'candidate') AND embedding IS NOT NULL
+                ORDER BY updated_at DESC LIMIT ?
                 """,
-                (tenant_id,),
+                (tenant_id, near_limit),
             ).fetchall()
             if not item.get("conflict_with_id") and any(
                 cosine_similarity(emb.vector, _coerce_embedding(row["embedding"])) > 0.85
