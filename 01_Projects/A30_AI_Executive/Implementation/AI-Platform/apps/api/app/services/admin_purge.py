@@ -69,11 +69,6 @@ def purge_user(conn: Any, user_id: str, email: str) -> None:
         if int(n["n"]) <= 1:
             solo.append(tid)
     for m in memberships:
-        tid = str(m["tenant_id"])
-        n = conn.execute("SELECT COUNT(*) AS n FROM tenant_memberships WHERE tenant_id = ?", (tid,)).fetchone()
-        if int(n["n"]) <= 1:
-            solo.append(tid)
-    for m in memberships:
         conn.set_tenant_context(str(m["tenant_id"]))
         conn.execute("DELETE FROM tenant_memberships WHERE user_id = ?", (user_id,))
     conn.set_user_context(user_id)
