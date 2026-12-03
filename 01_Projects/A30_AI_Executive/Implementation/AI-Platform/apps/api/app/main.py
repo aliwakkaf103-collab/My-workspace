@@ -1644,18 +1644,94 @@ def admin_health(request: Request, ctx: TenantContext = Depends(require_tier("su
     )
 
 
+_EMAIL_LOG_STATUS_RE = r"^(sent|failed|retried)$"
+_EMAIL_LOG_DATE_RE = r"^\d{4}-\d{2}-\d{2}$"
+_EMAIL_RETRY_CAP = 20
+_EMAIL_RETRYABLE_KINDS = ("welcome",)
+
+
+def _require_owner_conn(conn: Any, ctx: TenantContext) -> None:
+    conn.set_user_context(ctx.user_id)
+    me = conn.execute("SELECT email FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
+    if not me or me["email"].strip().lower() not in allowed_emails():
+        raise ApiError(403, "POLICY_DENIED", "Owner account only")
+
+
 @app.get("/api/v1/admin/email-log", summary="Recent transactional email deliveries (lockdown allowlist only)", tags=["Admin"])
-def admin_email_log(request: Request, ctx: TenantContext = Depends(require_tier("super_admin"))):
-    """Owner-only log of transactional email attempts (channel, status, error)."""
+def admin_email_log(
+    request: Request,
+    status: str | None = Query(default=None, pattern=_EMAIL_LOG_STATUS_RE),
+    date_from: str | None = Query(default=None, pattern=_EMAIL_LOG_DATE_RE),
+    date_to: str | None = Query(default=None, pattern=_EMAIL_LOG_DATE_RE),
+    ctx: TenantContext = Depends(require_tier("super_admin")),
+):
+    """Owner-only log of transactional email attempts (channel, status, error).
+
+    P25: optional status and inclusive UTC date range (YYYY-MM-DD) filters; newest 50.
+    """
+    sql = "SELECT id, recipient, kind, channel, status, error, created_at FROM mail_deliveries WHERE 1 = 1"
+    params: list[Any] = []
+    if status:
+        sql += " AND status = ?"
+        params.append(status)
+    if date_from:
+        sql += " AND created_at >= ?"
+        params.append(date_from)
+    if date_to:
+        # Next-day exclusive bound keeps the whole end day without time-format assumptions.
+        end = (datetime.strptime(date_to, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
+        sql += " AND created_at < ?"
+        params.append(end)
+    sql += " ORDER BY created_at DESC LIMIT 50"
     with db_session() as conn:
-        conn.set_user_context(ctx.user_id)
-        me = conn.execute("SELECT email FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
-        if not me or me["email"].strip().lower() not in allowed_emails():
-            raise ApiError(403, "POLICY_DENIED", "Owner account only")
-        rows = conn.execute(
-            "SELECT id, recipient, kind, channel, status, error, created_at FROM mail_deliveries ORDER BY created_at DESC LIMIT 50"
-        ).fetchall()
+        _require_owner_conn(conn, ctx)
+        rows = conn.execute(sql, params).fetchall()
     return ok_response(request, {"count": len(rows), "deliveries": [dict(r) for r in rows]})
+
+
+@app.post("/api/v1/admin/email-log/retry-failed", summary="Re-queue failed retryable deliveries, max 20 per call (owner only)", tags=["Admin"])
+def admin_email_retry_failed(request: Request, background_tasks: BackgroundTasks, ctx: TenantContext = Depends(get_current_context)):
+    """P25: re-send failed welcome mails (the only kind whose content is reproducible).
+
+    Login/registration codes are single-use and hashed, and composed mail bodies are
+    not stored, so failed rows of those kinds are reported as skipped. A requeued row
+    is marked 'retried' (never retried twice); the new attempt logs its own row.
+    """
+    queued: list[tuple[str, str, str]] = []
+    skipped = 0
+    with db_session() as conn:
+        _require_owner_conn(conn, ctx)
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT id, recipient, kind FROM mail_deliveries WHERE status = 'failed' ORDER BY created_at ASC LIMIT ?",
+                (_EMAIL_RETRY_CAP,),
+            ).fetchall()
+        ]
+        for r in rows:
+            if r["kind"] not in _EMAIL_RETRYABLE_KINDS:
+                skipped += 1
+                continue
+            claimed = conn.execute("UPDATE mail_deliveries SET status = 'retried' WHERE id = ? AND status = 'failed'", (r["id"],))
+            if getattr(claimed, "rowcount", 1) == 0:
+                continue
+            u = conn.execute("SELECT display_name FROM users WHERE lower(email) = ?", (str(r["recipient"]).strip().lower(),)).fetchone()
+            queued.append((str(r["recipient"]), str((u["display_name"] if u else "") or ""), "A30"))
+    for email, display_name, tenant_name in queued:
+        background_tasks.add_task(_deliver_welcome, email, display_name, tenant_name)
+    with db_session(tenant_id=ctx.tenant_id) as aconn:
+        record_audit_event(
+            aconn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="admin.email_log.retry_failed",
+            resource_type="mail_deliveries",
+            resource_id=None,
+            outcome="success",
+            metadata={"queued": len(queued), "skipped_not_retryable": skipped},
+        )
+    return ok_response(request, {"queued": len(queued), "skipped_not_retryable": skipped, "cap": _EMAIL_RETRY_CAP}, status_code=202)
 
 
 @app.delete("/api/v1/admin/accounts/{user_id}", summary="Delete an account and its memberships (lockdown allowlist only)", tags=["Admin"])
@@ -2758,6 +2834,65 @@ def list_messages(
             row["attachments"] = parse_json_field(row.get("attachments"), default=[])
     next_cursor = str(rows[limit - 1]["sequence_no"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
+
+
+_EXPORT_MESSAGE_CAP = 2000
+
+
+@app.get("/api/v1/conversations/{conversation_id}/export", summary="Export one conversation as Markdown or JSON", tags=["Conversations"])
+def export_conversation(
+    request: Request,
+    conversation_id: str,
+    format: str = Query(default="md"),
+    ctx: TenantContext = Depends(require_perm("conversation:read")),
+):
+    """P01: own-tenant export, first 2000 messages by sequence_no."""
+    conversation_id = require_uuid(conversation_id, "conversation_id")
+    fmt = (format or "md").strip().lower()
+    if fmt not in ("md", "json"):
+        raise ApiError(400, "VALIDATION_ERROR", "format must be md or json")
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conv = conn.execute(
+            "SELECT id, title, created_at FROM conversations WHERE id = ? AND tenant_id = ?",
+            (conversation_id, ctx.tenant_id),
+        ).fetchone()
+        if not conv:
+            raise ApiError(404, "NOT_FOUND", "Conversation not found")
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT sequence_no, sender_type, content, created_at FROM messages "
+                "WHERE tenant_id = ? AND conversation_id = ? ORDER BY sequence_no ASC LIMIT ?",
+                (ctx.tenant_id, conversation_id, _EXPORT_MESSAGE_CAP + 1),
+            ).fetchall()
+        ]
+    truncated = len(rows) > _EXPORT_MESSAGE_CAP
+    rows = rows[:_EXPORT_MESSAGE_CAP]
+    title = str(conv["title"] or "").strip() or "Conversation"
+    fname = f"conversation-{conversation_id[:8]}.{fmt}"
+    headers = {
+        "Content-Disposition": f'attachment; filename="{fname}"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+    }
+    if fmt == "json":
+        payload = {
+            "id": conversation_id,
+            "title": title,
+            "created_at": str(conv["created_at"]),
+            "truncated": truncated,
+            "message_count": len(rows),
+            "messages": [
+                {"sequence_no": r["sequence_no"], "sender_type": r["sender_type"], "content": r["content"], "created_at": str(r["created_at"])}
+                for r in rows
+            ],
+        }
+        return Response(content=json.dumps(payload, ensure_ascii=False, indent=2), media_type="application/json", headers=headers)
+    lines = [f"# {title}", "", f"Exported messages: {len(rows)}" + (" (truncated at 2000)" if truncated else ""), ""]
+    for r in rows:
+        who = "You" if r["sender_type"] == "user" else str(r["sender_type"]).capitalize()
+        lines += [f"## {who} - {r['created_at']}", "", str(r["content"]), ""]
+    return Response(content="\n".join(lines), media_type="text/markdown; charset=utf-8", headers=headers)
 
 
 _CHAT_SYSTEM_PROMPT = (
@@ -4157,6 +4292,42 @@ def list_usage(request: Request, limit: int = Query(default=25, ge=1, le=100), c
     for row in rows:
         row["purpose"] = purpose_of(row.get("agent_key"))  # what the call was for (chat_reply, chat_title, ..., task_run)
     return ok_response(request, {"items": rows, "next_cursor": None})
+
+
+@app.get("/api/v1/usage/series", summary="Daily (last 30 days) and monthly (last 6 months) actual spend", tags=["Usage"])
+def usage_series(request: Request, ctx: TenantContext = Depends(require_perm("usage:read"))):
+    """P18: aggregates the existing usage_records counters; zero-filled, UTC, oldest first."""
+    today = datetime.now(timezone.utc).date()
+    days = [(today - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
+    months: list[str] = []
+    y, m = today.year, today.month
+    for _ in range(6):
+        months.append(f"{y:04d}-{m:02d}")
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+    months.reverse()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = conn.execute(
+            "SELECT cost_usd, created_at FROM usage_records WHERE tenant_id = ? AND is_actual = ? AND created_at >= ?",
+            (ctx.tenant_id, True if conn.dialect == "postgresql" else 1, months[0] + "-01"),
+        ).fetchall()
+    daily = {d: 0.0 for d in days}
+    monthly = {mo: 0.0 for mo in months}
+    for r in rows:
+        ts = str(r["created_at"])
+        cost = float(r["cost_usd"])
+        if ts[:10] in daily:
+            daily[ts[:10]] += cost
+        if ts[:7] in monthly:
+            monthly[ts[:7]] += cost
+    return ok_response(
+        request,
+        {
+            "daily": [{"date": d, "cost_usd": round(v, 6)} for d, v in daily.items()],
+            "monthly": [{"month": mo, "cost_usd": round(v, 6)} for mo, v in monthly.items()],
+        },
+    )
 
 
 @app.get("/api/v1/notifications", summary="List notifications", tags=["Notifications"])

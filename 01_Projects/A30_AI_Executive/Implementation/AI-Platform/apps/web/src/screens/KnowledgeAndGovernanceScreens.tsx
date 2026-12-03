@@ -8,6 +8,7 @@ import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { SkillFoundryPanel } from "./SkillFoundryPanel";
+import { UsageChart, DailyPoint, MonthlyPoint } from "../components/UsageChart";
 
 // Memory category badges reuse the same keys as the category <select>; the
 // raw backend value stays as the fallback for any new category.
@@ -377,14 +378,68 @@ export function ToolsAndApprovalsScreen({
   const { t, lang } = useI18n();
   const [pendingAction, setPendingAction] = useState<{ id: string; decision: "approved" | "rejected" } | null>(null);
   const [decisionError, setDecisionError] = useState<string | null>(null);
+  // P08: client-side status filter (the list is already loaded) and bulk decide.
+  const [filter, setFilter] = useState<"all" | "pending" | "decided">("all");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkDecision, setBulkDecision] = useState<"approved" | "rejected" | null>(null);
+  const [bulkResults, setBulkResults] = useState<{ id: string; label: string; ok: boolean; error?: string }[]>([]);
+  const visible = approvals.filter((a) => (filter === "all" ? true : filter === "pending" ? a.status === "pending" : a.status !== "pending"));
+  const visiblePendingIds = visible.filter((a) => a.status === "pending").map((a) => String(a.id));
+  const selectedVisible = selected.filter((id) => visiblePendingIds.includes(id));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {decisionError && <StateBanner tone="error" message={decisionError} />}
       <Card title={t("kpiApprovals")}>
-        {approvals.length === 0 ? <EmptyState message={t("noPendingApprovals")} /> : approvals.map((a) => (
+        <div role="group" aria-label={t("approvalFilterLabel")} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          {(["all", "pending", "decided"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              className={`btn btn-mini ${filter === f ? "btn-primary" : "btn-secondary"}`}
+              aria-pressed={filter === f}
+              onClick={() => { setFilter(f); setSelected([]); }}
+            >
+              {t(f === "all" ? "approvalFilterAll" : f === "pending" ? "approvalFilterPending" : "approvalFilterDecided")}
+            </button>
+          ))}
+        </div>
+        {visiblePendingIds.length > 0 && (
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <input
+                type="checkbox"
+                checked={selectedVisible.length === visiblePendingIds.length}
+                onChange={(e) => setSelected(e.target.checked ? visiblePendingIds : [])}
+              />
+              {t("approvalSelectAll")}
+            </label>
+            <span className="muted-text" aria-live="polite">{t("approvalSelectedCount")} {selectedVisible.length}</span>
+            <Button className="btn btn-primary btn-mini" disabled={selectedVisible.length === 0} onClick={() => setBulkDecision("approved")}>{t("approvalBulkApprove")}</Button>
+            <Button variant="danger" className="btn btn-mini" disabled={selectedVisible.length === 0} onClick={() => setBulkDecision("rejected")}>{t("approvalBulkReject")}</Button>
+          </div>
+        )}
+        {bulkResults.length > 0 && (
+          <ul aria-live="polite" style={{ margin: "0 0 8px", paddingInlineStart: 18 }}>
+            {bulkResults.map((r) => (
+              <li key={r.id} style={{ color: r.ok ? "var(--success)" : "var(--danger)" }} dir="auto">
+                {r.label}: {r.ok ? t("approvalBulkResultOk") : `${t("approvalBulkResultFail")}${r.error ? ` (${r.error})` : ""}`}
+              </li>
+            ))}
+          </ul>
+        )}
+        {approvals.length === 0 ? <EmptyState message={t("noPendingApprovals")} /> : visible.length === 0 ? <EmptyState message={t("noApprovalsForFilter")} /> : visible.map((a) => (
           <div key={String(a.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
             <div>
+              {a.status === "pending" && (
+                <input
+                  type="checkbox"
+                  style={{ marginInlineEnd: 8 }}
+                  aria-label={`${t("approvalSelectRow")}: ${String(a.action_type)}`}
+                  checked={selected.includes(String(a.id))}
+                  onChange={(e) => setSelected((cur) => (e.target.checked ? [...cur, String(a.id)] : cur.filter((x) => x !== String(a.id))))}
+                />
+              )}
               <strong dir="auto">{String(a.action_type)}</strong> <Badge tone="warning">{RISK_KEYS[String(a.risk_level)] ? t(RISK_KEYS[String(a.risk_level)]) : String(a.risk_level)}</Badge> <Badge>{APPROVAL_STATUS_KEYS[String(a.status)] ? t(APPROVAL_STATUS_KEYS[String(a.status)]) : String(a.status)}</Badge>
             </div>
             {a.status === "pending" && (
@@ -408,6 +463,36 @@ export function ToolsAndApprovalsScreen({
           ))}
         </div>
       </Card>
+      <ConfirmDialog
+        open={bulkDecision !== null}
+        title={t("confirmSensitiveTitle")}
+        message={t("approvalBulkConfirmMsg")}
+        confirmLabel={t("confirm")}
+        cancelLabel={t("cancel")}
+        onCancel={() => setBulkDecision(null)}
+        onConfirm={async () => {
+          if (!bulkDecision) return;
+          const decision = bulkDecision;
+          const ids = selectedVisible;
+          setBulkDecision(null);
+          setDecisionError(null);
+          const results: { id: string; label: string; ok: boolean; error?: string }[] = [];
+          // One call per item to the existing decision endpoint; a failure never stops the rest.
+          for (const id of ids) {
+            const row = approvals.find((x) => String(x.id) === id);
+            const label = String(row?.action_type ?? id);
+            try {
+              await apiFetch(`/approvals/${id}/decision`, { method: "POST", body: JSON.stringify({ decision, reason: decision }) });
+              results.push({ id, label, ok: true });
+            } catch (err) {
+              results.push({ id, label, ok: false, error: friendlyError(err) });
+            }
+          }
+          setBulkResults(results);
+          setSelected([]);
+          await onReload();
+        }}
+      />
       <ConfirmDialog
         open={pendingAction !== null}
         title={t("confirmSensitiveTitle")}
@@ -484,6 +569,15 @@ export function BudgetsUsageScreen({
   const purposeLabel = (key: string) => (purposeKeys[key] ? t(purposeKeys[key]) : key);
 
   const [budgetError, setBudgetError] = useState<string | null>(null);
+  // P18: spend series from the existing usage counters; a failed load just hides the chart.
+  const [series, setSeries] = useState<{ daily: DailyPoint[]; monthly: MonthlyPoint[] } | null>(null);
+  useEffect(() => {
+    let live = true;
+    apiFetch<{ daily: DailyPoint[]; monthly: MonthlyPoint[] }>("/usage/series")
+      .then((d) => { if (live && d && Array.isArray(d.daily) && Array.isArray(d.monthly)) setSeries(d); })
+      .catch(() => { if (live) setSeries(null); });
+    return () => { live = false; };
+  }, [usage.length, budgetDaily, budgetMonthly]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -527,6 +621,7 @@ export function BudgetsUsageScreen({
           </label>
           <div style={{ alignSelf: "flex-end" }}><Button type="submit">{t("save")}</Button></div>
         </form>
+        {series && <UsageChart daily={series.daily} monthly={series.monthly} />}
         <div className="table-wrap" hidden={usage.length === 0}>
           <table className="data-table">
             <thead><tr><th scope="col">{t("usagePurpose")}</th><th scope="col">{t("usageColModel")}</th><th scope="col">{t("usageColTokens")}</th><th scope="col">{t("usageColCost")}</th></tr></thead>

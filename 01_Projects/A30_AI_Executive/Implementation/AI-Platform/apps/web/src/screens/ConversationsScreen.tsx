@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { wrapBidi } from "../components/bidi";
 import { isEscapeDismiss, isPlainEnterSubmit } from "../components/keys";
 import { findMarks } from "./searchMarks";
-import { apiFetch, ApiList, friendlyError } from "../api/client";
+import { apiFetch, apiFetchBlob, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { FailedSendActions } from "./FailedSendActions";
 import { scrollTopAfterPrepend, scrolledUpMoreThanScreen, type ScrollSnapshot } from "./chatScroll";
@@ -844,6 +844,24 @@ export function ConversationsScreen({
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
+  // P01: server-side export (own tenant, first 2000 messages) as a file download.
+  async function exportConversation(format: "md" | "json") {
+    if (!selectedId) return;
+    try {
+      const blob = await apiFetchBlob(`/conversations/${selectedId}/export?format=${format}`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `conversation-${String(selectedId).slice(0, 8)}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (err) {
+      setError(friendlyError(err) || t("exportFailed"));
+    }
+  }
+
   function scrollToLatest() {
     const box = messagesRef.current;
     if (!box) return;
@@ -1128,6 +1146,16 @@ export function ConversationsScreen({
                 {selectedId && messages.length > 0 && (
                   <button type="button" className="icon-btn" aria-label={t("downloadTranscript")} title={t("downloadTranscript")} onClick={downloadTranscript}>
                     ⬇
+                  </button>
+                )}
+                {selectedId && messages.length > 0 && (
+                  <button type="button" className="icon-btn" aria-label={t("exportConvMd")} title={t("exportConvMd")} onClick={() => void exportConversation("md")}>
+                    MD
+                  </button>
+                )}
+                {selectedId && messages.length > 0 && (
+                  <button type="button" className="icon-btn" aria-label={t("exportConvJson")} title={t("exportConvJson")} onClick={() => void exportConversation("json")}>
+                    JSON
                   </button>
                 )}
                 {selectedId && messages.length > 0 && (
