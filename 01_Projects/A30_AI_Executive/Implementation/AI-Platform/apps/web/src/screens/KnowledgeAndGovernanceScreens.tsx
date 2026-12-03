@@ -110,9 +110,15 @@ export function MemoryScreen({
         onCancel={() => setDeleteId(null)}
         onConfirm={async () => {
           if (deleteId) {
-            await apiFetch(`/memory/items/${deleteId}`, { method: "DELETE" });
-            setDeleteId(null);
-            await onReload();
+            setError(null);
+            try {
+              await apiFetch(`/memory/items/${deleteId}`, { method: "DELETE" });
+              await onReload();
+            } catch (err) {
+              setError(friendlyError(err));
+            } finally {
+              setDeleteId(null);
+            }
           }
         }}
       />
@@ -239,9 +245,15 @@ export function KnowledgeScreen({
         onCancel={() => setDeleteDocId(null)}
         onConfirm={async () => {
           if (deleteDocId) {
-            await apiFetch(`/documents/${deleteDocId}`, { method: "DELETE" });
-            setDeleteDocId(null);
-            await onReload();
+            setError(null);
+            try {
+              await apiFetch(`/documents/${deleteDocId}`, { method: "DELETE" });
+              await onReload();
+            } catch (err) {
+              setError(friendlyError(err));
+            } finally {
+              setDeleteDocId(null);
+            }
           }
         }}
       />
