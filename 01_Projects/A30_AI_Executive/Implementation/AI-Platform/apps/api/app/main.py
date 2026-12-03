@@ -174,6 +174,7 @@ from app.user_prefs_api import register_user_prefs
 from app.agent_definition_ops import register_agent_definition_ops
 from app.conversation_pins import register_conversation_pins
 from app.services.conversation_retention import register_conversation_retention
+from app.share_summary import register_share_summary
 from app.documents_tags import register_document_tags
 from app.wave8_routes import register_wave8
 from worker.skill_foundry import coded_errors
@@ -5100,6 +5101,7 @@ register_user_prefs(app)
 register_agent_definition_ops(app)
 register_conversation_pins(app, require_perm=require_perm, ok_response=ok_response, record_audit_event=record_audit_event)
 register_conversation_retention(app, require_tier=require_tier, ok_response=ok_response)
+register_share_summary(app, require_perm=require_perm, ok_response=ok_response)
 register_document_tags(app)
 register_wave8(app)
 
