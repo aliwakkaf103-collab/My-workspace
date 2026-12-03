@@ -1,4 +1,5 @@
 import React from "react";
+import { TRANSLATIONS } from "../i18n/translations";
 import { useI18n } from "../i18n/I18nContext";
 import { CHANGELOG, sortedChangelog } from "./changelog";
 
@@ -25,5 +26,5 @@ export function SubscriberChangelog() {
 }
 
 export function changelogTitle(lang: "ar" | "en"): string {
-  return lang === "ar" ? "ما الجديد" : "What's new";
+  return TRANSLATIONS[lang].subChangelogTitle;
 }
