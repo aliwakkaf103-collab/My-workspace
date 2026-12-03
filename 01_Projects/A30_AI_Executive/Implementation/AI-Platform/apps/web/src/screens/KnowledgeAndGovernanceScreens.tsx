@@ -397,6 +397,7 @@ export function ToolsAndApprovalsScreen({
               key={f}
               type="button"
               className={`btn btn-mini ${filter === f ? "btn-primary" : "btn-secondary"}`}
+              style={{ minWidth: 44 }}
               aria-pressed={filter === f}
               onClick={() => { setFilter(f); setSelected([]); }}
             >
