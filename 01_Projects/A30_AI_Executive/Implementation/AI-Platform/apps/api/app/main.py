@@ -4719,14 +4719,25 @@ def upload_document(
     filename = sanitize_upload_filename(body.filename)
     storage_key = f"tenants/{ctx.tenant_id}/documents/{doc_id}/{filename}"
 
+    project_id = body.project_id
     with db_session(tenant_id=ctx.tenant_id) as conn:
+        if project_id is not None:
+            # The client supplies project_id; without a tenant-scoped existence check a
+            # document could be anchored to another tenant's (or a nonexistent) project.
+            project_id = require_uuid(project_id, "project_id")
+            proj = conn.execute(
+                "SELECT id FROM projects WHERE id = ? AND tenant_id = ? AND status = 'active'",
+                (project_id, ctx.tenant_id),
+            ).fetchone()
+            if not proj:
+                raise ApiError(404, "NOT_FOUND", "Project not found")
         conn.execute(
             """
             INSERT INTO documents
                 (id, tenant_id, project_id, owner_id, filename, storage_key, mime_type, size_bytes, checksum, status, progress_pct, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?)
             """,
-            (doc_id, ctx.tenant_id, body.project_id, ctx.user_id, filename, storage_key, body.mime_type, len(raw_bytes), checksum, now, now),
+            (doc_id, ctx.tenant_id, project_id, ctx.user_id, filename, storage_key, body.mime_type, len(raw_bytes), checksum, now, now),
         )
         record_audit_event(
             conn,
