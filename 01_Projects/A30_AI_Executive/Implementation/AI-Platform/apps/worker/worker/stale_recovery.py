@@ -46,15 +46,16 @@ def plan_recovery(
         elif current is AgentState.DEGRADED and age > fail_after_seconds:
             target = AgentState.STOPPING  # DEGRADED cannot jump to FAILED; stop first
         if target and validate_agent_transition(current, target):
-            moves.append({"id": r["id"], "from": current.value, "to": target.value})
+            moves.append({"id": str(r["id"]), "from": current.value, "to": target.value})
     return moves
 
 
 def apply_recovery(conn: DBConnection, *, tenant_id: str, **kw: Any) -> list[dict[str, str]]:
     moves = plan_recovery(conn, tenant_id=tenant_id, **kw)
     ts = utc_now()
+    applied: list[dict[str, str]] = []
     for m in moves:
-        conn.execute(
+        cur = conn.execute(
             "UPDATE agent_instances SET state = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND state = ?",
             (m["to"], ts, m["id"], tenant_id, m["from"]),
         )
