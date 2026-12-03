@@ -4175,6 +4175,9 @@ def test_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(req
         row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
         if not row:
             raise ApiError(404, "NOT_FOUND", "Skill not found")
+        if row["approval_status"] == "disabled":
+            # Testing would rewrite the status to tested/rejected and silently re-enable a disabled skill.
+            raise ApiError(409, "CONFLICT", "Cannot test a disabled skill")
         manifest = row["manifest"] if isinstance(row["manifest"], dict) else json.loads(row["manifest"] or "{}")
         runner = SkillSandboxRunner()
         report = runner.run_static_security_checks(manifest)
