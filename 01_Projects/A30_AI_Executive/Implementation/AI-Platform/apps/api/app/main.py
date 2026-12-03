@@ -3119,6 +3119,25 @@ def post_message(
         if not conv:
             raise ApiError(404, "NOT_FOUND", "Conversation not found")
 
+        # Attachments are references into chat_attachments / documents; storing an
+        # unknown id leaves a dangling ref that renders as a broken image/chip.
+        for att in body.attachments:
+            att_type = att.get("type")
+            if att_type == "image":
+                att_id = str(att.get("attachment_id") or "")
+                found = conn.execute(
+                    "SELECT id FROM chat_attachments WHERE id = ? AND tenant_id = ?", (att_id, ctx.tenant_id)
+                ).fetchone()
+            elif att_type == "document":
+                doc_id = str(att.get("document_id") or "")
+                found = conn.execute(
+                    "SELECT id FROM documents WHERE id = ? AND tenant_id = ?", (doc_id, ctx.tenant_id)
+                ).fetchone()
+            else:
+                continue
+            if not found:
+                raise ApiError(400, "VALIDATION_ERROR", "Unknown attachment")
+
         seq_row = conn.execute(
             "SELECT COALESCE(MAX(sequence_no), 0) AS max_seq FROM messages WHERE tenant_id = ? AND conversation_id = ?",
             (ctx.tenant_id, conversation_id),
