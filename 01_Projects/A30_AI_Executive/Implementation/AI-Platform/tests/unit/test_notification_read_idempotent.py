@@ -68,12 +68,12 @@ class TestNotificationReadIdempotent(ApiCase):
         with db_session(tenant_id=tid) as conn:
             conn.execute(
                 "INSERT INTO notifications (id, tenant_id, user_id, notification_type, title, body, payload, created_at) VALUES (?, ?, ?, 'info', 't', '', '{}', ?)",
-                ("n-idem-1", tid, uid, "2026-01-01T00:00:00Z"),
+                ("11111111-2222-3333-4444-555555555555", tid, uid, "2026-01-01T00:00:00Z"),
             )
-        r1 = self.client.post("/api/v1/notifications/n-idem-1/read", headers=self.headers)
+        r1 = self.client.post("/api/v1/notifications/11111111-2222-3333-4444-555555555555/read", headers=self.headers)
         self.assertEqual(r1.status_code, 200, r1.text)
         time.sleep(0.01)
-        r2 = self.client.post("/api/v1/notifications/n-idem-1/read", headers=self.headers)
+        r2 = self.client.post("/api/v1/notifications/11111111-2222-3333-4444-555555555555/read", headers=self.headers)
         self.assertEqual(r2.status_code, 200, r2.text)
         self.assertEqual(r1.json()["data"]["read_at"], r2.json()["data"]["read_at"])
 
