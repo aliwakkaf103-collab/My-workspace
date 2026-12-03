@@ -7,7 +7,7 @@
 - `apps/worker`: منفذ المهام، بوابة السياسات L1–L5، ناشر أحداث Outbox، ومراقب Heartbeat.
 - `apps/web`: لوحة تحكم React + TypeScript بواجهة عربية كاملة (`RTL`).
 - `packages/domain`, `packages/contracts`, `packages/policies`, `packages/providers`: طبقات النطاق والعقود والسياسات والمزودين.
-- `migrations/`: ترحيلات Alembic (`0001_initial_schema.py`, `0002_p1_rls_and_core_tables.py`) ومخطط PostgreSQL + `pgvector` + `FORCE RLS`.
+- `migrations/`: ترحيلات Alembic (الرأس الحالي في `migrations/versions/`، وهو 0033_memory_pin عند 2026-12-03) ومخطط PostgreSQL + `pgvector` + `FORCE RLS`.
 - `infra/containers/`: ملفات Docker و`docker-compose.yml` (تشمل خدمة `migrate` لتطبيق Alembic تلقائياً على قاعدة نظيفة).
 
 ## التشغيل عبر Docker Compose (PostgreSQL + pgvector + RLS + Redis)
@@ -31,7 +31,7 @@ PYTHONPATH=apps/api:packages/domain:packages/contracts:packages/policies:package
 
 ## تشغيل الاختبارات
 ```bash
-python3 -m unittest discover -s tests -v
+bash scripts/pre_push_gate.sh   # البوابة المحلية المعتمدة: tsc + vitest + pytest على نصفين (الإنتاج على Render، وليس docker-compose)
 # ولتشغيل اختبار التكامل الحي على PostgreSQL RLS:
 TEST_POSTGRES_URL=postgresql://postgres:change_me_pg_admin@localhost:5432/ai_platform \
   python3 -m unittest tests/integration/test_postgres_rls.py -v

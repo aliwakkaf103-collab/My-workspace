@@ -1,5 +1,8 @@
 # A30 AI Executive — Delivery Roadmap
 
+> **Current-state pointer (2026-12-03):** this roadmap predates the hardening waves, the Neon cutover and the off-site backup. For what is done and what is open, read `AI_STATE.md` and `Implementation/AI-Platform/docs/OPEN_ITEMS.md`. Statements below that call backups owner-deferred are outdated: an encrypted dump is on Drive and a restore was proven 2026-12-03.
+
+
 - **Status:** Design baseline consolidated; task/approval lifecycle hardening merged and CI-verified; deployed prototype remains short of production acceptance
 - **Planning principle:** prove a safe vertical slice before expanding the system
 - **Date:** 2026-12-01

@@ -31,3 +31,10 @@ P25 retry covers welcome mails only. ADR-0002 backfill decision pending.
 - S14, S15: not wired to routes, nothing to probe; not counted.
 - S16, S17, P25 retry, P26 owner paths, S13 owner paths, owner POST /admin/invites, op 10 retry: owner-only or email-sending; probing needs owner login or elevation (not allowed). Stay "built, unit-only".
 - W13: unit scan test only. Op 15 Android: local-only.
+
+## Update 2026-12-03 ~23:10 (deployed 4cc4b379; header above is older)
+Wave 5 (13 ops), live probes on prod with disposable qa accounts, one at a time:
+- PASS live: S04 (password change: wrong current 403, change 200, other sessions revoked, old password 401, new 200, reverted), S05 (list sessions, current flag), S06 (revoke one session 200, unknown id 404), S07 (logout-all, all sessions 401), P10 pin and P13 expiry (API only: past expiry 422, future saved, unpin and clear OK), P15 (clone to draft, disable to deprecated, repeat disable changed false, enable 200, second enable 409, unknown id 404).
+- NOT live-tested: P27 (health fields; owner UI probe pending), W17 (offline indicator), W18 (service-worker update; needs two deploys), W22 (draft autosave), S08 (no route; owner-only role-change route queued), expired memory kept out of a chat prompt (needs a model task, off in prod), W21 (existed before).
+Android WebView: root cause was logical-assignment syntax (Chrome 85+) in the web bundle on a WebView 83 device; fixed by build target chrome80 (live). Robo run 4 (Pixel 5 API 30) shows the site rendering. Not a scripted login test.
+Owner probes through Ali's session in the site UI (2026-12-03 ~22:32): login, health card, invites list, create and revoke one marked test invite: PASS. Email delivery log retry: not testable (no failed deliveries). Invite tier on registration, S16, P25: not live-tested.
