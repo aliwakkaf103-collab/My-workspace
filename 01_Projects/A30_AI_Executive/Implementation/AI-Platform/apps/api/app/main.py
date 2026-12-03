@@ -125,6 +125,7 @@ from app.rate_limit import (
     password_reset_request_limiter,
 )
 from app.usage_purpose import flush_usage, purpose_of, start_buffer, tracked_generate
+from app.skill_foundry_api import is_builtin_manifest, register as register_skill_foundry, skill_quota_guard
 from app.services.budget import check_budget_before_execution, get_or_create_budget, get_spend_summary
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from app.services.knowledge import hybrid_knowledge_search, recall_memories
@@ -195,6 +196,7 @@ app = FastAPI(
 )
 app.openapi = lambda: build_openapi_schema(app)  # type: ignore[method-assign]
 register_task_tree_routes(app)
+register_skill_foundry(app)
 
 if posthog_client is not None and PosthogASGIMiddleware is not None:
     app.add_middleware(PosthogASGIMiddleware, client=posthog_client)
@@ -3919,7 +3921,7 @@ def get_document(request: Request, document_id: str, ctx: TenantContext = Depend
 @app.get("/api/v1/skills", summary="List skills", tags=["Skills"])
 def list_skills(request: Request, limit: int = Query(default=100, ge=1, le=200), ctx: TenantContext = Depends(require_perm("skill:read"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        rows = [dict(r) for r in conn.execute("SELECT * FROM skills WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?", (ctx.tenant_id, limit)).fetchall()]
+        rows = [dict(r) for r in conn.execute("SELECT * FROM skills WHERE tenant_id = ? AND category <> 'template' ORDER BY created_at DESC LIMIT ?", (ctx.tenant_id, limit)).fetchall()]
     return ok_response(request, {"items": rows, "next_cursor": None})
 
 
@@ -4631,6 +4633,9 @@ def execute_skill(
         if row["approval_status"] not in {"published", "approved"}:
             raise ApiError(403, "POLICY_DENIED", "Only published/approved skills can be executed")
         manifest = row["manifest"] if isinstance(row["manifest"], dict) else json.loads(row["manifest"] or "{}")
+        if is_builtin_manifest(manifest):
+            raise ApiError(409, "CONFLICT", "Built-in templates run from the template gallery")
+        skill_quota_guard(conn, ctx.tenant_id)
 
     runner = SkillSandboxRunner()
     try:
