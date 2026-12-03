@@ -3925,7 +3925,11 @@ def delete_memory_item(request: Request, item_id: str, ctx: TenantContext = Depe
         if not item:
             raise ApiError(404, "NOT_FOUND", "Memory item not found")
         now = utc_now()
-        conn.execute("UPDATE memory_items SET status = 'deleted', content = '', embedding = NULL, updated_at = ? WHERE id = ? AND tenant_id = ?", (now, item_id, ctx.tenant_id))
+        # Deleting an item removes every revision of it (P09 history keeps superseded text otherwise).
+        from app.memory_versions import chain_ids
+
+        for rid in chain_ids(conn, ctx.tenant_id, item_id):
+            conn.execute("UPDATE memory_items SET status = 'deleted', content = '', embedding = NULL, updated_at = ? WHERE id = ? AND tenant_id = ?", (now, rid, ctx.tenant_id))
         record_audit_event(
             conn,
             tenant_id=ctx.tenant_id,

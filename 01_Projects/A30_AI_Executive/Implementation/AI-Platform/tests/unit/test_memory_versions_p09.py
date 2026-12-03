@@ -92,6 +92,24 @@ class TestMemoryVersions(unittest.TestCase):
         same = self.client.post(f"/api/v1/memory/items/{v3}/revise", json={"content": "Ali lives in Homs Syria"}, headers=self.a)
         self.assertEqual(same.status_code, 400, same.text)
 
+    def test_delete_removes_every_revision(self) -> None:
+        from app.db import db_session
+
+        v1 = self._active_item("p09 del", "old private text about the doctor")
+        v2 = self.client.post(f"/api/v1/memory/items/{v1}/revise", json={"content": "middle private text"}, headers=self.a).json()["data"]["id"]
+        v3 = self.client.post(f"/api/v1/memory/items/{v2}/revise", json={"content": "newest private text"}, headers=self.a).json()["data"]["id"]
+        # delete from the middle of the chain: all three must go
+        self.assertEqual(self.client.delete(f"/api/v1/memory/items/{v2}", headers=self.a).status_code, 200)
+        for iid in (v1, v2, v3):
+            self.assertEqual(self.client.get(f"/api/v1/memory/items/{iid}/history", headers=self.a).status_code, 404)
+        with db_session() as conn:
+            rows = conn.execute("SELECT id, status, content, embedding FROM memory_items WHERE id IN (?, ?, ?)", (v1, v2, v3)).fetchall()
+        self.assertEqual(len(rows), 3)
+        for r in rows:
+            self.assertEqual(r["status"], "deleted")
+            self.assertEqual(r["content"], "")
+            self.assertIsNone(r["embedding"])
+
     def test_validation_secret_and_isolation(self) -> None:
         v1 = self._active_item("p09 iso", "plain fact about travel plans")
         self.assertEqual(self.client.post("/api/v1/memory/items/nope/revise", json={"content": "x"}, headers=self.a).status_code, 400)

@@ -42,6 +42,23 @@ def _load(conn: Any, tenant_id: str, item_id: str) -> Any:
     ).fetchone()
 
 
+def chain_ids(conn: Any, tenant_id: str, item_id: str) -> list[str]:
+    """Every revision id linked to item_id through supersedes_id, in both directions (deleted rows included)."""
+    seen: list[str] = [item_id]
+    frontier = [item_id]
+    while frontier and len(seen) < 500:
+        cur = frontier.pop()
+        parent = conn.execute("SELECT supersedes_id FROM memory_items WHERE id = ? AND tenant_id = ?", (cur, tenant_id)).fetchone()
+        if parent and parent["supersedes_id"] and str(parent["supersedes_id"]) not in seen:
+            seen.append(str(parent["supersedes_id"]))
+            frontier.append(str(parent["supersedes_id"]))
+        for ch in conn.execute("SELECT id FROM memory_items WHERE supersedes_id = ? AND tenant_id = ?", (cur, tenant_id)).fetchall():
+            if str(ch["id"]) not in seen:
+                seen.append(str(ch["id"]))
+                frontier.append(str(ch["id"]))
+    return seen
+
+
 def revise_memory_item(
     request: Request,
     item_id: str,
