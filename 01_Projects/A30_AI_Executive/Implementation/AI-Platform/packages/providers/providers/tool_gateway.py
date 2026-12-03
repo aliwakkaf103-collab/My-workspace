@@ -83,6 +83,28 @@ def validate_json_schema(payload: dict[str, Any], schema: dict[str, Any]) -> lis
     return errors
 
 
+def _payload_strings(payload: Any, *, _depth: int = 0):
+    """Yield every string in a nested payload (dicts, lists) for the secret scan.
+
+    The previous guard only inspected top-level values, so a secret nested one
+    level down ({"opts": {"authorization": "Bearer ..."}}) sailed through.
+    Bounded to depth 8 and 10k leaves so a hostile payload cannot stall the
+    gateway itself.
+    """
+    if _depth > 8:
+        return
+    if isinstance(payload, str):
+        yield payload
+    elif isinstance(payload, dict):
+        for k, v in payload.items():
+            if isinstance(k, str):
+                yield k
+            yield from _payload_strings(v, _depth=_depth + 1)
+    elif isinstance(payload, (list, tuple)):
+        for item in payload[:10_000]:
+            yield from _payload_strings(item, _depth=_depth + 1)
+
+
 class ProductionToolGateway:
     """Secure Tool Registry & Gateway with JSON Schema validation, allowlist, rate limit, and approval gate."""
 
@@ -214,8 +236,8 @@ class ProductionToolGateway:
         if schema_errors:
             return ToolExecutionOutcome(tool_name=tool_name, ok=False, output={}, error="; ".join(schema_errors))
 
-        # Secret guard
-        if any(isinstance(v, str) and contains_secret(v) for v in payload.values()):
+        # Secret guard (recursive: nested dicts/lists are scanned too)
+        if any(contains_secret(s) for s in _payload_strings(payload)):
             return ToolExecutionOutcome(tool_name=tool_name, ok=False, output={}, error="Payload contains sensitive secret pattern")
 
         # Policy & Approval gate (side-effect tools require explicit approval)
