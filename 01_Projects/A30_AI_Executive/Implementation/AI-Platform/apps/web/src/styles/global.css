@@ -1447,6 +1447,8 @@ a {
 /* Voice chat (multimodal A): mic in composer, tap-to-play on replies. */
 .voice-mic-btn,
 .voice-play-btn {
+  /* Physical press feedback (hover styles stay subtle on these). */
+  transition: transform 0.08s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1465,6 +1467,10 @@ a {
 .voice-play-btn:disabled {
   opacity: 0.6;
   cursor: default;
+}
+.voice-mic-btn:not(:disabled):active,
+.voice-play-btn:not(:disabled):active {
+  transform: scale(0.92);
 }
 .voice-mic-recording {
   background: var(--tint-danger);
