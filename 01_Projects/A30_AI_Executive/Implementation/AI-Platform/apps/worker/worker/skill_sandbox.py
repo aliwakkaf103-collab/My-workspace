@@ -179,6 +179,19 @@ def validate_skill_manifest(manifest: dict[str, Any]) -> list[str]:
             errors.append("execution_policy.allow_host_fs cannot be true")
         if exec_policy.get("allow_docker_socket") is True:
             errors.append("execution_policy.allow_docker_socket cannot be true")
+        allowlist = exec_policy.get("egress_allowlist", [])
+        if not isinstance(allowlist, list) or not all(isinstance(h, str) for h in allowlist):
+            errors.append("execution_policy.egress_allowlist must be a list of hostnames")
+        if not isinstance(exec_policy.get("steps", []), list):
+            errors.append("execution_policy.steps must be a list")
+
+    budget = manifest.get("budget_limits", {})
+    if not isinstance(budget, dict):
+        errors.append("budget_limits must be an object")
+    else:
+        cost = budget.get("max_cost_usd", 0.5)
+        if isinstance(cost, bool) or not isinstance(cost, (int, float)) or cost < 0:
+            errors.append("budget_limits.max_cost_usd must be a non-negative number")
 
     return errors
 
