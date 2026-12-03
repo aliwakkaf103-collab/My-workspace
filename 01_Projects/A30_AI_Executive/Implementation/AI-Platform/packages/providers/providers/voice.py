@@ -15,7 +15,6 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from .llm import _post_with_retry
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 DEFAULT_TRANSCRIBE_MODEL = "gemini-3.5-flash-lite"
@@ -92,14 +91,36 @@ class VoiceUnavailable(VoiceError):
     """The voice provider timed out or failed; callers map this to 502, not a hang."""
 
 
-def _voice_post(url, **kw):
-    """Bounded provider call: short timeout, one retry, any provider failure becomes VoiceUnavailable."""
-    try:
-        return _post_with_retry(url, **kw)
-    except VoiceError:
-        raise
-    except Exception as exc:  # httpx timeouts, HTTP errors, quota
-        raise VoiceUnavailable(f"voice provider unavailable ({type(exc).__name__})") from exc
+def _post_with_retry(url, *, headers, json_body, timeout_seconds, max_retries=1):
+    """Hard-bounded provider call. No long Retry-After sleeps: one quick retry at most, then VoiceUnavailable."""
+    import httpx
+
+    deadline = time.monotonic() + max(timeout_seconds, 1.0) * 1.5
+    last = "unknown"
+    for attempt in range(max_retries + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        try:
+            with httpx.Client(timeout=min(timeout_seconds, remaining)) as client:
+                resp = client.post(url, headers=headers, json=json_body)
+            if resp.status_code < 400:
+                return resp.json()
+            last = f"HTTP {resp.status_code}"
+            if resp.status_code in (429, 500, 502, 503, 504) and attempt < max_retries:
+                try:
+                    delay = float(resp.headers.get("Retry-After", "1"))
+                except ValueError:
+                    delay = 1.0
+                if delay <= 3.0 and time.monotonic() + delay < deadline:
+                    time.sleep(max(delay, 0.5))
+                    continue
+            break
+        except httpx.HTTPError as exc:
+            last = type(exc).__name__
+            if attempt >= max_retries:
+                break
+    raise VoiceUnavailable(f"voice provider unavailable ({last})")
 
 
 def transcribe_audio(
@@ -134,7 +155,7 @@ def transcribe_audio(
             }
         ]
     }
-    data = _voice_post(
+    data = _post_with_retry(
         f"{GEMINI_BASE_URL}/models/{model}:generateContent",
         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
         json_body=body,
@@ -206,7 +227,7 @@ def synthesize_speech(
         "input": [{"type": "user_input", "content": [{"type": "text", "text": text, "annotations": annotations}]}],
         "generation_config": {"speech_config": [{"voice": voice}]},
     }
-    data = _voice_post(
+    data = _post_with_retry(
         f"{GEMINI_BASE_URL}/interactions",
         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
         json_body=body,
