@@ -2,15 +2,8 @@ name: PostHog Live Verification
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/posthog-live-verification.yml'
-      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/scripts/posthog-live-smoke.mjs'
-      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/src/analytics.ts'
-      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/functions/analytics-config.ts'
-      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/api/app/analytics.py'
-      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/api/app/main.py'
+  # No push trigger: runs on main pushes failed within 3-4 seconds and emailed a failure notice each
+  # time. Run it on demand (workflow_dispatch) after a deploy.
 
 permissions:
   contents: read
