@@ -20,7 +20,7 @@ def test_lane_c_registry_mounts_tasks_panel():
 
 def test_app_mounts_subscriber_panels_once():
     app = (WEB / "App.tsx").read_text()
-    assert 'from "./subscriber"' in app
+    assert 'import("./subscriber")' in app
     assert app.count("<SubscriberPanels />") == 1
     assert '"mySpace"' in app
     assert "navMySpace" in app

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, clearAuthTokens, friendlyError } from "./api/client";
 import { StateBanner, Button } from "./components/ui";
+import { ChunkBoundary } from "./components/lazy";
 import { BottomTabBar, PageHeader, ScreenId, SidebarNav, Topbar } from "./components/chrome";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 import { AuthScreen } from "./screens/AuthScreen";
@@ -13,12 +14,15 @@ import {
   MemoryScreen,
   ToolsAndApprovalsScreen,
 } from "./screens/KnowledgeAndGovernanceScreens";
-import { SocSecurityScreen } from "./screens/SocSecurityScreen";
-import { SubscriberPanels } from "./subscriber";
+
 import { PwaInstallPrompt } from "./pwa/InstallPrompt";
-import { AdminSecurityPanels } from "./admin/security";
 import { TranslationKey } from "./i18n/translations";
 import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
+
+// Rarely opened screens load on demand to keep the first bundle small.
+const SubscriberPanels = React.lazy(() => import("./subscriber").then((m) => ({ default: m.SubscriberPanels })));
+const SocSecurityScreen = React.lazy(() => import("./screens/SocSecurityScreen").then((m) => ({ default: m.SocSecurityScreen })));
+const AdminSecurityPanels = React.lazy(() => import("./admin/security").then((m) => ({ default: m.AdminSecurityPanels })));
 
 function DashboardApp() {
   const { t, lang } = useI18n();
@@ -339,7 +343,13 @@ function DashboardApp() {
               onNewChatRequest={startNewChat}
             />
           )}
-          {screen === "mySpace" && <SubscriberPanels />}
+          {screen === "mySpace" && (
+            <ChunkBoundary message={t("chunkLoadFailed")} retryLabel={t("retry")}>
+              <React.Suspense fallback={<StateBanner tone="info" message={t("loadingData")} />}>
+                <SubscriberPanels />
+              </React.Suspense>
+            </ChunkBoundary>
+          )}
           {screen === "tasks" && <TasksScreen projectId={activeProjectId} tasks={activeTasks} onReload={loadAll} />}
           {screen === "agents" && <AgentsScreen catalog={activeAgentCatalog} instances={activeAgentInstances} />}
           {screen === "memory" && <MemoryScreen projectId={activeProjectId} memories={activeMemories} onReload={loadAll} />}
@@ -347,10 +357,12 @@ function DashboardApp() {
           {screen === "toolsApprovals" && <ToolsAndApprovalsScreen tools={tools} approvals={activeApprovals} onReload={loadAll} />}
           {screen === "budgets" && <BudgetsUsageScreen budget={budget} usage={usage} onReload={loadAll} />}
           {screen === "soc" && (
-            <>
-              <SocSecurityScreen assets={socAssets} events={socEvents} rules={socRules} incidents={socIncidents} onReload={loadAll} />
-              <AdminSecurityPanels />
-            </>
+            <ChunkBoundary message={t("chunkLoadFailed")} retryLabel={t("retry")}>
+              <React.Suspense fallback={<StateBanner tone="info" message={t("loadingData")} />}>
+                <SocSecurityScreen assets={socAssets} events={socEvents} rules={socRules} incidents={socIncidents} onReload={loadAll} />
+                <AdminSecurityPanels />
+              </React.Suspense>
+            </ChunkBoundary>
           )}
           {(screen === "audit" || screen === "notifications" || screen === "admin" || screen === "account" || screen === "preferences") && (
             <AuditAndAdminScreens
