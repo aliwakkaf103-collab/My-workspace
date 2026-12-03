@@ -4,6 +4,7 @@ import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
+import { RISK_KEYS } from "./KnowledgeAndGovernanceScreens";
 
 export function ProjectsScreen({
   projects,
@@ -264,7 +265,7 @@ function PendingApprovalsCard({
           <div key={String(a.id)} className="approval-row">
             <div className="approval-info">
               <strong dir="auto">{String(a.action_type)}</strong>
-              <Badge tone="warning">{String(a.risk_level)}</Badge>
+              <Badge tone="warning">{RISK_KEYS[String(a.risk_level)] ? t(RISK_KEYS[String(a.risk_level)]) : String(a.risk_level || "")}</Badge>
               <span className="muted-text small">{relativeTime(a.created_at, t, lang)}</span>
             </div>
             <div className="approval-actions">

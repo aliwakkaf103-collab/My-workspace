@@ -269,7 +269,7 @@ export function KnowledgeScreen({
   );
 }
 
-const RISK_KEYS: Record<string, TranslationKey> = { low: "riskLow", medium: "riskMedium", high: "riskHigh" };
+export const RISK_KEYS: Record<string, TranslationKey> = { low: "riskLow", medium: "riskMedium", high: "riskHigh" };
 const APPROVAL_STATUS_KEYS: Record<string, TranslationKey> = { pending: "approvalStatusPending", approved: "approvalStatusApproved", rejected: "approvalStatusRejected" };
 const SKILL_STATUS_KEYS: Record<string, TranslationKey> = { approved: "skillStatusApproved", pending: "skillStatusPending", rejected: "skillStatusRejected", draft: "skillStatusDraft" };
 
