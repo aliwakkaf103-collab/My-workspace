@@ -9,13 +9,13 @@ from __future__ import annotations
 from fastapi import Depends, FastAPI, Request
 
 from app.db import db_session, utc_now
-from app.deps import ApiError, TenantContext
+from app.deps import ApiError, TenantContext, require_chat_user_scope
 from app.helpers import require_uuid
 from contracts import ConversationPinRequest
 
 
 def register_conversation_pins(app: FastAPI, *, require_perm, ok_response, record_audit_event) -> None:
-    @app.post("/api/v1/conversations/{conversation_id}/pin", summary="Pin or unpin a conversation", tags=["Conversations"])
+    @app.post("/api/v1/conversations/{conversation_id}/pin", summary="Pin or unpin a conversation", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
     def pin_conversation(
         request: Request,
         conversation_id: str,

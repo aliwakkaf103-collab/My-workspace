@@ -15,7 +15,7 @@ from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel, Field
 
 from app.db import db_session, utc_now
-from app.deps import TenantContext
+from app.deps import TenantContext, require_chat_user_scope
 from app.helpers import record_audit_event
 
 MAX_MARKDOWN_CHARS = 10_000
@@ -72,7 +72,7 @@ class MemoryImportRequest(BaseModel):
 
 
 def register_memory_import(app: FastAPI, *, require_perm, ok_response) -> None:
-    @app.post("/api/v1/memory/import", status_code=201, summary="Import memory items from Markdown (bounded, noise-filtered)", tags=["Memory"])
+    @app.post("/api/v1/memory/import", status_code=201, summary="Import memory items from Markdown (bounded, noise-filtered)", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
     def import_memory_markdown(
         request: Request,
         body: MemoryImportRequest,
