@@ -3,6 +3,7 @@ type Pair = { ar: string; en: string };
 
 const ACTIONS: Record<string, Pair> = {
   "admin.invite_created": { ar: "إنشاء دعوة", en: "Invite created" },
+  "invite.revoked": { ar: "إلغاء دعوة", en: "Invite revoked" },
   "agent_definition.approved": { ar: "اعتماد تعريف وكيل", en: "Agent definition approved" },
   "agent_definition.created": { ar: "إنشاء تعريف وكيل", en: "Agent definition created" },
   "auth.logout": { ar: "تسجيل خروج", en: "Signed out" },

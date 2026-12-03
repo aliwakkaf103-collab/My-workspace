@@ -144,6 +144,24 @@ class TestAdminAuthzMatrix(unittest.TestCase):
         # the raw code is never listed
         self.assertNotIn("code", row)
 
+    def test_revoke_invite_p26_status_audit_and_404(self) -> None:
+        import uuid
+        r = self.client.post(f"/api/v1/admin/invites/{uuid.uuid4()}/revoke", headers=self.owner)
+        self.assertEqual(r.status_code, 404, r.text)
+        created = self.client.post("/api/v1/admin/invites", json={"note": "p26", "max_uses": 1}, headers=self.owner)
+        iid = created.json()["data"]["id"]
+        listed = self.client.get("/api/v1/admin/invites", headers=self.owner).json()["data"]["items"]
+        self.assertEqual(next(i for i in listed if i["id"] == iid)["status"], "active")
+        self.assertEqual(self.client.post(f"/api/v1/admin/invites/{iid}/revoke", headers=self.owner).status_code, 200)
+        # second revoke is idempotent
+        self.assertEqual(self.client.post(f"/api/v1/admin/invites/{iid}/revoke", headers=self.owner).status_code, 200)
+        listed = self.client.get("/api/v1/admin/invites", headers=self.owner).json()["data"]["items"]
+        self.assertEqual(next(i for i in listed if i["id"] == iid)["status"], "revoked")
+        from app.db import db_session
+        with db_session() as conn:
+            n = conn.execute("SELECT COUNT(*) AS n FROM audit_events WHERE action = 'invite.revoked' AND resource_id = ?", (iid,)).fetchone()["n"]
+        self.assertEqual(n, 1)
+
     def test_gmail_send_rejects_bad_recipient_before_owner_check(self) -> None:
         r = self.client.post("/api/v1/admin/gmail/send", json={"to": "no-at-sign", "subject": "s", "body": "b"}, headers=self.owner)
         self.assertEqual(r.status_code, 400, r.text)
