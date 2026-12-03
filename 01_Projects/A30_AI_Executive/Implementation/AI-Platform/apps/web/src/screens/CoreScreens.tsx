@@ -178,8 +178,8 @@ function BudgetBar({ label, spend, limit, warn, critical }: { label: string; spe
   const color = pct >= critical ? "var(--danger)" : pct >= warn ? "var(--warning)" : "var(--success)";
   return (
     <div style={{ marginBottom: 8 }}>
-      <p style={{ margin: "0 0 4px" }}>{label}: <strong>${spend.toFixed(4)}</strong> / ${limit}</p>
-      <div style={{ height: 6, borderRadius: 3, background: "var(--border)" }}>
+      <p style={{ margin: "0 0 4px" }}>{label}: <strong dir="ltr">${spend.toFixed(4)}</strong> / <bdi dir="ltr">${limit}</bdi></p>
+      <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} style={{ height: 6, borderRadius: 3, background: "var(--border)" }}>
         <div style={{ height: 6, borderRadius: 3, width: pct + "%", background: color, transition: "width .4s" }} />
       </div>
     </div>
