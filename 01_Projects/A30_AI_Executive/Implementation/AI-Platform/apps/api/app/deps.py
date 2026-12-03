@@ -162,3 +162,19 @@ def require_subscriber_scope(ctx: TenantContext = Depends(get_current_context)) 
         raise ApiError(403, "POLICY_DENIED", "Subscriber access required")
     return OwnScope(user_id=ctx.user_id, tenant_id=ctx.tenant_id)
 
+
+CHAT_USER_AREAS = frozenset({"chat", "memory_own"})
+
+
+def require_chat_user_scope(area: str):
+    """S15: a chat_user may use only the chat and own-memory areas; higher tiers are not limited here.
+
+    Not wired onto existing routes yet (see require_subscriber_scope).
+    """
+
+    def _checker(ctx: TenantContext = Depends(get_current_context)) -> TenantContext:
+        if ctx.access_tier == "chat_user" and area not in CHAT_USER_AREAS:
+            raise ApiError(403, "POLICY_DENIED", "Not available for this access tier")
+        return ctx
+
+    return _checker
