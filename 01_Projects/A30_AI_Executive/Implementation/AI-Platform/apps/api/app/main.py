@@ -3467,12 +3467,19 @@ def list_approvals(
             sql += " AND status = ?"
             params.append(status)
         if cursor:
-            sql += " AND created_at < ?"
-            params.append(cursor)
-        sql += " ORDER BY created_at DESC LIMIT ?"
+            # Composite "<created_at>|<id>" cursor so rows sharing a timestamp are not skipped.
+            # A bare timestamp (older clients) still works.
+            c_ts, _, c_id = cursor.partition("|")
+            if c_id:
+                sql += " AND (created_at < ? OR (created_at = ? AND id < ?))"
+                params.extend([c_ts, c_ts, c_id])
+            else:
+                sql += " AND created_at < ?"
+                params.append(c_ts)
+        sql += " ORDER BY created_at DESC, id DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
-    next_cursor = str(rows[limit - 1]["created_at"]) if len(rows) > limit else None
+    next_cursor = f"{rows[limit - 1]['created_at']}|{rows[limit - 1]['id']}" if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
