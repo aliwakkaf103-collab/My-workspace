@@ -82,7 +82,15 @@ function ImageLightbox({ url, filename, onClose }: { url: string; filename: stri
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault(); // handled: the screen-level back-out skips this event
+        onClose();
+      }
+      // The close button is the dialog's only control: keep Tab inside the modal.
+      if (e.key === "Tab") {
+        e.preventDefault();
+        closeRef.current?.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => {
