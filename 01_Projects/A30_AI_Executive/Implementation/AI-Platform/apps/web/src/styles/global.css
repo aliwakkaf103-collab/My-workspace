@@ -1629,6 +1629,13 @@ form[data-busy] button[type="submit"] {
     opacity: 0.45;
   }
 }
+
+/* Keyboard focus must reveal the actions button too; opacity 0 still captures
+   clicks and a focused-but-invisible control fails WCAG focus-visible. */
+.msg-actions-btn:focus-visible {
+  /* Later, same specificity as the :focus-within reveal — must win with !important. */
+  opacity: 1 !important;
+}
 .msg-actions-menu {
   position: absolute;
   top: 28px;
