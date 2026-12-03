@@ -3825,6 +3825,15 @@ def list_skills(request: Request, limit: int = Query(default=100, ge=1, le=200),
 
 @app.post("/api/v1/skills", status_code=201, summary="Propose skill", tags=["Skills"])
 def create_skill(request: Request, body: SkillCreateRequest, ctx: TenantContext = Depends(require_perm("skill:write"))):
+    # PATCH validates manifests, but create accepted any dict: a malformed or
+    # over-privileged manifest (forbidden permissions, unregistered tools,
+    # host-fs access) entered the pipeline and was only caught at test time,
+    # leaving a bad draft that looks ready to test. Validate non-empty
+    # manifests up front; an empty manifest is a valid stub draft.
+    if body.manifest:
+        errs = validate_skill_manifest(body.manifest)
+        if errs:
+            raise ApiError(400, "VALIDATION_ERROR", "; ".join(errs))
     skill_id = str(uuid4())
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
