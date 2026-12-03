@@ -14,7 +14,8 @@ TRANSLATIONS = ROOT / "apps/web/src/i18n/translations.ts"
 class TestEmailLogPanel(unittest.TestCase):
     def test_panel_reads_admin_email_log(self) -> None:
         panel = PANEL.read_text(encoding="utf-8")
-        self.assertIn('apiFetch<{ items: MailDelivery[] }>("/admin/email-log")', panel)
+        self.assertIn("apiFetch<{ deliveries: MailDelivery[] }>", panel)
+        self.assertIn("/admin/email-log/retry-failed", panel)
         self.assertIn('role="alert"', panel)
         for field in ("recipient", "kind", "channel", "status", "created_at"):
             self.assertIn(field, panel)

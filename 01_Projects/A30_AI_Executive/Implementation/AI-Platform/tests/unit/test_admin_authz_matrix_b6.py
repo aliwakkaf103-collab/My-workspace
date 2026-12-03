@@ -70,6 +70,7 @@ class TestAdminAuthzMatrix(unittest.TestCase):
         ("GET", "/api/v1/admin/accounts", None),
         ("GET", "/api/v1/admin/health", None),
         ("GET", "/api/v1/admin/email-log", None),
+        ("POST", "/api/v1/admin/email-log/retry-failed", None),
         ("GET", "/api/v1/admin/invites", None),
         ("POST", "/api/v1/admin/invites", {"note": "x", "max_uses": 1}),
         ("POST", f"/api/v1/admin/invites/{_UUID}/revoke", None),
