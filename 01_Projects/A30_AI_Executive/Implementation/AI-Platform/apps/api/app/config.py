@@ -60,6 +60,14 @@ def validate_security_config(cfg: Settings | None = None) -> None:
     if "*" in origins:
         raise RuntimeError("Wildcard '*' in CORS_ALLOWED_ORIGINS is forbidden when allow_credentials=True.")
 
+    samesite = os.getenv("COOKIE_SAMESITE", s.cookie_samesite).strip().lower()
+    if samesite not in {"lax", "strict", "none"}:
+        # Starlette rejects any other value at set_cookie time, which would turn
+        # every login into a 500 instead of failing at startup.
+        raise RuntimeError("COOKIE_SAMESITE must be 'lax', 'strict', or 'none'.")
+    if samesite == "none" and app_env in {"production", "staging"} and os.getenv("COOKIE_SECURE", "true").lower() in {"0", "false", "no"}:
+        raise RuntimeError("COOKIE_SAMESITE=none requires Secure cookies.")
+
     if app_env in {"production", "staging"}:
         if secret_key in INSECURE_SECRET_KEYS or len(secret_key) < 32:
             raise RuntimeError(
