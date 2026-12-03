@@ -9112,6 +9112,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/conversations/{conversation_id}/share-summary:
+    post:
+      tags:
+      - Conversations
+      summary: Email a summary of this conversation to myself
+      parameters:
+      - required: true
+        schema:
+          title: Conversation Id
+          type: string
+        name: conversation_id
+        in: path
+      responses:
+        '200':
+          description: Summary sent through the available mail channel
+        '404':
+          description: Conversation not found
 components:
   schemas:
     AgentDefinitionApproveRequest:
