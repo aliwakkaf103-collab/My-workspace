@@ -49,6 +49,7 @@ python scripts/coldstart_probe.py                  # قياس زمن الاست�
 3. **نسخة احتياطية يدوية للبيانات (JSON):** `python scripts/backup_export.py backup.json` (مسار H07). لا تُصدّر كلمات المرور ولا الرموز. للنسخ الكامل لقاعدة البيانات راجع `DISASTER_RECOVERY.md`.
 4. **فحص الهجرات قبل النشر:** `python scripts/migration_dryrun_check.py` (مسار H06).
 5. **تشغيل الاختبارات كلها (كل ملف بعملية مستقلة):** `bash scripts/run_tests_isolated.sh` مع ضبط `PYTHONPATH` ليشمل `apps/api` و`apps/worker` و`packages/*`، أو `python scripts/run_tests_isolated.py` (H09).
+   - بديل مقسّم لبيئة بحد زمني قصير للأمر: `bash scripts/run_unit_sharded.sh 4 0` ثم `1` و`2` و`3` (كل أمر يشغّل ربع الملفات بعملية مستقلة لكل ملف، ويطبع سطر SUMMARY ويرجع رمز خروج غير صفري عند أي فشل). المتغير `JOBS` يحدد عدد الملفات المتوازية.
 
 ## عند حدوث مشكلة
 
