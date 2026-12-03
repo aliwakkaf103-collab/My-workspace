@@ -1537,3 +1537,12 @@ form[data-busy] button[type="submit"] {
   border-color: var(--accent, #1d4ed8);
   color: #fff;
 }
+
+/* Conversation list: active row highlight */
+.conv-row-active .conv-row-btn {
+  background: var(--accent-soft, #eef2ff);
+  box-shadow: inset 3px 0 0 var(--accent, #4a5fc1);
+}
+[dir="rtl"] .conv-row-active .conv-row-btn {
+  box-shadow: inset -3px 0 0 var(--accent, #4a5fc1);
+}
