@@ -574,6 +574,7 @@ export function AuditAndAdminScreens({
             <input className="input" style={{ flex: "1 1 140px" }} value={deviceModel} onChange={(e) => setDeviceModel(e.target.value)} placeholder={t("deviceModel")} />
             <Button type="submit">{t("create")}</Button>
           </form>
+          {devices.length === 0 && <p className="muted-text">{t("emptyDevices")}</p>}
           {devices.map((d) => (
             <div key={String(d.id)} style={{ padding: 8, borderBottom: "1px solid var(--border-subtle)" }}>
               <strong dir="auto">{String(d.device_name)}</strong> ({String(d.model)} / {String(d.platform)})
