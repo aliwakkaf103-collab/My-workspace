@@ -1,1 +1,4 @@
 ai_platform.db
+
+tools/probes/node_modules
+tools/probes/out/
