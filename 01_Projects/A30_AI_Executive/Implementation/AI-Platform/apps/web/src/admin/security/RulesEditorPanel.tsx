@@ -101,8 +101,8 @@ export function RulesEditorPanel() {
         <tbody>
           {rules.map((r) => (
             <tr key={r.id}>
-              <td>{r.rule_key}</td>
-              <td>{r.name}</td>
+              <td dir="ltr">{r.rule_key}</td>
+              <td dir="auto">{r.name}</td>
               <td>v{r.version}</td>
               <td>
                 <Badge>{SOC_LABEL_KEYS[r.severity] ? t(SOC_LABEL_KEYS[r.severity]) : r.severity}</Badge>

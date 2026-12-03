@@ -56,7 +56,7 @@ function ImageAttachment({ att }: { att: AttachmentRow }) {
   if (failed || !id) {
     return (
       <span className="msg-attach-doc" dir="auto">
-        <IconFile width={14} height={14} /> {String(att.filename || t("attachmentDoc"))}
+        <IconFile width={14} height={14} /> <bdi dir="auto">{String(att.filename || t("attachmentDoc"))}</bdi>
       </span>
     );
   }
@@ -123,7 +123,7 @@ function DocAttachment({ att }: { att: AttachmentRow }) {
   if (!id) {
     return (
       <span className="msg-attach-doc" dir="auto">
-        <IconFile width={14} height={14} /> {name}
+        <IconFile width={14} height={14} /> <bdi dir="auto">{name}</bdi>
       </span>
     );
   }
@@ -145,7 +145,7 @@ function DocAttachment({ att }: { att: AttachmentRow }) {
   };
   return (
     <button type="button" className="msg-attach-doc msg-attach-doc-btn" dir="auto" onClick={() => void download()} disabled={busy} aria-label={name} title={name}>
-      <IconFile width={14} height={14} /> {name}
+      <IconFile width={14} height={14} /> <bdi dir="auto">{name}</bdi>
     </button>
   );
 }
