@@ -50,5 +50,14 @@ auth_rate_limiter = SlidingWindowRateLimiter(
     window_seconds=60,
 )
 
+# Per-email login throttle: blunts credential stuffing that rotates source IPs
+# (the per-IP auth limiter alone never trips). Counts every password-login
+# attempt for the email, before the credential check, so it also caps
+# user-enumeration timing probes.
+login_email_limiter = SlidingWindowRateLimiter(
+    max_requests=int(os.getenv("LOGIN_EMAIL_RATE_LIMIT_PER_MINUTE", "10")),
+    window_seconds=60,
+)
+
 password_reset_request_limiter = SlidingWindowRateLimiter(max_requests=5, window_seconds=900)
 password_reset_confirm_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=900)
