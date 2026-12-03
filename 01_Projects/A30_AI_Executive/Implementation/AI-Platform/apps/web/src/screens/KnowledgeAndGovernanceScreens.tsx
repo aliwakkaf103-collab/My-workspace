@@ -53,6 +53,10 @@ export function MemoryScreen({
     await saveMemory();
   }
 
+  const visibleMemories = [...memories]
+    .filter((m) => { const f = filter.trim().toLowerCase(); return !f || String(m.subject).toLowerCase().includes(f) || String(m.content).toLowerCase().includes(f); })
+    .sort((a, b) => (a.status === "candidate" ? 0 : 1) - (b.status === "candidate" ? 0 : 1));
+
   return (
     <div style={{ display: "grid", gap: 12 }}>
       {/* Failure keeps the draft, so the banner's retry re-sends exactly what the user typed. */}
@@ -76,10 +80,7 @@ export function MemoryScreen({
         <Badge>{memories.filter((m) => m.status === "candidate").length} {t("memoryCandidatesCount")}</Badge>
         <Badge>{memories.filter((m) => m.status !== "candidate").length} {t("memoryActiveCount")}</Badge>
       </div>
-      {memories.length === 0 ? <p className="muted-text">{t("emptyMemory")}</p> : [...memories]
-        .filter((m) => { const f = filter.trim().toLowerCase(); return !f || String(m.subject).toLowerCase().includes(f) || String(m.content).toLowerCase().includes(f); })
-        .sort((a, b) => (a.status === "candidate" ? 0 : 1) - (b.status === "candidate" ? 0 : 1))
-        .map((m) => (
+      {memories.length === 0 ? <p className="muted-text">{t("emptyMemory")}</p> : visibleMemories.length === 0 ? <p className="muted-text" role="status">{t("memoryNoMatch")}</p> : visibleMemories.map((m) => (
         <div key={String(m.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
           <div>
             <strong dir="auto">{String(m.subject)}</strong>{" "}
