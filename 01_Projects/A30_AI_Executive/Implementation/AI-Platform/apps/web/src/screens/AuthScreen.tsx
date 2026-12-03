@@ -28,6 +28,13 @@ function readResetToken(): string {
 
 type GoogleWindow = Window & { __A30_GOOGLE_TICKET__?: string; __A30_GOOGLE_ERROR__?: string };
 
+/** The Android wrapper appends "A30AndroidApp/<version>" to the WebView user agent.
+ * Google sign-in cannot complete inside the wrapper (the flow leaves the app and the
+ * session lands in the system browser), so the button is hidden there (decision: v1). */
+export function isAndroidAppWebView(): boolean {
+  return typeof navigator !== "undefined" && navigator.userAgent.includes("A30AndroidApp");
+}
+
 export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuthenticated: () => void; sessionExpired?: boolean }) {
   const { t, lang, setLang } = useI18n();
   const [resetToken, setResetToken] = useState(readResetToken);
@@ -286,7 +293,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
             )}
           </form>
 
-          {mode !== "reset" && (
+          {mode !== "reset" && !isAndroidAppWebView() && (
             <div style={{ marginTop: 14 }}>
               <Button type="button" variant="secondary" disabled={loading} onClick={startGoogle} data-testid="google-signin">
                 {mode === "login" ? t("authGoogleSignIn") : t("authGoogleSignUp")}
