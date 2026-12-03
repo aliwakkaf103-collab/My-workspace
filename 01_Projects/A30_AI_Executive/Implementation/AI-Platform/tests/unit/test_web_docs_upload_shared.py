@@ -6,9 +6,11 @@ SRC = (Path(__file__).resolve().parents[2] / "apps/web/src/screens/KnowledgeAndG
 def test_documents_screen_uses_shared_upload_checks():
     body = SRC.split("async function uploadFile(file: File)", 1)[1].split("async function handleFileUpload", 1)[0]
     assert "resolveDocMime(file)" in body and "precheckFile(file, \"document\")" in body
-    assert "uploadDocumentAttachment(projectId, file)" in body
+    # W28: upload goes through the XHR progress wrapper (cancelable), which
+    # calls uploadDocumentAttachment internally.
+    assert "uploadDocumentWithProgress(projectId, file" in body
     assert "String.fromCharCode(bytes[i])" not in body  # no per-byte base64 loop
-    assert body.index("precheckFile") < body.index("uploadDocumentAttachment(projectId")
+    assert body.index("precheckFile") < body.index("uploadDocumentWithProgress(projectId")
 
 
 def test_file_input_restricts_types():

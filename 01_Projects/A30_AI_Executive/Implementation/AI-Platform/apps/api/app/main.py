@@ -172,6 +172,7 @@ from app.quota_api import register_quota_handler
 from app.task_collab_api import register_task_collab
 from app.user_prefs_api import register_user_prefs
 from app.memory_bulk_api import register_memory_bulk
+from app.digest_api import register_digest
 from app.agent_definition_ops import register_agent_definition_ops
 from app.conversation_pins import register_conversation_pins
 from app.services.conversation_retention import register_conversation_retention
@@ -5102,6 +5103,7 @@ register_quota_handler(app)
 register_task_collab(app)
 register_user_prefs(app)
 register_memory_bulk(app)
+register_digest(app)
 register_agent_definition_ops(app)
 register_conversation_pins(app, require_perm=require_perm, ok_response=ok_response, record_audit_event=record_audit_event)
 register_conversation_retention(app, require_tier=require_tier, ok_response=ok_response)
