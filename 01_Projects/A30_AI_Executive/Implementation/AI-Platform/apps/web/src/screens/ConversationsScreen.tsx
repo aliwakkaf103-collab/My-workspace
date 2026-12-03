@@ -193,6 +193,12 @@ export function bubbleTime(iso: unknown, lang: string): string {
   return raw.replace(/\d/g, (ch) => "٠١٢٣٤٥٦٧٨٩"[Number(ch)]);
 }
 
+// Timestamp direction: Arabic runs RTL but the HH:MM clock is LTR, so keep the
+// bubble timestamp on a stable LTR baseline (matches the day-pill behavior).
+export function bubbleTimeDir(lang: string): "ltr" | undefined {
+  return lang === "ar" ? "ltr" : undefined;
+}
+
 // Full date + time shown when a bubble's timestamp is tapped.
 export function bubbleFullTime(iso: unknown, lang: string): string {
   const d = new Date(String(iso || ""));
@@ -1087,6 +1093,7 @@ export function ConversationsScreen({
                       {sources.length > 0 && <MessageSources sources={sources} />}
                       <button
                         type="button"
+                        dir={bubbleTimeDir(lang)}
                         className="msg-time msg-time-btn"
                         title={t("toggleFullTime")}
                         aria-label={t("toggleFullTime")}
