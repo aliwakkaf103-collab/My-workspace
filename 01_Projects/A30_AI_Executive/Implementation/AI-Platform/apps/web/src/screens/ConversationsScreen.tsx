@@ -273,6 +273,15 @@ export function ConversationsScreen({
   const [searchMode, setSearchMode] = useState("text");
   const [searching, setSearching] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  // Reduced motion swaps the flash animation for a static ring; clear it after
+  // a few seconds so the bubble does not stay highlighted forever.
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!highlightId) return;
+    if (typeof window === "undefined" || !window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    highlightTimerRef.current = setTimeout(() => setHighlightId(null), 4000);
+    return () => { if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current); };
+  }, [highlightId]);
   const [unreadDividerId, setUnreadDividerId] = useState<string | null>(null);
   const unreadJumpDoneRef = useRef(false);
   const [msgMenuFor, setMsgMenuFor] = useState<string | null>(null);
@@ -389,14 +398,25 @@ export function ConversationsScreen({
     const prev = draftConvRef.current;
     const next = nextId || "new";
     if (prev === next) return;
+    saveDraft();
+    setContent(draftFor(next));
+    draftConvRef.current = next;
+  }
+
+  // Flush the composer's current text into storage and re-render the rows, so
+  // the list's draft badge reflects it without a conversation switch (Back).
+  function saveDraft() {
+    const prev = draftConvRef.current;
     try {
       const draft = contentRef.current;
       if (draft.trim()) localStorage.setItem(`a30_conv_draft_${prev}`, draft);
       else localStorage.removeItem(`a30_conv_draft_${prev}`);
-      setContent(localStorage.getItem(`a30_conv_draft_${next}`) || "");
       setDraftsVersion((v) => v + 1); // re-render rows so the draft indicator updates
     } catch { /* storage unavailable: drafts simply don't persist */ }
-    draftConvRef.current = next;
+  }
+
+  function draftFor(id: string): string {
+    try { return localStorage.getItem(`a30_conv_draft_${id}`) || ""; } catch { return ""; }
   }
 
   function clearDraft(...ids: (string | null)[]) {
@@ -974,7 +994,7 @@ export function ConversationsScreen({
             </div>
           )}
           <div className="conv-header">
-            <button type="button" className="conv-back" onClick={() => setView("list")}>
+            <button type="button" className="conv-back" onClick={() => { saveDraft(); setView("list"); }}>
               <IconCaret className="conv-back-icon" />
               <span>{t("back")}</span>
             </button>
