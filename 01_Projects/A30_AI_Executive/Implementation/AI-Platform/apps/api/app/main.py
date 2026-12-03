@@ -157,7 +157,7 @@ from app.services.planner import build_execution_plan
 from providers.embeddings import EmbeddingProviderError, cosine_similarity, get_embedding_provider
 from providers.llm import LLMMessage
 from providers.router import ModelRouter
-from worker.documents import DocumentSecurityError, process_document_bytes, validate_uploaded_bytes
+from worker.documents import DocumentSecurityError, process_document_bytes, sanitize_upload_filename, validate_uploaded_bytes
 from domain import AgentState, AutonomyLevel, TaskStatus, TenantContext, validate_agent_transition, validate_task_transition
 from domain.intent import parse_intent
 from policies import contains_secret
@@ -4246,7 +4246,10 @@ def upload_document(
     doc_id = str(uuid4())
     now = utc_now()
     checksum = hashlib.sha256(raw_bytes).hexdigest()
-    storage_key = f"tenants/{ctx.tenant_id}/documents/{doc_id}/{body.filename}"
+    # S23: client-supplied names can carry path segments/control chars; store
+    # only a sanitized basename, capped, before it reaches the DB/storage key.
+    filename = sanitize_upload_filename(body.filename)
+    storage_key = f"tenants/{ctx.tenant_id}/documents/{doc_id}/{filename}"
 
     with db_session(tenant_id=ctx.tenant_id) as conn:
         conn.execute(
@@ -4255,7 +4258,7 @@ def upload_document(
                 (id, tenant_id, project_id, owner_id, filename, storage_key, mime_type, size_bytes, checksum, status, progress_pct, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?)
             """,
-            (doc_id, ctx.tenant_id, body.project_id, ctx.user_id, body.filename, storage_key, body.mime_type, len(raw_bytes), checksum, now, now),
+            (doc_id, ctx.tenant_id, body.project_id, ctx.user_id, filename, storage_key, body.mime_type, len(raw_bytes), checksum, now, now),
         )
         record_audit_event(
             conn,
@@ -4276,7 +4279,7 @@ def upload_document(
             document_id=doc_id,
             raw_bytes=raw_bytes,
             mime_type=body.mime_type,
-            filename=body.filename,
+            filename=filename,
             chunk_size=body.chunk_size,
             chunk_overlap=body.chunk_overlap,
         )
