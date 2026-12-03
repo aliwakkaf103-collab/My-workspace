@@ -2278,6 +2278,24 @@ body[data-drawer-open] .pwa-install-banner {
   }
 }
 
+/* W15: empty states with a next action (additive; W09 below stays last). */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 12px;
+  text-align: center;
+}
+.empty-state-title {
+  margin: 0;
+  color: var(--text-secondary, #5b6475);
+}
+.empty-state-hint {
+  margin: 0;
+  font-size: 13px;
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
