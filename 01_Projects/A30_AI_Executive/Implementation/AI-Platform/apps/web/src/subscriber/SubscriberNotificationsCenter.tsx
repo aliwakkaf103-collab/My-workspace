@@ -57,7 +57,7 @@ export function SubscriberNotificationsCenter() {
         </div>
       }
     >
-      {error && <p className="text-danger">{error}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
       {items.length === 0 && !loading && <span>{t("subNotificationsEmpty")}</span>}
       {items.length > 0 && (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>

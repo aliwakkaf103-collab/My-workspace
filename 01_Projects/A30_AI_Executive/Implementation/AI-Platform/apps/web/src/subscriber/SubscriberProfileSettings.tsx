@@ -53,7 +53,7 @@ export function SubscriberProfileSettings() {
         </Button>
       }
     >
-      {error && <p className="text-danger">{error}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
       {user && (
         <div style={{ marginBottom: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
