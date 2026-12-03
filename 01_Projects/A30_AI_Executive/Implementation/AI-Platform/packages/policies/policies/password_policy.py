@@ -57,3 +57,17 @@ def check_password(password: str, *, email: str = "", display_name: str = "") ->
     if any(len(bit) >= 4 and bit in low for bit in identity_bits):
         reasons.append(CONTAINS_IDENTITY)
     return reasons
+
+
+def check_signup_password(password: str, *, email: str = "") -> list[str]:
+    """S03: the two rules enforced at registration / reset (common list, password contains the email).
+
+    Length and character-class rules stay with the request contract; this only adds
+    ``common_password`` and ``contains_identity`` (full email or its local part, 4+ chars).
+    """
+    reasons = [r for r in check_password(password, email=email) if r in (COMMON_PASSWORD, CONTAINS_IDENTITY)]
+    low = (password or "").lower()
+    addr = (email or "").strip().lower()
+    if addr and addr in low and CONTAINS_IDENTITY not in reasons:
+        reasons.append(CONTAINS_IDENTITY)
+    return reasons

@@ -159,6 +159,7 @@ from worker.documents import DocumentSecurityError, process_document_bytes, vali
 from domain import AgentState, AutonomyLevel, TaskStatus, TenantContext, validate_agent_transition, validate_task_transition
 from domain.intent import parse_intent
 from policies import contains_secret
+from policies.password_policy import check_signup_password
 
 
 @asynccontextmanager
@@ -499,6 +500,8 @@ def _deliver_welcome(email: str, display_name: str, tenant_name: str) -> None:
 @app.post("/api/v1/auth/register", status_code=201, summary="Register user and workspace", tags=["Auth"])
 def register_account(request: Request, background_tasks: BackgroundTasks, body: RegisterRequest):
     email = body.email.strip().lower()
+    if check_signup_password(body.password, email=email):
+        raise ApiError(422, "WEAK_PASSWORD", "Password is too common or contains your email address")
     now = utc_now()
     user_id = str(uuid4())
     tenant_id = str(uuid4())
@@ -1271,9 +1274,11 @@ def confirm_password_reset(request: Request, body: PasswordResetConfirmRequest):
 
         user_id = str(token_row["user_id"])
         conn.set_user_context(user_id)
-        user = conn.execute("SELECT id, status FROM users WHERE id = ?", (user_id,)).fetchone()
+        user = conn.execute("SELECT id, status, email FROM users WHERE id = ?", (user_id,)).fetchone()
         if not user or user["status"] != "active":
             raise ApiError(400, "INVALID_RESET_TOKEN", "The reset link is invalid, expired, or already used")
+        if check_signup_password(body.password, email=str(user["email"] or "")):
+            raise ApiError(422, "WEAK_PASSWORD", "Password is too common or contains your email address")
 
         consumed = conn.execute(
             "UPDATE password_reset_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL AND expires_at > ?",
