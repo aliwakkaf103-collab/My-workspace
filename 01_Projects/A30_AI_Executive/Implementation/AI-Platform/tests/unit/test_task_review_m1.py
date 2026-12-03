@@ -166,7 +166,7 @@ class TestMigration(unittest.TestCase):
     def test_migration_shape(self) -> None:
         root = Path(__file__).resolve().parents[2]
         t = (root / "migrations/versions/0029_task_reviews.py").read_text()
-        self.assertIn('down_revision = "0025_skill_versions"', t)
+        self.assertIn('down_revision = "0028_document_tags"', t)
         self.assertIn("FORCE ROW LEVEL SECURITY", t)
         self.assertIn("GRANT SELECT, INSERT ON task_reviews", t)
         self.assertNotIn("UPDATE", re.findall(r"GRANT [^;]*", t)[0])

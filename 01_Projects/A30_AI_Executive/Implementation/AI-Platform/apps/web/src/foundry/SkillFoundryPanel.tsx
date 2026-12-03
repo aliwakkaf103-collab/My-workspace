@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { apiFetch, friendlyError } from "../api/client";
 import { Badge, Button, ConfirmDialog, StateBanner } from "../components/ui";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
+import { takePendingDraft } from "./pendingDraft";
 import { FoundryError, Plan, SAFE_TOOLS, errorText, parseManifest, sha256Hex, stepStatusKey } from "./foundryUtils";
 
 type Hist = { version_no: number; note: string; created_at: string };
@@ -34,6 +35,20 @@ export function SkillFoundryPanel({ skills, onReload }: { skills: Record<string,
   const [restore, setRestore] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+
+  // Prefill from "Make this a skill" in the chat screen. A draft only: nothing is saved until the user saves.
+  useEffect(() => {
+    const d = takePendingDraft();
+    if (!d) return;
+    setName(d.name);
+    setDesc(String(d.manifest.description || ""));
+    setManifestText(JSON.stringify(d.manifest, null, 2));
+    setSkillName(String(d.manifest.skill_id || d.name));
+    setErrors(d.validation_errors);
+    setValid(d.validation_errors.length === 0);
+    setMsg(t("sfFromChat") + (d.dropped_tools.length ? " " + t("sfDroppedTools").replace("{tools}", d.dropped_tools.join(", ")) : ""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const run = async (fn: () => Promise<void>) => {
     setErr(null);
