@@ -7,6 +7,7 @@ argon2-cffi>=23.1.0
 python-dotenv>=1.0.0
 # Production PostgreSQL / Redis / Alembic dependencies (optional for local SQLite mode):
 psycopg[binary]>=3.2.0
+psycopg-pool>=3.2.0
 sqlalchemy>=2.0.35
 alembic>=1.13.3
 redis>=5.0.8

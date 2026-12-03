@@ -21,6 +21,7 @@ def _capture(monkeypatch, url, env=None):
             return object()
 
     monkeypatch.setattr(app_db, "psycopg", _Fake())
+    monkeypatch.setenv("DB_POOL_ENABLED", "false")
     if env is not None:
         monkeypatch.setenv("DB_CONNECT_TIMEOUT_SECONDS", env)
     else:
