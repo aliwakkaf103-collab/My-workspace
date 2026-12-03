@@ -1,7 +1,7 @@
 name: A30 weekly security digest
 
 # MANUAL ONLY for now (workflow_dispatch). To run weekly, uncomment the schedule
-# below AFTER the secrets named here exist (Monday 06:00 UTC = 09:00 owner local).
+# below AFTER the secrets named here exist (weekly, Monday morning UTC).
 # The script always exits 0 and prints only counters, so a misconfiguration can
 # never storm failure notifications.
 on:

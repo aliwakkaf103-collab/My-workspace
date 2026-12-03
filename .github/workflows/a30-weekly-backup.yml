@@ -4,7 +4,7 @@ name: A30 live database backup (alternative runner)
 # outside GitHub. This workflow exists so the backup can also be produced here
 # on demand, e.g. if that runner is down. It is MANUAL ONLY (workflow_dispatch);
 # uncomment the schedule below only if the external runner is retired (Sunday
-# 03:00 UTC = 06:00 owner local).
+# weekly, off-peak).
 #
 # Safety model (repo is public):
 # - No pull_request trigger exists, so no fork PR can reach these secrets.
