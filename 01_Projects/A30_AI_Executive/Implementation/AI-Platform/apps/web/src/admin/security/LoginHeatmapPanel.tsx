@@ -16,7 +16,7 @@ const HOURS = 24;
  * audit events, split success/failure. Client-side bucketing over the last
  * 100 events (the audit endpoint's page cap). */
 export function LoginHeatmapPanel() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +59,11 @@ export function LoginHeatmapPanel() {
     [grid]
   );
 
-  const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const dayNames = useMemo(() => {
+    const fmt = new Intl.DateTimeFormat(lang === "ar" ? "ar" : "en", { weekday: "short" });
+    // 2024-01-01 was a Monday
+    return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2024, 0, 1 + i)));
+  }, [lang]);
 
   return (
     <section aria-label={t("loginHeatmap")}>
@@ -94,7 +98,7 @@ export function LoginHeatmapPanel() {
                 return (
                   <td
                     key={hour}
-                    title={`${dayNames[weekday]} ${hour}:00 - ${cell.success} ok / ${cell.failed} failed`}
+                    title={`${dayNames[weekday]} ${hour}:00 - ${cell.success} ${t("taskStepOk")} / ${cell.failed} ${t("taskStepFailed")}`}
                     style={{ width: 18, height: 18, background: total ? color : "transparent", border: "1px solid var(--border, #333)" }}
                   />
                 );
