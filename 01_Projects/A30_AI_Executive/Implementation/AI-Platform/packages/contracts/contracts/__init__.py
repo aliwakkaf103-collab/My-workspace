@@ -205,8 +205,26 @@ class TaskCreateRequest(BaseModel):
             raise ValueError("input payload too large (max 64 KB serialized)")
         return v
     deadline_at: str | None = None
-    dependencies: list[str] = Field(default_factory=list)
+    dependencies: list[str] = Field(default_factory=list, max_length=50)
     budget_max_usd: float = Field(default=5.0, gt=0)
+
+    @field_validator("dependencies")
+    @classmethod
+    def _dependencies_valid_unique(cls, v: list[str]) -> list[str]:
+        # task_dependencies has PRIMARY KEY (task_id, depends_on_task_id): a
+        # repeated id used to surface as a 500 integrity error, and a non-UUID
+        # id as a PostgreSQL invalid-uuid 500. Normalize and de-duplicate here.
+        import uuid as _uuid
+
+        out: list[str] = []
+        for item in v:
+            try:
+                norm = str(_uuid.UUID(str(item)))
+            except ValueError:
+                raise ValueError("dependencies must be task UUIDs") from None
+            if norm not in out:
+                out.append(norm)
+        return out
 
 
 class GmailSendRequest(BaseModel):
