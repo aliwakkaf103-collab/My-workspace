@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hmac
+from dataclasses import dataclass
 from typing import Any
 from uuid import uuid4
 
@@ -9,7 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.db import db_session
 from app.envelope import sanitize_request_id
-from app.lockdown import email_allowed
+from app.lockdown import allowed_emails, email_allowed
 from app.security import decode_access_token
 from domain import Role, TenantContext
 from policies import has_permission
@@ -70,7 +71,7 @@ def get_current_context(
         conn.set_user_context(str(user_id))
         row = conn.execute(
             """
-            SELECT tm.role, u.status AS user_status, u.token_version AS token_version, t.status AS tenant_status, u.email AS user_email, u.invited AS user_invited
+            SELECT tm.role, u.status AS user_status, u.token_version AS token_version, t.status AS tenant_status, u.email AS user_email, u.invited AS user_invited, u.access_tier AS access_tier
             FROM tenant_memberships tm
             JOIN users u ON u.id = tm.user_id
             JOIN tenants t ON t.id = tm.tenant_id
@@ -94,6 +95,7 @@ def get_current_context(
         role=Role(row["role"]),
         correlation_id=correlation_id,
         trace_id=trace_id,
+        access_tier=str(row["access_tier"] or "chat_user"),
     )
 
 
@@ -101,6 +103,78 @@ def require_perm(permission: str):
     def _checker(ctx: TenantContext = Depends(get_current_context)) -> TenantContext:
         if not has_permission(ctx.role, permission):
             raise ApiError(403, "POLICY_DENIED", f"Missing required permission: {permission}")
+        return ctx
+
+    return _checker
+
+
+_TIER_RANK = {"chat_user": 0, "subscriber": 1, "super_admin": 2}
+
+
+def require_tier(minimum: str):
+    """S13: dependency that requires at least the given access tier.
+
+    Effective tier = the DB access_tier, except that an account on the platform
+    owner allowlist counts as super_admin. ADR-0002 backfill is undecided, so an
+    owner whose users.access_tier was never promoted must not be locked out of
+    a route that works for them today. Denial uses the existing owner-only
+    403 envelope (POLICY_DENIED, "Owner account only").
+    """
+    if minimum not in _TIER_RANK:
+        raise ValueError(f"unknown access tier: {minimum}")
+
+    def _checker(ctx: TenantContext = Depends(get_current_context)) -> TenantContext:
+        tier = ctx.access_tier if ctx.access_tier in _TIER_RANK else "chat_user"
+        if _TIER_RANK[tier] < _TIER_RANK[minimum]:
+            with db_session() as conn:
+                conn.set_user_context(ctx.user_id)
+                me = conn.execute("SELECT email FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
+            if me and str(me["email"]).strip().lower() in allowed_emails():
+                tier = "super_admin"
+        if _TIER_RANK[tier] < _TIER_RANK[minimum]:
+            raise ApiError(403, "POLICY_DENIED", "Owner account only")
+        return ctx
+
+    return _checker
+
+
+@dataclass(frozen=True)
+class OwnScope:
+    """S14: the caller's own-data scope. Use it to filter subscriber-owned rows by user_id."""
+
+    user_id: str
+    tenant_id: str
+
+    def where(self, column: str = "user_id") -> tuple[str, tuple[str, ...]]:
+        """SQL fragment (starts with ' AND ') and params restricting rows to the caller."""
+        if not column.replace("_", "").replace(".", "").isalnum():
+            raise ValueError("unsafe column name")
+        return f" AND {column} = ?", (self.user_id,)
+
+
+def require_subscriber_scope(ctx: TenantContext = Depends(get_current_context)) -> OwnScope:
+    """S14: subscriber tier or higher, returning an OwnScope so queries stay own-data only.
+
+    Not wired onto existing routes yet: every account is chat_user until the
+    ADR-0002 backfill is decided, so enforcing it would block current users.
+    """
+    if _TIER_RANK.get(ctx.access_tier, 0) < _TIER_RANK["subscriber"]:
+        raise ApiError(403, "POLICY_DENIED", "Subscriber access required")
+    return OwnScope(user_id=ctx.user_id, tenant_id=ctx.tenant_id)
+
+
+CHAT_USER_AREAS = frozenset({"chat", "memory_own"})
+
+
+def require_chat_user_scope(area: str):
+    """S15: a chat_user may use only the chat and own-memory areas; higher tiers are not limited here.
+
+    Not wired onto existing routes yet (see require_subscriber_scope).
+    """
+
+    def _checker(ctx: TenantContext = Depends(get_current_context)) -> TenantContext:
+        if ctx.access_tier == "chat_user" and area not in CHAT_USER_AREAS:
+            raise ApiError(403, "POLICY_DENIED", "Not available for this access tier")
         return ctx
 
     return _checker
