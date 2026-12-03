@@ -210,8 +210,8 @@ class ConversationCreateRequest(BaseModel):
 
 
 class MessageCreateRequest(BaseModel):
-    content: str = Field(min_length=1)
-    attachments: list[dict[str, Any]] = Field(default_factory=list)
+    content: str = Field(min_length=1, max_length=32768)
+    attachments: list[dict[str, Any]] = Field(default_factory=list, max_length=16)
 
     @field_validator("content")
     @classmethod
@@ -226,7 +226,7 @@ class MemoryItemCreateRequest(BaseModel):
     subject: str = Field(min_length=1, max_length=200)
     memory_type: str = Field(pattern=r"^(working|episodic|semantic|procedural|profile)$")
     category: str = Field(default="fact", pattern=r"^(preference|fact|project_context|instruction|reference)$")
-    content: str = Field(min_length=1)
+    content: str = Field(min_length=1, max_length=32768)
     source: str = Field(min_length=1)
     sensitivity: str = Field(default="internal", pattern=r"^(public|internal|confidential|restricted)$")
     confidence: float = Field(default=0.8, ge=0.0, le=1.0)
@@ -291,7 +291,7 @@ class PlanExecuteRequest(BaseModel):
 
 
 class MemoryItemUpdateRequest(BaseModel):
-    content: str | None = Field(default=None, min_length=1)
+    content: str | None = Field(default=None, min_length=1, max_length=32768)
     category: str | None = Field(default=None, pattern=r"^(preference|fact|project_context|instruction|reference)$")
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     resolve_conflict: bool = False
