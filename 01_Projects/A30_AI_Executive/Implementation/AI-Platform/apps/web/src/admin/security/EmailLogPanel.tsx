@@ -107,16 +107,16 @@ export function EmailLogPanel() {
         <tbody>
           {items.map((m) => (
             <tr key={m.id}>
-              <td>{formatDateTime(m.created_at, lang)}</td>
-              <td><bdi dir="ltr">{m.recipient}</bdi></td>
-              <td>
+              <td data-label={t("emailLogWhen")}>{formatDateTime(m.created_at, lang)}</td>
+              <td data-label={t("emailLogRecipient")}><bdi dir="ltr">{m.recipient}</bdi></td>
+              <td data-label={t("emailLogKind")}>
                 <Badge>{m.kind}</Badge>
               </td>
-              <td dir="ltr">{m.channel}</td>
-              <td>
+              <td data-label={t("emailLogChannel")} dir="ltr">{m.channel}</td>
+              <td data-label={t("emailLogStatus")}>
                 <Badge>{m.status === "retried" ? t("emailLogStatusRetried") : statusLabel(t, m.status)}</Badge>
               </td>
-              <td dir="auto">{m.error || ""}</td>
+              <td data-label={t("emailLogError")} dir="auto">{m.error || ""}</td>
             </tr>
           ))}
         </tbody>

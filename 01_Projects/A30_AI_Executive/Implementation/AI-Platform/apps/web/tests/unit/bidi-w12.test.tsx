@@ -21,7 +21,7 @@ describe("W12 mixed-direction text", () => {
     ["admin/security/EmailLogPanel.tsx", '<bdi dir="ltr">{m.recipient}</bdi>'],
     ["attachments/MessageAttachments.tsx", '<bdi dir="auto">{name}</bdi>'],
     ["subscriber/SubscriberDocumentsList.tsx", '<td dir="ltr">{String(doc.mime_type'],
-    ["admin/security/RulesEditorPanel.tsx", '<td dir="ltr">{r.rule_key}</td>'],
+    ["admin/security/RulesEditorPanel.tsx", '<td data-label={t("ruleKey")} dir="ltr">{r.rule_key}</td>'],
     ["screens/ConversationsScreen.tsx", "wrapBidi("],
   ])("%s isolates its identifiers", (file, needle) => {
     expect(src(file)).toContain(needle);
