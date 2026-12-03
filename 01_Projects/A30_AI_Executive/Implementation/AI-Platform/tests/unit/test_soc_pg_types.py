@@ -4,11 +4,19 @@ SQLite tests cannot see that difference, so these tests feed datetime rows (what
 returns) into the SOC worker and assert the bound parameters are JSON-serialisable.
 """
 import json
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
-from worker import soc_agent
+ROOT_DIR = Path(__file__).resolve().parents[2]
+for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
+    pkg_path = str(ROOT_DIR / pkg)
+    if pkg_path not in sys.path:
+        sys.path.insert(0, pkg_path)
+
+from worker import soc_agent  # noqa: E402
 
 
 class _Cur:
