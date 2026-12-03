@@ -285,14 +285,14 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
         <Card>
           <SectionHeader title={t("socEventsTitle")} />
           <form onSubmit={guardedSubmit("soc:handleIngestEvent:2", handleIngestEvent)} style={{ display: "grid", gap: 8, marginBottom: 12 }}>
-            <select className="input" value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>
+            <select className="input" aria-label={t("socEventAssetLabel")} value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>
               <option value="">{t("socSelectAsset")}</option>
               {activeAssets.map((a) => (
                 <option key={String(a.id)} value={String(a.id)}>{String(a.display_name)}</option>
               ))}
             </select>
-            <input className="input" value={eventType} onChange={(e) => setEventType(e.target.value)} placeholder="event_type" required />
-            <input className="input" value={eventSummary} onChange={(e) => setEventSummary(e.target.value)} placeholder={t("socEventSummary")} required />
+            <input className="input" aria-label={t("socEventTypeLabel")} value={eventType} onChange={(e) => setEventType(e.target.value)} placeholder={t("socEventTypeLabel")} dir="ltr" required />
+            <input className="input" aria-label={t("socEventSummary")} value={eventSummary} onChange={(e) => setEventSummary(e.target.value)} placeholder={t("socEventSummary")} required />
             <Button type="submit">{t("socIngestEvent")}</Button>
           </form>
           {events.slice(0, 10).map((ev) => (
