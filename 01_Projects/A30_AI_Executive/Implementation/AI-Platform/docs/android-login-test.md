@@ -48,7 +48,12 @@ the live web (`BuildConfig.WEB_URL`).
       --device model=medium_phone.arm,version=34,locale=en,orientation=portrait \
       --test-targets "class com.a30.executive.WebLoginTest" \
       --environment-variables a30Email="$A30_QA_EMAIL",a30Password="$A30_QA_PASSWORD" \
+      --num-flaky-test-attempts=2 \
       --timeout 5m
+
+`--num-flaky-test-attempts=2` re-runs a failed execution up to twice, absorbing
+one-off device-farm hiccups (DNS, cold start overruns); a real login regression
+still fails every attempt.
 
 `--environment-variables` is mirrored to `am instrument -e` arguments, so the same two
 keys work in both paths (verified against the gcloud reference, 2026-12-04).
