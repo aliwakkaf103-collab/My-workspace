@@ -17,6 +17,7 @@ import { MessageAttachments } from "../attachments/MessageAttachments";
 import {
   buildMessageAttachments,
   classifyFile,
+  precheckFile,
   resolveDocMime,
   precheckFile,
   MAX_IMAGE_BYTES,
