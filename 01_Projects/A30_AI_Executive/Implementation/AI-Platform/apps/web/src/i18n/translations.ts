@@ -899,6 +899,8 @@ export const TRANSLATIONS = {
     pinnedConv: "مثبتة",
     healthWorkerAlarm: "تنبيه: عامل المهام متوقف منذ أكثر من دقيقتين. المهام الجديدة ما رح تشتغل قبل ما يرجع.",
     filterAllStatuses: "كل الحالات",
+    skillRunHistory: "سجل التشغيل",
+    skillRunsEmpty: "لا يوجد تشغيلات بعد لهذه المهارة.",
   },
   en: {
     appTitle: "A30 AI Executive — Command Center",
@@ -1798,6 +1800,8 @@ export const TRANSLATIONS = {
     pinnedConv: "Pinned",
     healthWorkerAlarm: "Alarm: the task worker has been silent for over 2 minutes. New tasks will not run until it recovers.",
     filterAllStatuses: "All statuses",
+    skillRunHistory: "Run history",
+    skillRunsEmpty: "No runs for this skill yet.",
   },
 } as const;
 
