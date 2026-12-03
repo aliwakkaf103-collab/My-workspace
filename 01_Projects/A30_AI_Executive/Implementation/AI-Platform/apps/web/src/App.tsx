@@ -403,7 +403,7 @@ function DashboardApp() {
 
         <main className="main-content" id="main-content" tabIndex={-1}>
           {!online && <StateBanner tone="error" message={t("offlineBanner")} />}
-          {qaMode() && <StateBanner tone="info" message={`QA preview (?qa=${qaMode()}): local to this tab, not real data. Remove ?qa= and reload to exit.`} />}
+          {qaMode() && <StateBanner tone="info" message={t("qaPreviewBanner").replace("{mode}", String(qaMode()))} />}
           {error && <StateBanner tone="error" message={error} onRetry={() => { manualReloadRef.current = true; void loadAll(); }} retryLabel={t("retry")} />}
           {loading && <StateBanner tone="info" message={t("loadingData")} />}
 
