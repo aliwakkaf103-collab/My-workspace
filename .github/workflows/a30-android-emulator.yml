@@ -35,15 +35,14 @@ jobs:
           script: |
             mkdir -p /tmp/shots
             adb install -r app/build/outputs/apk/debug/app-debug.apk | tee /tmp/shots/install.txt
-            PKG=com.a30.executive
-            adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 | tee /tmp/shots/launch.txt
+            adb shell am start -W -n com.a30.executive/.MainActivity | tee /tmp/shots/launch.txt
             sleep 20; adb exec-out screencap -p > /tmp/shots/t20.png
             sleep 25; adb exec-out screencap -p > /tmp/shots/t45.png
             adb shell uiautomator dump /sdcard/ui.xml; adb pull /sdcard/ui.xml /tmp/shots/ui.xml || true
             adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > /tmp/shots/resumed.txt || true
             adb logcat -d > /tmp/shots/logcat_full.txt
             adb logcat -d -s AndroidRuntime:E chromium:E > /tmp/shots/crash.txt
-            adb shell pidof $PKG > /tmp/shots/pid.txt || echo "NOT RUNNING" > /tmp/shots/pid.txt
+            adb shell pidof com.a30.executive > /tmp/shots/pid.txt || echo "NOT RUNNING" > /tmp/shots/pid.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: emulator-shots, path: /tmp/shots }
