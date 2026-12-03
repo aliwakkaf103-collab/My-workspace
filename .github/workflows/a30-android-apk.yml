@@ -34,6 +34,11 @@ jobs:
         run: gradle testDebugUnitTest --stacktrace
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
+      - name: Compile instrumented tests
+        # Compile-only: keeps the espresso-web login test (WebLoginTest) building
+        # on every android push. No emulator/device here, so nothing runs it;
+        # physical-device Firebase runs execute it per docs/android-login-test.md.
+        run: gradle assembleDebugAndroidTest --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: A30-debug-apk
