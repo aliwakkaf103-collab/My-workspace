@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const apiFetch = vi.fn();
 vi.mock("../../src/api/client", async () => {
   const real = await vi.importActual<typeof import("../../src/api/client")>("../../src/api/client");
-  return { ...real, apiFetch: (...a: unknown[]) => apiFetch(...a), friendlyError: () => "ERR" };
+  // W29: I18nProvider loads /users/me/preferences on mount; keep that call out of the per-test mock.
+  const isPrefs = (a: unknown[]) => String(a[0]).startsWith("/users/me/preferences");
+  return { ...real, apiFetch: (...a: unknown[]) => (isPrefs(a) ? Promise.resolve({ pref_lang: null, pref_theme: null, persona_tone: null }) : apiFetch(...a)), friendlyError: () => "ERR" };
 });
 
 import { I18nProvider } from "../../src/i18n/I18nContext";

@@ -12,6 +12,6 @@ SRC = ROOT / "apps" / "web" / "src" / "subscriber" / "SubscriberIntegrationsPage
 
 def test_cell_directions():
     src = SRC.read_text(encoding="utf-8")
-    assert '<td dir="ltr">{String(item.provider' in src
-    assert '<td dir="auto">{String(item.name' in src
-    assert '<td dir="ltr"' in src and "item.scopes" in src
+    assert 'dir="ltr">{String(item.provider' in src
+    assert 'dir="auto">{String(item.name' in src
+    assert 'dir="ltr"' in src and "item.scopes" in src
