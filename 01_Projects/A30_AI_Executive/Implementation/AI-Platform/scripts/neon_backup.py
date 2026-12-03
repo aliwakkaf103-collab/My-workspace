@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Encrypted pg_dump of the live Neon database (read-only on the database).
+
+Usage: neon_backup.py --key-file NEON_API_KEY_FILE --pass-file PASSPHRASE_FILE --out DIR [--pg-bin DIR]
+
+Reads the Neon API key and the passphrase from files (never from argv or env, never printed),
+asks the Neon API for the owner connection URI, runs pg_dump -Fc and writes
+a30-neon-<UTC timestamp>.dump.enc (AES-256-CBC, pbkdf2) plus prints size, table count and sha256.
+Decrypt: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in X.enc -out X.dump -pass file:PASS
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+from datetime import datetime, timezone
+
+ORG = "org-mute-pond-00980472"
+PROJECT = "proud-frog-96448138"
+BRANCH = "br-proud-flower-bb58us5p"  # main
+DATABASE = "a30_ai_platform_migrated"
+ROLE = "a30_app"
+
+
+def neon(key: str, path: str) -> dict:
+    req = urllib.request.Request("https://console.neon.tech/api/v2" + path,
+                                 headers={"Authorization": "Bearer " + key, "Accept": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=60))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--key-file", required=True)
+    ap.add_argument("--pass-file", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--pg-bin", default="")
+    a = ap.parse_args()
+    key = open(a.key_file).read().strip()
+    env = dict(os.environ)
+    if a.pg_bin:
+        env["PATH"] = a.pg_bin + os.pathsep + env["PATH"]
+    uri = neon(key, f"/projects/{PROJECT}/connection_uri?branch_id={BRANCH}&database_name={DATABASE}&role_name={ROLE}")["uri"]
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%MZ")
+    os.makedirs(a.out, exist_ok=True)
+    raw = os.path.join(a.out, f"a30-neon-{stamp}.dump")
+    enc = raw + ".enc"
+    r = subprocess.run(["pg_dump", "-Fc", "--no-owner", "--no-acl", "-f", raw, uri], capture_output=True, text=True, env=env, timeout=600)
+    if r.returncode != 0:
+        print("pg_dump failed:", r.stderr.replace(uri, "<uri>")[-400:], file=sys.stderr)
+        return 1
+    lst = subprocess.run(["pg_restore", "-l", raw], capture_output=True, text=True, env=env).stdout
+    tables = sum(1 for l in lst.splitlines() if " TABLE DATA " in l)
+    subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-salt", "-in", raw, "-out", enc,
+                    "-pass", "file:" + a.pass_file], check=True)
+    sha = hashlib.sha256(open(enc, "rb").read()).hexdigest()
+    os.remove(raw)
+    print(json.dumps({"file": enc, "bytes": os.path.getsize(enc), "table_data_entries": tables, "sha256": sha}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
