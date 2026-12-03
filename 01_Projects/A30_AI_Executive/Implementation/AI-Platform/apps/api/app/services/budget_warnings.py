@@ -34,8 +34,8 @@ def check_tenant_budget(conn: Any, tenant_id: str, *, now: datetime | None = Non
         return {"tenant_id": tenant_id, "skipped": "no_limit"}
     spend = float(
         conn.execute(
-            "SELECT COALESCE(SUM(cost_usd), 0) AS total FROM usage_records WHERE tenant_id = ? AND created_at >= ?",
-            (tenant_id, month_start),
+            "SELECT COALESCE(SUM(cost_usd), 0) AS total FROM usage_records WHERE tenant_id = ? AND created_at >= ? AND is_actual = ?",
+            (tenant_id, month_start, True if conn.dialect == "postgresql" else 1),
         ).fetchone()["total"]
     )
     pct = (spend / limit) * 100.0
