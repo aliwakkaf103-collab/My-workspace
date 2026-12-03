@@ -171,6 +171,7 @@ from app.dead_letter_api import register_dead_letter
 from app.quota_api import register_quota_handler
 from app.agent_definition_ops import register_agent_definition_ops
 from app.documents_tags import register_document_tags
+from app.wave8_routes import register_wave8
 from worker.skill_foundry import coded_errors
 from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
 from providers.tool_gateway import ProductionToolGateway
@@ -5087,6 +5088,7 @@ register_dead_letter(app)
 register_quota_handler(app)
 register_agent_definition_ops(app)
 register_document_tags(app)
+register_wave8(app)
 
 
 @app.get("/api/v1/integrations/providers", summary="List supported OAuth 2.0 providers and allowed scopes", tags=["Integrations"])

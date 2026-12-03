@@ -8679,9 +8679,82 @@ paths:
           minimum: 1
           default: 50
           title: Limit
+  /api/v1/contacts/import:
+    post:
+      tags:
+      - Contacts
+      summary: Import contacts from CSV text (bounded)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      security:
+      - HTTPBearer: []
       responses:
         '200':
           description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema: {}
+        '413':
+          description: Too large
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/documents/{document_id}/reindex:
+    post:
+      tags:
+      - Documents
+      summary: Re-index a document from its stored chunks
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - HTTPBearer: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema: {}
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: {}
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema: {}
+        '413':
+          description: Too large
+          content:
+            application/json:
+              schema: {}
+        '502':
+          description: Upstream error
           content:
             application/json:
               schema: {}
@@ -8693,6 +8766,42 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
         '403':
           description: Forbidden / CSRF
+  /api/v1/knowledge/citations:
+    get:
+      tags:
+      - Knowledge
+      summary: Document passages for a question, with the full source chunk
+      parameters:
+      - name: query
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: document_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - HTTPBearer: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
           content:
             application/json:
               schema:
@@ -8705,6 +8814,21 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
         '500':
           description: Internal Error
+  /api/v1/onboarding:
+    get:
+      tags:
+      - Account
+      summary: Onboarding checklist status for the caller
+      security:
+      - HTTPBearer: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
           content:
             application/json:
               schema:

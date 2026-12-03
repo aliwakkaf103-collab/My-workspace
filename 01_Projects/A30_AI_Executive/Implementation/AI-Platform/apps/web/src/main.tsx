@@ -1,7 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
 import "./styles/global.css";
+import "./styles/wave8.css";
+import { Wave8Root } from "./wave8/Root";
 import { initializePostHog } from "./analytics";
 import { registerServiceWorker } from "./pwa/registerServiceWorker";
 
@@ -37,7 +38,7 @@ async function bootstrap() {
   await initializePostHog();
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <App />
+      <Wave8Root />
     </React.StrictMode>,
   );
 }
