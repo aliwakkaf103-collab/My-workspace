@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, Request
 
 from app.db import db_session
-from app.deps import ApiError, TenantContext
+from app.deps import ApiError, TenantContext, require_chat_user_scope
 from app.helpers import record_audit_event, require_uuid
 
 FSI, PDI = "\u2068", "\u2069"  # first-strong isolate, pop directional isolate
@@ -45,7 +45,7 @@ def build_summary(title: str, messages: list[Any]) -> str:
 
 
 def register_share_summary(app: FastAPI, *, require_perm, ok_response) -> None:
-    @app.post("/api/v1/conversations/{conversation_id}/share-summary", summary="Email a summary of this conversation to myself", tags=["Conversations"])
+    @app.post("/api/v1/conversations/{conversation_id}/share-summary", summary="Email a summary of this conversation to myself", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
     def share_summary(
         request: Request,
         conversation_id: str,

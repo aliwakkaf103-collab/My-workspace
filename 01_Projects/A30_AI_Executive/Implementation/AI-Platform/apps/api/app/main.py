@@ -39,7 +39,7 @@ from app.config import settings, validate_security_config
 from app.email import is_email_configured, send_password_reset_email  # noqa: F401  (import names kept patchable for tests)
 from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
 from app.db import close_pools, db_session, init_db
-from app.deps import ApiError, get_current_context, require_perm, require_tier, verify_csrf_if_cookie_auth
+from app.deps import ApiError, get_current_context, require_chat_user_scope, require_perm, require_tier, verify_csrf_if_cookie_auth
 from app.envelope import build_openapi_schema, error_response, get_request_id, ok_response, sanitize_request_id
 from app.lockdown import allowed_emails, email_allowed, lockdown_enabled
 from app.tiers import set_access_tier
@@ -2710,7 +2710,7 @@ def retry_task(
 # ============================================================
 # Conversations & Messages
 # ============================================================
-@app.get("/api/v1/conversations", summary="List conversations", tags=["Conversations"])
+@app.get("/api/v1/conversations", summary="List conversations", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def list_conversations(
     request: Request,
     project_id: str | None = None,
@@ -2786,7 +2786,7 @@ def _expand_search_query(query: str) -> list[str]:
     return parse_expansion(resp.content)
 
 
-@app.get("/api/v1/conversations/search", summary="Search conversations by title and content", tags=["Conversations"])
+@app.get("/api/v1/conversations/search", summary="Search conversations by title and content", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def search_conversations_endpoint(
     request: Request,
     q: str = Query(min_length=1, max_length=200),
@@ -2818,7 +2818,7 @@ def _mark_conversation_read(conn, tenant_id: str, user_id: str, conversation_id:
         )
 
 
-@app.post("/api/v1/conversations/{conversation_id}/read", summary="Mark a conversation read for the current user", tags=["Conversations"])
+@app.post("/api/v1/conversations/{conversation_id}/read", summary="Mark a conversation read for the current user", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def mark_conversation_read(
     request: Request,
     conversation_id: str,
@@ -2834,7 +2834,7 @@ def mark_conversation_read(
     return ok_response(request, {"conversation_id": conversation_id, "last_read_at": now})
 
 
-@app.post("/api/v1/conversations", status_code=201, summary="Create conversation", tags=["Conversations"])
+@app.post("/api/v1/conversations", status_code=201, summary="Create conversation", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def create_conversation(
     request: Request,
     body: ConversationCreateRequest,
@@ -2855,7 +2855,7 @@ def create_conversation(
     return ok_response(request, {"id": conv_id, "project_id": body.project_id, "title": body.title, "created_at": now}, status_code=201)
 
 
-@app.get("/api/v1/conversations/{conversation_id}/messages", summary="List conversation messages", tags=["Conversations"])
+@app.get("/api/v1/conversations/{conversation_id}/messages", summary="List conversation messages", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def list_messages(
     request: Request,
     conversation_id: str,
@@ -2905,7 +2905,7 @@ def list_messages(
 _EXPORT_MESSAGE_CAP = 2000
 
 
-@app.get("/api/v1/conversations/{conversation_id}/export", summary="Export one conversation as Markdown or JSON", tags=["Conversations"])
+@app.get("/api/v1/conversations/{conversation_id}/export", summary="Export one conversation as Markdown or JSON", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def export_conversation(
     request: Request,
     conversation_id: str,
@@ -3454,7 +3454,7 @@ class ConversationRenameRequest(BaseModel):
     title: str = Field(min_length=1, max_length=200)
 
 
-@app.patch("/api/v1/conversations/{conversation_id}", summary="Rename conversation", tags=["Conversations"])
+@app.patch("/api/v1/conversations/{conversation_id}", summary="Rename conversation", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def rename_conversation(
     request: Request,
     conversation_id: str,
@@ -3476,7 +3476,7 @@ def rename_conversation(
     return ok_response(request, {"id": conversation_id, "title": title})
 
 
-@app.post("/api/v1/chat/transcribe", summary="Transcribe a voice note to text", tags=["Conversations"])
+@app.post("/api/v1/chat/transcribe", summary="Transcribe a voice note to text", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def transcribe_voice(
     request: Request,
     body: VoiceTranscribeRequest,
@@ -3517,7 +3517,7 @@ def _voice_slot():
         _VOICE_SLOTS.release()
 
 
-@app.post("/api/v1/chat/tts", summary="Speak text aloud (WAV audio)", tags=["Conversations"])
+@app.post("/api/v1/chat/tts", summary="Speak text aloud (WAV audio)", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def speak_reply(
     request: Request,
     body: VoiceTtsRequest,
@@ -3555,7 +3555,7 @@ def _sniff_image_mime(raw: bytes) -> str | None:
     return None
 
 
-@app.post("/api/v1/chat/attachments", status_code=201, summary="Upload an image for a chat message", tags=["Conversations"])
+@app.post("/api/v1/chat/attachments", status_code=201, summary="Upload an image for a chat message", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def upload_chat_attachment(
     request: Request,
     body: ChatAttachmentUploadRequest,
@@ -3594,7 +3594,7 @@ def upload_chat_attachment(
     )
 
 
-@app.get("/api/v1/chat/attachments/{attachment_id}", summary="Download a chat image", tags=["Conversations"])
+@app.get("/api/v1/chat/attachments/{attachment_id}", summary="Download a chat image", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def get_chat_attachment(
     request: Request,
     attachment_id: str,
@@ -3619,7 +3619,7 @@ def get_chat_attachment(
     )
 
 
-@app.delete("/api/v1/conversations/{conversation_id}", summary="Delete conversation and its messages", tags=["Conversations"])
+@app.delete("/api/v1/conversations/{conversation_id}", summary="Delete conversation and its messages", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def delete_conversation(
     request: Request,
     conversation_id: str,
@@ -3652,7 +3652,7 @@ def delete_conversation(
     return ok_response(request, {"id": conversation_id, "deleted": True})
 
 
-@app.post("/api/v1/conversations/{conversation_id}/messages", status_code=202, summary="Post message", tags=["Conversations"])
+@app.post("/api/v1/conversations/{conversation_id}/messages", status_code=202, summary="Post message", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def post_message(
     request: Request,
     conversation_id: str,
@@ -3749,7 +3749,7 @@ def post_message(
 # ============================================================
 # Memory
 # ============================================================
-@app.get("/api/v1/memory/search", summary="Search memory items", tags=["Memory"])
+@app.get("/api/v1/memory/search", summary="Search memory items", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
 def search_memory(
     request: Request,
     subject: str | None = Query(default=None, max_length=200),
@@ -3781,7 +3781,7 @@ def search_memory(
     return ok_response(request, {"items": rows, "next_cursor": None})
 
 
-@app.get("/api/v1/memory/export", summary="Export my memory as JSON", tags=["Memory"])
+@app.get("/api/v1/memory/export", summary="Export my memory as JSON", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
 def export_memory_items(
     request: Request,
     ctx: TenantContext = Depends(require_perm("memory:read")),
@@ -3792,7 +3792,7 @@ def export_memory_items(
     return ok_response(request, payload)
 
 
-@app.post("/api/v1/memory/items", status_code=201, summary="Create memory item", tags=["Memory"])
+@app.post("/api/v1/memory/items", status_code=201, summary="Create memory item", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
 def create_memory_item(
     request: Request,
     body: MemoryItemCreateRequest,
@@ -3878,7 +3878,7 @@ def create_memory_item(
     )
 
 
-@app.post("/api/v1/memory/auto-curate", summary="Auto-curate pending memory candidates", tags=["Memory"])
+@app.post("/api/v1/memory/auto-curate", summary="Auto-curate pending memory candidates", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
 def auto_curate_memory(request: Request, ctx: TenantContext = Depends(require_perm("memory:approve"))):
     """Sweep every queued candidate through automatic curation: clear facts go
     active, duplicates/noise are rejected, and only genuine conflicts or
@@ -3905,7 +3905,7 @@ def auto_curate_memory(request: Request, ctx: TenantContext = Depends(require_pe
     return ok_response(request, {"processed": len(rows), **summary, "items": details, "has_more": has_more})
 
 
-@app.post("/api/v1/memory/items/{item_id}/approve", summary="Approve or reject memory item", tags=["Memory"])
+@app.post("/api/v1/memory/items/{item_id}/approve", summary="Approve or reject memory item", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
 def approve_memory_item(
     request: Request,
     item_id: str,
@@ -3957,7 +3957,7 @@ def approve_memory_item(
     return ok_response(request, {"id": item_id, "status": body.decision, "reviewed_at": now})
 
 
-@app.delete("/api/v1/memory/items/{item_id}", summary="Delete memory item", tags=["Memory"])
+@app.delete("/api/v1/memory/items/{item_id}", summary="Delete memory item", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
 def delete_memory_item(request: Request, item_id: str, ctx: TenantContext = Depends(require_perm("memory:delete"))):
     item_id = require_uuid(item_id, "item_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
@@ -4618,7 +4618,7 @@ def get_prometheus_metrics():
     return PlainTextResponse(metrics.to_prometheus_text(), media_type="text/plain; version=0.0.4")
 
 
-@app.patch("/api/v1/memory/items/{item_id}", summary="Update or merge memory item", tags=["Memory"])
+@app.patch("/api/v1/memory/items/{item_id}", summary="Update or merge memory item", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
 def update_memory_item(
     request: Request,
     item_id: str,
