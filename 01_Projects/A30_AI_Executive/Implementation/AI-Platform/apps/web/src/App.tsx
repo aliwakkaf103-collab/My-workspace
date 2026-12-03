@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { SESSION_EXPIRED_EVENT } from "./api/sessionExpiry";
+import { BootRetry } from "./components/BootRetry";
 import { apiFetch, ApiList, clearAuthTokens, friendlyError, ApiClientError, clearSessionHint, hasSessionHint } from "./api/client";
 import { StateBanner, Button } from "./components/ui";
 import { ChunkBoundary } from "./components/lazy";
@@ -38,6 +39,7 @@ function DashboardApp() {
   const { t, lang } = useI18n();
   const [authenticated, setAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
+  const [bootFailed, setBootFailed] = useState(false);
   const [screen, setScreen] = useState<ScreenId>("conversations") // fresh launch = a new empty chat (the home face);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [chatResetKey, setChatResetKey] = useState(0);
@@ -206,6 +208,9 @@ function DashboardApp() {
         // so the next boot skips straight to the login screen. Network errors
         // keep the hint so the next visit retries.
         if (err instanceof ApiClientError && err.status === 401) clearSessionHint();
+        // Network failure with a saved session (offline, free-tier cold start):
+        // offer a retry instead of dropping a signed-in user on the login form.
+        if (err instanceof ApiClientError && err.code === "NETWORK_ERROR" && hasSessionHint()) setBootFailed(true);
         setAuthenticated(false);
       } finally {
         setCheckingSession(false);
@@ -320,6 +325,8 @@ function DashboardApp() {
       </div>
     );
   }
+
+  if (!authenticated && bootFailed) return <BootRetry onRetry={() => window.location.reload()} />;
 
   if (!authenticated) {
     return <AuthScreen onAuthenticated={() => setAuthenticated(true)} />;
