@@ -1142,7 +1142,7 @@ export function ConversationsScreen({
               )}
             </div>
           )}
-          <div className="conv-messages" ref={messagesRef} onScroll={handleMessagesScroll} role="log" aria-live="polite" aria-label={t("messageLog")}>
+          <div className="conv-messages" ref={messagesRef} onScroll={handleMessagesScroll} role="log" aria-live="polite" aria-atomic="false" aria-relevant="additions" aria-label={t("messageLog")}>
             {messagesError ? (
               <div className="conv-load-fail" role="alert">
                 <p>{t("loadMessagesFailed")}</p>
