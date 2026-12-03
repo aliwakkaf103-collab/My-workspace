@@ -1775,6 +1775,7 @@ form[data-busy] button[type="submit"] {
 }
 .conv-search-clear:hover {
   color: var(--text);
+}
 
 /* Unread badge on conversation rows */
 .conv-unread {
