@@ -18,6 +18,7 @@ import {
 import { PwaInstallPrompt } from "./pwa/InstallPrompt";
 import { TranslationKey } from "./i18n/translations";
 import { qaItems, qaMode } from "./qaPreview";
+import { SCREEN_TITLE_KEY, documentTitleFor } from "./screenTitle";
 import { purgeDrafts, setDraftScope } from "./drafts";
 
 // Old builds stored drafts under unscoped keys shared by every account on this
@@ -29,30 +30,6 @@ import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
 const SubscriberPanels = React.lazy(() => import("./subscriber").then((m) => ({ default: m.SubscriberPanels })));
 const SocSecurityScreen = React.lazy(() => import("./screens/SocSecurityScreen").then((m) => ({ default: m.SocSecurityScreen })));
 const AdminSecurityPanels = React.lazy(() => import("./admin/security").then((m) => ({ default: m.AdminSecurityPanels })));
-
-const SCREEN_TITLE_KEY: Record<ScreenId, TranslationKey> = {
-  dashboard: "navDashboard",
-  mySpace: "navMySpace",
-  projects: "navProjects",
-  conversations: "navConversations",
-  history: "navChatHistory",
-  tasks: "navTasks",
-  agents: "navAgents",
-  memory: "navMemory",
-  knowledge: "navKnowledge",
-  toolsApprovals: "navToolsApprovals",
-  budgets: "navBudgets",
-  soc: "navSoc",
-  audit: "navAudit",
-  notifications: "navNotifications",
-  admin: "navAdmin",
-  account: "navAccount",
-  preferences: "navPreferences",
-};
-
-function screenTitleKeyFor(id: ScreenId): TranslationKey {
-  return SCREEN_TITLE_KEY[id];
-}
 
 function DashboardApp() {
   const { t, lang } = useI18n();
@@ -258,11 +235,7 @@ function DashboardApp() {
 
   // Tab/PWA title follows the screen, so history and the app switcher say where you are.
   useEffect(() => {
-    if (!authenticated) {
-      document.title = `A30 — ${t("appShortTitle")}`;
-      return;
-    }
-    document.title = `${t(screenTitleKeyFor(screen))} · A30`;
+    document.title = documentTitleFor(authenticated, screen, t);
   }, [authenticated, screen, t]);
 
   // Connectivity: show a banner while offline, and refresh data when it returns.
