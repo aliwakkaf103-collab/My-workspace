@@ -5,6 +5,16 @@ import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/u
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 
+// Memory category badges reuse the same keys as the category <select>; the
+// raw backend value stays as the fallback for any new category.
+const MEMORY_CATEGORY_KEYS: Record<string, TranslationKey> = {
+  fact: "memoryCatFact",
+  preference: "memoryCatPreference",
+  project_context: "memoryCatProjectContext",
+  instruction: "memoryCatInstruction",
+  reference: "memoryCatReference",
+};
+
 export function MemoryScreen({
   projectId,
   memories,
@@ -84,7 +94,7 @@ export function MemoryScreen({
         <div key={String(m.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
           <div style={{ flex: "1 1 200px", minWidth: 0, overflowWrap: "anywhere" }}>
             <strong dir="auto">{String(m.subject)}</strong>{" "}
-            <Badge>{String(m.category || m.memory_type)}</Badge>{" "}
+            <Badge>{MEMORY_CATEGORY_KEYS[String(m.category || m.memory_type)] ? t(MEMORY_CATEGORY_KEYS[String(m.category || m.memory_type)]) : String(m.category || m.memory_type)}</Badge>{" "}
             <Badge>{m.status === "candidate" ? t("memoryPendingApproval") : t("memoryActiveLabel")}</Badge>
             {m.source === "chat-extraction" && <Badge>{t("memoryFromChat")}</Badge>}
             {(() => { const prov = m.provenance as Record<string, unknown> | undefined; const cur = prov?.auto_curation as Record<string, unknown> | undefined; return cur ? <span title={cur.reason ? `${t("memoryCurationReason")}: ${String(cur.reason)}` : undefined}><Badge>{t("memoryAutoCurated")}: {String(cur.decision)}</Badge></span> : null; })()}
