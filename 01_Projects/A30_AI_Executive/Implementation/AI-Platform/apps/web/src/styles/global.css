@@ -723,6 +723,15 @@ a {
     max-width: 34vw;
   }
 
+  /* iOS Safari zooms the page when a focused field is under 16px and does not
+     zoom back out; keep every text control at 16px on phones. */
+  .input,
+  .select,
+  .textarea,
+  .project-pill {
+    font-size: 16px;
+  }
+
   .sidebar {
     position: fixed;
     inset-block: 0;
