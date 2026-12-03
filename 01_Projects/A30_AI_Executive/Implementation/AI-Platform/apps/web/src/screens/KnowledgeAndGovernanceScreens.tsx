@@ -8,6 +8,7 @@ import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { SkillFoundryPanel } from "./SkillFoundryPanel";
+import { MemoryBulkDecideBar } from "./MemoryBulkDecideBar";
 import { isPinned, setExpiry, setPinned, tomorrowInput } from "./memoryPinExpiry";
 import { HealthPanel } from "../admin/HealthPanel";
 import { UsageChart, DailyPoint, MonthlyPoint } from "../components/UsageChart";
@@ -140,6 +141,7 @@ export function MemoryScreen({
         <Badge>{memories.filter((m) => m.status === "candidate").length} {t("memoryCandidatesCount")}</Badge>
         <Badge>{memories.filter((m) => m.status !== "candidate").length} {t("memoryActiveCount")}</Badge>
       </div>
+      <MemoryBulkDecideBar candidates={visibleMemories.filter((m) => m.status === "candidate")} onDone={onReload} onError={setError} />
       {memories.length === 0 ? (loading ? <SkeletonList /> : <EmptyState message={t("emptyMemory")} />) : visibleMemories.length === 0 ? <p className="muted-text" role="status">{t("memoryNoMatch")}</p> : visibleMemories.map((m) => (
         <div key={String(m.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
           <div style={{ flex: "1 1 200px", minWidth: 0, overflowWrap: "anywhere" }}>
