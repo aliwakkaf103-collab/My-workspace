@@ -38,6 +38,7 @@ from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if
 from app.envelope import build_openapi_schema, error_response, ok_response
 from app.lockdown import allowed_emails, email_allowed, lockdown_enabled
 from app.helpers import (
+    json_param,
     dump_model,
     is_past,
     enqueue_outbox_event,
@@ -4094,7 +4095,7 @@ def update_skill(
         if not row:
             raise ApiError(404, "NOT_FOUND", "Skill not found")
         desc = body.description if body.description is not None else row["description"]
-        manifest_val = json.dumps(body.manifest, ensure_ascii=False) if body.manifest is not None else row["manifest"]
+        manifest_val = json.dumps(body.manifest, ensure_ascii=False) if body.manifest is not None else json_param(row["manifest"])
         status = body.approval_status if body.approval_status is not None else row["approval_status"]
         conn.execute(
             "UPDATE skills SET description = ?, manifest = ?, changelog = ?, approval_status = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
