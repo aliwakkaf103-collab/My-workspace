@@ -590,7 +590,7 @@ export function AuditAndAdminScreens({
             })}
             style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
           >
-            <input className="input" style={{ flex: "1 1 180px" }} aria-label={t("deviceName")} value={deviceName} onChange={(e) => setDeviceName(e.target.value)} placeholder={t("deviceName")} />
+            <input className="input" required style={{ flex: "1 1 180px" }} aria-label={t("deviceName")} value={deviceName} onChange={(e) => setDeviceName(e.target.value)} placeholder={t("deviceName")} />
             <input className="input" style={{ flex: "1 1 140px" }} aria-label={t("deviceModel")} value={deviceModel} onChange={(e) => setDeviceModel(e.target.value)} placeholder={t("deviceModel")} />
             <Button type="submit">{t("create")}</Button>
           </form>
