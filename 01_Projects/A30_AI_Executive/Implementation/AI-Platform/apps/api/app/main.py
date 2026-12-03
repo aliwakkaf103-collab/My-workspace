@@ -2814,6 +2814,8 @@ def list_messages(
     conversation_id: str,
     cursor: int | None = None,
     limit: int = Query(default=25, ge=1, le=100),
+    tail: bool = False,
+    before: int | None = None,
     ctx: TenantContext = Depends(require_perm("conversation:read")),
 ):
     conversation_id = require_uuid(conversation_id, "conversation_id")
@@ -2821,6 +2823,23 @@ def list_messages(
         conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
         if not conv:
             raise ApiError(404, "NOT_FOUND", "Conversation not found")
+
+        if tail or before is not None:
+            # Newest-first page, returned oldest-first. `before` pages toward older messages.
+            tq = "SELECT * FROM messages WHERE tenant_id = ? AND conversation_id = ?"
+            tparams: list[Any] = [ctx.tenant_id, conversation_id]
+            if before is not None:
+                tq += " AND sequence_no < ?"
+                tparams.append(before)
+            tq += " ORDER BY sequence_no DESC LIMIT ?"
+            tparams.append(limit + 1)
+            trows = [dict(r) for r in conn.execute(tq, tparams).fetchall()]
+            more_before = len(trows) > limit
+            page = list(reversed(trows[:limit]))
+            for row in page:
+                row["attachments"] = parse_json_field(row.get("attachments"), default=[])
+            prev_cursor = str(page[0]["sequence_no"]) if more_before and page else None
+            return ok_response(request, {"items": page, "next_cursor": None, "prev_cursor": prev_cursor})
 
         query = "SELECT * FROM messages WHERE tenant_id = ? AND conversation_id = ?"
         params: list[Any] = [ctx.tenant_id, conversation_id]

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { wrapBidi } from "../components/bidi";
 import { isEscapeDismiss, isPlainEnterSubmit } from "../components/keys";
 import { findMarks } from "./searchMarks";
-import { apiFetch, apiFetchBlob, ApiList, friendlyError } from "../api/client";
+import { apiFetch, apiFetchBlob, ApiClientError, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { FailedSendActions } from "./FailedSendActions";
 import { scrollTopAfterPrepend, scrolledUpMoreThanScreen, type ScrollSnapshot } from "./chatScroll";
@@ -433,13 +433,16 @@ export function ConversationsScreen({
   }, [query, projectId, t]);
 
   async function loadMessages(id: string): Promise<Row[]> {
-    const all: Row[] = [];
-    let cursor: string | null = null;
+    // Newest messages first (tail), then older pages, so long chats never miss the latest.
+    let all: Row[] = [];
+    let before: string | null = null;
     for (let page = 0; page < 5; page += 1) {
-      const res: ApiList = await apiFetch<ApiList>(`/conversations/${id}/messages?limit=100${cursor ? `&cursor=${cursor}` : ""}`);
-      all.push(...res.items);
-      if (!res.next_cursor) break;
-      cursor = res.next_cursor;
+      const res: ApiList & { prev_cursor?: string | null } = await apiFetch<ApiList & { prev_cursor?: string | null }>(
+        `/conversations/${id}/messages?limit=100&tail=true${before ? `&before=${before}` : ""}`,
+      );
+      all = [...res.items, ...all];
+      if (!res.prev_cursor) break;
+      before = res.prev_cursor;
     }
     return all;
   }
@@ -583,6 +586,14 @@ export function ConversationsScreen({
       void markRead(id, unread > 0);
     } catch (err) {
       if (seq !== openSeqRef.current) return;
+      if (err instanceof ApiClientError && err.status === 404) {
+        // Stale id (deleted, or left over from another account): drop it and go back to the list.
+        setSelectedId("");
+        setMessages([]);
+        setMessagesError(false);
+        setView("list");
+        return;
+      }
       // Never leave the previous conversation's messages under this title.
       setMessages([]);
       setMessagesError(true);
