@@ -1624,6 +1624,10 @@ form[data-busy] button[type="submit"] {
 .msg-day {
   align-self: center;
   margin: 8px 0 2px;
+  /* Keep the date pill pinned while its day's messages scroll under it. */
+  position: sticky;
+  top: 4px;
+  z-index: 2;
 }
 .msg-day-label {
   display: inline-block;
