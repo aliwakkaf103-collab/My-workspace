@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 from app.db import DBConnection
-from app.helpers import iso_ts, parse_json_field
+from app.helpers import is_past, iso_ts, parse_json_field
 from providers.embeddings import EmbeddingProvider, cosine_similarity, get_embedding_provider
 
 
@@ -140,7 +140,7 @@ def recall_memories(
 
     rows = conn.execute(
         """
-        SELECT id, subject, memory_type, category, content, confidence, embedding
+        SELECT id, subject, memory_type, category, content, confidence, embedding, expires_at
         FROM memory_items
         WHERE tenant_id = ? AND status = 'active'
         """,
@@ -149,6 +149,8 @@ def recall_memories(
 
     results: list[dict[str, Any]] = []
     for row in rows:
+        if row["expires_at"] and is_past(row["expires_at"]):
+            continue  # P13: an expired memory never grounds a reply, even before a retention sweep
         content = str(row["content"])
         kw_hits = sum(1 for t in q_terms if t in content.lower() or t in str(row["subject"]).lower())
         kw_score = (kw_hits / len(q_terms)) if q_terms else 0.0
@@ -171,4 +173,10 @@ def recall_memories(
             )
 
     results.sort(key=lambda r: r["score"], reverse=True)
-    return results[:limit]
+    top = results[:limit]
+    # P10: pinned items are always in context, ahead of the recalled ones, without duplicates.
+    from app.memory_pins import load_pinned
+
+    pinned = load_pinned(conn, tenant_id)
+    pinned_ids = {p["id"] for p in pinned}
+    return pinned + [r for r in top if r["id"] not in pinned_ids]

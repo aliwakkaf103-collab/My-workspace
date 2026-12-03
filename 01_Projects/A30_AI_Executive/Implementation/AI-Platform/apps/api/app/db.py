@@ -197,6 +197,7 @@ CREATE TABLE IF NOT EXISTS memory_items (
     conflict_with_id TEXT,
     supersedes_id TEXT,
     expires_at TEXT,
+    pinned INTEGER NOT NULL DEFAULT 0,
     reviewed_by TEXT,
     reviewed_at TEXT,
     created_at TEXT NOT NULL,
@@ -916,6 +917,9 @@ def init_db(db_url: str | None = None) -> None:
 
             for owner_email in allowed_emails():
                 conn.execute("UPDATE users SET access_tier = 'super_admin' WHERE lower(email) = ?", (owner_email,))
+        memory_columns = {row["name"] for row in conn.execute("PRAGMA table_info(memory_items)").fetchall()}
+        if memory_columns and "pinned" not in memory_columns:
+            conn.execute("ALTER TABLE memory_items ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
         invite_columns = {row["name"] for row in conn.execute("PRAGMA table_info(invite_codes)").fetchall()}
         if invite_columns and "access_tier" not in invite_columns:
             # S17: nullable; NULL is read as the lowest tier.
