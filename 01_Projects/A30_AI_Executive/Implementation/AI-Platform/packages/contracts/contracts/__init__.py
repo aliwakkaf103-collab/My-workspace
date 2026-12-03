@@ -174,7 +174,7 @@ class AgentDefinitionCreateRequest(BaseModel):
 
 class AgentDefinitionApproveRequest(BaseModel):
     version: int = Field(ge=1)
-    review_note: str = ""
+    review_note: str = Field(default="", max_length=2000)
 
 
 class AgentInstanceCreateRequest(BaseModel):
@@ -238,7 +238,7 @@ class ContactUpdateRequest(BaseModel):
 
 
 class TaskCancelRequest(BaseModel):
-    reason: str = "cancelled_by_user"
+    reason: str = Field(default="cancelled_by_user", max_length=500)
 
 
 class ConversationCreateRequest(BaseModel):
@@ -276,7 +276,7 @@ class MemoryApproveRequest(BaseModel):
 
 class ApprovalDecisionRequest(BaseModel):
     decision: str = Field(pattern=r"^(approved|rejected)$")
-    reason: str = Field(min_length=1)
+    reason: str = Field(min_length=1, max_length=2000)
 
 
 class DeviceEnrollRequest(BaseModel):
