@@ -619,7 +619,7 @@ export function AuditAndAdminScreens({
                 <strong dir="auto">{String(inv.note || "-")}</strong>{" "}
                 <Badge>{String(inv.uses)}/{String(inv.max_uses)}</Badge>{" "}
                 {inv.revoked_at ? <Badge>{t("inviteRevoked")}</Badge> : <Badge>{t("memoryActiveLabel")}</Badge>}
-                <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="ltr">{String(inv.created_at)}</div>
+                <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{formatDateTime(inv.created_at, lang)}</div>
               </div>
               {!inv.revoked_at && (
                 <Button variant="danger" onClick={async () => { setInviteError(null); try { await apiFetch(`/admin/invites/${inv.id}/revoke`, { method: "POST" }); const list = await apiFetch<{ items: Record<string, unknown>[] }>("/admin/invites"); setInvites(list.items); } catch (err) { setInviteError(friendlyError(err)); } }}>{t("inviteRevoke")}</Button>
