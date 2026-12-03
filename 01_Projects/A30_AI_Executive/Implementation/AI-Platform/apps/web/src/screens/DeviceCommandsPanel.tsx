@@ -34,6 +34,17 @@ const STATUS_TONES: Record<string, "neutral" | "success" | "warning" | "danger">
   rejected: "danger",
 };
 
+/** Revoked devices can never receive commands, so they must not be offered in the device picker. */
+export function selectableDevices(rows: Row[]): Row[] {
+  return rows.filter((d) => String(d.status) !== "revoked");
+}
+
+/** Keep the current pick while it is still selectable; otherwise fall back to the first selectable device. */
+export function pickDeviceId(cur: string, rows: Row[]): string {
+  if (cur && rows.some((d) => String(d.id) === cur)) return cur;
+  return rows.length > 0 ? String(rows[0].id) : "";
+}
+
 export function commandStatusLabel(t: (k: TranslationKey) => string, status: unknown): string {
   const key = COMMAND_STATUS_KEYS[String(status)];
   return key ? t(key) : String(status ?? "");
@@ -118,9 +129,10 @@ export function DeviceCommandsPanel() {
     ])
       .then(([devs, allow]) => {
         if (!alive) return;
-        setDevices(devs.items);
+        const usable = selectableDevices(devs.items);
+        setDevices(usable);
         setAllowlist(allow.items);
-        if (devs.items.length > 0) setDeviceId((cur) => cur || String(devs.items[0].id));
+        setDeviceId((cur) => pickDeviceId(cur, usable));
         if (allow.items.length > 0) setKind((cur) => cur || allow.items[0].kind);
       })
       .catch((err) => {
@@ -151,9 +163,12 @@ export function DeviceCommandsPanel() {
   const refreshAll = async () => {
     try {
       const devs = await apiFetch<{ items: Row[] }>("/devices");
-      setDevices(devs.items);
-      if (devs.items.length > 0) setDeviceId((cur) => cur || String(devs.items[0].id));
-      await reloadCommands(deviceId || (devs.items[0] ? String(devs.items[0].id) : ""));
+      const usable = selectableDevices(devs.items);
+      const nextId = pickDeviceId(deviceId, usable);
+      setDevices(usable);
+      setDeviceId(nextId);
+      if (nextId === deviceId) await reloadCommands(nextId);
+      else if (!nextId) setCommands([]);
     } catch (err) {
       setError(friendlyError(err));
     }
