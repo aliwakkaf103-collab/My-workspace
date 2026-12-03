@@ -4247,7 +4247,7 @@ def get_tenant_budget(request: Request, ctx: TenantContext = Depends(require_per
 def update_tenant_budget(
     request: Request,
     body: BudgetUpdateRequest,
-    ctx: TenantContext = Depends(require_perm("project:write")),
+    ctx: TenantContext = Depends(require_perm("budget:write")),
 ):
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
