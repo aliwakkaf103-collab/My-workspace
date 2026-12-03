@@ -64,8 +64,8 @@ export function SubscriberDataExport() {
           <li key={key}>{t(`subExportSection_${key}` as Parameters<typeof t>[0])}</li>
         ))}
       </ul>
-      {error && <p className="text-danger">{error}</p>}
-      {done && <p className="text-success">{done}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
+      {done && <p className="text-success" role="status">{done}</p>}
       <Button variant="primary" onClick={() => void runExport()} disabled={running}>
         {running ? t("subExportRunning") : t("subExportButton")}
       </Button>
