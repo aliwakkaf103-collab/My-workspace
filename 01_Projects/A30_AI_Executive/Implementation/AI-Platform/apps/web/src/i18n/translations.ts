@@ -412,6 +412,7 @@ export const TRANSLATIONS = {
     navChatHistory: "سجل المحادثات",
     youPrefix: "أنت: ",
     draftPrefix: "مسودة: ",
+    draftBadge: "مسودة",
 
     messagePlaceholder: "اكتب رسالتك هنا...",
     composerHint: "Enter للإرسال، Shift+Enter لسطر جديد",
@@ -879,6 +880,7 @@ export const TRANSLATIONS = {
     navChatHistory: "Chat history",
     youPrefix: "You: ",
     draftPrefix: "Draft: ",
+    draftBadge: "Draft",
 
     messagePlaceholder: "Type your message...",
     composerHint: "Enter to send, Shift+Enter for a new line",
