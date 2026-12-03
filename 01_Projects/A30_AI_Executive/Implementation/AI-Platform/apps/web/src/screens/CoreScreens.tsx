@@ -449,8 +449,8 @@ export function TasksScreen({
         )}
         {steps.length > 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {steps.map((st, i) => (
-              <div key={i} style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+            {steps.map((st) => (
+              <div key={String(st.step_id)} style={{ fontSize: 12, color: "var(--text-secondary)" }}>
                 {String(st.step_id)}: {String(st.tool)} - {st.ok ? t("taskStepOk") : t("taskStepFailed")}
               </div>
             ))}
