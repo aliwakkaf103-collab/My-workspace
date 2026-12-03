@@ -36,7 +36,7 @@ from app.email import is_email_configured, send_password_reset_email  # noqa: F4
 from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
 from app.db import close_pools, db_session, init_db
 from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
-from app.envelope import build_openapi_schema, error_response, ok_response
+from app.envelope import build_openapi_schema, error_response, get_request_id, ok_response
 from app.lockdown import allowed_emails, email_allowed, lockdown_enabled
 from app.helpers import (
     json_param,
@@ -293,7 +293,10 @@ async def unhandled_error_handler(request: Request, exc: Exception):
         )
     except Exception:  # pragma: no cover - logging must never mask the 500 response
         pass
-    return error_response(request, status_code=500, code="INTERNAL_ERROR", message="An unexpected error occurred")
+    # This handler runs outside the request-id middleware, so set the header here too.
+    resp = error_response(request, status_code=500, code="INTERNAL_ERROR", message="An unexpected error occurred")
+    resp.headers["X-Request-ID"] = get_request_id(request)
+    return resp
 
 
 
