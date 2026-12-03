@@ -727,10 +727,13 @@ def check_stale_agent_heartbeats() -> int:
                 ).fetchall()
                 now = utc_now()
                 for row in stale:
-                    conn.execute(
-                        "UPDATE agent_instances SET state = 'degraded', updated_at = ? WHERE id = ? AND tenant_id = ?",
-                        (now, row["id"], tenant_id),
+                    cur = conn.execute(
+                        "UPDATE agent_instances SET state = 'degraded', updated_at = ? WHERE id = ? AND tenant_id = ? "
+                        "AND state = 'running' AND last_heartbeat_at < ?",
+                        (now, row["id"], tenant_id, cutoff),
                     )
+                    if getattr(cur, "rowcount", 1) == 0:
+                        continue  # agent heartbeated or changed state since the SELECT
                     marked += 1
         except Exception as exc:  # noqa: BLE001 - one bad tenant must not starve the others
             log_event("worker.tenant_heartbeat_check_failed", tenant_id=tenant_id, error_type=type(exc).__name__)
