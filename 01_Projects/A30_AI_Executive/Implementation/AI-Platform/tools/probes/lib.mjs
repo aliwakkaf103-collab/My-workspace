@@ -66,6 +66,23 @@ export async function gotoScreen(page, nameRe) {
   }
 }
 
+// Switch the UI language through the user-menu control (writes the server pref
+// via PUT /users/me/preferences). Returns false when the control is missing.
+export async function switchLang(page) {
+  await page.locator('[data-testid="user-menu"]').first().click();
+  const item = page.getByRole("menuitem", { name: /language|اللغة/i }).first();
+  try {
+    await item.waitFor({ state: "visible", timeout: 4000 });
+  } catch {
+    return false;
+  }
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/users/me/preferences") && r.request().method() === "PUT", { timeout: 10000 }).catch(() => null),
+    item.click(),
+  ]);
+  return true;
+}
+
 // Find the first visible element from several candidate locators.
 export async function firstVisible(page, locators, timeout = 4000) {
   for (const loc of locators) {
