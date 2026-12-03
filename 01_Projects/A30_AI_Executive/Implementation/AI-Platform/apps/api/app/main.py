@@ -3239,9 +3239,9 @@ def post_message(
 @app.get("/api/v1/memory/search", summary="Search memory items", tags=["Memory"])
 def search_memory(
     request: Request,
-    subject: str | None = None,
-    query: str | None = None,
-    types: str | None = None,
+    subject: str | None = Query(default=None, max_length=200),
+    query: str | None = Query(default=None, max_length=500),
+    types: str | None = Query(default=None, max_length=200),
     limit: int = Query(default=25, ge=1, le=100),
     ctx: TenantContext = Depends(require_perm("memory:read")),
 ):
@@ -3258,8 +3258,10 @@ def search_memory(
                 sql += f" AND memory_type IN ({placeholders})"
                 params.extend(type_list)
         if query:
-            sql += " AND content LIKE ?"
-            params.append(f"%{query}%")
+            # Literal, case-insensitive match on both dialects (LIKE is case-sensitive on PostgreSQL only).
+            escaped = query.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            sql += " AND lower(content) LIKE ? ESCAPE '\\'"
+            params.append(f"%{escaped}%")
         sql += " ORDER BY confidence DESC, created_at DESC LIMIT ?"
         params.append(limit)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
