@@ -27,6 +27,7 @@ def test_registry_wraps_every_panel_in_a_section_with_title():
         "SubscriberAgentsList",
         "SubscriberProfileSettings",
         "SubscriberDataExport",
+        "SubscriberChangelog",
     ]
     assert registry.count("<CollapsibleSection") == len(panels)
     for panel in panels:
