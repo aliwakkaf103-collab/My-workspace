@@ -8,7 +8,15 @@ import { ChunkBoundary } from "./components/lazy";
 import { BottomTabBar, PageHeader, ScreenId, SidebarNav, Topbar } from "./components/chrome";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 import { AuthScreen } from "./screens/AuthScreen";
-import { localizeDigitsText } from "./screens/digits";
+import { ConversationsScreen } from "./screens/ConversationsScreen";
+import { AgentsScreen, DashboardScreen, ProjectsScreen, TasksScreen, localizeDigitsText } from "./screens/CoreScreens";
+import {
+  AuditAndAdminScreens,
+  BudgetsUsageScreen,
+  KnowledgeScreen,
+  MemoryScreen,
+  ToolsAndApprovalsScreen,
+} from "./screens/KnowledgeAndGovernanceScreens";
 
 import { PwaInstallPrompt } from "./pwa/InstallPrompt";
 import { TranslationKey } from "./i18n/translations";
@@ -25,17 +33,6 @@ import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
 
 // Rarely opened screens load on demand to keep the first bundle small.
 const SubscriberPanels = React.lazy(() => import("./subscriber").then((m) => ({ default: m.SubscriberPanels })));
-// The two largest screens are not needed to show the login form, so they load after sign-in.
-const ConversationsScreen = React.lazy(() => import("./screens/ConversationsScreen").then((m) => ({ default: m.ConversationsScreen })));
-const AuditAndAdminScreens = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.AuditAndAdminScreens })));
-const BudgetsUsageScreen = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.BudgetsUsageScreen })));
-const KnowledgeScreen = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.KnowledgeScreen })));
-const MemoryScreen = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.MemoryScreen })));
-const ToolsAndApprovalsScreen = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.ToolsAndApprovalsScreen })));
-const AgentsScreen = React.lazy(() => import("./screens/CoreScreens").then((m) => ({ default: m.AgentsScreen })));
-const DashboardScreen = React.lazy(() => import("./screens/CoreScreens").then((m) => ({ default: m.DashboardScreen })));
-const ProjectsScreen = React.lazy(() => import("./screens/CoreScreens").then((m) => ({ default: m.ProjectsScreen })));
-const TasksScreen = React.lazy(() => import("./screens/CoreScreens").then((m) => ({ default: m.TasksScreen })));
 const SocSecurityScreen = React.lazy(() => import("./screens/SocSecurityScreen").then((m) => ({ default: m.SocSecurityScreen })));
 const AdminSecurityPanels = React.lazy(() => import("./admin/security").then((m) => ({ default: m.AdminSecurityPanels })));
 
@@ -451,8 +448,6 @@ function DashboardApp() {
             extraActions={screen === "dashboard" ? <Button onClick={() => setScreen("tasks")}>+ {t("newTask")}</Button> : undefined}
           />
           <Wave8Top screen={screen} userId={String(meUser.id || "")} onSelect={selectScreen} />
-          <ChunkBoundary message={t("chunkLoadFailed")} retryLabel={t("retry")}>
-          <React.Suspense fallback={<StateBanner tone="info" message={t("loadingData")} />}>
           {screen === "dashboard" && (
             <DashboardScreen
               projects={projects}
@@ -517,8 +512,6 @@ function DashboardApp() {
               onReload={loadAll}
             />
           )}
-          </React.Suspense>
-          </ChunkBoundary>
           <Wave8Extras screen={screen} projectId={activeProjectId} documents={activeDocuments} onReload={loadAll} />
         </main>
       </div>

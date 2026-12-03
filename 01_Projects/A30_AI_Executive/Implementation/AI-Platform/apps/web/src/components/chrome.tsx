@@ -5,7 +5,7 @@ import { Button } from "./ui";
 import { useFocusTrap } from "./focus";
 import { nextNavIndex } from "./keys";
 import { ShortcutHelp } from "./ShortcutHelp";
-import { localizeDigits } from "../screens/digits";
+import { localizeDigits } from "../screens/CoreScreens";
 import * as I from "./icons";
 
 export type ScreenId =
