@@ -679,6 +679,12 @@ def request_email_code(request: Request, background_tasks: BackgroundTasks, body
 @app.post("/api/v1/auth/email-code/verify", summary="Sign in with a one-time email code", tags=["Auth"])
 def verify_email_code(request: Request, body: EmailCodeVerifyRequest):
     email = body.email.strip().lower()
+    # Same per-IP throttle as password sign-in: the 5-attempts-per-code cap alone
+    # lets an attacker retry unlimited times across many target addresses.
+    client_ip = request.client.host if request.client else "unknown"
+    ip_ok, retry_after = auth_rate_limiter.allow(f"auth:{client_ip}")
+    if not ip_ok:
+        raise ApiError(429, "RATE_LIMITED", f"Too many sign-in attempts. Retry after {retry_after} seconds.")
     with db_session() as conn:
         row = conn.execute(
             "SELECT * FROM email_login_codes WHERE email = ? AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1",
