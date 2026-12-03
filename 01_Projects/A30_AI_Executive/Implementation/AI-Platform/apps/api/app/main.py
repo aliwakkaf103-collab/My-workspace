@@ -4127,6 +4127,42 @@ def list_usage(request: Request, limit: int = Query(default=25, ge=1, le=100), c
     return ok_response(request, {"items": rows, "next_cursor": None})
 
 
+@app.get("/api/v1/usage/series", summary="Daily (last 30 days) and monthly (last 6 months) actual spend", tags=["Usage"])
+def usage_series(request: Request, ctx: TenantContext = Depends(require_perm("usage:read"))):
+    """P18: aggregates the existing usage_records counters; zero-filled, UTC, oldest first."""
+    today = datetime.now(timezone.utc).date()
+    days = [(today - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
+    months: list[str] = []
+    y, m = today.year, today.month
+    for _ in range(6):
+        months.append(f"{y:04d}-{m:02d}")
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+    months.reverse()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        rows = conn.execute(
+            "SELECT cost_usd, created_at FROM usage_records WHERE tenant_id = ? AND is_actual = ? AND created_at >= ?",
+            (ctx.tenant_id, True if conn.dialect == "postgresql" else 1, months[0] + "-01"),
+        ).fetchall()
+    daily = {d: 0.0 for d in days}
+    monthly = {mo: 0.0 for mo in months}
+    for r in rows:
+        ts = str(r["created_at"])
+        cost = float(r["cost_usd"])
+        if ts[:10] in daily:
+            daily[ts[:10]] += cost
+        if ts[:7] in monthly:
+            monthly[ts[:7]] += cost
+    return ok_response(
+        request,
+        {
+            "daily": [{"date": d, "cost_usd": round(v, 6)} for d, v in daily.items()],
+            "monthly": [{"month": mo, "cost_usd": round(v, 6)} for mo, v in monthly.items()],
+        },
+    )
+
+
 @app.get("/api/v1/notifications", summary="List notifications", tags=["Notifications"])
 def list_notifications(
     request: Request,

@@ -8,6 +8,7 @@ import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { SkillFoundryPanel } from "./SkillFoundryPanel";
+import { UsageChart, DailyPoint, MonthlyPoint } from "../components/UsageChart";
 
 // Memory category badges reuse the same keys as the category <select>; the
 // raw backend value stays as the fallback for any new category.
@@ -507,6 +508,15 @@ export function BudgetsUsageScreen({
   const purposeLabel = (key: string) => (purposeKeys[key] ? t(purposeKeys[key]) : key);
 
   const [budgetError, setBudgetError] = useState<string | null>(null);
+  // P18: spend series from the existing usage counters; a failed load just hides the chart.
+  const [series, setSeries] = useState<{ daily: DailyPoint[]; monthly: MonthlyPoint[] } | null>(null);
+  useEffect(() => {
+    let live = true;
+    apiFetch<{ daily: DailyPoint[]; monthly: MonthlyPoint[] }>("/usage/series")
+      .then((d) => { if (live && d && Array.isArray(d.daily) && Array.isArray(d.monthly)) setSeries(d); })
+      .catch(() => { if (live) setSeries(null); });
+    return () => { live = false; };
+  }, [usage.length, budgetDaily, budgetMonthly]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -550,6 +560,7 @@ export function BudgetsUsageScreen({
           </label>
           <div style={{ alignSelf: "flex-end" }}><Button type="submit">{t("save")}</Button></div>
         </form>
+        {series && <UsageChart daily={series.daily} monthly={series.monthly} />}
         <div className="table-wrap" hidden={usage.length === 0}>
           <table className="data-table">
             <thead><tr><th scope="col">{t("usagePurpose")}</th><th scope="col">{t("usageColModel")}</th><th scope="col">{t("usageColTokens")}</th><th scope="col">{t("usageColCost")}</th></tr></thead>
