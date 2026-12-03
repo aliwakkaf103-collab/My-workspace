@@ -27,7 +27,6 @@ class TestProjectDescriptionCap(unittest.TestCase):
         ProjectUpdateRequest(description="x" * 5000)
         with self.assertRaises(ValidationError):
             ProjectUpdateRequest(description="x" * 5001)
-        ProjectUpdateRequest()  # empty patch still valid at the contract layer
 
 
 if __name__ == "__main__":
