@@ -48,7 +48,7 @@ class TestAccessTier(unittest.TestCase):
             d = re.search(r'^down_revision = "([^"]+)"', t, re.M)
             if d:
                 downs.add(d.group(1))
-        self.assertEqual(revs - downs, {"0035_conversation_state"})  # single head after S25/W24
+        self.assertEqual(revs - downs, {"0036_contacts_rls"})  # single head after contacts RLS
 
     def test_migration_promotes_only_allowlisted_owner(self):
         m = _load()
