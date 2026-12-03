@@ -1422,7 +1422,7 @@ def list_accounts(request: Request, ctx: TenantContext = Depends(get_current_con
             FROM users u
             LEFT JOIN tenant_memberships tm ON tm.user_id = u.id AND tm.status = 'active'
             LEFT JOIN tenants t ON t.id = tm.tenant_id
-            ORDER BY u.created_at ASC
+            ORDER BY u.created_at ASC LIMIT 500
             """,
         ).fetchall()
     return ok_response(
