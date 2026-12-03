@@ -861,6 +861,22 @@ a {
   }
 }
 
+/* Task entry forms: a 390px row leaves the input ~220px and truncates the
+   placeholder, so stack the input above its button on phones. */
+@media (max-width: 480px) {
+  .task-form {
+    flex-wrap: wrap;
+  }
+
+  .task-form .input {
+    flex: 1 1 100%;
+  }
+
+  .task-form .btn {
+    flex: 1 1 100%;
+  }
+}
+
 @media (max-width: 600px) {
   .grid-cards {
     grid-template-columns: repeat(2, 1fr);
