@@ -61,28 +61,32 @@ def reclaim_expired_locks(tenant_id: str, queue: RedisTaskQueue | None = None) -
             attempts = int(row["attempt_count"]) + 1
             max_attempts = int(row["max_attempts"])
             if attempts >= max_attempts:
-                conn.execute(
+                cur = conn.execute(
                     """
                     UPDATE tasks
                     SET status = 'failed', attempt_count = ?, locked_by = NULL, locked_at = NULL, lock_expires_at = NULL,
                         error_detail = ?, updated_at = ?
-                    WHERE id = ? AND tenant_id = ?
+                    WHERE id = ? AND tenant_id = ? AND lock_expires_at IS NOT NULL AND lock_expires_at < ?
                     """,
-                    (attempts, json.dumps({"reason": "max_attempts_exceeded_after_lock_expiry"}), now, row["id"], tenant_id),
+                    (attempts, json.dumps({"reason": "max_attempts_exceeded_after_lock_expiry"}), now, row["id"], tenant_id, now),
                 )
+                if getattr(cur, "rowcount", 1) == 0:
+                    continue  # lease was renewed/released since the SELECT: not ours to reclaim
                 q.push_dlq(tenant_id=tenant_id, task_id=str(row["id"]), reason="max_attempts_exceeded_after_lock_expiry")
                 metrics.inc("tasks.failed")
             else:
                 backoff = compute_backoff_seconds(attempts)
-                conn.execute(
+                cur = conn.execute(
                     """
                     UPDATE tasks
                     SET status = 'retrying', attempt_count = ?, next_retry_at = ?,
                         locked_by = NULL, locked_at = NULL, lock_expires_at = NULL, updated_at = ?
-                    WHERE id = ? AND tenant_id = ?
+                    WHERE id = ? AND tenant_id = ? AND lock_expires_at IS NOT NULL AND lock_expires_at < ?
                     """,
-                    (attempts, _utc_plus_seconds(backoff), now, row["id"], tenant_id),
+                    (attempts, _utc_plus_seconds(backoff), now, row["id"], tenant_id, now),
                 )
+                if getattr(cur, "rowcount", 1) == 0:
+                    continue
                 metrics.inc("tasks.retried")
             log_event("task.lock_reclaimed", tenant_id=tenant_id, task_id=str(row["id"]), attempt=attempts)
             reclaimed += 1
