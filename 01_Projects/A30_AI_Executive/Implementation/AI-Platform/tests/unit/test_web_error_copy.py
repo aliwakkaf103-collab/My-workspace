@@ -12,5 +12,8 @@ def test_no_raw_error_message_reaches_ui_setters():
 
 def test_client_has_network_and_status_fallbacks():
     c = (SRC / "api/client.ts").read_text()
-    for needle in ("NETWORK_ERROR", "AR_BY_STATUS", "safeFetch", "export function friendlyError"):
+    for needle in ("NETWORK_ERROR", "safeFetch", "export function friendlyError"):
         assert needle in c
+    # W14: the status fallback table moved to api/errorCopy.ts.
+    table = (SRC / "api/errorCopy.ts").read_text()
+    assert "ERROR_COPY_BY_STATUS" in table and "errorCopyFor" in c

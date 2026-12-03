@@ -254,7 +254,7 @@ export function SkillFoundryPanel({ skills, onReload }: { skills: Record<string,
               </ol>
               {!plan.egress.allowed && <p role="alert">{t("sfEgressDenied").replace("{host}", plan.egress.host)}</p>}
               {plan.errors.length > 0 && <ul>{plan.errors.map((e, i) => <li key={`${e.code}-${i}`}>{errorText(t, e)}</li>)}</ul>}
-              <p><small>{t("sfBudget")}: {String(plan.budget_max_cost_usd)} USD · {t("sfTimeout")}: {String(plan.timeout_s)}s</small></p>
+              <p><small>{t("sfBudget")}: {String(plan.budget_max_cost_usd)} {t("unitUsd")} · {t("sfTimeout")}: {String(plan.timeout_s)} {t("unitSecondsShort")}</small></p>
             </div>
           )}
 

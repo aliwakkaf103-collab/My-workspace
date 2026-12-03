@@ -150,7 +150,7 @@ export function SubscriberNotificationsCenter() {
                   <div style={{ fontWeight: isRead ? 400 : 600 }} dir="auto">{String(n.title || "")}</div>
                   {Boolean(n.body) && <div style={{ fontSize: 13 }} dir="auto">{String(n.body)}</div>}
                   <div style={{ fontSize: 12 }} className="text-muted">
-                    {String(n.notification_type || "")} · {formatDateTime(n.created_at, lang)}
+                    <bdi dir="ltr">{String(n.notification_type || "")}</bdi> · {formatDateTime(n.created_at, lang)}
                   </div>
                 </div>
                 {!isRead && (
