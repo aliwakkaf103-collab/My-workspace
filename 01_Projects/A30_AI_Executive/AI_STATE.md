@@ -1,31 +1,39 @@
-# A30 current state — verified facts only
+# A30 current state, verified facts only
 
-Every line below was verified by running it. Each entry carries its verification date and method. If you did not re-verify it yourself, repeat the check before relying on it for anything important. Last full sweep: 2026-12-02 (all times Asia/Damascus).
+Last full refresh: 2026-12-03 22:00 (Asia/Damascus). Every line says how it was checked. "Live" means checked on the deployed build. "Local" means unit or build tests only. The two are never added together.
 
-## Works (verified)
+## Counts (honest)
 
-- **Live task loop end-to-end.** 2026-12-02 08:18: register (201) → login (200) → create task (202) → worker picked it up in ~4 s → task `completed` at ~12 s with a real Arabic Gemini reply ("مرحباً! (Marhaban!)", model `gemini-3.5-flash-lite`, all 3 steps ok) on the production service `https://a30-ai-platform-api.onrender.com`.
-- **Web command center serves.** `https://ai-platform-0f4e.onrender.com` returns 200 with the Arabic RTL shell.
-- **API health.** `/api/v1/health/ready` and `/api/v1/health/live` return 200. Note: bare `/health` and `/docs` return 404 — only `/api/v1/*` paths exist.
-- **Gemini key works.** 2026-12-02: live calls succeed with `gemini-3.5-flash-lite` and `gemini-flash-lite-latest`.
-- **Test suites (on `main`, commit ad16386).** 97 unit tests pass in a clean env (89 pre-existing + 8 regression). Integration on PostgreSQL 16 + pgvector: 5 pass, 2 skipped (need a real LLM key in CI). Web: `npm ci && npm run build` OK, vitest 2/2, Playwright 2/2 (auth screen, CI mode).
-- **Migrations 0001-0011** apply cleanly on PostgreSQL 16 with pgvector.
+- Capped hardening list (waves 1 to 4, 51 ops): 40 live-probed, 3 partial, 8 built and gated but not live-counted. Detail: Implementation/AI-Platform/docs/MATRIX_wave34.md.
+- Tests on main: web 294 (tsc clean + vitest), API 717 + 717 = 1434 (pytest in two halves), Android 41 JVM unit tests. All local, run 2026-12-03 before the last push.
+- Android: v2.1.0 APK builds (WebView of the website, phone control in Settings). NOT run on any device or emulator yet, so nothing about it is live.
 
-## Broken / known gaps (verified)
+## Live and working (probed on the deployed build)
 
-- **PR #49 must not be merged as-is.** Its head (6d7c5c3) contains all three bugs fixed by PR #50: lost PG role context after commit, audit UUID crash, retired gemini-2.5 models. Rebase it onto the new `main` first.
-- **Free Gemini = lite models only.** 2026-12-02: `gemini-2.5-flash`/`gemini-2.5-pro` return 404 (retired for new keys), `gemini-pro-latest` and `gemini-flash-latest` return 429 (no free quota / exhausted). Answer quality is lite-tier until a paid plan exists (Ali cannot pay — treat as long-term).
-- **Cold start.** Free Render API sleeps; first request after idle takes ~30-60 s. Expected, not a bug.
-- **Empty personal DB.** No knowledge, memory, documents, or history. Answers are generic until Ali's knowledge flows in (see `Implementation/AI-Platform/docs/PERSONAL_KNOWLEDGE_FLOW.md`).
-- **No Android app built.** No SDK in the build environment; docs describe a debug APK flow, unverified.
-- **NATS/JetStream untested** (4 integration tests skip without a server).
-- **Test-env coupling.** With `DATABASE_URL` exported, 3 unit tests fail from environment leakage (same on all branches). CI sets no DB vars and stays green. Test-hardening item, not a product bug.
-- **Probe accounts.** Live DB contains test accounts `live-e2e-*@example.test` and `e2e-*@example.test` from verification. Deletable.
+- API https://a30-ai-platform-api.onrender.com and web https://ai-platform-0f4e.onrender.com serve; readyz OK; Arabic RTL shell.
+- Production database is Neon (project A30 AI Executive, db a30_ai_platform_migrated). The Render database is an old copy, suspended 2026-12-24, deleted about 2027-01-07.
+- Tenant isolation (RLS) probed live with two disposable accounts: zero overlap, cross-tenant reads return 404.
+- Encrypted Neon dump on Drive (private). Restore proven 2026-12-03 on a throwaway Neon branch: 50 of 50 tables, 47 identical row counts, 3 differ only by rows written after the dump. Branch deleted.
+- Worker idle backoff and readyz DB-ping cache are deployed (env 300/300). Backoff is unit-tested only.
+
+## Built but not live-counted
+
+- S21 per-route rate limits (unit only; no burst in prod). S14, S15 guards exist but are not wired to routes. S16, S17, P25 retry, P26 owner paths, S13 owner paths, owner POST /admin/invites: owner-only, unit-only. 404 for a stale conversation: unit-covered.
+- Android WebView app: built, tests green, not run on a device.
+- Skills execution stays OFF in production. Voice TTS: Google quota limited (429), one single call still to prove.
+
+## Blocked or decided
+
+- GitHub Actions: failing since 2026-11-30, cause not confirmed (my token cannot read billing). Render deploys do not depend on it.
+- External CI: GitLab (private project, idle) blocks pipelines until phone verification, and Syria is not in its country list. Decision: the local gate scripts/pre_push_gate.sh is the standing check before every merge. This is local, not CI.
+- Gemini free tier only has lite models. Ali cannot pay.
+
+## Remaining (see Implementation/AI-Platform/docs/FINISH_LINE.md)
+
+Ten items, each with a yes/no check. Ali's review of docs/AR_REVIEW.md (594 Arabic strings), live probes of the uncounted ops, one single TTS call, the APK check, and the Neon free-cap check on 2026-12-31.
 
 ## Where things live
 
-- Repo: `github.com/aliwakkaf103-collab/My-workspace` (private). Code root: `01_Projects/A30_AI_Executive/Implementation/AI-Platform`.
-- Render (free, Virginia): static site `AI-Platform`, Docker web service `a30-ai-platform-api` (runs API + in-container worker via `apps/api/render_entrypoint.py`), Postgres `a30-ai-platform-db`, Redis `a30-ai-platform-redis`. Auto-deploy on checks-pass from `main`.
-- Production env: `APP_ENV=production`, `MODEL_PROVIDER=gemini`, `POSTGRES_ENFORCE_APP_ROLE=true` (RLS enforced as `ai_app_user`).
-
-_Last verified: see "Last full sweep" above. This file is the single source of current A30 state (README.md and AI_HANDOFF.md point here)._
+- Repo: github.com/aliwakkaf103-collab/My-workspace (private). Code root: 01_Projects/A30_AI_Executive/Implementation/AI-Platform.
+- Render free: static site, Docker API service (API + in-container worker), old Postgres. Auto-deploy from main.
+- Guardrails: free tier only, A30_LOCKDOWN stays false, no model tasks or TTS bursts in prod, no cleanup of existing data.
