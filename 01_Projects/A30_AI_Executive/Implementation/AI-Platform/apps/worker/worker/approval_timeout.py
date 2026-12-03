@@ -29,7 +29,7 @@ def expire_pending_approvals(conn: DBConnection, *, tenant_id: str) -> dict[str,
         )
         if getattr(cur, "rowcount", 1) == 0:
             continue
-        expired.append(r["id"])
+        expired.append(str(r["id"]))
         if r["task_id"]:
             task = conn.execute("SELECT status FROM tasks WHERE id = ? AND tenant_id = ?", (r["task_id"], tenant_id)).fetchone()
             if task and validate_task_transition(TaskStatus(task["status"]), TaskStatus.EXPIRED):
@@ -37,5 +37,5 @@ def expire_pending_approvals(conn: DBConnection, *, tenant_id: str) -> dict[str,
                     "UPDATE tasks SET status = 'expired', error_detail = 'approval timed out', updated_at = ? WHERE id = ? AND tenant_id = ?",
                     (ts, r["task_id"], tenant_id),
                 )
-                tasks_expired.append(r["task_id"])
+                tasks_expired.append(str(r["task_id"]))
     return {"expired_approvals": expired, "expired_tasks": tasks_expired}
