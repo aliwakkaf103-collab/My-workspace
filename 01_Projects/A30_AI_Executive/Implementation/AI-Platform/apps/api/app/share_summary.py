@@ -15,17 +15,28 @@ from app.db import db_session
 from app.deps import ApiError, TenantContext
 from app.helpers import record_audit_event, require_uuid
 
+FSI, PDI = "\u2068", "\u2069"  # first-strong isolate, pop directional isolate
+
+
+def _iso(text: str) -> str:
+    """Isolate a run so its own first strong letter sets its direction (Arabic lines read RTL)."""
+    return f"{FSI}{text}{PDI}" if text.strip() else text
+
+
 MAX_MESSAGES = 20
 MAX_BODY_CHARS = 4000
 
 
 def build_summary(title: str, messages: list[Any]) -> str:
     """Plain-text excerpt of the newest messages, oldest first. Pure."""
-    lines = [f"Conversation: {title}", ""]
+    lines = [f"Conversation: {_iso(title)}", ""]
     for m in messages[-MAX_MESSAGES:]:
         who = "You" if str(m["sender_type"]) == "user" else "A30"
         content = str(m["content"]).strip().replace("\r", "")
-        lines.append(f"[{m['created_at']}] {who}: {content}")
+        # Label on its own line, content isolated per line: a mixed Arabic/English
+        # line otherwise gets its words reordered by the mail client's bidi pass.
+        lines.append(f"[{m['created_at']}] {who}:")
+        lines.extend(_iso(part) for part in content.split("\n"))
         lines.append("")
     body = "\n".join(lines).strip()
     if len(body) > MAX_BODY_CHARS:

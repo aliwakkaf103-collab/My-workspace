@@ -35,8 +35,14 @@ class TestBuildSummary(unittest.TestCase):
             {"sender_type": "agent", "content": "hi there", "created_at": "t2"},
         ]
         body = build_summary("Chat", msgs)
-        self.assertIn("Conversation: Chat", body)
-        self.assertLess(body.index("You: hello"), body.index("A30: hi there"))
+        self.assertIn("Conversation: \u2068Chat\u2069", body)
+        self.assertLess(body.index("You:\n\u2068hello\u2069"), body.index("A30:\n\u2068hi there\u2069"))
+
+    def test_arabic_lines_are_isolated(self) -> None:
+        msgs = [{"sender_type": "user", "content": "مرحبا a@b.com\nسطر ثان", "created_at": "t"}]
+        body = build_summary("عنوان", msgs)
+        self.assertIn("\u2068مرحبا a@b.com\u2069", body)
+        self.assertIn("\u2068سطر ثان\u2069", body)
 
     def test_truncation(self) -> None:
         msgs = [{"sender_type": "user", "content": "x" * 3000, "created_at": "t"} for _ in range(MAX_MESSAGES)]
