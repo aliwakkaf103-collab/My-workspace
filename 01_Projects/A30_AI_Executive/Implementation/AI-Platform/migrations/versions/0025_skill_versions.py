@@ -1,14 +1,14 @@
 """Skill version snapshots (publish creates version N; rollback restores N-1). Additive only.
 
-Revision ID: 0022_skill_versions
-Revises: 0021_pg_index_gaps
+Revision ID: 0025_skill_versions
+Revises: 0024_device_command_policy
 """
 from __future__ import annotations
 
 from alembic import op
 
-revision = "0022_skill_versions"
-down_revision = "0021_pg_index_gaps"
+revision = "0025_skill_versions"
+down_revision = "0024_device_command_policy"
 branch_labels = None
 depends_on = None
 

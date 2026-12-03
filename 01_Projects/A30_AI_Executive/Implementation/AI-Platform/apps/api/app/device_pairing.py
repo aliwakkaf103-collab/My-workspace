@@ -139,7 +139,7 @@ def pair_device(request: Request, body: PairRequest):
         )
         conn.execute("UPDATE devices SET last_seen_at = ?, updated_at = ? WHERE id = ?", (now, now, device_id))
         record_audit_event(
-            conn, tenant_id=tenant_id, actor_type="device", actor_id=device_id, action="device.paired",
+            conn, tenant_id=tenant_id, actor_type="system", actor_id=device_id, action="device.paired", metadata={"actor_kind": "device"},
             resource_type="device", resource_id=device_id, outcome="success",
         )
     return ok_response(request, {"device_id": device_id, "device_token": token, "scope": TOKEN_SCOPE, "token_type": "device"})
