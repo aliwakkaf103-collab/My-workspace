@@ -564,7 +564,7 @@ export function TasksScreen({
       <ConfirmDialog
         open={cancelTarget !== null}
         title={t("confirmSensitiveTitle")}
-        message={t("confirmDeleteMsg")}
+        message={t("confirmCancelTaskMsg")}
         confirmLabel={t("confirm")}
         cancelLabel={t("cancel")}
         onCancel={() => setCancelTarget(null)}
