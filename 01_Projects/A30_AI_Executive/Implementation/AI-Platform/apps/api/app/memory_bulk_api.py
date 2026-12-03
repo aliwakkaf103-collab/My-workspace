@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel, Field
 
 from app.db import db_session
-from app.deps import ApiError, TenantContext, require_perm
+from app.deps import ApiError, TenantContext, require_chat_user_scope, require_perm
 from app.envelope import ok_response
 from app.helpers import record_audit_event, require_uuid, utc_now
 
@@ -26,7 +26,7 @@ class MemoryBulkDecideRequest(BaseModel):
 
 
 def register_memory_bulk(app: FastAPI) -> None:
-    @app.post("/api/v1/memory/items/bulk-decide", summary="Bulk approve/reject memory items (W27)", tags=["Memory"])
+    @app.post("/api/v1/memory/items/bulk-decide", summary="Bulk approve/reject memory items (W27)", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
     def bulk_decide(request: Request, body: MemoryBulkDecideRequest, ctx: TenantContext = Depends(require_perm("memory:approve"))):
         now = utc_now()
         decided: list[str] = []
