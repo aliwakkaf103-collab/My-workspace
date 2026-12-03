@@ -126,6 +126,7 @@ from app.services.budget import check_budget_before_execution, get_or_create_bud
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from app.services.knowledge import hybrid_knowledge_search, recall_memories
 from app.services.memory_curation import auto_curate_enabled, decide_candidate
+from app.services.memory_export import export_memory
 from app.services.transactional_mail import (
     deliver_login_code,
     deliver_password_reset,
@@ -3365,6 +3366,17 @@ def search_memory(
         params.append(limit)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
     return ok_response(request, {"items": rows, "next_cursor": None})
+
+
+@app.get("/api/v1/memory/export", summary="Export my memory as JSON", tags=["Memory"])
+def export_memory_items(
+    request: Request,
+    ctx: TenantContext = Depends(require_perm("memory:read")),
+):
+    # E03 service; confidential/restricted items stay withheld (counted in withheld_sensitive).
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        payload = export_memory(conn, tenant_id=ctx.tenant_id)
+    return ok_response(request, payload)
 
 
 @app.post("/api/v1/memory/items", status_code=201, summary="Create memory item", tags=["Memory"])
