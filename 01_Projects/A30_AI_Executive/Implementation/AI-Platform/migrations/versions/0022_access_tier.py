@@ -21,7 +21,7 @@ down_revision = "0021_pg_index_gaps"
 branch_labels = None
 depends_on = None
 
-_DEFAULT_OWNERS = "owner@example.invalid"
+_DEFAULT_OWNERS = ""  # set A30_LOCKDOWN_ALLOWED_EMAILS when migrating a fresh database
 
 
 def _owner_emails() -> list[str]:

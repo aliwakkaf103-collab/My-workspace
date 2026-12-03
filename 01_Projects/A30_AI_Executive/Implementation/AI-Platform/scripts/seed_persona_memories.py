@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Seed Ali's persona facts into A30 memory (stage 2a of PERSONAL_KNOWLEDGE_FLOW.md).
 
-Reads a JSON seed list (default: seeds/persona_seed.json), logs in to a
+Reads a JSON seed list (default: seeds/persona_seed.local.json, copy seeds/persona_seed.example.json and fill it in; the .local file is gitignored), logs in to a
 running A30 API, and creates one memory item per entry with
 source "seed-persona-v1". Items enter as *candidates* — nothing becomes
 active without approval, which is Ali's gate. Pass --approve to promote
@@ -25,7 +25,7 @@ import sys
 
 import httpx
 
-DEFAULT_SEED_FILE = os.path.join(os.path.dirname(__file__), "..", "seeds", "persona_seed.json")
+DEFAULT_SEED_FILE = os.path.join(os.path.dirname(__file__), "..", "seeds", "persona_seed.local.json")
 SEED_SOURCE = "seed-persona-v1"
 
 
@@ -34,7 +34,7 @@ def main() -> int:
     parser.add_argument("--api-url", required=True, help="Base URL of the API, e.g. https://a30-ai-platform-api.onrender.com")
     parser.add_argument("--email", required=True, help="Account email to log in with")
     parser.add_argument("--password", default=os.getenv("A30_SEED_PASSWORD"), help="Account password (or set A30_SEED_PASSWORD)")
-    parser.add_argument("--file", default=DEFAULT_SEED_FILE, help="Seed JSON file (default: seeds/persona_seed.json)")
+    parser.add_argument("--file", default=DEFAULT_SEED_FILE, help="Seed JSON file (default: seeds/persona_seed.local.json, copy seeds/persona_seed.example.json and fill it in; the .local file is gitignored)")
     parser.add_argument("--approve", action="store_true", help="Also approve each created item (Ali's gate)")
     args = parser.parse_args()
 

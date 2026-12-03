@@ -1,6 +1,6 @@
 # A30 current state, verified facts only
 
-Last refresh: 2026-12-03 ~22:45 (Asia/Damascus). Every line says how it was checked. "Live" means checked on the deployed build. "Local" means unit or build tests only. The two are never added together.
+Last refresh: 2026-12-03 ~22:45 (owner local time (UTC+3)). Every line says how it was checked. "Live" means checked on the deployed build. "Local" means unit or build tests only. The two are never added together.
 Numbers below were re-checked by the lead at 2026-12-03 ~23:10 +03 against the deployed commit 4cc4b379, the local gate and live probes.
 
 ## Counts (honest)

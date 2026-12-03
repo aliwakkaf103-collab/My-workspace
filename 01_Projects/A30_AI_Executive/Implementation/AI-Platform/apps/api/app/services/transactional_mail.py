@@ -1,7 +1,7 @@
 """Transactional mail routing for A30.
 
-Ali's requirement: platform mail must originate from HIS address
-(owner@example.invalid, or a dedicated replacement he picks later). Render's
+Requirement: platform mail must originate from the owner's address,
+configured with A30_MAIL_FROM (there is no built-in default). Render's
 free tier blocks outbound SMTP ports, so the primary path is the Gmail API
 (HTTPS) through his OAuth connection with the gmail.send scope. Until that
 connection exists, SMTP env config is honored (works off-Render and on paid
@@ -141,7 +141,9 @@ def owner_gmail_token(force_refresh: bool = False) -> str | None:
     """
     from app.db import db_session
 
-    sender = os.getenv("A30_MAIL_FROM", "owner@example.invalid").strip().lower()
+    sender = os.getenv("A30_MAIL_FROM", "").strip().lower()
+    if not sender:
+        return None
     try:
         with db_session() as c:
             u = c.execute("SELECT id FROM users WHERE lower(email) = ?", (sender,)).fetchone()
@@ -297,7 +299,7 @@ def _send_with_channels(conn: Any, *, recipient: str, kind: str, build_message: 
     (welcome, digests) fall back to the log channel and never raise.
     """
     check_mail_rate_guard(conn, recipient=recipient, kind=kind)
-    sender = os.getenv("A30_MAIL_FROM", "owner@example.invalid").strip()
+    sender = os.getenv("A30_MAIL_FROM", "").strip()
 
     token = (_gmail_connection_token(conn) if conn is not None else None) or owner_gmail_token()
     if token:

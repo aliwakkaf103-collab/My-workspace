@@ -11,7 +11,7 @@ describe("MemoryBulkDecideBar (W27)", () => {
   it("renders one checkbox per pending candidate plus select-all and both actions", () => {
     const candidates = [
       { id: "11111111-1111-1111-1111-111111111111", subject: "likes tea", status: "candidate" },
-      { id: "22222222-2222-2222-2222-222222222222", subject: "lives in Damascus", status: "candidate" },
+      { id: "22222222-2222-2222-2222-222222222222", subject: "lives in Paris", status: "candidate" },
     ];
     const html = renderToStaticMarkup(<I18nProvider><MemoryBulkDecideBar candidates={candidates} onDone={noop} onError={noop} /></I18nProvider>);
     expect(html.match(/type="checkbox"/g)?.length).toBe(3);

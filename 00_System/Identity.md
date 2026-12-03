@@ -28,10 +28,10 @@ The workspace is comprehensive rather than limited to programming or technology.
 
 Confirmed facts only. Source: the user's own statements and decisions recorded in this repository (`01_Projects/A30_AI_Executive/DECISIONS.md` merged into `AI_DECISIONS.md`, `AI_PERSONA.md`) and confirmed to the assistant by the user on 2026-12-02. Anything not listed is unknown; do not infer it.
 
-- **Name:** the owner.
-- **Location:** Syria.
+- **Name:** Ali (surname intentionally omitted in this public repo).
+- **Location:** not recorded in this public repo.
 - **Language:** Arabic speaker (Damascene / Syrian Arabic). Conversation is in Syrian Arabic unless he asks otherwise.
-- **Profession:** teacher.
+- **Profession:** not recorded in this public repo.
 - **Device:** Samsung Galaxy A30 (Android 11, 4 GB RAM, no root), the reference device for A30 (decision U-002).
 - **Financial constraint:** cannot pay for online services from Syria. All work must use free tiers; no paid resources.
 - **Main project:** A30 AI Executive, a cloud-first hybrid personal executive AI (`01_Projects/A30_AI_Executive/`). Another project: Image to PDF Android app (`01_Projects/Image_to_PDF/`).

@@ -4,14 +4,16 @@ are verified.
 
 Default is ON in production/staging (no dashboard change needed) and OFF in
 development/tests. Override either way with A30_LOCKDOWN=true|false.
-The allowlist defaults to the owner account and can be extended with
-A30_LOCKDOWN_ALLOWED_EMAILS=a@x.com,b@y.com.
+The allowlist comes from A30_LOCKDOWN_ALLOWED_EMAILS=a@x.com,b@y.com
+(empty by default).
 """
 from __future__ import annotations
 
 import os
 
-_DEFAULT_ALLOWED = "owner@example.invalid"
+# No built-in owner address: set A30_LOCKDOWN_ALLOWED_EMAILS (comma separated).
+# With lockdown on and the variable unset, nobody is allowed (fail closed).
+_DEFAULT_ALLOWED = ""
 
 
 def lockdown_enabled() -> bool:
