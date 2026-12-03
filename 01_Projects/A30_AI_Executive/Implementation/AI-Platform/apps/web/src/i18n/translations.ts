@@ -316,6 +316,7 @@ export const TRANSLATIONS = {
     budgetRuns: "التشغيلات",
     budgetTokens: "الرموز",
     budgetCost: "التكلفة ($)",
+    budgetAgentsEmpty: "لا يوجد استخدام لأي وكيل بعد.",
 
     integrationHealth: "صحة التكاملات",
     integrationGmail: "اتصال Gmail",
@@ -915,6 +916,7 @@ export const TRANSLATIONS = {
     budgetRuns: "Runs",
     budgetTokens: "Tokens",
     budgetCost: "Cost ($)",
+    budgetAgentsEmpty: "No per-agent usage yet.",
 
     integrationHealth: "Integration health",
     integrationGmail: "Gmail connection",
