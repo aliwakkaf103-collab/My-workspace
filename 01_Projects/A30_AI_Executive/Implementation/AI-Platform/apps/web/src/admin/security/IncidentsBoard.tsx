@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, friendlyError } from "../../api/client";
 import { Badge, Button } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nContext";
+import { SOC_LABEL_KEYS } from "../../screens/SocSecurityScreen";
 
 const INCIDENT_STATUSES = ["detected", "triaged", "investigating", "contained", "resolved", "closed"] as const;
 
@@ -9,6 +10,7 @@ const INCIDENT_STATUSES = ["detected", "triaged", "investigating", "contained", 
  * executive brief, and lifecycle transitions via the status endpoint. */
 export function IncidentsBoard() {
   const { t } = useI18n();
+  const socLabel = (v: string) => (SOC_LABEL_KEYS[v] ? t(SOC_LABEL_KEYS[v]) : v);
   const [incidents, setIncidents] = useState<Record<string, unknown>[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [busyId, setBusyId] = useState("");
@@ -51,7 +53,7 @@ export function IncidentsBoard() {
           <option value="all">{t("incidentFilterAll")}</option>
           {INCIDENT_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {socLabel(s)}
             </option>
           ))}
         </select>
@@ -64,14 +66,14 @@ export function IncidentsBoard() {
           <article key={id} style={{ border: "1px solid var(--border, #333)", borderRadius: 8, padding: 12, marginBottom: 8 }}>
             <header style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <strong>{String(i.title)}</strong>
-              <Badge>{String(i.severity)}</Badge>
-              <Badge>{String(i.status)}</Badge>
+              <Badge>{socLabel(String(i.severity))}</Badge>
+              <Badge>{socLabel(String(i.status))}</Badge>
             </header>
             {i.executive_brief ? <p>{String(i.executive_brief)}</p> : <p>{String(i.summary || "")}</p>}
             <footer style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {INCIDENT_STATUSES.filter((s) => s !== String(i.status)).map((s) => (
                 <Button key={s} variant="secondary" disabled={busyId === id} onClick={() => void setStatus(id, s)}>
-                  {t("incidentMarkAs").replace("{status}", s)}
+                  {t("incidentMarkAs").replace("{status}", socLabel(s))}
                 </Button>
               ))}
             </footer>
