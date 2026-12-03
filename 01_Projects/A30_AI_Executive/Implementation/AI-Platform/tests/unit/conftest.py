@@ -62,3 +62,16 @@ def _module_environment(request):
     finally:
         os.environ.clear()
         os.environ.update(saved)
+
+
+@pytest.fixture(autouse=True)
+def _reset_login_email_limiter():
+    """S01: the per-email login throttle is process-global; tests that log in as the same
+    owner many times in one process must not trip it (the S01 tests reset it themselves)."""
+    try:
+        from app.rate_limit import login_email_limiter
+
+        login_email_limiter.reset()
+    except Exception:
+        pass
+    yield
