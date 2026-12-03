@@ -228,6 +228,7 @@ export function ConversationsScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
   const [messages, setMessages] = useState<Row[]>([]);
+  const [messagesError, setMessagesError] = useState(false);
   const [content, setContent] = useState(() => {
     try { return localStorage.getItem("a30_conv_draft_new") || ""; } catch { return ""; }
   });
@@ -399,7 +400,25 @@ export function ConversationsScreen({
     setView("chat");
     try {
       setMessages(await loadMessages(id));
+      setMessagesError(false);
     } catch (err) {
+      // Never leave the previous conversation's messages under this title.
+      setMessages([]);
+      setMessagesError(true);
+      setError(friendlyError(err));
+    }
+  }
+
+  // Retry after a failed message load (transient network/API blips).
+  async function retryMessages() {
+    if (!selectedId) return;
+    setMessagesError(false);
+    setError(null);
+    try {
+      setMessages(await loadMessages(selectedId));
+    } catch (err) {
+      setMessages([]);
+      setMessagesError(true);
       setError(friendlyError(err));
     }
   }
@@ -701,7 +720,12 @@ export function ConversationsScreen({
             )}
           </div>
           <div className="conv-messages" ref={messagesRef} onScroll={handleMessagesScroll}>
-            {messages.length === 0 ? (
+            {messagesError ? (
+              <div className="conv-load-fail" role="alert">
+                <p>{t("loadMessagesFailed")}</p>
+                <Button type="button" className="btn btn-secondary btn-mini" onClick={() => void retryMessages()}>{t("retryLoad")}</Button>
+              </div>
+            ) : messages.length === 0 ? (
               <div className="conv-empty">
                 <IconChat width={28} height={28} />
                 <p>{t("startChatHint")}</p>
