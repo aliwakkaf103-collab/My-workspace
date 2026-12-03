@@ -300,10 +300,19 @@ class ApprovalDecisionRequest(BaseModel):
 class DeviceEnrollRequest(BaseModel):
     platform: str = Field(pattern=r"^(android|web|desktop)$")
     device_name: str = Field(min_length=1, max_length=120)
-    model: str = ""
-    os_version: str = ""
+    model: str = Field(default="", max_length=120)
+    os_version: str = Field(default="", max_length=64)
     capabilities: dict[str, Any] = Field(default_factory=dict)
     shizuku_available: bool = False
+
+    @field_validator("capabilities")
+    @classmethod
+    def _capabilities_size_bounded(cls, v: dict[str, Any]) -> dict[str, Any]:
+        import json as _json
+
+        if len(_json.dumps(v, ensure_ascii=False, default=str)) > 8192:
+            raise ValueError("capabilities too large (max 8 KB serialized)")
+        return v
 
 
 class DocumentCreateRequest(BaseModel):
@@ -318,10 +327,19 @@ class DocumentCreateRequest(BaseModel):
 class SkillCreateRequest(BaseModel):
     name: str = Field(min_length=2, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
     version: str = Field(default="1.0.0", min_length=1, max_length=32)
-    description: str = ""
+    description: str = Field(default="", max_length=5000)
     manifest: dict[str, Any] = Field(default_factory=dict)
     checksum: str = Field(min_length=8, max_length=128)
     risk_level: str = Field(default="medium", pattern=r"^(low|medium|high|critical)$")
+
+    @field_validator("manifest")
+    @classmethod
+    def _manifest_size_bounded(cls, v: dict[str, Any]) -> dict[str, Any]:
+        import json as _json
+
+        if len(_json.dumps(v, ensure_ascii=False, default=str)) > 65536:
+            raise ValueError("manifest too large (max 64 KB serialized)")
+        return v
 
 
 class IntegrationCreateRequest(BaseModel):
@@ -407,9 +425,9 @@ class BudgetUpdateRequest(BaseModel):
 
 
 class SkillUpdateRequest(BaseModel):
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=5000)
     manifest: dict[str, Any] | None = None
-    changelog: str = ""
+    changelog: str = Field(default="", max_length=5000)
     approval_status: str | None = Field(default=None, pattern=r"^(draft|disabled)$")
 
 
