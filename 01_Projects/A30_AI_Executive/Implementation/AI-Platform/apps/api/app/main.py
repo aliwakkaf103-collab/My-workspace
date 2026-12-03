@@ -3788,12 +3788,19 @@ def list_audit_events(
             sql += " AND resource_type = ?"
             params.append(resource_type)
         if cursor:
-            sql += f" AND occurred_at {op} ?"
-            params.append(cursor)
-        sql += f" ORDER BY occurred_at {order} LIMIT ?"
+            # Composite "<occurred_at>|<id>" cursor: events sharing a timestamp are not skipped.
+            # A bare timestamp (older clients) still works.
+            c_ts, _, c_id = cursor.partition("|")
+            if c_id:
+                sql += f" AND (occurred_at {op} ? OR (occurred_at = ? AND id {op} ?))"
+                params.extend([c_ts, c_ts, c_id])
+            else:
+                sql += f" AND occurred_at {op} ?"
+                params.append(c_ts)
+        sql += f" ORDER BY occurred_at {order}, id {order} LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
-    next_cursor = str(rows[limit - 1]["occurred_at"]) if len(rows) > limit else None
+    next_cursor = f"{rows[limit - 1]['occurred_at']}|{rows[limit - 1]['id']}" if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
