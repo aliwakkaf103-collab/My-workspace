@@ -156,6 +156,7 @@ from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest
 from app.skill_versions import register as register_skill_versions, snapshot_skill
 from app.notification_prefs import register_notification_prefs
 from app.contacts_tags import register_contact_tags
+from app.memory_versions import register_memory_versions
 from app.documents_tags import register_document_tags
 from worker.skill_foundry import coded_errors
 from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
@@ -4756,6 +4757,7 @@ def list_skill_runs(request: Request, skill_id: str, ctx: TenantContext = Depend
 register_skill_versions(app)
 register_notification_prefs(app)
 register_contact_tags(app)
+register_memory_versions(app)
 register_document_tags(app)
 
 

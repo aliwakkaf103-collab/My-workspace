@@ -28,7 +28,7 @@ export function MemoryScreen({
   memories: Record<string, unknown>[];
   onReload: () => Promise<void>;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState("fact");
   const [content, setContent] = useState("");
@@ -36,8 +36,38 @@ export function MemoryScreen({
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [rejectedNotice, setRejectedNotice] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
+  const [historyId, setHistoryId] = useState<string | null>(null);
+  const [history, setHistory] = useState<Record<string, unknown>[]>([]);
+
+  async function loadHistory(id: string) {
+    setError(null);
+    try {
+      const r = await apiFetch<{ items: Record<string, unknown>[] }>(`/memory/items/${id}/history`);
+      setHistory(r.items);
+      setHistoryId(id);
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  }
+
+  async function saveEdit() {
+    if (!editId || !editText.trim()) return;
+    setError(null);
+    try {
+      await apiFetch(`/memory/items/${editId}/revise`, { method: "POST", body: JSON.stringify({ content: editText.trim() }) });
+      setEditId(null);
+      setHistoryId(null);
+      await onReload();
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  }
 
   useEffect(() => {
+    setEditId(null);
+    setHistoryId(null);
     setRejectedNotice(false);
     setSubject("");
     setContent("");
@@ -120,8 +150,34 @@ export function MemoryScreen({
                 <Button variant="secondary" onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "rejected" }) }); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{t("reject")}</Button>
               </>
             )}
+            <Button variant="secondary" onClick={() => { setEditId(String(m.id)); setEditText(String(m.content)); }}>{t("memoryEdit")}</Button>
+            <Button variant="secondary" onClick={() => (historyId === String(m.id) ? setHistoryId(null) : void loadHistory(String(m.id)))}>{historyId === String(m.id) ? t("memoryHideHistory") : t("memoryHistory")}</Button>
             <Button variant="danger" aria-label={`${t("delete")}: ${String(m.content).slice(0, 60)}`} onClick={() => setDeleteId(String(m.id))}>{t("delete")}</Button>
           </div>
+          {editId === String(m.id) && (
+            <form style={{ flex: "1 1 100%", display: "grid", gap: 6 }} onSubmit={guardedSubmit("kg:memory-revise", async (e) => { e.preventDefault(); await saveEdit(); })}>
+              <textarea className="input" dir="auto" aria-label={t("memoryContentPlaceholder")} value={editText} onChange={(e) => setEditText(e.target.value)} rows={3} />
+              <span className="muted-text">{t("memoryEditHint")}</span>
+              <div style={{ display: "flex", gap: 6 }}>
+                <Button type="submit" disabled={!editText.trim() || editText.trim() === String(m.content)}>{t("save")}</Button>
+                <Button type="button" variant="secondary" onClick={() => setEditId(null)}>{t("cancel")}</Button>
+              </div>
+            </form>
+          )}
+          {historyId === String(m.id) && (
+            <div style={{ flex: "1 1 100%" }} role="region" aria-label={t("memoryHistoryTitle")}>
+              <strong>{t("memoryHistoryTitle")}</strong>
+              <ol style={{ margin: "6px 0 0", paddingInlineStart: 20 }}>
+                {history.map((v) => (
+                  <li key={String(v.id)} style={{ marginBottom: 6 }}>
+                    <Badge>{v.is_current ? t("memoryVersionCurrent") : t("memoryVersionOld")}</Badge>{" "}
+                    <span className="muted-text">{formatDateTime(v.created_at, lang)}</span>
+                    <div dir="auto" style={{ color: "var(--text-secondary)", fontSize: 13 }}>{String(v.content)}</div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </div>
       ))}
       <ConfirmDialog
