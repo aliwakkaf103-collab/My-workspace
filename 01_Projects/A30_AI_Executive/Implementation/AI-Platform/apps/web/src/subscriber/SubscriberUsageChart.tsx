@@ -77,6 +77,8 @@ export function SubscriberUsageChart() {
         {daily.map((b) => (
           <div
             key={b.day}
+            role="img"
+            aria-label={`${b.day}: $${b.cost.toFixed(4)}`}
             title={`${b.day}: $${b.cost.toFixed(4)}`}
             style={{
               flex: 1,
