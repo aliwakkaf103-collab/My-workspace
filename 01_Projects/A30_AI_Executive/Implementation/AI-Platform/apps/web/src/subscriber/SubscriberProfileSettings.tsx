@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
+import { formatDate } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { Lang } from "../i18n/translations";
 
@@ -63,7 +64,7 @@ export function SubscriberProfileSettings() {
             </Badge>
           </div>
           <div className="text-muted" style={{ fontSize: 13 }}>
-            {user.email} · {t("subProfileJoined")} {String(user.created_at || "").slice(0, 10)}
+            {user.email} · {t("subProfileJoined")} {formatDate(user.created_at, lang)}
           </div>
           {me?.memberships && me.memberships.length > 0 && (
             <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap" }}>
