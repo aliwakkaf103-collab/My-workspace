@@ -363,6 +363,18 @@ class AuthorizedAssetCreateRequest(BaseModel):
     scope_notes: str = ""
     authorized_until: str = Field(min_length=10)
 
+    @field_validator("authorized_until")
+    @classmethod
+    def _authorized_until_valid(cls, v: str) -> str:
+        # is_past() fails open on unparseable text, so an unvalidated value here
+        # would create an asset whose monitoring authorization never expires.
+        raw = v.strip().replace("Z", "+00:00")
+        try:
+            datetime.fromisoformat(raw)
+        except ValueError:
+            raise ValueError("authorized_until must be an ISO 8601 datetime")
+        return v
+
 
 class SecurityEventIngestRequest(BaseModel):
     asset_id: str
