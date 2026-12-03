@@ -490,6 +490,7 @@ export function BudgetsUsageScreen({
 }
 
 import { IntegrationsPanel } from "../integrations/IntegrationsPanel";
+import { DevicePairingControls, usePairingStatus } from "../devices/DevicePairing";
 
 export function AuditAndAdminScreens({
   mode,
@@ -521,6 +522,7 @@ export function AuditAndAdminScreens({
   const [inviteForbidden, setInviteForbidden] = useState(false);
   const [revokeInviteId, setRevokeInviteId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const pairing = usePairingStatus(devices.length, mode === "admin");
 
   useEffect(() => {
     if (mode !== "admin") return;
@@ -618,6 +620,7 @@ export function AuditAndAdminScreens({
           {devices.map((d) => (
             <div key={String(d.id)} style={{ padding: 8, borderBottom: "1px solid var(--border-subtle)" }}>
               <strong dir="auto">{String(d.device_name)}</strong> ({String(d.model)} / {String(d.platform)})
+              <DevicePairingControls device={d} pairing={pairing.state[String(d.id)]} onChanged={async () => { await onReload(); await pairing.refresh(); }} />
             </div>
           ))}
         </Card>

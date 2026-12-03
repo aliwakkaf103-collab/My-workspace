@@ -3829,6 +3829,11 @@ def decide_approval(
 # ============================================================
 # Devices, Documents, Skills, Integrations, Usage, Notifications
 # ============================================================
+from app.device_pairing import router as device_pairing_router  # noqa: E402  (op 12)
+
+app.router.routes.extend(device_pairing_router.routes)  # same routes on any FastAPI version
+
+
 @app.get("/api/v1/devices", summary="List enrolled devices", tags=["Devices"])
 def list_devices(request: Request, limit: int = Query(default=100, ge=1, le=200), ctx: TenantContext = Depends(require_perm("device:read"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:

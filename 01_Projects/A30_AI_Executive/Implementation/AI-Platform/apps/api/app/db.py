@@ -322,6 +322,44 @@ CREATE TABLE IF NOT EXISTS devices (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS device_pairing_codes (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    device_id TEXT NOT NULL REFERENCES devices(id),
+    code_hash TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_device_pairing_codes_hash ON device_pairing_codes(tenant_id, code_hash);
+
+CREATE TABLE IF NOT EXISTS device_tokens (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    device_id TEXT NOT NULL REFERENCES devices(id),
+    token_hash TEXT NOT NULL UNIQUE,
+    scope TEXT NOT NULL DEFAULT 'commands',
+    created_at TEXT NOT NULL,
+    last_used_at TEXT,
+    revoked_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS device_commands (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    device_id TEXT NOT NULL REFERENCES devices(id),
+    kind TEXT NOT NULL,
+    payload TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'queued',
+    result TEXT,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    delivered_at TEXT,
+    completed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_device_commands_device ON device_commands(tenant_id, device_id, status);
+
 CREATE TABLE IF NOT EXISTS conversation_reads (
     tenant_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
