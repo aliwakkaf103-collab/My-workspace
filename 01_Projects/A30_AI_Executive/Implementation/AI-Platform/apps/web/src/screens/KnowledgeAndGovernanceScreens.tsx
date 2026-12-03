@@ -242,7 +242,7 @@ export function KnowledgeScreen({
         </form>
         {results.map((r, idx) => (
           <div key={idx} style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, marginBottom: 8 }}>
-            <Badge>{String(r.source_type)}</Badge> <Badge tone="warning">{t("untrustedBadge")}</Badge>
+            <Badge>{String(r.source_type) === "document" ? t("sourceDoc") : String(r.source_type) === "memory" ? t("sourceMemory") : String(r.source_type)}</Badge> <Badge tone="warning">{t("untrustedBadge")}</Badge>
             <strong style={{ marginInlineStart: 8 }} dir="auto">{String(r.filename || r.subject || "")}</strong>
             <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{String(r.snippet)}</div>
           </div>
