@@ -33,10 +33,11 @@ android {
         applicationId = "com.a30.executive"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.1"
+        versionCode = 3
+        versionName = "2.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrlForBuild\"")
+        buildConfigField("String", "WEB_URL", "\"https://ai-platform-0f4e.onrender.com/\"")
     }
 
     buildTypes {

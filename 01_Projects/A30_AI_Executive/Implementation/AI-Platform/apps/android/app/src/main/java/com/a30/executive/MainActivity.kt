@@ -1,6 +1,38 @@
 package com.a30.executive
 
 import android.Manifest
+import android.app.DownloadManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Environment
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.PermissionRequest
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebStorage
+import android.webkit.WebView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import java.net.HttpURLConnection
+import java.net.URL
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -55,43 +87,259 @@ import java.util.UUID
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), WebHostCallbacks {
     @Inject lateinit var api: A30ApiService
     @Inject lateinit var tokenStore: TokenStore
     @Inject lateinit var prefs: PreferencesStore
     @Inject lateinit var shizuku: ShizukuAdapter
 
+    private lateinit var web: WebView
+    private var loading by mutableStateOf(true)
+    private var pageProgress by mutableStateOf(0)
+    private var errorMsg by mutableStateOf<String?>(null)
+    private var settingsOpen by mutableStateOf(false)
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingMic: PermissionRequest? = null
+
     private val notifPermLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    private val micLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val r = pendingMic
+        pendingMic = null
+        if (r != null) {
+            if (granted) r.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else r.deny()
+        }
+    }
+    private val fileLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val uris = WebChromeClient.FileChooserParams.parseResult(res.resultCode, res.data)
+        fileCallback?.onReceiveValue(uris)
+        fileCallback = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        web = WebView(this)
+        WebHost.configure(web, this, DownloadBridge(applicationContext))
+        warmUpApi()
+        if (savedInstanceState == null) web.loadUrl(BuildConfig.WEB_URL) else web.restoreState(savedInstanceState)
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    settingsOpen -> settingsOpen = false
+                    web.canGoBack() -> web.goBack()
+                    else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+                }
+            }
+        })
 
         setContent {
             val lang by prefs.language.collectAsState(initial = "ar")
             val shizukuOptIn by prefs.shizukuOptIn.collectAsState(initial = false)
             val layoutDir = if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
-
             CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
                 MaterialTheme {
-                  androidx.compose.material3.Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground,
-                  ) {
-                    A30RootScreen(
-                        api = api,
-                        tokenStore = tokenStore,
-                        prefs = prefs,
-                        shizuku = shizuku,
-                        lang = lang,
-                        shizukuOptIn = shizukuOptIn,
-                    )
-                  }
+                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                            AndroidView(factory = { web }, modifier = Modifier.fillMaxSize())
+                            if (loading && errorMsg == null) LoadingOverlay(lang, pageProgress)
+                            errorMsg?.let { ErrorOverlay(it, lang) { errorMsg = null; web.reload() } }
+                            MenuHandle(lang, onReload = { errorMsg = null; web.reload() }, onSettings = { settingsOpen = true },
+                                onBrowser = { openExternal(web.url ?: BuildConfig.WEB_URL) })
+                            if (settingsOpen) {
+                                SettingsScreen(
+                                    lang = lang, shizukuOptIn = shizukuOptIn, prefs = prefs, shizuku = shizuku,
+                                    onClose = { settingsOpen = false },
+                                    onReload = { settingsOpen = false; errorMsg = null; web.reload() },
+                                    onClearSession = {
+                                        CookieManager.getInstance().removeAllCookies(null)
+                                        WebStorage.getInstance().deleteAllData()
+                                        settingsOpen = false
+                                        web.loadUrl(BuildConfig.WEB_URL)
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        web.saveState(outState)
+    }
+
+    override fun onPause() {
+        CookieManager.getInstance().flush()
+        web.onPause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        web.onResume()
+    }
+
+    override fun onDestroy() {
+        (web.parent as? ViewGroup)?.removeView(web)
+        web.destroy()
+        super.onDestroy()
+    }
+
+    /** Wakes the free API instance while the static site is still loading. */
+    private fun warmUpApi() {
+        Thread {
+            runCatching {
+                val c = URL("https://${WebPolicy.API_HOST}/api/v1/readyz").openConnection() as HttpURLConnection
+                c.connectTimeout = 60000
+                c.readTimeout = 90000
+                c.responseCode
+                c.disconnect()
+            }
+        }.start()
+    }
+
+    override fun onLoading(loading: Boolean, progress: Int) { this.loading = loading; this.pageProgress = progress }
+    override fun onError(message: String?) { errorMsg = message }
+
+    override fun openExternal(url: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    }
+
+    override fun chooseFile(callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
+        fileCallback?.onReceiveValue(null)
+        fileCallback = callback
+        return try {
+            fileLauncher.launch(params.createIntent())
+            true
+        } catch (e: Exception) {
+            fileCallback = null
+            false
+        }
+    }
+
+    override fun requestMic(request: PermissionRequest) {
+        if (!request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) { request.deny(); return }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+        } else {
+            pendingMic = request
+            micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    override fun download(url: String, userAgent: String?, contentDisposition: String?, mime: String?) {
+        if (url.startsWith("blob:")) {
+            val name = URLUtil.guessFileName(url, contentDisposition, mime)
+            web.evaluateJavascript(WebHost.blobScript(url, mime, name), null)
+            return
+        }
+        if (!WebPolicy.isInApp(url)) { openExternal(url); return }
+        runCatching {
+            val name = WebPolicy.safeFileName(URLUtil.guessFileName(url, contentDisposition, mime), mime)
+            val req = DownloadManager.Request(Uri.parse(url))
+                .setMimeType(mime)
+                .addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url) ?: "")
+                .addRequestHeader("User-Agent", userAgent ?: "")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+            (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
+            Toast.makeText(this, "Downloading: $name", Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+@Composable
+private fun LoadingOverlay(lang: String, progress: Int) {
+    val ar = lang == "ar"
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("A30 AI Executive", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+            Text(WebPolicy.versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = MaterialTheme.colorScheme.onBackground)
+            Spacer(Modifier.height(24.dp))
+            CircularProgressIndicator()
+            Spacer(Modifier.height(16.dp))
+            Text(
+                if (ar) "جارٍ فتح الموقع... قد يستغرق الخادم المجاني حتى دقيقة ليستيقظ ($progress%)"
+                else "Opening the site... the free server can take up to a minute to wake up ($progress%)",
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ErrorOverlay(message: String, lang: String, onRetry: () -> Unit) {
+    val ar = lang == "ar"
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(if (ar) "تعذر فتح الموقع" else "Could not open the site", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+            Spacer(Modifier.height(8.dp))
+            Text(message, color = MaterialTheme.colorScheme.error)
+            Text(WebPolicy.versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = MaterialTheme.colorScheme.onBackground)
+            Spacer(Modifier.height(20.dp))
+            Button(onClick = onRetry) { Text(if (ar) "إعادة المحاولة" else "Retry") }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.MenuHandle(lang: String, onReload: () -> Unit, onSettings: () -> Unit, onBrowser: () -> Unit) {
+    val ar = lang == "ar"
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.align(Alignment.CenterStart)) {
+        Surface(
+            modifier = Modifier.size(width = 22.dp, height = 48.dp).clickable { open = true },
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+            shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp),
+        ) { Box(contentAlignment = Alignment.Center) { Text("\u22EE", color = MaterialTheme.colorScheme.onPrimary) } }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(if (ar) "تحديث الصفحة" else "Reload") }, onClick = { open = false; onReload() })
+            DropdownMenuItem(text = { Text(if (ar) "الإعدادات والتحكم بالهاتف" else "Settings and phone control") }, onClick = { open = false; onSettings() })
+            DropdownMenuItem(text = { Text(if (ar) "فتح في المتصفح" else "Open in browser") }, onClick = { open = false; onBrowser() })
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    lang: String,
+    shizukuOptIn: Boolean,
+    prefs: PreferencesStore,
+    shizuku: ShizukuAdapter,
+    onClose: () -> Unit,
+    onReload: () -> Unit,
+    onClearSession: () -> Unit,
+) {
+    val ar = lang == "ar"
+    val scope = rememberCoroutineScope()
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(if (ar) "الإعدادات" else "Settings", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+            Text("A30 AI Executive " + WebPolicy.versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = MaterialTheme.colorScheme.onBackground)
+            Text(BuildConfig.WEB_URL, color = MaterialTheme.colorScheme.onBackground)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(if (ar) "اللغة العربية (RTL)" else "Arabic (RTL) for this screen", color = MaterialTheme.colorScheme.onBackground)
+                Switch(checked = ar, onCheckedChange = { isAr -> scope.launch { prefs.setLanguage(if (isAr) "ar" else "en") } })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Shizuku", color = MaterialTheme.colorScheme.onBackground)
+                Switch(checked = shizukuOptIn, onCheckedChange = { enabled ->
+                    scope.launch {
+                        prefs.setShizukuOptIn(enabled)
+                        if (enabled) shizuku.requestPermissionIfOptedIn(true)
+                    }
+                })
+            }
+            Text("Shizuku: ${shizuku.checkStatus(shizukuOptIn)}", color = MaterialTheme.colorScheme.onBackground)
+            com.a30.executive.phonecontrol.PhoneControlSection(lang)
+            Button(onClick = onReload, modifier = Modifier.fillMaxWidth()) { Text(if (ar) "تحديث الموقع" else "Reload site") }
+            Button(onClick = onClearSession, modifier = Modifier.fillMaxWidth()) { Text(if (ar) "مسح جلسة الموقع" else "Clear site session") }
+            Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(if (ar) "رجوع إلى الموقع" else "Back to site") }
         }
     }
 }
