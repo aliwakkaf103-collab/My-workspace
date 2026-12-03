@@ -11,9 +11,9 @@ Date written: 2026-12-03. Each item has one yes/no check. The project is done wh
 3. Phone control from Settings: pair with a code from the website, run one safe command, see it complete on the website. Check: yes/no on the phone (server side already 15/15 live; device side not yet tested).
 4. The capped 100-op list (waves 1 to 4, 51 ops): every op live-counted. Today 40 live, 3 partial, 8 built but not counted. Check: docs/MATRIX shows 51 of 51 PASS on the live build.
 5. Arabic placeholder strings added by me are reviewed by Ali. Check: Ali marks each reviewed or changed in one list; zero left unreviewed.
-6. Database safety: weekly encrypted Neon dump on Drive is running. Check: Drive holds at least 2 dumps, 7 days apart, and the newest decrypts and lists with pg_restore.
+6. Database safety: the weekly encrypted Neon dump to the owner's cloud drive is running. Check: the drive holds at least 2 dumps, 7 days apart, and the newest decrypts and lists with pg_restore.
 7. Restore proven once: restore the newest dump into a throwaway Neon branch and count tables and rows against live. Check: counts match, then the branch is deleted.
 8. Neon free cap safe: compute use stays under 100 CU-h for December and the endpoint suspends when idle. Check: Neon project compute_time_seconds under 360000 on 2026-12-31, and endpoint state shows idle at least once.
 9. One free CI route for tests and APK builds is chosen by Ali and runs green once (GitHub Actions is failing today; Render deploys do not depend on it). Check: one green run of the chosen route on current main.
 10. Voice: one single text-to-speech call succeeds live (not a burst) once the Google quota recovers. Check: HTTP 200 with audio on the live API.
-11. Waves 5 to 8 (48 ops, reinstated by Ali on 2026-12-03): every op built, gated and live-probed. Check: docs/MATRIX shows 48 of 48 PASS on the live build. Nothing is shown to Ali until tested and ready. Status today: not started.
+11. Waves 5 to 8 (48 ops, reinstated by Ali on 2026-12-03): every op built, gated and live-probed. Check: docs/MATRIX shows 48 of 48 PASS on the live build. Nothing is shown to Ali until tested and ready. Status today (2026-12-04): waves 5 to 8 are built and gated on main; the collective live-probe pass is still pending, so no reinstated op is counted live yet.

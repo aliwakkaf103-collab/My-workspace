@@ -271,7 +271,7 @@ TinyFish is not to be used further because its recorded balance was negative. Th
 
 ## Neon Free standby provisioned — 2026-11-30 19:50 UTC
 
-- Created a new Neon project named **A30 AI Executive** under the existing Free v3 organization: project ID `proud-frog-96448138`, PostgreSQL 16, AWS `us-east-1` (N. Virginia), matching the live Render database's Virginia region.
+- Created a new Neon project named **A30 AI Executive** under the existing Free v3 organization (project ID kept out of this public repo), PostgreSQL 16, AWS `us-east-1` (N. Virginia), matching the live Render database's Virginia region.
 - Default branch `main` is ready. The project is configured at 0.25 CU minimum/maximum with the provider's Free scale-to-zero default. Initial project usage counters reported zero compute, active time, storage, writes, and data transfer.
 - The new database `a30_ai_platform_db` currently contains **no application tables or production data**. No production connection string was installed in Render, no app traffic was redirected, and no source database was modified.
 - No snapshot exists yet. The project is a prepared standby target only, not a completed migration or backup.
@@ -286,7 +286,7 @@ TinyFish is not to be used further because its recorded balance was negative. Th
 This update supersedes the earlier standby-only status in the preceding historical section.
 
 - Render PostgreSQL source: `dpg-dc2po5jm8hqs73881lvg-a`, database `a30_ai_platform_db`, PostgreSQL 16, Virginia, Free, available, expiry `2026-12-24T14:15:50Z`; database IP allowlist remains empty.
-- Neon target: project `proud-frog-96448138`, branch `br-proud-flower-bb58us5p`, database `a30_ai_platform_migrated`.
+- Neon target: the production project and its main branch (identifiers kept out of this public repo), database `a30_ai_platform_migrated`.
 - Render service environment now uses the correct Render internal source URL in `MIGRATION_DATABASE_URL` and the Neon destination in `A30_NEON_MIGRATION_URL`. Do not record secret values here.
 - Migration marker completed at `2026-11-30T22:55:22.800Z`, identifies source `a30_ai_platform_db`, and records 33 tables.
 - Neon target validation: 33 public base tables; Alembic revision `0009_tenant_membership_rls`; exact aggregate row count 1 (the Alembic version row), with no application records in the application tables.

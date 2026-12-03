@@ -5,7 +5,7 @@ on:
   # No push trigger: on every main push this job failed within 3-4 seconds (before any step could
   # retry), which emailed a failure notice per push. The check still runs daily and on demand.
   schedule:
-    # Once a day (05:23 UTC = 08:23 owner local time) instead of every 6 hours: a
+    # Once a day instead of every 6 hours: a
     # sparse liveness check keeps its value at a sixth of the runner minutes.
     # It never kept the free Render service warm anyway - that would need a
     # ping every few minutes, which the free Actions quota cannot sustain.
