@@ -31,6 +31,23 @@ EXECUTABLE_MAGIC_PREFIXES = (
     b"#!",              # Shell script shebang
 )
 
+# Signatures of binary containers that must never pass as a text document.
+BINARY_SNIFF_SIGNATURES = (
+    (b"%PDF-", "PDF"),
+    (b"PK\x03\x04", "ZIP/Office"),
+    (b"PK\x05\x06", "ZIP/Office"),
+    (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", "legacy Office (OLE)"),
+    (b"\x89PNG\r\n\x1a\n", "PNG image"),
+    (b"\xff\xd8\xff", "JPEG image"),
+    (b"GIF87a", "GIF image"),
+    (b"GIF89a", "GIF image"),
+    (b"\x1f\x8b", "gzip archive"),
+    (b"Rar!\x1a\x07", "RAR archive"),
+    (b"7z\xbc\xaf\x27\x1c", "7z archive"),
+    (b"BM", "BMP image"),
+    (b"RIFF", "RIFF media"),
+)
+
 ALLOWED_MIME_TYPES = {
     "application/pdf",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -92,6 +109,11 @@ def validate_uploaded_bytes(raw: bytes, *, mime_type: str, filename: str) -> Non
         except zipfile.BadZipFile as exc:
             raise DocumentSecurityError("Corrupted ZIP/Office container") from exc
     else:
+        for sig, kind in BINARY_SNIFF_SIGNATURES:
+            if raw.startswith(sig) and (sig not in (b"BM", b"RIFF") or b"\x00" in raw[:64]):
+                raise DocumentSecurityError(
+                    f"Content mismatch: declared {mime_type} but file is {kind} (magic bytes)"
+                )
         if b"\x00" in raw:
             raise DocumentSecurityError("Binary NUL bytes found in text document")
         try:
