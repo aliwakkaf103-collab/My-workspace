@@ -110,11 +110,26 @@ export function UserMenu({
     };
   }, [open]);
 
+  useEffect(() => {
+    // Move focus into the menu when it opens so keyboard users land on the first item.
+    if (!open) return;
+    const first = rootRef.current?.querySelector<HTMLElement>('[role^="menuitem"]');
+    first?.focus();
+  }, [open]);
+
   const initial = (displayName.trim()[0] || "?").toUpperCase();
   const otherLang = lang === "ar" ? "EN" : "عربي";
 
   return (
-    <div className="user-menu-root" ref={rootRef}>
+    <div
+      className="user-menu-root"
+      ref={rootRef}
+      onBlur={(event) => {
+        // Tabbing out of the open menu closes it instead of leaving it hanging open.
+        const next = event.relatedTarget as Node | null;
+        if (open && next && rootRef.current && !rootRef.current.contains(next)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         ref={triggerRef}
