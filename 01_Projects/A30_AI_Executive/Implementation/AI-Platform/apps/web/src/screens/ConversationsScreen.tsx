@@ -533,7 +533,18 @@ export function ConversationsScreen({
     if (highlightId) {
       const el = document.getElementById(`msg-${highlightId}`);
       if (el) {
-        el.scrollIntoView({ block: "center" });
+        // The chat layout can clamp the first frame's scroll (same issue as the
+        // list-scroll restore), so retry across frames until the match is centered.
+        let frames = 0;
+        const jump = () => {
+          el.scrollIntoView({ block: "center" });
+          const r = el.getBoundingClientRect();
+          const b = box.getBoundingClientRect();
+          const offCenter = Math.abs((r.top + r.bottom) / 2 - (b.top + b.bottom) / 2);
+          frames += 1;
+          if (offCenter > 24 && frames < 8) requestAnimationFrame(jump);
+        };
+        requestAnimationFrame(jump);
         return;
       }
       box.scrollTop = 0; // match is beyond the loaded window: land on the conversation top
