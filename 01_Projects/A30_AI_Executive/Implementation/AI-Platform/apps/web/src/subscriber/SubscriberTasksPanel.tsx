@@ -87,12 +87,12 @@ export function SubscriberTasksPanel() {
           <tbody>
             {recent.map((task) => (
               <tr key={String(task.id)}>
-                <td dir="auto">{String(task.title || "")}</td>
-                <td dir="auto">{String(task.task_type || "")}</td>
-                <td>
+                <td data-label={t("subTasksColTitle")} dir="auto">{String(task.title || "")}</td>
+                <td data-label={t("subTasksColType")} dir="auto">{String(task.task_type || "")}</td>
+                <td data-label={t("subTasksColStatus")}>
                   <Badge tone={statusTone(String(task.status || ""))}>{statusLabel(t, task.status || "")}</Badge>
                 </td>
-                <td dir="ltr">{formatDateTime(task.created_at, lang)}</td>
+                <td data-label={t("subTasksColCreated")} dir="ltr">{formatDateTime(task.created_at, lang)}</td>
               </tr>
             ))}
           </tbody>

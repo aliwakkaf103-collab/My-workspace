@@ -86,15 +86,15 @@ export function SubscriberIntegrationsPage() {
               const id = String(item.id);
               return (
                 <tr key={id}>
-                  <td dir="ltr">{String(item.provider || "")}</td>
-                  <td dir="auto">{String(item.name || "")}</td>
-                  <td dir="ltr" style={{ maxWidth: 280, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <td data-label={t("subIntegrationsColProvider")} dir="ltr">{String(item.provider || "")}</td>
+                  <td data-label={t("subIntegrationsColName")} dir="auto">{String(item.name || "")}</td>
+                  <td data-label={t("subIntegrationsColScopes")} dir="ltr" style={{ maxWidth: 280, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {String(item.scopes || "")}
                   </td>
-                  <td>
+                  <td data-label={t("subIntegrationsColStatus")}>
                     <Badge tone={statusTone(String(item.status || ""))}>{statusLabel(t, item.status || "")}</Badge>
                   </td>
-                  <td>
+                  <td data-label={t("subIntegrationsColActions")}>
                     <Button variant="danger" onClick={() => setConfirmRevokeId(id)} disabled={revokingId === id}>
                       {t("subIntegrationsDisconnect")}
                     </Button>
