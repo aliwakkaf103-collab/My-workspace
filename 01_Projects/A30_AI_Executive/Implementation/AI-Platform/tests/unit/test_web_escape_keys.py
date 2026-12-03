@@ -15,7 +15,7 @@ def test_message_actions_menu_closes_on_escape():
 
 def test_rename_forms_cancel_on_escape():
     tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
-    occurrences = tsx.count('onKeyDown={(e) => { if (e.key === "Escape") setRenameTarget(null); }}')
+    occurrences = tsx.count('onKeyDown={(e) => { if (isEscapeDismiss(e)) setRenameTarget(null); }}')  # b6/ime-escape: IME-safe helper
     assert occurrences == 2, f"expected both rename inputs patched, found {occurrences}"
 
 

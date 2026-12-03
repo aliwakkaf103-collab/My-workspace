@@ -12,7 +12,7 @@ class TestProjectsEditKeyboard(unittest.TestCase):
         screens = SCREENS.read_text(encoding="utf-8")
         projects = screens[screens.index("export function ProjectsScreen"):screens.index("function PlatformHealthCard")]
         edit_form = projects[projects.index("editingId === id &&"):]
-        self.assertIn('e.key === "Escape"', edit_form)
+        self.assertIn('isEscapeDismiss(e)', edit_form)  # b6/ime-escape: IME-safe helper
         self.assertIn('setEditingId("")', edit_form)
         # The handler prevents the default so no outer handler can also fire.
         self.assertIn("e.preventDefault()", edit_form)

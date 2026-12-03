@@ -22,6 +22,6 @@ def test_enter_without_hits_is_a_noop():
 
 
 def test_escape_behavior_kept():
-    assert 'if (e.key !== "Escape") return;' in TSX
+    assert 'if (!isEscapeDismiss(e)) return;' in TSX  # b6/ime-escape: IME-safe helper
     assert 'if (query) setQuery("");' in TSX
     assert "else searchInputRef.current?.blur();" in TSX
