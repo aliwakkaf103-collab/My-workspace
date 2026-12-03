@@ -189,4 +189,11 @@ A future change must record the decision ID, prior state, new state, rationale, 
 - **Rejected for now:** free/virtual numbers (WhatsApp blocks them).
 - **Open:** paid number (~few $/month, conflicts with cannot-pay) vs cheap Syrian SIM. Present options and costs at the social-accounts phase.
 
-_Last verified: 2026-12-02_
+
+## 2026-12-03
+- **Waves 5 to 8 reinstated.** Decision: continue the 100-op hardening plan in waves; each wave is merged by the lead one at a time with the local gate (`scripts/pre_push_gate.sh`), deployed, then live-probed. **Why:** Ali's chat instructions relayed 2026-12-03 evening (his rule: only live testing counts; not live-tested is reported as "NOT tested"). **Rejected:** counting unit-only or staging-run results as done.
+- **Backup and restore done.** ADR-037 had deferred off-site backup; encrypted dumps of the Render and Neon databases are on Ali's Drive and a restore was proven 2026-12-03. Weekly automation is still open.
+- **Merge policy.** The lead merges autonomously after the local gate and pushes main directly (no PR), free tier only, no model calls or TTS bursts in prod, lockdown stays off, no tier changes on real accounts.
+- **Android fix.** The WebView hang was a build-target problem (bundle used Chrome 85+ syntax). Decision: pin Vite `build.target` to chrome80/safari13.
+
+_Last verified: 2026-12-03_

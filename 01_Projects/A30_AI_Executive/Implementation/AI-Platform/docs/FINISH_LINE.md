@@ -1,5 +1,8 @@
 # A30 AI Executive: finish line (no new scope)
 
+> **Update 2026-12-03 ~23:10.** Item 1 (Android): the WebView hang is fixed (build target chrome80, deployed 4cc4b379) and Firebase Robo run 4 on a Pixel 5 shows the site rendering; Ali's own phone check is still open. Item 4 (tally): waves 1 to 4 are 41 live / 4 partial / 6-7 owner-only or unit-only / 1 unprovable of 51; Wave 5 is deployed with 7 of 13 live-probed. Item 7 (restore proven): yes, 2026-12-03. Item 11: Waves 5 to 8 are reinstated; Wave 5 deployed, Waves 6 to 8 in progress. The matrix file is `MATRIX_wave34.md` (older text here says `docs/MATRIX`).
+
+
 Date written: 2026-12-03. Each item has one yes/no check. The project is done when all eleven are "yes".
 "Live" means checked on the deployed build or on Ali's real phone, not only in unit tests.
 
