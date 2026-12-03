@@ -17,6 +17,13 @@ from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel, Field
 
 from app.db import db_session
+from app.device_command_policy import (
+    COMMAND_ALLOWLIST,
+    DEFAULT_TIMEOUT_SECONDS,
+    MAX_TIMEOUT_SECONDS,
+    command_requires_approval,
+    expire_due_commands,
+)
 from app.deps import ApiError, require_perm
 from app.envelope import ok_response
 from app.helpers import is_past, record_audit_event, utc_after, utc_now
@@ -41,6 +48,7 @@ class PairRequest(BaseModel):
 class CommandCreateRequest(BaseModel):
     kind: str = Field(pattern=r"^[a-z][a-z0-9_.]{0,39}$")
     payload: dict[str, Any] = Field(default_factory=dict)
+    timeout_seconds: int = Field(default=DEFAULT_TIMEOUT_SECONDS, ge=10, le=MAX_TIMEOUT_SECONDS)
 
 
 class CommandResultRequest(BaseModel):
@@ -174,26 +182,32 @@ def pairing_status(request: Request, ctx: TenantContext = Depends(require_perm("
 def queue_command(request: Request, device_id: str, body: CommandCreateRequest, ctx: TenantContext = Depends(require_perm("device:write"))):
     if len(json.dumps(body.payload, default=str)) > 4096:
         raise ApiError(422, "VALIDATION_ERROR", "payload too large (max 4 KB)")
+    # Op 14: kind must be allowlisted; messages/calls/payments kinds wait for an
+    # explicit web-UI approval (pending_approval) before the device can ever see them.
+    if body.kind not in COMMAND_ALLOWLIST:
+        raise ApiError(400, "COMMAND_NOT_ALLOWED", "Command kind is not on the device-command allowlist")
+    status = "pending_approval" if command_requires_approval(body.kind) else "queued"
     cmd_id = str(uuid4())
+    expires_at = utc_after(seconds=body.timeout_seconds, hours=0)
     with db_session(tenant_id=ctx.tenant_id) as conn:
         dev = _get_device(conn, ctx.tenant_id, device_id)
         if dev["status"] == "revoked":
             raise ApiError(409, "CONFLICT", "Device is revoked")
         pending = conn.execute(
-            "SELECT COUNT(*) AS n FROM device_commands WHERE tenant_id = ? AND device_id = ? AND status = 'queued'", (ctx.tenant_id, device_id)
+            "SELECT COUNT(*) AS n FROM device_commands WHERE tenant_id = ? AND device_id = ? AND status IN ('queued', 'pending_approval')", (ctx.tenant_id, device_id)
         ).fetchone()["n"]
         if int(pending) >= MAX_PENDING_COMMANDS:
             raise ApiError(429, "RATE_LIMITED", "Too many queued commands for this device")
         conn.execute(
-            "INSERT INTO device_commands (id, tenant_id, device_id, kind, payload, status, created_by, created_at) VALUES (?, ?, ?, ?, ?, 'queued', ?, ?)",
-            (cmd_id, ctx.tenant_id, device_id, body.kind, json.dumps(body.payload), ctx.user_id, utc_now()),
+            "INSERT INTO device_commands (id, tenant_id, device_id, kind, payload, status, timeout_seconds, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (cmd_id, ctx.tenant_id, device_id, body.kind, json.dumps(body.payload), status, body.timeout_seconds, expires_at, ctx.user_id, utc_now()),
         )
         record_audit_event(
             conn, tenant_id=ctx.tenant_id, actor_type="user", actor_id=ctx.user_id, action="device.command_queued",
             resource_type="device", resource_id=device_id, outcome="success", correlation_id=ctx.correlation_id, trace_id=ctx.trace_id,
-            metadata={"command_id": cmd_id, "kind": body.kind},
+            metadata={"command_id": cmd_id, "kind": body.kind, "status": status},
         )
-    return ok_response(request, {"id": cmd_id, "device_id": device_id, "kind": body.kind, "status": "queued"}, status_code=201)
+    return ok_response(request, {"id": cmd_id, "device_id": device_id, "kind": body.kind, "status": status, "expires_at": expires_at}, status_code=201)
 
 
 def _cmd_row(r: Any) -> dict[str, Any]:
@@ -212,8 +226,9 @@ def _cmd_row(r: Any) -> dict[str, Any]:
 def list_device_commands(request: Request, device_id: str, ctx: TenantContext = Depends(require_perm("device:read"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
         _get_device(conn, ctx.tenant_id, device_id)
+        expire_due_commands(conn, ctx.tenant_id)
         rows = conn.execute(
-            "SELECT id, device_id, kind, payload, status, result, created_at, delivered_at, completed_at FROM device_commands WHERE tenant_id = ? AND device_id = ? ORDER BY created_at DESC LIMIT 50",
+            "SELECT id, device_id, kind, payload, status, result, timeout_seconds, expires_at, decision_by, decision_at, decision_reason, created_at, delivered_at, completed_at FROM device_commands WHERE tenant_id = ? AND device_id = ? ORDER BY created_at DESC LIMIT 50",
             (ctx.tenant_id, device_id),
         ).fetchall()
     return ok_response(request, {"items": [_cmd_row(r) for r in rows]})
@@ -255,8 +270,10 @@ def get_device_context(authorization: str | None = Header(default=None)) -> Devi
 def device_poll_commands(request: Request, dev: DeviceContext = Depends(get_device_context)):
     now = utc_now()
     with db_session(tenant_id=dev.tenant_id) as conn:
+        # Op 13: sweep timed-out commands first; pending_approval is never selected.
+        expire_due_commands(conn, dev.tenant_id)
         rows = conn.execute(
-            "SELECT id, device_id, kind, payload, status, created_at FROM device_commands WHERE tenant_id = ? AND device_id = ? AND status = 'queued' ORDER BY created_at ASC LIMIT 20",
+            "SELECT id, device_id, kind, payload, status, expires_at, created_at FROM device_commands WHERE tenant_id = ? AND device_id = ? AND status = 'queued' ORDER BY created_at ASC LIMIT 20",
             (dev.tenant_id, dev.device_id),
         ).fetchall()
         items = [_cmd_row(r) for r in rows]
@@ -275,10 +292,14 @@ def device_command_result(request: Request, command_id: str, body: CommandResult
     if len(json.dumps(body.result, default=str)) > 4096:
         raise ApiError(422, "VALIDATION_ERROR", "result too large (max 4 KB)")
     with db_session(tenant_id=dev.tenant_id) as conn:
+        expire_due_commands(conn, dev.tenant_id)
         upd = conn.execute(
             "UPDATE device_commands SET status = ?, result = ?, completed_at = ? WHERE id = ? AND tenant_id = ? AND device_id = ? AND status = 'delivered'",
             (body.status, json.dumps(body.result), utc_now(), command_id, dev.tenant_id, dev.device_id),
         )
         if upd.rowcount != 1:
+            row = conn.execute("SELECT status FROM device_commands WHERE id = ? AND tenant_id = ? AND device_id = ?", (command_id, dev.tenant_id, dev.device_id)).fetchone()
+            if row and row["status"] == "expired":
+                raise ApiError(409, "CONFLICT", "Command expired before the result arrived")
             raise ApiError(404, "NOT_FOUND", "Command not found or not awaiting a result")
     return ok_response(request, {"id": command_id, "status": body.status})
