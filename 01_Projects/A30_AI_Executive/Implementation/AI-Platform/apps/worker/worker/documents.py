@@ -16,6 +16,12 @@ from providers.embeddings import EmbeddingProvider, get_embedding_provider, scru
 MAX_FILE_BYTES = 20 * 1024 * 1024  # 20 MB
 MAX_TEXT_CHARS = 2_000_000
 MAX_PDF_PAGES = 500
+# OOXML containers are ZIPs: a 20 MB upload can decompress to gigabytes
+# (zip bomb). Cap the decompressed size of the entries we read before
+# reading them, and cap spreadsheet rows so a tiny XLSX cannot expand into
+# millions of rows in memory.
+MAX_OOXML_DECOMPRESSED_BYTES = 64 * 1024 * 1024  # 64 MB
+MAX_XLSX_ROWS = 100_000
 
 EXECUTABLE_MAGIC_PREFIXES = (
     b"MZ",              # Windows PE/EXE/DLL
@@ -78,6 +84,11 @@ def validate_uploaded_bytes(raw: bytes, *, mime_type: str, filename: str) -> Non
                     raise DocumentSecurityError("Corrupted DOCX: missing word/document.xml")
                 if mime_type.endswith("sheet") and not any(n.startswith("xl/") for n in names):
                     raise DocumentSecurityError("Corrupted XLSX: missing xl/ entries")
+                for info in zf.infolist():
+                    if info.file_size > MAX_OOXML_DECOMPRESSED_BYTES:
+                        raise DocumentSecurityError(
+                            f"Office entry {info.filename!r} decompresses to {info.file_size} bytes (limit {MAX_OOXML_DECOMPRESSED_BYTES})"
+                        )
         except zipfile.BadZipFile as exc:
             raise DocumentSecurityError("Corrupted ZIP/Office container") from exc
     else:
@@ -87,6 +98,15 @@ def validate_uploaded_bytes(raw: bytes, *, mime_type: str, filename: str) -> Non
             raw.decode("utf-8")
         except UnicodeDecodeError as exc:
             raise DocumentSecurityError("Text file must be valid UTF-8") from exc
+
+
+def _enforce_text_cap(segments: list[ExtractedSegment]) -> None:
+    """Every format, not just plain text: extracted text drives chunk count,
+    and each chunk costs an embedding call, so uncapped extraction is both a
+    memory and a spend hole (a 20 MB XLSX can hold millions of rows)."""
+    total = sum(len(seg.text) for seg in segments)
+    if total > MAX_TEXT_CHARS:
+        raise DocumentSecurityError(f"Extracted text exceeds max char limit ({MAX_TEXT_CHARS})")
 
 
 def extract_segments(raw: bytes, *, mime_type: str) -> tuple[list[ExtractedSegment], int]:
@@ -104,6 +124,7 @@ def extract_segments(raw: bytes, *, mime_type: str) -> tuple[list[ExtractedSegme
             txt = (page.extract_text() or "").strip()
             if txt:
                 segs.append(ExtractedSegment(text=txt, page_number=idx, section_title=f"Page {idx}"))
+        _enforce_text_cap(segs)
         return segs, page_count
 
     if mime_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
@@ -116,21 +137,28 @@ def extract_segments(raw: bytes, *, mime_type: str) -> tuple[list[ExtractedSegme
             line = "".join(t.text for t in p.findall(".//w:t", ns) if t.text).strip()
             if line:
                 paras.append(line)
-        return [ExtractedSegment(text="\n".join(paras), page_number=1, section_title="Document Body")], 1
+        segs_doc = [ExtractedSegment(text="\n".join(paras), page_number=1, section_title="Document Body")]
+        _enforce_text_cap(segs_doc)
+        return segs_doc, 1
 
     if mime_type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
         try:
             import openpyxl
             wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
             segs_xl: list[ExtractedSegment] = []
+            rows_seen = 0
             for idx, sheet in enumerate(wb.worksheets, start=1):
                 lines = []
                 for row in sheet.iter_rows(values_only=True):
+                    rows_seen += 1
+                    if rows_seen > MAX_XLSX_ROWS:
+                        raise DocumentSecurityError(f"Spreadsheet exceeds max row limit ({MAX_XLSX_ROWS})")
                     vals = [str(c) for c in row if c is not None]
                     if vals:
                         lines.append(" | ".join(vals))
                 if lines:
                     segs_xl.append(ExtractedSegment(text="\n".join(lines), page_number=idx, section_title=sheet.title))
+            _enforce_text_cap(segs_xl)
             return segs_xl, len(wb.worksheets)
         except ImportError:
             return [ExtractedSegment(text="[XLSX extracted without openpyxl]", page_number=1, section_title="Sheet1")], 1
