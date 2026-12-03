@@ -8670,6 +8670,22 @@ paths:
       security:
       - HTTPBearer: []
       parameters:
+  /api/v1/tasks/{task_id}/comments:
+    get:
+      tags:
+      - Tasks
+      summary: 'List task comments (P06)'
+      operationId: list_comments_api_v1_tasks__task_id__comments_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Task Id
       - name: limit
         in: query
         required: false
@@ -8697,6 +8713,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
         '422':
           description: Validation Error
           content:
@@ -8705,10 +8727,110 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
         '500':
           description: Internal Error
+    post:
+      tags:
+      - Tasks
+      summary: 'Add a task comment (P06)'
+      operationId: create_comment_api_v1_tasks__task_id__comments_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Task Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCommentCreateRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{task_id}/comments/{comment_id}:
+    delete:
+      tags:
+      - Tasks
+      summary: 'Delete own task comment (P06)'
+      operationId: delete_comment_api_v1_tasks__task_id__comments__comment_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Task Id
+      - name: comment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Comment Id
+      responses:
+        '204':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     AgentDefinitionApproveRequest:
@@ -9842,6 +9964,17 @@ components:
           title: Reason
           type: string
           default: cancelled_by_user
+    TaskCommentCreateRequest:
+      title: TaskCommentCreateRequest
+      required:
+      - body
+      type: object
+      properties:
+        body:
+          title: Body
+          type: string
+          minLength: 1
+          maxLength: 2000
     TaskCreateRequest:
       title: TaskCreateRequest
       required:

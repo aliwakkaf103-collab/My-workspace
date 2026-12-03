@@ -537,3 +537,19 @@ class IncidentResponseProposeRequest(BaseModel):
     action_type: str = Field(pattern=r"^(preserve_evidence|revoke_sessions|disable_account|isolate_device|rotate_secret)$")
     target_ref: str = Field(min_length=1, max_length=255)
     reason: str = Field(min_length=3, max_length=500)
+
+
+# --- Wave 7: task collaboration + user preferences (P06, P07, W29, P14) ---
+
+
+class TaskCommentCreateRequest(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class TaskCommentResponse(BaseModel):
+    id: str
+    task_id: str
+    body: str
+    author_id: str
+    created_at: str
+
