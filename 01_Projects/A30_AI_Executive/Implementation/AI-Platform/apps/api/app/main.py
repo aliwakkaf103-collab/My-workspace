@@ -1635,7 +1635,7 @@ def list_projects(
 def create_project(
     request: Request,
     body: ProjectCreateRequest,
-    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=200),
     ctx: TenantContext = Depends(require_perm("project:write")),
 ):
     req_hash = hash_payload(dump_model(body))
@@ -1930,7 +1930,7 @@ def approve_agent_definition(
 def create_agent_instance(
     request: Request,
     body: AgentInstanceCreateRequest,
-    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=200),
     ctx: TenantContext = Depends(require_perm("agent:write")),
 ):
     req_hash = hash_payload(dump_model(body))
@@ -2082,7 +2082,7 @@ def list_agent_instances(
 def create_task(
     request: Request,
     body: TaskCreateRequest,
-    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=200),
     ctx: TenantContext = Depends(require_perm("task:write")),
 ):
     req_hash = hash_payload(dump_model(body))
