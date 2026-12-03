@@ -1993,3 +1993,11 @@ input[type="search"]::-webkit-search-cancel-button {
 .conv-hit-active {
   background: var(--accent-soft, #eef2ff);
 }
+
+/* Auto-linked URLs inside message bubbles. */
+.msg-link {
+  color: var(--accent, #4a5fc1);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
