@@ -563,6 +563,7 @@ export function AuditAndAdminScreens({
                   body: JSON.stringify({ platform: "android", device_name: deviceName.trim(), model: deviceModel, os_version: "11" }),
                 });
                 setDeviceName("");
+                setDeviceModel("");
                 await onReload();
               } catch (err) {
                 setActionError(friendlyError(err));
@@ -570,8 +571,8 @@ export function AuditAndAdminScreens({
             })}
             style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
           >
-            <input className="input" style={{ flex: "1 1 180px" }} value={deviceName} onChange={(e) => setDeviceName(e.target.value)} placeholder={t("deviceName")} />
-            <input className="input" style={{ flex: "1 1 140px" }} value={deviceModel} onChange={(e) => setDeviceModel(e.target.value)} placeholder={t("deviceModel")} />
+            <input className="input" style={{ flex: "1 1 180px" }} aria-label={t("deviceName")} value={deviceName} onChange={(e) => setDeviceName(e.target.value)} placeholder={t("deviceName")} />
+            <input className="input" style={{ flex: "1 1 140px" }} aria-label={t("deviceModel")} value={deviceModel} onChange={(e) => setDeviceModel(e.target.value)} placeholder={t("deviceModel")} />
             <Button type="submit">{t("create")}</Button>
           </form>
           {devices.map((d) => (
