@@ -43,7 +43,7 @@ def register_share_summary(app: FastAPI, *, require_perm, ok_response) -> None:
         conversation_id = require_uuid(conversation_id, "conversation_id")
         with db_session(tenant_id=ctx.tenant_id) as conn:
             conv = conn.execute(
-                "SELECT id, title FROM conversations WHERE id = ? AND tenant_id = ?",  # TODO(after 0034 merges): AND deleted_at IS NULL
+                "SELECT id, title FROM conversations WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL",
                 (conversation_id, ctx.tenant_id),
             ).fetchone()
             if not conv:
