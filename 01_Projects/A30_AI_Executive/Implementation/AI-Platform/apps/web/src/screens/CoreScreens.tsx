@@ -536,7 +536,12 @@ export function TasksScreen({
                 return (
                   <React.Fragment key={String(tk.id)}>
                     <tr onClick={() => setExpandedId(expanded ? null : String(tk.id))} style={{ cursor: "pointer" }}>
-                      <td data-label={t("colTitle")} dir="auto">{String(tk.title)}</td>
+                      <td data-label={t("colTitle")} dir="auto">
+                        {/* The row toggles on mouse click; this button gives keyboard and AT users the same expand/collapse with state. */}
+                        <button type="button" className="link-btn" aria-expanded={expanded} onClick={(e) => { e.stopPropagation(); setExpandedId(expanded ? null : String(tk.id)); }}>
+                          {String(tk.title)}
+                        </button>
+                      </td>
                       <td data-label={t("colType")}><Badge>{String(tk.task_type)}</Badge></td>
                       <td data-label={t("colStatus")}><Badge tone={tk.status === "completed" ? "success" : tk.status === "failed" ? "danger" : "warning"}>{TASK_STATUS_KEYS[String(tk.status)] ? t(TASK_STATUS_KEYS[String(tk.status)]) : String(tk.status)}</Badge></td>
                       <td data-label={t("colActions")}>
