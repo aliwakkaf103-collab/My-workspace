@@ -33,7 +33,20 @@ await page.waitForTimeout(800);
 const dir = await page.evaluate(() => document.documentElement.dir);
 check(dir === "rtl", `UI switched to Arabic at 390px (dir=${dir || "?"})`);
 
+// At 390px the sidebar is a drawer: open it with the hamburger before every
+// nav click (selecting a screen closes it again).
+async function openDrawer() {
+  const open = await page.locator("aside .drawer-head .icon-btn").first().isVisible().catch(() => false);
+  if (open) return;
+  const burger = page.locator("header.topbar button.icon-btn.mobile-only").first();
+  if (await burger.isVisible().catch(() => false)) {
+    await burger.click();
+    await page.waitForTimeout(400);
+  }
+}
+
 for (const [re, name] of SCREENS) {
+  await openDrawer();
   if (!(await gotoScreen(page, re))) { skip(`${name}: nav button not found`); continue; }
   await page.waitForTimeout(700);
   const res = await page.evaluate(() => {
