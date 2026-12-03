@@ -2108,3 +2108,14 @@ input[type="text"],
 input[type="search"] {
   text-overflow: ellipsis;
 }
+
+/* Windows High Contrast / forced-colors drops box-shadow, so the ring above would vanish. */
+@media (forced-colors: active) {
+  :focus-visible,
+  .input:focus,
+  .select:focus,
+  .textarea:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
