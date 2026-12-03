@@ -25,6 +25,30 @@ const SubscriberPanels = React.lazy(() => import("./subscriber").then((m) => ({ 
 const SocSecurityScreen = React.lazy(() => import("./screens/SocSecurityScreen").then((m) => ({ default: m.SocSecurityScreen })));
 const AdminSecurityPanels = React.lazy(() => import("./admin/security").then((m) => ({ default: m.AdminSecurityPanels })));
 
+const SCREEN_TITLE_KEY: Record<ScreenId, TranslationKey> = {
+  dashboard: "navDashboard",
+  mySpace: "navMySpace",
+  projects: "navProjects",
+  conversations: "navConversations",
+  history: "navChatHistory",
+  tasks: "navTasks",
+  agents: "navAgents",
+  memory: "navMemory",
+  knowledge: "navKnowledge",
+  toolsApprovals: "navToolsApprovals",
+  budgets: "navBudgets",
+  soc: "navSoc",
+  audit: "navAudit",
+  notifications: "navNotifications",
+  admin: "navAdmin",
+  account: "navAccount",
+  preferences: "navPreferences",
+};
+
+function screenTitleKeyFor(id: ScreenId): TranslationKey {
+  return SCREEN_TITLE_KEY[id];
+}
+
 function DashboardApp() {
   const { t, lang } = useI18n();
   const [authenticated, setAuthenticated] = useState(false);
@@ -173,6 +197,31 @@ function DashboardApp() {
     };
   }, [drawerOpen]);
 
+  // Tab/PWA title follows the screen, so history and the app switcher say where you are.
+  useEffect(() => {
+    if (!authenticated) {
+      document.title = `A30 — ${t("appShortTitle")}`;
+      return;
+    }
+    document.title = `${t(screenTitleKeyFor(screen))} · A30`;
+  }, [authenticated, screen, t]);
+
+  // Connectivity: show a banner while offline, and refresh data when it returns.
+  const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
+  useEffect(() => {
+    const up = () => {
+      setOnline(true);
+      if (authenticated) void loadAll();
+    };
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, [authenticated, loadAll]);
+
   async function handleLogout() {
     try {
       await apiFetch("/auth/logout", { method: "POST" });
@@ -256,25 +305,7 @@ function DashboardApp() {
   const pad = (n: number) => String(n).padStart(2, "0");
   const lastUpdatedText = lastLoadedAt ? `${t("lastUpdated")} ${pad(lastLoadedAt.getHours())}:${pad(lastLoadedAt.getMinutes())}` : "";
   const dashboardSubtitle = [activeProject ? String(activeProject.name) : "", lastUpdatedText].filter(Boolean).join(" · ");
-  const screenTitleKey: Record<ScreenId, TranslationKey> = {
-    dashboard: "navDashboard",
-    mySpace: "navMySpace",
-    projects: "navProjects",
-    conversations: "navConversations",
-    history: "navChatHistory",
-    tasks: "navTasks",
-    agents: "navAgents",
-    memory: "navMemory",
-    knowledge: "navKnowledge",
-    toolsApprovals: "navToolsApprovals",
-    budgets: "navBudgets",
-    soc: "navSoc",
-    audit: "navAudit",
-    notifications: "navNotifications",
-    admin: "navAdmin",
-    account: "navAccount",
-    preferences: "navPreferences",
-  };
+  const screenTitleKey = SCREEN_TITLE_KEY;
 
   const immersive = screen === "conversations" && convView === "chat";
 
@@ -308,6 +339,7 @@ function DashboardApp() {
         <SidebarNav screen={screen} onSelect={selectScreen} open={drawerOpen} onClose={() => setDrawerOpen(false)} recentChats={recentChats} onOpenChat={openChat} onNewChat={startNewChat} />
 
         <main className="main-content" id="main-content" tabIndex={-1}>
+          {!online && <StateBanner tone="error" message={t("offlineBanner")} />}
           {qaMode() && <StateBanner tone="info" message={`QA preview (?qa=${qaMode()}): local to this tab, not real data. Remove ?qa= and reload to exit.`} />}
           {error && <StateBanner tone="error" message={error} onRetry={loadAll} retryLabel={t("retry")} />}
           {loading && <StateBanner tone="info" message={t("loadingData")} />}

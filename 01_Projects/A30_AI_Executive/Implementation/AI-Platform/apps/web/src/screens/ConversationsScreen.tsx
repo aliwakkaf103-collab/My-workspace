@@ -798,6 +798,7 @@ export function ConversationsScreen({
               ref={composerRef}
               className="input conv-input"
               dir="auto"
+              enterKeyHint="send"
               aria-label={t("messagePlaceholder")}
               rows={1}
               value={content}
