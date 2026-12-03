@@ -27,6 +27,12 @@ class SlidingWindowRateLimiter:
                 retry_after = max(1, int(self.window_seconds - (now - bucket[0])))
                 return False, retry_after
             bucket.append(now)
+            # Evict idle keys: every distinct key used to leave an empty deque
+            # behind forever, so the map grew unboundedly with unique callers.
+            if len(self._buckets) > 10_000:
+                stale = [k for k, b in self._buckets.items() if not b or b[-1] <= cutoff]
+                for k in stale:
+                    del self._buckets[k]
             return True, 0
 
     def reset(self) -> None:
