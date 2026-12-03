@@ -7,3 +7,10 @@ export function isPlainEnterSubmit(e: { key: string; shiftKey?: boolean; isCompo
   if (e.isComposing || e.nativeEvent?.isComposing || e.keyCode === 229) return false;
   return true;
 }
+
+// Escape dismisses a form or panel only when it is a real Escape press. During
+// an IME composition Escape just cancels the candidate list and must not also
+// discard what the user is typing.
+export function isEscapeDismiss(e: { key: string; isComposing?: boolean; keyCode?: number; nativeEvent?: { isComposing?: boolean } }): boolean {
+  return e.key === "Escape" && !e.isComposing && !e.nativeEvent?.isComposing && e.keyCode !== 229;
+}
