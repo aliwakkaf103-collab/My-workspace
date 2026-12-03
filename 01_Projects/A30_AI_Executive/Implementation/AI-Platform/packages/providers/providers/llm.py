@@ -249,7 +249,7 @@ class GeminiLLMProvider:
             json_body=body,
             timeout_seconds=timeout_seconds,
         )
-        cand = data.get("candidates", [{}])[0]
+        cand = (data.get("candidates") or [{}])[0]
         parts = cand.get("content", {}).get("parts", [])
         text_parts = [p["text"] for p in parts if "text" in p]
         tool_calls = [
@@ -291,7 +291,7 @@ class GeminiLLMProvider:
                     if not line or not line.startswith("data: "):
                         continue
                     chunk = json.loads(line.removeprefix("data: ").strip())
-                    for part in chunk.get("candidates", [{}])[0].get("content", {}).get("parts", []):
+                    for part in (chunk.get("candidates") or [{}])[0].get("content", {}).get("parts", []):
                         if "text" in part:
                             yield part["text"]
 
