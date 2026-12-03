@@ -645,6 +645,23 @@ def _deliver_login_code(email: str, display_name: str, code: str, code_id: str) 
         metrics.inc("login_code_email_failures_total")
 
 
+EMAIL_CODE_COOLDOWN_SECONDS = 60
+
+
+def _email_code_in_cooldown(created_at: Any) -> bool:
+    """True when a code created at `created_at` (datetime on PG, ISO text on SQLite) is under the cooldown."""
+    if isinstance(created_at, datetime):
+        dt = created_at
+    else:
+        try:
+            dt = datetime.fromisoformat(str(created_at).strip().replace("Z", "+00:00"))
+        except ValueError:
+            return False
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - dt).total_seconds() < EMAIL_CODE_COOLDOWN_SECONDS
+
+
 @app.post("/api/v1/auth/email-code/request", status_code=202, summary="Request a one-time email sign-in code", tags=["Auth"])
 def request_email_code(request: Request, background_tasks: BackgroundTasks, body: EmailCodeRequest):
     email = body.email.strip().lower()
@@ -661,6 +678,14 @@ def request_email_code(request: Request, background_tasks: BackgroundTasks, body
         user = conn.execute("SELECT id, email, display_name, status FROM users WHERE email = ?", (email,)).fetchone()
         if user and user["status"] == "active" and (email_allowed(str(user["email"])) or user["invited"]):
             now = utc_now()
+            # S02: per-address cooldown. A live code issued in the last
+            # EMAIL_CODE_COOLDOWN_SECONDS stays valid; no new code or email is sent.
+            recent = conn.execute(
+                "SELECT created_at FROM email_login_codes WHERE email = ? AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1",
+                (email,),
+            ).fetchone()
+            if recent and _email_code_in_cooldown(recent["created_at"]):
+                return ok_response(request, generic, status_code=202)
             conn.execute("UPDATE email_login_codes SET consumed_at = ? WHERE email = ? AND consumed_at IS NULL", (now, email))
             code = f"{secrets.randbelow(1000000):06d}"
             code_id = str(uuid4())
