@@ -594,6 +594,10 @@ def process_pending_tasks(
 def _insert_task_notification(conn: DBConnection, *, tenant_id: str, user_id: str, title: str, body: str, task_id: str, now: str) -> None:
     """Create an in-app notification row; never breaks the worker loop."""
     try:
+        from app.notification_prefs import notification_enabled
+
+        if not notification_enabled(conn, tenant_id=tenant_id, user_id=user_id, notification_type="task"):
+            return  # the user switched task notifications off
         conn.execute(
             """
             INSERT INTO notifications (id, tenant_id, user_id, notification_type, title, body, payload, created_at)

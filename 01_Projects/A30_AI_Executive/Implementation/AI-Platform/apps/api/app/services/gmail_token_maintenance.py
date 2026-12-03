@@ -55,7 +55,11 @@ def _days_until(ts: Any) -> float | None:
 
 
 def _notify_once_daily(conn: Any, *, user_id: str, tenant_id: str, title: str, body: str, kind: str) -> bool:
-    """Insert a notification unless an identical one already went out today."""
+    """Insert a notification unless an identical one already went out today or the user turned this type off."""
+    from app.notification_prefs import notification_enabled
+
+    if not notification_enabled(conn, tenant_id=tenant_id, user_id=user_id, notification_type="gmail_token_maintenance"):
+        return False
     today = utc_now()[:10]
     existing = conn.execute(
         """

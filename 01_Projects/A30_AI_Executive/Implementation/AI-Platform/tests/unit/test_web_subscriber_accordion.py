@@ -21,6 +21,7 @@ def test_registry_wraps_every_panel_in_a_section_with_title():
         "SubscriberBudgetCard",
         "SubscriberMemoryBrowser",
         "SubscriberDocumentsList",
+        "SubscriberContactsPanel",
         "SubscriberIntegrationsPage",
         "SubscriberNotificationsCenter",
         "SubscriberUsageChart",

@@ -6,6 +6,7 @@ import { SubscriberAgentsList } from "./SubscriberAgentsList";
 import { SubscriberChangelog, changelogTitle } from "./SubscriberChangelog";
 import { latestChangelogSummary } from "./changelog";
 import { SubscriberBudgetCard } from "./SubscriberBudgetCard";
+import { SubscriberContactsPanel } from "./SubscriberContactsPanel";
 import { SubscriberDataExport } from "./SubscriberDataExport";
 import { SubscriberDocumentsList } from "./SubscriberDocumentsList";
 import { SubscriberIntegrationsPage } from "./SubscriberIntegrationsPage";
@@ -66,6 +67,9 @@ export function SubscriberPanels() {
       </CollapsibleSection>
       <CollapsibleSection title={t("subDocsTitle")} loadSummary={() => countItems("/documents?limit=100")}>
         <SubscriberDocumentsList />
+      </CollapsibleSection>
+      <CollapsibleSection title={t("subContactsTitle")} loadSummary={() => countItems("/contacts?limit=500")}>
+        <SubscriberContactsPanel />
       </CollapsibleSection>
       <CollapsibleSection title={t("subIntegrationsTitle")} loadSummary={() => countItems("/integrations")}>
         <SubscriberIntegrationsPage />
