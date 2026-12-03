@@ -13,7 +13,8 @@ def test_failure_state_tracked():
 def test_stale_messages_cleared_on_failure():
     tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
     # openConversation's catch must clear messages before flagging the error.
-    catch = tsx.split("setMessages(await loadMessages(id));", 1)[1]
+    # Track (aa) split the load into a variable to compute the unread divider.
+    catch = tsx.split("setMessages(loaded);", 1)[1]
     assert "setMessages([]);\n      setMessagesError(true);" in catch
 
 
