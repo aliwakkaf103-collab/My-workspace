@@ -10,7 +10,7 @@ await context.setOffline(true);
 await page.waitForTimeout(1200);
 const banner = await firstVisible(page, [
   page.getByText(/offline|no connection|غير متصل|لا يوجد اتصال/i),
-  page.locator("[class*=offline], [aria-live]"),
+  page.locator("[class*=offline]"),
 ], 5000);
 check(!!banner, "offline indicator appeared when the network dropped");
 await shot(page, "offline");

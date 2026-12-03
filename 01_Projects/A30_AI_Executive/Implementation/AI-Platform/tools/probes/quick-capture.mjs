@@ -1,16 +1,17 @@
-// P29: quick capture opens, accepts text, cancels without saving.
+// P29: quick capture opens from the palette's Remember command, accepts text,
+// and Escape cancels without saving.
 import { launch, newContext, login, check, skip, shot, firstVisible, done } from "./lib.mjs";
 
 const browser = await launch();
 const { context, errors } = await newContext(browser);
 const page = await login(context);
 
-const trigger = await firstVisible(page, [
-  page.getByRole("button", { name: /quick capture|quick-capture|التقاط|quick/i }),
-  page.locator("[class*=quick-capture] button, [aria-label*=quick i]"),
-], 6000);
-if (!trigger) { skip("quick capture trigger not found"); await shot(page, "no-trigger"); await browser.close(); done(); }
-await trigger.click();
+await page.keyboard.press("Control+Shift+k");
+const remember = await firstVisible(page, [
+  page.getByRole("option", { name: /remember something|تذكّر/i }),
+], 5000);
+if (!remember) { skip("palette did not open or has no Remember command"); await shot(page, "no-remember"); await browser.close(); done(); }
+await remember.click();
 
 const field = await firstVisible(page, [
   page.getByRole("textbox").last(),

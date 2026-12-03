@@ -1,38 +1,30 @@
-// Draft autosave: typed text survives a reload, then the draft is cleared.
-import { launch, newContext, login, check, skip, shot, firstVisible, done } from "./lib.mjs";
+// Composer drafts: typed text survives switching conversations and reload,
+// then the probe clears the draft it wrote.
+import { launch, newContext, login, check, skip, shot, firstVisible, gotoScreen, done } from "./lib.mjs";
 
 const browser = await launch();
 const { context } = await newContext(browser);
 const page = await login(context);
-await page.goto(`${new URL(page.url()).origin}/`, { waitUntil: "networkidle" }).catch(() => {});
 
-const composer = await firstVisible(page, [
-  page.locator("textarea").first(),
-  page.getByRole("textbox").first(),
-  page.locator("[contenteditable=true]").first(),
-], 6000);
-if (!composer) { skip("no composer found on the main screen"); await shot(page, "no-composer"); await browser.close(); done(); }
+if (!(await gotoScreen(page, /conversations|المحادثات/i))) { skip("conversations nav button not found"); await shot(page, "no-nav"); await browser.close(); done(); }
+
+const composer = await firstVisible(page, [page.locator("textarea").last()], 6000);
+if (!composer) { skip("no composer textarea on the conversations screen (open a chat first or seed one)"); await shot(page, "no-composer"); await browser.close(); done(); }
 
 const marker = `qa-draft-${Date.now()}`;
 await composer.fill(marker);
-// Wait for an autosave write (server PUT or localStorage), then reload.
-await page.waitForResponse((r) => r.request().method() !== "GET", { timeout: 8000 }).catch(() => null);
-await page.waitForTimeout(1500);
+await page.waitForTimeout(2000); // drafts flush on switch/blur; give the autosave a beat
 await page.reload({ waitUntil: "networkidle" }).catch(() => {});
+await gotoScreen(page, /conversations|المحادثات/i);
 
-const restored = await firstVisible(page, [
-  page.locator("textarea").first(),
-  page.getByRole("textbox").first(),
-  page.locator("[contenteditable=true]").first(),
-], 6000);
-const value = restored ? await restored.inputValue().catch(() => restored.textContent()) : "";
+const restored = await firstVisible(page, [page.locator("textarea").last()], 6000);
+const value = restored ? await restored.inputValue().catch(() => "") : "";
 check((value || "").includes(marker), `draft survived reload (${value ? "restored" : "empty"})`);
 await shot(page, "restored");
 
-// Leave the tenant clean: clear the draft and let autosave persist the empty state.
-if (restored) {
+if (restored && (value || "").includes(marker)) {
   await restored.fill("");
-  await page.waitForResponse((r) => r.request().method() !== "GET", { timeout: 8000 }).catch(() => null);
+  await page.waitForTimeout(1500);
   check(true, "cleared the probe draft");
 }
 await browser.close();
