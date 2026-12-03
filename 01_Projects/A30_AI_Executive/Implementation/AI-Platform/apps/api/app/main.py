@@ -1496,11 +1496,23 @@ def admin_delete_account(request: Request, user_id: str, ctx: TenantContext = De
                     dis_conn.execute("DELETE FROM email_login_codes WHERE email = ?", (str(target["email"]),))
                 return ok_response(request, {"id": user_id, "email": target["email"], "deleted": False, "disabled": True})
         else:
-            conn.execute("DELETE FROM tenant_memberships WHERE user_id = ?", (user_id,))
-            conn.execute("DELETE FROM notifications WHERE user_id = ?", (user_id,))
-            conn.execute("DELETE FROM email_login_codes WHERE email = ?", (str(target["email"]),))
-            conn.execute("DELETE FROM refresh_tokens WHERE user_id = ?", (user_id,))
-            conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+            try:
+                conn.execute("SAVEPOINT admin_delete_sp")
+                conn.execute("DELETE FROM tenant_memberships WHERE user_id = ?", (user_id,))
+                conn.execute("DELETE FROM notifications WHERE user_id = ?", (user_id,))
+                conn.execute("DELETE FROM email_login_codes WHERE email = ?", (str(target["email"]),))
+                conn.execute("DELETE FROM refresh_tokens WHERE user_id = ?", (user_id,))
+                conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+                conn.execute("RELEASE SAVEPOINT admin_delete_sp")
+            except Exception:
+                # Rows owned by the user (tenants, projects, ...) block a hard delete: same fallback as PostgreSQL.
+                logger.warning("admin account delete blocked by foreign keys; disabling instead", exc_info=True)
+                conn.execute("ROLLBACK TO SAVEPOINT admin_delete_sp")
+                conn.execute("RELEASE SAVEPOINT admin_delete_sp")
+                conn.execute("UPDATE users SET status = 'disabled' WHERE id = ?", (user_id,))
+                conn.execute("DELETE FROM refresh_tokens WHERE user_id = ?", (user_id,))
+                conn.execute("DELETE FROM email_login_codes WHERE email = ?", (str(target["email"]),))
+                return ok_response(request, {"id": user_id, "email": target["email"], "deleted": False, "disabled": True})
     return ok_response(request, {"id": user_id, "email": target["email"], "deleted": True})
 
 
