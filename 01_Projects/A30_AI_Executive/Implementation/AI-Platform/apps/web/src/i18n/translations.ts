@@ -400,6 +400,8 @@ export const TRANSLATIONS = {
 
     messagePlaceholder: "اكتب رسالتك هنا...",
     composerHint: "Enter للإرسال، Shift+Enter لسطر جديد",
+    scrollToLatest: "أحدث الرسائل",
+    newMessagesBelow: "رسائل جديدة",
     attachFile: "أرفق ملف",
     attachmentUploading: "جارٍ الرفع…",
     attachmentFailed: "فشل الرفع",
@@ -832,6 +834,8 @@ export const TRANSLATIONS = {
 
     messagePlaceholder: "Type your message...",
     composerHint: "Enter to send, Shift+Enter for a new line",
+    scrollToLatest: "Latest messages",
+    newMessagesBelow: "New messages",
     attachFile: "Attach a file",
     attachmentUploading: "Uploading…",
     attachmentFailed: "Upload failed",
