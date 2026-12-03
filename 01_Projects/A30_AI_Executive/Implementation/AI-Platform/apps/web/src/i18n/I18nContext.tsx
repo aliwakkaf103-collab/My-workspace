@@ -1,5 +1,25 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Lang, TRANSLATIONS, TranslationKey } from "./translations";
+import { apiFetch } from "../api/client";
+
+// W29/P14: language/theme (+ persona tone, read by the settings screen) persist
+// server-side per user so they follow the account across devices. localStorage
+// stays the pre-login and offline fallback; a server value wins when present.
+type ServerPrefs = { pref_lang: Lang | null; pref_theme: Theme | null; persona_tone: number | null };
+
+async function fetchServerPrefs(): Promise<ServerPrefs | null> {
+  try {
+    return await apiFetch<ServerPrefs>("/users/me/preferences");
+  } catch {
+    // Logged out or offline: localStorage values stay in effect.
+    return null;
+  }
+}
+
+function pushServerPref(key: string, value: string): void {
+  // Fire-and-forget; localStorage already holds the value if this fails.
+  void apiFetch("/users/me/preferences", { method: "PUT", body: JSON.stringify({ key, value }) }).catch(() => undefined);
+}
 
 export type Theme = "day" | "night";
 
@@ -30,6 +50,29 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const dir: "rtl" | "ltr" = lang === "ar" ? "rtl" : "ltr";
 
+  // Pull server-persisted prefs on mount and right after login (a30:auth).
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      const prefs = await fetchServerPrefs();
+      if (cancelled || !prefs) return;
+      if (prefs.pref_lang === "ar" || prefs.pref_lang === "en") setLangState(prefs.pref_lang);
+      if (prefs.pref_theme === "day" || prefs.pref_theme === "night") {
+        window.localStorage.setItem("ai_pref_theme", prefs.pref_theme);
+        setThemeState(prefs.pref_theme);
+      }
+    }
+    void load();
+    const onAuth = (e: Event) => {
+      if ((e as CustomEvent<boolean>).detail) void load();
+    };
+    window.addEventListener("a30:auth", onAuth);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("a30:auth", onAuth);
+    };
+  }, []);
+
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = dir;
@@ -46,10 +89,14 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     lang,
     dir,
     theme,
-    setLang: setLangState,
+    setLang: (next: Lang) => {
+      setLangState(next);
+      pushServerPref("pref_lang", next);
+    },
     setTheme: (next: Theme) => {
       window.localStorage.setItem("ai_pref_theme", next);
       setThemeState(next);
+      pushServerPref("pref_theme", next);
     },
     t: (key: TranslationKey) => TRANSLATIONS[lang][key],
   };
