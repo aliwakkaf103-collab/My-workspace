@@ -13,10 +13,11 @@ interface SocSecurityScreenProps {
   onReload: () => Promise<void>;
 }
 
-const SOC_LABEL_KEYS: Record<string, TranslationKey> = {
+export const SOC_LABEL_KEYS: Record<string, TranslationKey> = {
   low: "sevLow", medium: "sevMedium", high: "sevHigh", critical: "sevCritical",
   active: "socStatusActive", revoked: "socStatusRevoked", open: "socStatusOpen", investigating: "socStatusInvestigating",
   contained: "socStatusContained", closed: "socStatusClosed",
+  detected: "socStatusDetected", triaged: "socStatusTriaged", resolved: "socStatusResolved",
 };
 
 export function SocSecurityScreen({ assets, events, rules, incidents, onReload }: SocSecurityScreenProps) {

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, friendlyError } from "../../api/client";
 import { Badge, Button } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nContext";
+import { SOC_LABEL_KEYS } from "../../screens/SocSecurityScreen";
 
 interface DetectionRule {
   id: string;
@@ -99,7 +100,7 @@ export function RulesEditorPanel() {
               <td>{r.name}</td>
               <td>v{r.version}</td>
               <td>
-                <Badge>{r.severity}</Badge>
+                <Badge>{SOC_LABEL_KEYS[r.severity] ? t(SOC_LABEL_KEYS[r.severity]) : r.severity}</Badge>
               </td>
               <td>
                 {r.mitre_tactic} {r.mitre_technique}
