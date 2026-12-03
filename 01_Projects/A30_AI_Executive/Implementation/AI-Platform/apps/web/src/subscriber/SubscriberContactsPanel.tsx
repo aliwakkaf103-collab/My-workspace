@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
-import { Button, Card } from "../components/ui";
+import { Button, Card, EmptyState } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 import { TagChips, TagEditor } from "./tags";
 
@@ -27,7 +27,7 @@ export function ContactList({
   onSaveTags: (id: string, tags: string[]) => Promise<void>;
 }) {
   const { t } = useI18n();
-  if (contacts.length === 0) return <p className="muted-text">{t("contactsEmpty")}</p>;
+  if (contacts.length === 0) return <EmptyState message={t("contactsEmpty")} />;
   return (
     <ul className="contacts-list">
       {contacts.map((c) => (

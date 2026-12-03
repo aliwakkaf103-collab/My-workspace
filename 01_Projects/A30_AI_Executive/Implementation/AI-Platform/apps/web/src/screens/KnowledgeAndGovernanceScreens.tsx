@@ -3,7 +3,7 @@ import { auditActionLabel, auditResourceLabel, toolNameLabel, toolDescLabel } fr
 import { ATTACH_ACCEPT, precheckFile, resolveDocMime, uploadDocumentAttachment } from "../attachments/attachmentsApi";
 import { ApiClientError, apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
-import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/ui";
+import { Badge, Button, Card, ConfirmDialog, EmptyState, SkeletonList, StateBanner } from "../components/ui";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
@@ -23,10 +23,12 @@ export function MemoryScreen({
   projectId,
   memories,
   onReload,
+  loading = false,
 }: {
   projectId: string;
   memories: Record<string, unknown>[];
   onReload: () => Promise<void>;
+  loading?: boolean;
 }) {
   const { t } = useI18n();
   const [subject, setSubject] = useState("");
@@ -103,7 +105,7 @@ export function MemoryScreen({
         <Badge>{memories.filter((m) => m.status === "candidate").length} {t("memoryCandidatesCount")}</Badge>
         <Badge>{memories.filter((m) => m.status !== "candidate").length} {t("memoryActiveCount")}</Badge>
       </div>
-      {memories.length === 0 ? <p className="muted-text">{t("emptyMemory")}</p> : visibleMemories.length === 0 ? <p className="muted-text" role="status">{t("memoryNoMatch")}</p> : visibleMemories.map((m) => (
+      {memories.length === 0 ? (loading ? <SkeletonList /> : <EmptyState message={t("emptyMemory")} />) : visibleMemories.length === 0 ? <p className="muted-text" role="status">{t("memoryNoMatch")}</p> : visibleMemories.map((m) => (
         <div key={String(m.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
           <div style={{ flex: "1 1 200px", minWidth: 0, overflowWrap: "anywhere" }}>
             <strong dir="auto">{String(m.subject)}</strong>{" "}
@@ -158,10 +160,12 @@ export function KnowledgeScreen({
   projectId,
   documents,
   onReload,
+  loading = false,
 }: {
   projectId: string;
   documents: Record<string, unknown>[];
   onReload: () => Promise<void>;
+  loading?: boolean;
 }) {
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -263,7 +267,8 @@ export function KnowledgeScreen({
             <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{String(r.snippet)}</div>
           </div>
         ))}
-        {documents.length === 0 && <p className="muted-text">{t("emptyDocuments")}</p>}
+        {documents.length === 0 && loading && <SkeletonList />}
+        {documents.length === 0 && !loading && <EmptyState message={t("emptyDocuments")} actionLabel={t("chooseFileBtn")} actionDisabled={!projectId} onAction={() => fileInputRef.current?.click()} />}
         {documents.map((d) => (
           <div key={String(d.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
             <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><strong dir="auto">{String(d.filename)}</strong> — <Badge>{DOC_STATUS_KEYS[String(d.status)] ? t(DOC_STATUS_KEYS[String(d.status)]) : String(d.status)} (<bdi dir="ltr">{String(d.progress_pct ?? 0)}%</bdi>)</Badge></span>
@@ -321,7 +326,7 @@ export function ToolsAndApprovalsScreen({
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {decisionError && <StateBanner tone="error" message={decisionError} />}
       <Card title={t("kpiApprovals")}>
-        {approvals.length === 0 ? <p className="muted-text">{t("noPendingApprovals")}</p> : approvals.map((a) => (
+        {approvals.length === 0 ? <EmptyState message={t("noPendingApprovals")} /> : approvals.map((a) => (
           <div key={String(a.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
             <div>
               <strong dir="auto">{String(a.action_type)}</strong> <Badge tone="warning">{RISK_KEYS[String(a.risk_level)] ? t(RISK_KEYS[String(a.risk_level)]) : String(a.risk_level)}</Badge> <Badge>{APPROVAL_STATUS_KEYS[String(a.status)] ? t(APPROVAL_STATUS_KEYS[String(a.status)]) : String(a.status)}</Badge>
@@ -565,7 +570,7 @@ export function AuditAndAdminScreens({
     return (
       <Card title={t("navNotifications")}>
         {actionError && <StateBanner tone="error" message={actionError} />}
-        {notifications.length === 0 ? <p className="muted-text">{t("emptyNotifications")}</p> : notifications.map((n) => (
+        {notifications.length === 0 ? <EmptyState message={t("emptyNotifications")} /> : notifications.map((n) => (
           <div key={String(n.id)} className={`notif-row${n.read_at ? "" : " notif-unread"}`}>
             <div className="notif-text">
               {/* Unread state was visual-only (row highlight); announce it. */}
@@ -697,6 +702,7 @@ export function AuditAndAdminScreens({
         />
         <Card title={`${t("integrationsLabel")} (${integrations.length}) · ${t("skillsLabel")} (${skills.length})`}>
           <IntegrationsPanel integrations={integrations} onReload={onReload} />
+          {skills.length === 0 && <EmptyState message={t("skillsEmpty")} hint={t("skillsEmptyHint")} />}
           {skills.map((s) => (
             <div key={String(s.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 8 }}>
               <span dir="auto">{String(s.name)} v{String(s.version)} — <Badge>{SKILL_STATUS_KEYS[String(s.approval_status)] ? t(SKILL_STATUS_KEYS[String(s.approval_status)]) : String(s.approval_status)}</Badge></span>
