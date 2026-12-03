@@ -535,6 +535,13 @@ def _is_postgres_url(url: str) -> bool:
     return url.startswith(("postgresql://", "postgres://"))
 
 
+def _pg_connect_timeout() -> int:
+    try:
+        return max(1, min(120, int(os.getenv("DB_CONNECT_TIMEOUT_SECONDS", "10"))))
+    except ValueError:
+        return 10
+
+
 def _sqlite_path(url: str) -> str:
     if url.startswith("sqlite:///"):
         return url.removeprefix("sqlite:///")
@@ -626,7 +633,12 @@ def get_connection(db_url: str | None = None) -> DBConnection:
     if _is_postgres_url(url):
         if psycopg is None:
             raise RuntimeError("psycopg is required for PostgreSQL connections. Install psycopg[binary].")
-        raw = psycopg.connect(url, row_factory=dict_row)
+        kwargs: dict[str, Any] = {"row_factory": dict_row}
+        if "connect_timeout" not in url:
+            # Without a timeout an unreachable database hangs every request (and
+            # /readyz) until the OS gives up (minutes). Fail fast instead.
+            kwargs["connect_timeout"] = _pg_connect_timeout()
+        raw = psycopg.connect(url, **kwargs)
         return DBConnection(raw, dialect="postgresql")
 
     if app_env == "production":
