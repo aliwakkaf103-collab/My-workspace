@@ -15,7 +15,7 @@ from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel, Field
 
 from app.db import db_session, utc_now
-from app.deps import ApiError, TenantContext, require_perm
+from app.deps import ApiError, TenantContext, require_chat_user_scope, require_perm
 from app.envelope import ok_response
 from app.helpers import record_audit_event, require_uuid
 from policies import contains_secret
@@ -175,5 +175,5 @@ def memory_item_history(
 
 
 def register_memory_versions(app: FastAPI) -> None:
-    app.post("/api/v1/memory/items/{item_id}/revise", status_code=201, summary="Edit a memory item by creating a superseding version", tags=["Memory"])(revise_memory_item)
-    app.get("/api/v1/memory/items/{item_id}/history", summary="Memory item version history (supersede chain)", tags=["Memory"])(memory_item_history)
+    app.post("/api/v1/memory/items/{item_id}/revise", status_code=201, summary="Edit a memory item by creating a superseding version", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])(revise_memory_item)
+    app.get("/api/v1/memory/items/{item_id}/history", summary="Memory item version history (supersede chain)", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])(memory_item_history)
