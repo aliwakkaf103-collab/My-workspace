@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "./styles/global.css";
 import "./styles/wave8.css";
+import "./styles/wave-ar-mobile.css";
 import { Wave8Root } from "./wave8/Root";
 import { initializePostHog } from "./analytics";
 import { registerServiceWorker } from "./pwa/registerServiceWorker";
