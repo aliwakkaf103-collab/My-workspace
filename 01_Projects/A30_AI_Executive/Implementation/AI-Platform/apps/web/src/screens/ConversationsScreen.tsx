@@ -1116,7 +1116,12 @@ export function ConversationsScreen({
                 placeholder={t("searchInConv")}
                 aria-label={t("searchInConv")}
               />
-              {chatQueryTrim && <span className="conv-chat-search-count" dir={bubbleTimeDir(lang)}>{localizeDigits(visibleMessages.length, lang)}</span>}
+              {chatQueryTrim && (
+                <span className="conv-chat-search-count" role="status" dir={bubbleTimeDir(lang)}>
+                  {localizeDigits(visibleMessages.length, lang)}
+                  <span className="sr-only">{t("searchMatches")}</span>
+                </span>
+              )}
             </div>
           )}
           <div className="conv-messages" ref={messagesRef} onScroll={handleMessagesScroll} role="log" aria-live="polite" aria-label={t("messageLog")}>
