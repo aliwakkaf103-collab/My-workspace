@@ -16,6 +16,7 @@ For a new AI or person. Read in this order, then jump by need.
 | Run, test, deploy, probe | `docs/RUNBOOK_QUICKSTART.md`, then `docs/OPERATOR_RUNBOOK.md` (Arabic, daily operation) |
 | Deploy to a fresh host | `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` (Docker/self-host path; the live site runs on Render free) |
 | Back up or restore the database | `docs/DISASTER_RECOVERY.md`, `scripts/neon_backup.py` |
+| Operate the live site (health, logs, rollback, key rotation, restore) | `docs/OPERATIONS_RUNBOOK.md` |
 | Understand the architecture | `01_Projects/A30_AI_Executive/ARCHITECTURE.md` (canonical), `MASTER_ARCHITECTURE.md` (25 engines), `docs/images/A30_Project_Map.png` (one-page picture, dated 2026-12-03) |
 | Understand security | `01_Projects/A30_AI_Executive/SECURITY.md`, `docs/SECURITY_SOC_ARCHITECTURE.md`, `docs/SANDBOX_AND_OAUTH.md` |
 | Know the API | `docs/API_REFERENCE.md`, `docs/API_ENDPOINTS.generated.md`, `openapi.yaml` |
