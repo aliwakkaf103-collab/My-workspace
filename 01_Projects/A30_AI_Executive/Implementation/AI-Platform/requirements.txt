@@ -15,3 +15,5 @@ defusedxml>=0.7.1
 posthog~=8.0
 # PWA icon generation script + its unit test (apps/web/scripts/generate_pwa_icons.py, tests/unit/test_web_pwa.py):
 Pillow>=10.0.0
+# openapi contract check (scripts/openapi_contract_check.py, tests/unit/test_openapi_contract_check_j06.py):
+PyYAML>=6.0
