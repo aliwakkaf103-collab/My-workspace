@@ -251,8 +251,8 @@ export function KnowledgeScreen({
         ))}
         {documents.length === 0 && <p className="muted-text">{t("emptyDocuments")}</p>}
         {documents.map((d) => (
-          <div key={String(d.id)} style={{ display: "flex", justifyContent: "space-between", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
-            <span><strong dir="auto">{String(d.filename)}</strong> — <Badge>{DOC_STATUS_KEYS[String(d.status)] ? t(DOC_STATUS_KEYS[String(d.status)]) : String(d.status)} (<bdi dir="ltr">{String(d.progress_pct ?? 0)}%</bdi>)</Badge></span>
+          <div key={String(d.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
+            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><strong dir="auto">{String(d.filename)}</strong> — <Badge>{DOC_STATUS_KEYS[String(d.status)] ? t(DOC_STATUS_KEYS[String(d.status)]) : String(d.status)} (<bdi dir="ltr">{String(d.progress_pct ?? 0)}%</bdi>)</Badge></span>
             <Button variant="danger" aria-label={`${t("delete")}: ${String(d.filename)}`} onClick={() => setDeleteDocId(String(d.id))}>{t("delete")}</Button>
           </div>
         ))}
