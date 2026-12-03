@@ -42,6 +42,13 @@ class TestEmailCodeLogin(unittest.TestCase):
         # Tests share the process-wide limiter; start each test with a clean slate.
         password_reset_request_limiter.reset()
         auth_rate_limiter.reset()
+        self._age_codes()
+
+    @staticmethod
+    def _age_codes() -> None:
+        # S02 cooldown: make existing codes look old so the next request issues a fresh one.
+        with db_session() as conn:
+            conn.execute("UPDATE email_login_codes SET created_at = ?", ("2000-01-01T00:00:00Z",))
 
     def _request_code(self, email: str) -> str | None:
         with patch("app.main.deliver_login_code", return_value="log"):
@@ -88,6 +95,7 @@ class TestEmailCodeLogin(unittest.TestCase):
             with patch("app.main.deliver_login_code", side_effect=lambda *a: None):
                 res = self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
                 self.assertEqual(res.status_code, 202)
+        self._age_codes()
         # Background tasks ran with app.main's reference; pull the code from the DB via a fresh request with a known code instead.
         with patch("app.main.secrets.randbelow", return_value=424242), patch("app.main.deliver_login_code", return_value="log"):
             res = self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
@@ -117,6 +125,7 @@ class TestEmailCodeLogin(unittest.TestCase):
     def test_06_new_request_invalidates_old_code(self) -> None:
         with patch("app.main.secrets.randbelow", return_value=100000), patch("app.main.deliver_login_code", return_value="log"):
             self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
+        self._age_codes()
         with patch("app.main.secrets.randbelow", return_value=200000), patch("app.main.deliver_login_code", return_value="log"):
             self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
         old = self.client.post("/api/v1/auth/email-code/verify", json={"email": OWNER_EMAIL, "code": "100000"})
