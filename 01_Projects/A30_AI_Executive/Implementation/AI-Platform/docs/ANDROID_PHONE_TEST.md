@@ -36,7 +36,7 @@ Nothing here counts as passed until it is seen on the real phone (finish-line it
 | # | Check | What to do | Pass looks like |
 |---|---|---|---|
 | 1 | App opens | Tap the app icon | Loading screen shows "A30 AI Executive v2.1.0 (3)", then the website login appears |
-| 2 | Login | Sign in with the owner account | Login succeeds and the conversations screen opens |
+| 2 | Login | Sign in with the owner account's **email and password** (the Google button is hidden inside the app on purpose: Google sign-in cannot complete there yet, post-v1 list) | Login succeeds and the conversations screen opens |
 | 3 | Arabic RTL | Look at the login and main screens | Arabic text reads right-to-left, nothing cut off or mirrored wrongly |
 | 4 | Send a message | Open a conversation, send a short message | The message sends and a reply arrives (the free API sleeps when idle; the first reply can take up to a minute) |
 | 5 | Offline banner | Turn on airplane mode, watch the screen, then turn it off | While offline a banner appears ("ما في اتصال بالإنترنت. رح تتحدّث البيانات أول ما يرجع الاتصال."); it disappears and data refreshes when the connection returns |
