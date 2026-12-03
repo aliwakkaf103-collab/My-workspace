@@ -272,6 +272,7 @@ export function ConversationsScreen({
     setError(null);
     setRenameTarget(null);
     setHighlightId(null);
+    setTimeout(focusComposer, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -374,6 +375,13 @@ export function ConversationsScreen({
     } catch { /* storage unavailable */ }
   }
 
+  // Focus the composer when it won't pop the mobile keyboard (fine pointers only).
+  function focusComposer() {
+    try {
+      if (window.matchMedia("(pointer: fine)").matches) composerRef.current?.focus();
+    } catch { /* matchMedia unavailable */ }
+  }
+
   // Long-press (touch) or right-click (desktop) opens a list row's ⋯ menu.
   function rowLongPressProps(id: string) {
     return {
@@ -406,6 +414,7 @@ export function ConversationsScreen({
     try {
       setMessages(await loadMessages(id));
       setMessagesError(false);
+      focusComposer();
     } catch (err) {
       // Never leave the previous conversation's messages under this title.
       setMessages([]);
