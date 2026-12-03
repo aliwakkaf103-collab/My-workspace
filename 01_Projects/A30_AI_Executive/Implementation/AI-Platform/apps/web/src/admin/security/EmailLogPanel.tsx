@@ -53,12 +53,12 @@ export function EmailLogPanel() {
       <table>
         <thead>
           <tr>
-            <th>{t("emailLogWhen")}</th>
-            <th>{t("emailLogRecipient")}</th>
-            <th>{t("emailLogKind")}</th>
-            <th>{t("emailLogChannel")}</th>
-            <th>{t("emailLogStatus")}</th>
-            <th>{t("emailLogError")}</th>
+            <th scope="col">{t("emailLogWhen")}</th>
+            <th scope="col">{t("emailLogRecipient")}</th>
+            <th scope="col">{t("emailLogKind")}</th>
+            <th scope="col">{t("emailLogChannel")}</th>
+            <th scope="col">{t("emailLogStatus")}</th>
+            <th scope="col">{t("emailLogError")}</th>
           </tr>
         </thead>
         <tbody>

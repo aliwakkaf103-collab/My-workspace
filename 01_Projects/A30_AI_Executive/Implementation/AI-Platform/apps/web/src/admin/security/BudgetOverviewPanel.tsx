@@ -102,10 +102,10 @@ export function BudgetOverviewPanel() {
       <table>
         <thead>
           <tr>
-            <th>{t("budgetAgent")}</th>
-            <th>{t("budgetRuns")}</th>
-            <th>{t("budgetTokens")}</th>
-            <th>{t("budgetCost")}</th>
+            <th scope="col">{t("budgetAgent")}</th>
+            <th scope="col">{t("budgetRuns")}</th>
+            <th scope="col">{t("budgetTokens")}</th>
+            <th scope="col">{t("budgetCost")}</th>
           </tr>
         </thead>
         <tbody>
