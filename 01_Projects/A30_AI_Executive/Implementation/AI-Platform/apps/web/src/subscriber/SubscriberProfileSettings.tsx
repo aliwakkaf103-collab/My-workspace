@@ -21,6 +21,12 @@ interface MeResponse {
  * memberships, and switches the UI language through the existing i18n
  * context (persisted by the provider).
  */
+const SUB_ROLE_KEYS: Record<string, "subRoleOwner" | "subRoleAdmin" | "subRoleMember"> = {
+  owner: "subRoleOwner",
+  admin: "subRoleAdmin",
+  member: "subRoleMember",
+};
+
 export function SubscriberProfileSettings() {
   const { t, lang, setLang } = useI18n();
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -70,7 +76,7 @@ export function SubscriberProfileSettings() {
             <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap" }}>
               {me.memberships.map((m) => (
                 <Badge key={`${m.slug}-${m.role}`} tone="neutral">
-                  {m.name || m.slug} ({m.role})
+                  {m.name || m.slug} ({SUB_ROLE_KEYS[m.role ?? ""] ? t(SUB_ROLE_KEYS[m.role ?? ""]) : m.role})
                 </Badge>
               ))}
             </div>
