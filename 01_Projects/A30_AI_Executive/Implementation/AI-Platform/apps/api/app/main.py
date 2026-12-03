@@ -122,6 +122,7 @@ from contracts import (
 )
 from app.observability import extract_trace_id, log_event, metrics
 from app.security_headers_mw import SecurityHeadersMiddleware
+from app.session_hint_mw import register_session_hint
 from app.body_size_mw import BodySizeLimitMiddleware
 from app.readiness import llm_key_present, worker_heartbeat_age_seconds
 from app.route_limits import check_route_limit
@@ -394,6 +395,7 @@ async def rate_limit_and_trace_middleware(request: Request, call_next):
 # S10: added after the @app.middleware stack so it is outermost and covers short-circuit responses (429, maintenance).
 app.add_middleware(BodySizeLimitMiddleware)  # S20: 413 on oversized bodies (inside security headers, outside the rest)
 app.add_middleware(SecurityHeadersMiddleware)
+register_session_hint(app)  # W12: JS-readable a30_session_hint mirrors ai_access_token set/clear
 
 
 @app.get("/api/v1/analytics/config", summary="Public browser analytics configuration", tags=["Analytics"])

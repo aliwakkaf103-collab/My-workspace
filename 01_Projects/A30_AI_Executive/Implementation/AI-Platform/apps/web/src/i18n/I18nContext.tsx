@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Lang, TRANSLATIONS, TranslationKey } from "./translations";
-import { apiFetch } from "../api/client";
+import { apiFetch, hasSessionHint } from "../api/client";
 
 // W29/P14: language/theme (+ persona tone, read by the settings screen) persist
 // server-side per user so they follow the account across devices. localStorage
@@ -54,6 +54,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     async function load() {
+      // W12: skip the preferences call (and its 401) when no session can exist.
+      if (!hasSessionHint()) return;
       const prefs = await fetchServerPrefs();
       if (cancelled || !prefs) return;
       if (prefs.pref_lang === "ar" || prefs.pref_lang === "en") setLangState(prefs.pref_lang);
