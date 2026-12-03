@@ -31,8 +31,9 @@ class TestBidi(unittest.TestCase):
         self.assertEqual(offenders, [], "dynamic text without dir=auto: " + ", ".join(offenders))
 
     def test_numeric_usage_cells_are_ltr_isolated(self) -> None:
-        for label in ("Model", "Tokens", "Cost"):
-            self.assertRegex(KNOW, rf'data-label="{label}"><bdi dir="ltr">')
+        # Labels are localized (usage-i18n); the assertion targets the numeric cell shape.
+        for key in ("usageColModel", "usageColTokens", "usageColCost"):
+            self.assertRegex(KNOW, rf'data-label=\{{t\("{key}"\)\}}><bdi dir="ltr">')
 
     def test_no_physical_left_right_in_css_or_inline_styles(self) -> None:
         css_no_rtl = re.sub(r'\[dir="rtl"\][^{]*\{[^}]*\}', "", CSS)
