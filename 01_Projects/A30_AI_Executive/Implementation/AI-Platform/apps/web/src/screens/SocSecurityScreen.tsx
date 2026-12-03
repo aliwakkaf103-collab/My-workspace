@@ -246,16 +246,16 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       <Card>
         <SectionHeader title={t("socAssetsTitle")} />
         <form onSubmit={guardedSubmit("soc:handleRegisterAsset:1", handleRegisterAsset)} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
-          <select value={assetType} onChange={(e) => setAssetType(e.target.value)} className="input">
+          <select aria-label={t("socAssetTypeLabel")} value={assetType} onChange={(e) => setAssetType(e.target.value)} className="input">
             <option value="domain">domain</option>
             <option value="ip_cidr">ip_cidr</option>
             <option value="service">service</option>
             <option value="cloud_account">cloud_account</option>
             <option value="repository">repository</option>
           </select>
-          <input className="input" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t("socAssetIdentifier")} required />
-          <input className="input" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t("socAssetDisplayName")} required />
-          <input className="input" value={authProof} onChange={(e) => setAuthProof(e.target.value)} placeholder={t("socAuthProof")} required />
+          <input className="input" aria-label={t("socAssetIdentifier")} value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t("socAssetIdentifier")} required />
+          <input className="input" aria-label={t("socAssetDisplayName")} value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t("socAssetDisplayName")} required />
+          <input className="input" aria-label={t("socAuthProof")} value={authProof} onChange={(e) => setAuthProof(e.target.value)} placeholder={t("socAuthProof")} required />
           <Button type="submit">{t("socRegisterAsset")}</Button>
         </form>
         {assets.length === 0 ? (
