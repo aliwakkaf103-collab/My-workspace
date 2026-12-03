@@ -81,6 +81,27 @@ paths:
       parameters:
       - required: false
         schema:
+          title: Status
+          type: string
+          pattern: ^(sent|failed|retried)$
+        name: status
+        in: query
+      - required: false
+        schema:
+          title: Date From
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        name: date_from
+        in: query
+      - required: false
+        schema:
+          title: Date To
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}$
+        name: date_to
+        in: query
+      - required: false
+        schema:
           title: X-Correlation-Id
           type: string
         name: x-correlation-id
@@ -103,6 +124,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/email-log/retry-failed:
+    post:
+      tags:
+      - Admin
+      summary: Re-queue failed retryable deliveries, max 20 per call (owner only)
+      operationId: admin_email_retry_failed_api_v1_admin_email_log_retry_failed_post
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: {}
+        '403':
+          description: Owner account only
   /api/v1/admin/gmail/send:
     post:
       tags:
@@ -2283,6 +2318,36 @@ paths:
       responses:
         '200':
           description: Successful Response
+        '404':
+          description: Conversation not found
+      security:
+      - HTTPBearer: []
+  /api/v1/conversations/{conversation_id}/export:
+    get:
+      tags:
+      - Conversations
+      summary: Export one conversation as Markdown or JSON
+      description: Own-tenant only (404 otherwise). First 2000 messages by sequence. format=md (default) or json; any other value is 400.
+      operationId: export_conversation_api_v1_conversations__conversation_id__export_get
+      parameters:
+      - required: true
+        schema:
+          title: Conversation Id
+          type: string
+        name: conversation_id
+        in: path
+      - required: false
+        schema:
+          title: Format
+          type: string
+          default: md
+        name: format
+        in: query
+      responses:
+        '200':
+          description: File download
+        '400':
+          description: Invalid format
         '404':
           description: Conversation not found
       security:
@@ -4856,6 +4921,18 @@ paths:
       - BearerAuth: []
       - CookieAuth: []
         CSRFHeader: []
+  /api/v1/usage/series:
+    get:
+      tags:
+      - Usage
+      summary: Daily (last 30 days) and monthly (last 6 months) actual spend
+      description: Aggregates actual usage_records for the caller's tenant. UTC, zero-filled, oldest first.
+      operationId: usage_series_api_v1_usage_series_get
+      responses:
+        '200':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
   /api/v1/notifications:
     get:
       tags:

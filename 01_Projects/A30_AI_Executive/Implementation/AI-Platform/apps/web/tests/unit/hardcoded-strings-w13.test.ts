@@ -10,7 +10,7 @@ import { TRANSLATIONS } from "../../src/i18n/translations";
 const ROOT = resolve(__dirname, "../../src");
 const ATTRS = new Set(["aria-label", "title", "placeholder", "alt", "label", "aria-description"]);
 // Proper nouns, code identifiers and literal examples that are not translated.
-const ALLOW = [/^MITRE:?$/, /^A30_[A-Z_0-9=]+$/, /^\{"field"/];
+const ALLOW = [/^MITRE:?$/, /^(MD|JSON)$/, /^A30_[A-Z_0-9=]+$/, /^\{"field"/];
 
 function files(dir: string, out: string[] = []): string[] {
   for (const f of readdirSync(dir)) {

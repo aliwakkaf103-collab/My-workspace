@@ -21,19 +21,41 @@ export function EmailLogPanel() {
   const [items, setItems] = useState<MailDelivery[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // P25: filters and retry-failed.
+  const [status, setStatus] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [retryMsg, setRetryMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch<{ items: MailDelivery[] }>("/admin/email-log");
-      setItems(res.items || []);
+      const qs = new URLSearchParams();
+      if (status) qs.set("status", status);
+      if (dateFrom) qs.set("date_from", dateFrom);
+      if (dateTo) qs.set("date_to", dateTo);
+      const q = qs.toString();
+      const path = q ? "/admin/email-log?" + q : "/admin/email-log";
+      const res = await apiFetch<{ deliveries: MailDelivery[] }>(path);
+      setItems(res.deliveries || []);
     } catch (err) {
       setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, status, dateFrom, dateTo]);
+
+  async function retryFailed() {
+    setRetryMsg(null);
+    try {
+      const res = await apiFetch<{ queued: number; skipped_not_retryable: number }>("/admin/email-log/retry-failed", { method: "POST" });
+      setRetryMsg(`${t("emailLogRetryQueued")} ${res.queued} / ${t("emailLogRetrySkipped")} ${res.skipped_not_retryable}`);
+      await load();
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  }
 
   useEffect(() => {
     void load();
@@ -47,6 +69,27 @@ export function EmailLogPanel() {
           {t("refresh")}
         </Button>
       </header>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-end", marginBottom: 8 }}>
+        <label>
+          <span>{t("emailLogStatus")}</span>
+          <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">{t("emailLogFilterAll")}</option>
+            <option value="sent">{statusLabel(t, "sent")}</option>
+            <option value="failed">{statusLabel(t, "failed")}</option>
+            <option value="retried">{t("emailLogStatusRetried")}</option>
+          </select>
+        </label>
+        <label>
+          <span>{t("emailLogDateFrom")}</span>
+          <input className="input" dir="ltr" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+        </label>
+        <label>
+          <span>{t("emailLogDateTo")}</span>
+          <input className="input" dir="ltr" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+        </label>
+        <Button variant="secondary" disabled={loading} onClick={() => void retryFailed()}>{t("emailLogRetryFailed")}</Button>
+      </div>
+      {retryMsg ? <p role="status">{retryMsg}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       {!error && !items.length && !loading ? <p>{t("emailLogEmpty")}</p> : null}
       <div className="table-wrap">
@@ -71,7 +114,7 @@ export function EmailLogPanel() {
               </td>
               <td dir="ltr">{m.channel}</td>
               <td>
-                <Badge>{statusLabel(t, m.status)}</Badge>
+                <Badge>{m.status === "retried" ? t("emailLogStatusRetried") : statusLabel(t, m.status)}</Badge>
               </td>
               <td dir="auto">{m.error || ""}</td>
             </tr>
