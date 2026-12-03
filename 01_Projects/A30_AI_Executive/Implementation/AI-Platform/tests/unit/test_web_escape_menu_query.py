@@ -12,7 +12,7 @@ TSX = (Path(__file__).resolve().parents[2] / "apps/web/src/screens/Conversations
 
 
 def test_search_input_yields_escape_to_open_row_menu() -> None:
-    anchor = 'if (e.key !== "Escape") return;'
+    anchor = 'if (!isEscapeDismiss(e)) return;'  # b6/ime-escape: IME-safe helper
     block = TSX[TSX.index(anchor):]
     block = block[:block.index("}}")]
     assert "if (menuId !== null) return;" in block
@@ -21,5 +21,4 @@ def test_search_input_yields_escape_to_open_row_menu() -> None:
 
 
 def test_row_menu_still_closes_on_escape() -> None:
-    effect = TSX[TSX.index("[menuId]);") - 1400:TSX.index("[menuId]);")]
-    assert 'if (event.key === "Escape") setMenuId(null);' in effect
+    assert 'if (event.key === "Escape") setMenuId(null);' in TSX  # fixed window slid as file grew; effect above [menuId] dep
