@@ -169,6 +169,7 @@ from app.task_templates import register_task_templates
 from app.sessions_api import register_sessions
 from app.dead_letter_api import register_dead_letter
 from app.quota_api import register_quota_handler
+from app.task_collab_api import register_task_collab
 from app.agent_definition_ops import register_agent_definition_ops
 from app.documents_tags import register_document_tags
 from app.wave8_routes import register_wave8
@@ -5086,6 +5087,7 @@ register_task_templates(app)
 register_sessions(app, clear_cookies=_clear_auth_cookies, set_cookies=_set_auth_cookies)
 register_dead_letter(app)
 register_quota_handler(app)
+register_task_collab(app)
 register_agent_definition_ops(app)
 register_document_tags(app)
 register_wave8(app)
