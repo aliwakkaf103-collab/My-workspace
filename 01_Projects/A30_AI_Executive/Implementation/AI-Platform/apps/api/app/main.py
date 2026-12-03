@@ -2178,7 +2178,7 @@ def create_task(
 def list_tasks(
     request: Request,
     project_id: str | None = None,
-    status: str | None = None,
+    status: str | None = Query(default=None, pattern=r"^(" + "|".join(s.value for s in TaskStatus) + r")$"),
     task_type: str | None = None,
     sort_order: str = Query(default="desc", pattern=r"^(asc|desc)$"),
     cursor: str | None = None,
