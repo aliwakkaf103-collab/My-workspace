@@ -3701,9 +3701,9 @@ def get_document(request: Request, document_id: str, ctx: TenantContext = Depend
 
 
 @app.get("/api/v1/skills", summary="List skills", tags=["Skills"])
-def list_skills(request: Request, ctx: TenantContext = Depends(require_perm("skill:read"))):
+def list_skills(request: Request, limit: int = Query(default=100, ge=1, le=200), ctx: TenantContext = Depends(require_perm("skill:read"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        rows = [dict(r) for r in conn.execute("SELECT * FROM skills WHERE tenant_id = ? ORDER BY created_at DESC", (ctx.tenant_id,)).fetchall()]
+        rows = [dict(r) for r in conn.execute("SELECT * FROM skills WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?", (ctx.tenant_id, limit)).fetchall()]
     return ok_response(request, {"items": rows, "next_cursor": None})
 
 
