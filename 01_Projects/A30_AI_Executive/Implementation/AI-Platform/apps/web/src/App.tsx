@@ -17,6 +17,7 @@ import {
 
 import { PwaInstallPrompt } from "./pwa/InstallPrompt";
 import { TranslationKey } from "./i18n/translations";
+import { qaItems, qaMode } from "./qaPreview";
 import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
 
 // Rarely opened screens load on demand to keep the first bundle small.
@@ -93,20 +94,20 @@ function DashboardApp() {
       if (typeof currentUser?.id === "string") identifyUser(currentUser.id);
       setProjects(p.items);
       setConversations(c.items);
-      setTasks(tk.items);
+      setTasks(qaItems("tasks", tk.items));
       setAgentCatalog(cat.items);
       setAgentInstances(inst.items);
-      setMemories(mem.items);
+      setMemories(qaItems("memories", mem.items));
       setDocuments(doc.items);
       setTools(tl.items);
-      setApprovals(ap.items);
+      setApprovals(qaItems("approvals", ap.items));
       setBudget(bdg);
-      setUsage(usg.items);
-      setAudits(au.items);
-      setNotifications(ntf.items);
-      setDevices(dev.items);
+      setUsage(qaItems("usage", usg.items));
+      setAudits(qaItems("audits", au.items));
+      setNotifications(qaItems("notifications", ntf.items));
+      setDevices(qaItems("devices", dev.items));
       setIntegrations(intg.items);
-      setSkills(sk.items);
+      setSkills(qaItems("skills", sk.items));
       setSocAssets(sAs.items);
       setSocEvents(sEv.items);
       setSocRules(sRu.items);
@@ -307,6 +308,7 @@ function DashboardApp() {
         <SidebarNav screen={screen} onSelect={selectScreen} open={drawerOpen} onClose={() => setDrawerOpen(false)} recentChats={recentChats} onOpenChat={openChat} onNewChat={startNewChat} />
 
         <main className="main-content" id="main-content" tabIndex={-1}>
+          {qaMode() && <StateBanner tone="info" message={`QA preview (?qa=${qaMode()}): local to this tab, not real data. Remove ?qa= and reload to exit.`} />}
           {error && <StateBanner tone="error" message={error} onRetry={loadAll} retryLabel={t("retry")} />}
           {loading && <StateBanner tone="info" message={t("loadingData")} />}
 
