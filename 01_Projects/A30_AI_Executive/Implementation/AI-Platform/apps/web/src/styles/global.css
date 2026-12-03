@@ -2241,6 +2241,43 @@ body[data-drawer-open] .pwa-install-banner {
   }
 }
 
+/* Polish 2: header chip always inside the viewport, tap rows >= 44px, day pill clear of first bubble, review row layout. */
+.msg-day { margin: 8px 0 8px; }
+.review-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+@media (max-width: 480px) {
+  .topbar > * { min-width: 0; }
+  .topbar-brand {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-side { flex: 0 1 auto; min-width: 0; }
+  .project-pill {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 28vw;
+    text-overflow: ellipsis;
+  }
+  .user-chip { flex: none; }
+  .msg-more-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: 8px;
+  }
+  .sf-tool-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {

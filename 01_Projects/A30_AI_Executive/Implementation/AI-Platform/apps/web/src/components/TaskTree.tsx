@@ -54,12 +54,14 @@ export function TaskTreeView({ data, lang, reviews = {}, reviewBusy = null, onRe
             {data.children.map((c) => (
               <li key={c.id} dir="auto">
                 {c.title} · {c.status} · {usd(c.budget_max_usd)}
-                {reviews[c.id] ? <> <ReviewBadge review={reviews[c.id]} lang={lang} /></> : null}
-                {onReview && REVIEWABLE.includes(c.status) && reviews[c.id]?.final_state !== "review_failed" ? (
+                <div className="review-row">
+                  {reviews[c.id] ? <ReviewBadge review={reviews[c.id]} lang={lang} /> : null}
+                  {onReview && REVIEWABLE.includes(c.status) && reviews[c.id]?.final_state !== "review_failed" ? (
                   <button type="button" className="btn btn-secondary btn-mini review-btn" disabled={reviewBusy === c.id} onClick={() => onReview(c.id)}>
                     {reviewBusy === c.id ? s.reviewing : s.review}
                   </button>
                 ) : null}
+                </div>
               </li>
             ))}
           </ul>
