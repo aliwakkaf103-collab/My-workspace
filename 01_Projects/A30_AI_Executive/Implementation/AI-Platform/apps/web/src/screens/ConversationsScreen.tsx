@@ -911,8 +911,12 @@ export function ConversationsScreen({
         pendingAtts.forEach((p) => { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl); });
         setPendingAtts([]);
       } else {
-        // Keep the draft and park a retryable failed bubble in the thread.
+        // Park a retryable failed bubble in the thread. The bubble owns the
+        // attachments from here (retry resends them), so the composer chips
+        // clear; the text draft stays. Dismissing the bubble discards them.
         setFailedSend({ text: body, attachments });
+        pendingAtts.forEach((p) => { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl); });
+        setPendingAtts([]);
       }
     } finally {
       setSending(false);
