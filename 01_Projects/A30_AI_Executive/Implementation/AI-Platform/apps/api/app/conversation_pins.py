@@ -32,7 +32,7 @@ def register_conversation_pins(app: FastAPI, *, require_perm, ok_response, recor
                 raise ApiError(404, "NOT_FOUND", "Conversation not found")
             conn.execute(
                 "UPDATE conversations SET pinned = ? WHERE id = ? AND tenant_id = ?",
-                (1 if body.pinned else 0, conversation_id, ctx.tenant_id),
+                (bool(body.pinned) if conn.dialect == "postgresql" else (1 if body.pinned else 0), conversation_id, ctx.tenant_id),
             )
             record_audit_event(
                 conn,
