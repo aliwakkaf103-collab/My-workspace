@@ -54,6 +54,14 @@ export function classifyFile(file: File): "image" | "document" | "unsupported" {
   return "unsupported";
 }
 
+// Reject files we know the server will refuse before reading them into memory
+// as base64. Images are not size-checked here: they are downscaled first.
+export function precheckFile(file: { size: number }, kind: "image" | "document"): "empty" | "tooLarge" | null {
+  if (file.size === 0) return "empty";
+  if (kind === "document" && file.size > MAX_DOC_BYTES) return "tooLarge";
+  return null;
+}
+
 export async function fileToBase64(file: Blob): Promise<string> {
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf);
