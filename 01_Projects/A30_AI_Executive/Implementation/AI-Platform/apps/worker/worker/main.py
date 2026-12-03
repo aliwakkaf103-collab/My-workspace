@@ -532,15 +532,25 @@ def process_pending_tasks(
                             "steps": step_results,
                         }
                     done_at = utc_now()
-                    conn.execute(
+                    cur = conn.execute(
                         """
                         UPDATE tasks
                         SET status = 'completed', result = ?, plan_json = ?, attempt_count = attempt_count + 1,
                             cost_usd = cost_usd + ?, completed_at = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ?
-                        WHERE id = ?
+                        WHERE id = ? AND tenant_id = ? AND cancel_requested_at IS NULL AND status != 'cancelled'
                         """,
-                        (json.dumps(result_payload, ensure_ascii=False), json.dumps(plan, ensure_ascii=False), total_cost, done_at, done_at, task_id),
+                        (json.dumps(result_payload, ensure_ascii=False), json.dumps(plan, ensure_ascii=False), total_cost, done_at, done_at, task_id, tenant_id),
                     )
+                    if getattr(cur, "rowcount", 1) == 0:
+                        # Cancelled while the model was synthesizing: honor the cancel instead of overwriting it with 'completed'.
+                        conn.execute(
+                            "UPDATE tasks SET status = 'cancelled', result = ?, cost_usd = cost_usd + ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ? AND tenant_id = ?",
+                            (json.dumps({"partial_steps": step_results, "reason": "cancelled"}, ensure_ascii=False), total_cost, done_at, task_id, tenant_id),
+                        )
+                        metrics.inc("tasks.cancelled")
+                        log_event("task.cancelled", tenant_id=tenant_id, task_id=task_id, completed_steps=len(step_results))
+                        processed += 1
+                        continue
                     record_audit_event(
                         conn,
                         tenant_id=tenant_id,
