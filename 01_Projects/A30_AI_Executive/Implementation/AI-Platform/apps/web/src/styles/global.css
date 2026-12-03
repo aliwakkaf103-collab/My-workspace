@@ -2108,3 +2108,35 @@ input[type="text"],
 input[type="search"] {
   text-overflow: ellipsis;
 }
+
+/* W09: touch targets >= 44px on phones (390px). Keep this block last so it
+   wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
+@media (max-width: 480px) {
+  .icon-btn,
+  .icon-btn-auto {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .icon-btn:not(.icon-btn-auto) {
+    width: 44px;
+    height: 44px;
+  }
+  .nav-item,
+  .btn,
+  .page-header-actions .btn,
+  .btn-mini,
+  .conv-back,
+  .conv-toolbar .btn,
+  .attach-retry,
+  .conv-input {
+    min-height: 44px;
+  }
+  .link-btn {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select {
+    min-height: 44px;
+  }
+}
