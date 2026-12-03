@@ -154,6 +154,8 @@ from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest
 from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
 from providers.tool_gateway import ProductionToolGateway
 from worker.agents import AGENT_CATALOG
+from app.services.agent_presets import PresetCloneRequest, list_presets, preset_default_name, preset_definition_fields
+from app.services.plan_subtasks import create_subtasks_from_plan
 from app.services.planner import build_execution_plan
 from providers.embeddings import EmbeddingProviderError, cosine_similarity, get_embedding_provider
 from providers.llm import LLMMessage
@@ -2003,6 +2005,30 @@ def create_agent_definition(
         },
         status_code=201,
     )
+
+
+@app.get("/api/v1/agents/presets", summary="List agent role presets", tags=["Agents"])
+def list_agent_presets(request: Request, ctx: TenantContext = Depends(require_perm("agent:read"))):
+    return ok_response(request, {"items": list_presets()})
+
+
+@app.post("/api/v1/agents/presets/{role}/clone", status_code=201, summary="Clone a role preset into a draft agent definition", tags=["Agents"])
+def clone_agent_preset(
+    request: Request,
+    role: str,
+    body: PresetCloneRequest,
+    ctx: TenantContext = Depends(require_perm("agent:write")),
+):
+    fields = preset_definition_fields(role)
+    if fields is None:
+        raise ApiError(404, "NOT_FOUND", "Agent preset not found")
+    create_req = AgentDefinitionCreateRequest(
+        project_id=body.project_id,
+        key=body.key or f"preset-{role}",
+        name=body.name or preset_default_name(role),
+        **fields,
+    )
+    return create_agent_definition(request, create_req, ctx)
 
 
 @app.post("/api/v1/agents/definitions/{definition_id}/approve", summary="Approve agent definition", tags=["Agents"])
@@ -4166,7 +4192,23 @@ def plan_from_prompt(
             )
             log_event("task.planned", tenant_id=ctx.tenant_id, task_id=task_id, intent_type=parsed.intent_type)
             metrics.inc("tasks.planned")
-        created_task = {"id": task_id, "status": "pending", "operation_id": op_id, "created_at": now}
+            subtasks = []
+            if body.create_subtasks:
+                subtasks = create_subtasks_from_plan(
+                    conn,
+                    tenant_id=ctx.tenant_id,
+                    project_id=project_id,
+                    user_id=ctx.user_id,
+                    parent_task_id=task_id,
+                    plan=plan.to_dict(),
+                    task_type=parsed.intent_type,
+                    task_input={"risk_level": parsed.risk_level, "autonomy_level": body.autonomy_level},
+                    budget_max_usd=body.budget_max_usd,
+                    now=now,
+                )
+        created_task = {"id": task_id, "status": "blocked" if subtasks else "pending", "operation_id": op_id, "created_at": now}
+        if body.create_subtasks:
+            created_task["subtasks"] = subtasks
 
     return ok_response(request, {"intent": parsed.to_dict(), "plan": plan.to_dict(), "task": created_task})
 

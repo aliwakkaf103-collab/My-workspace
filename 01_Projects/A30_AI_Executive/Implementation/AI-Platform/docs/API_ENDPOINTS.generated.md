@@ -27,6 +27,8 @@ Operations: **111**. The Auth column says whether the operation declares authent
 | GET | `/api/v1/agents/instances` | List agent instances | yes |
 | POST | `/api/v1/agents/instances` | Launch agent instance | yes |
 | POST | `/api/v1/agents/instances/{instance_id}/stop` | Stop agent instance | yes |
+| GET | `/api/v1/agents/presets` | List agent role presets | yes |
+| POST | `/api/v1/agents/presets/{role}/clone` | Clone a role preset into a draft agent definition | yes |
 
 ## Analytics
 
