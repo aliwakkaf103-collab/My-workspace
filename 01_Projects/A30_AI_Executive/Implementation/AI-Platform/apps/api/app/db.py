@@ -444,6 +444,18 @@ CREATE TABLE IF NOT EXISTS email_login_codes (
     created_at TEXT NOT NULL
 );
 
+-- Mirrors migrations/versions/0015_mail_deliveries.py so the mail rate guard
+-- works in SQLite environments (tests, local dev) instead of failing open.
+CREATE TABLE IF NOT EXISTS mail_deliveries (
+    id TEXT PRIMARY KEY,
+    recipient TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    channel TEXT NOT NULL,
+    status TEXT NOT NULL,
+    error TEXT,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS oauth_tokens (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL REFERENCES tenants(id),
