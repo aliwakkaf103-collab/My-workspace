@@ -269,6 +269,8 @@ export function KnowledgeScreen({
   );
 }
 
+const SKILL_STATUS_KEYS: Record<string, TranslationKey> = { approved: "skillStatusApproved", pending: "skillStatusPending", rejected: "skillStatusRejected", draft: "skillStatusDraft" };
+
 export function ToolsAndApprovalsScreen({
   tools,
   approvals,
@@ -601,11 +603,11 @@ export function AuditAndAdminScreens({
             </div>
           ))}
         </Card>
-        <Card title={`Integrations (${integrations.length}) & Skills (${skills.length})`}>
+        <Card title={`${t("integrationsLabel")} (${integrations.length}) · ${t("skillsLabel")} (${skills.length})`}>
           <IntegrationsPanel integrations={integrations} onReload={onReload} />
           {skills.map((s) => (
-            <div key={String(s.id)} style={{ display: "flex", justifyContent: "space-between", padding: 8 }}>
-              <span dir="auto">{String(s.name)} v{String(s.version)} — <Badge>{String(s.approval_status)}</Badge></span>
+            <div key={String(s.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 8 }}>
+              <span dir="auto">{String(s.name)} v{String(s.version)} — <Badge>{SKILL_STATUS_KEYS[String(s.approval_status)] ? t(SKILL_STATUS_KEYS[String(s.approval_status)]) : String(s.approval_status)}</Badge></span>
               {s.approval_status !== "approved" && (
                 <Button variant="secondary" onClick={async () => { setActionError(null); try { await apiFetch(`/skills/${s.id}/activate`, { method: "POST" }); await onReload(); } catch (err) { setActionError(friendlyError(err)); } }}>
                   {t("activateSkill")}
