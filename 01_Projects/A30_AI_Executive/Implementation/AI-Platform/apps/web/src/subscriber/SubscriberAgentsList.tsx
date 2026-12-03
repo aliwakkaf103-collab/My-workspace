@@ -3,11 +3,16 @@ import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
+import type { TranslationKey } from "../i18n/translations";
 
 /**
  * C08: subscriber's own agents list. Shows tenant-scoped agent instances
  * with state, autonomy level and last heartbeat, plus a state tally.
  */
+const SUB_AUTONOMY_KEYS: Record<string, TranslationKey> = {
+  "1": "subAutonomyL1", "2": "subAutonomyL2", "3": "subAutonomyL3", "4": "subAutonomyL4", "5": "subAutonomyL5",
+};
+
 export function SubscriberAgentsList() {
   const { t, lang } = useI18n();
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
@@ -81,7 +86,7 @@ export function SubscriberAgentsList() {
                 <td>
                   <Badge tone={stateTone(String(item.state || ""))}>{String(item.state || "")}</Badge>
                 </td>
-                <td>{String(item.autonomy_level ?? "")}</td>
+                <td>{SUB_AUTONOMY_KEYS[String(item.autonomy_level ?? "")] ? t(SUB_AUTONOMY_KEYS[String(item.autonomy_level ?? "")]) : String(item.autonomy_level ?? "")}</td>
 <td dir="ltr">{item.last_heartbeat_at ? formatDateTime(item.last_heartbeat_at, lang) : t("subAgentsNoHeartbeat")}</td>
               </tr>
             ))}
