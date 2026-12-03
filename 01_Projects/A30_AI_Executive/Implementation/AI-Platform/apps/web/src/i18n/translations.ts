@@ -259,6 +259,8 @@ export const TRANSLATIONS = {
     ruleDisabled: "معطّلة",
     ruleCreate: "إنشاء قاعدة",
     ruleCondition: "الشرط (JSON)",
+    ruleMitreTactic: "تكتيك MITRE",
+    ruleMitre: "MITRE",
     ruleInvalidJson: "الشرط ليس JSON صالحاً.",
 
     budgetOverview: "نظرة على الميزانية والاستخدام",
@@ -782,6 +784,8 @@ export const TRANSLATIONS = {
     ruleDisabled: "Disabled",
     ruleCreate: "Create rule",
     ruleCondition: "Condition (JSON)",
+    ruleMitreTactic: "MITRE tactic",
+    ruleMitre: "MITRE",
     ruleInvalidJson: "Condition is not valid JSON.",
 
     budgetOverview: "Budget & usage overview",
