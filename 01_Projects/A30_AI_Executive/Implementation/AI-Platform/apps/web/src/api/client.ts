@@ -223,11 +223,18 @@ async function tryRefreshSession(): Promise<boolean> {
 }
 
 async function safeFetch(input: string, init: RequestInit): Promise<Response> {
-  try {
-    return await fetch(input, init);
-  } catch (err) {
-    if ((err as { name?: string } | null)?.name === "AbortError") throw err;
-    throw networkError();
+  const method = String(init.method || "GET").toUpperCase();
+  // Reads are idempotent: one quiet retry absorbs a dropped connection or a free-tier
+  // cold start without surfacing a "can't reach the server" error. Writes never retry.
+  const attempts = method === "GET" || method === "HEAD" ? 2 : 1;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await fetch(input, init);
+    } catch (err) {
+      if ((err as { name?: string } | null)?.name === "AbortError") throw err;
+      if (attempt >= attempts) throw networkError();
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    }
   }
 }
 

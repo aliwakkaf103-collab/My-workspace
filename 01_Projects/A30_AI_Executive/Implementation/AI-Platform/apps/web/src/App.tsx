@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, ApiList, clearAuthTokens, friendlyError } from "./api/client";
 import { StateBanner, Button } from "./components/ui";
 import { ChunkBoundary } from "./components/lazy";
@@ -86,9 +86,16 @@ function DashboardApp() {
   const [socRules, setSocRules] = useState<Record<string, unknown>[]>([]);
   const [socIncidents, setSocIncidents] = useState<Record<string, unknown>[]>([]);
 
+  // A background refresh (after a send, rename, mark-read, reconnect) that fails must not
+  // paint the red banner over data that is already on screen. Only the first load and the
+  // user's own Retry press surface the error.
+  const loadedOnceRef = useRef(false);
+  const manualReloadRef = useRef(false);
   const loadAll = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    const manual = manualReloadRef.current;
+    manualReloadRef.current = false;
+    if (!loadedOnceRef.current || manual) setError(null);
     try {
       const [meRes, p, c, tk, cat, inst, mem, doc, tl, ap, bdg, usg, au, ntf, dev, intg, sk, sAs, sEv, sRu, sIn] = await Promise.all([
         apiFetch<Record<string, unknown>>("/me"),
@@ -137,8 +144,10 @@ function DashboardApp() {
       setSocRules(sRu.items);
       setSocIncidents(sIn.items);
       setLastLoadedAt(new Date());
+      loadedOnceRef.current = true;
+      setError(null);
     } catch (err) {
-      setError(friendlyError(err));
+      if (!loadedOnceRef.current || manual) setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
@@ -341,7 +350,7 @@ function DashboardApp() {
         <main className="main-content" id="main-content" tabIndex={-1}>
           {!online && <StateBanner tone="error" message={t("offlineBanner")} />}
           {qaMode() && <StateBanner tone="info" message={`QA preview (?qa=${qaMode()}): local to this tab, not real data. Remove ?qa= and reload to exit.`} />}
-          {error && <StateBanner tone="error" message={error} onRetry={loadAll} retryLabel={t("retry")} />}
+          {error && <StateBanner tone="error" message={error} onRetry={() => { manualReloadRef.current = true; void loadAll(); }} retryLabel={t("retry")} />}
           {loading && <StateBanner tone="info" message={t("loadingData")} />}
 
           <PageHeader
