@@ -27,7 +27,7 @@ For a new AI or person. Read in this order, then jump by need.
 
 ## Code layout (`Implementation/AI-Platform/`)
 - `apps/api` FastAPI `/api/v1`; `apps/worker` task runner and outbox; `apps/web` React + TypeScript, Arabic RTL; `apps/android` WebView app (v2.1.0); `apps/skill_runner`.
-- `packages/` domain, contracts, policies, providers. `migrations/` Alembic (head on main 4cc4b379: 0033_memory_pin, down_revision 0032_invite_tier). `infra/` containers and monitoring. `scripts/` gate, smoke, backup, deploy helpers. `render.yaml` Render config.
+- `packages/` domain, contracts, policies, providers. `migrations/` Alembic (current head: 0036_contacts_rls). `infra/` containers and monitoring. `scripts/` gate, smoke, backup, deploy helpers. `render.yaml` Render config.
 
 ## Trust order when documents disagree
 Ali's chat words > `AI_STATE.md` > `AI_DECISIONS.md` > everything else. Older docs (P9.x reports, parts of the human docs) were written with aspiration and may describe plans as fact. The archived history is in `07_Archive/A30_AI_Executive/` and is not current state.

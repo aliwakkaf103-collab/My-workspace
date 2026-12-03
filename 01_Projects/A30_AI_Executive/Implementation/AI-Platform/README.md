@@ -7,7 +7,7 @@
 - `apps/worker`: منفذ المهام، بوابة السياسات L1–L5، ناشر أحداث Outbox، ومراقب Heartbeat.
 - `apps/web`: لوحة تحكم React + TypeScript بواجهة عربية كاملة (`RTL`).
 - `packages/domain`, `packages/contracts`, `packages/policies`, `packages/providers`: طبقات النطاق والعقود والسياسات والمزودين.
-- `migrations/`: ترحيلات Alembic (الرأس الحالي في `migrations/versions/`، وهو 0033_memory_pin عند 2026-12-03) ومخطط PostgreSQL + `pgvector` + `FORCE RLS`.
+- `migrations/`: ترحيلات Alembic (الرأس الحالي في `migrations/versions/`، وهو 0036_contacts_rls عند 2026-12-04) ومخطط PostgreSQL + `pgvector` + `FORCE RLS`.
 - `infra/containers/`: ملفات Docker و`docker-compose.yml` (تشمل خدمة `migrate` لتطبيق Alembic تلقائياً على قاعدة نظيفة).
 
 ## التشغيل عبر Docker Compose (PostgreSQL + pgvector + RLS + Redis)
