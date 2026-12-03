@@ -628,6 +628,19 @@ export function ConversationsScreen({
     if (files.length && projectId && !sending) addAttachmentFiles(files);
   }
 
+  // Ctrl/Cmd+K jumps to the conversation search box from anywhere in the screen.
+  useEffect(() => {
+    function onSearchShortcut(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setView("list");
+        requestAnimationFrame(() => searchInputRef.current?.focus());
+      }
+    }
+    window.addEventListener("keydown", onSearchShortcut);
+    return () => window.removeEventListener("keydown", onSearchShortcut);
+  }, []);
+
   // Long bubbles collapse to a few lines with a show more/less toggle.
   const LONG_MSG_CHARS = 600;
 
