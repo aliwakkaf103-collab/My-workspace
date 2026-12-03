@@ -1249,15 +1249,25 @@ export function ConversationsScreen({
             {searchMode === "text+ai" && hits && hits.length > 0 && <div className="conv-note"><Badge>{t("searchExpanded")}</Badge></div>}
             {searching && !hits && <p className="muted-text">{t("loadingData")}</p>}
             {hits && hits.length === 0 && !searching && <p className="muted-text conv-empty-note">{t("noResults")}</p>}
-            {(hits || []).map((h) => (
-              <button key={h.conversation_id} type="button" className="conv-row conv-row-btn" onClick={() => openConversation(h.conversation_id, h.message_id)}>
-                <span className="conv-avatar" aria-hidden="true">{(h.title.trim()[0] || "?").toUpperCase()}</span>
-                <span className="conv-main">
-                  <span className="conv-title-line" dir="auto">{h.title}</span>
-                  <span className="conv-snippet" dir="auto"><Highlighted text={h.snippet} marks={h.marks} /></span>
-                </span>
-              </button>
-            ))}
+            {(hits || []).map((h) => {
+              const hitConv = conversations.find((c) => String(c.id) === h.conversation_id);
+              void draftsVersion; // re-read storage after every draft change
+              let hitDraft = "";
+              try { hitDraft = (localStorage.getItem(`a30_conv_draft_${h.conversation_id}`) || "").trim(); } catch { /* unavailable */ }
+              return (
+                <button key={h.conversation_id} type="button" className="conv-row conv-row-btn" onClick={() => openConversation(h.conversation_id, h.message_id)}>
+                  <span className="conv-avatar" aria-hidden="true">{(h.title.trim()[0] || "?").toUpperCase()}</span>
+                  <span className="conv-main">
+                    <span className="conv-title-line" dir="auto">{h.title}</span>
+                    <span className="conv-snippet" dir="auto"><Highlighted text={h.snippet} marks={h.marks} /></span>
+                  </span>
+                  {hitDraft && <span className="conv-draft-chip">{t("draftBadge")}</span>}
+                  {hitConv && Number(hitConv.unread_count || 0) > 0 && selectedId !== h.conversation_id && (
+                    <span className="conv-unread" role="status" aria-label={`${localizeDigits(Number(hitConv.unread_count), lang)} ${t("unreadLabel")}`}>{Number(hitConv.unread_count) > 9 ? `${localizeDigits(9, lang)}+` : localizeDigits(Number(hitConv.unread_count), lang)}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         ) : (
           <div className="conv-list">
