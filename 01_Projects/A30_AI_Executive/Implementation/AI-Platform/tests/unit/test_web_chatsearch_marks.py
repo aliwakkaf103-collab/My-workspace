@@ -12,8 +12,8 @@ def test_find_marks_helper_case_insensitive_and_capped():
 
 def test_bubbles_highlight_when_chat_search_active():
     assert "<Highlighted text={String(m.content)} marks={findMarks(String(m.content), chatQueryTrim)} />" in TSX
-    # Plain rendering kept when the chat search is closed.
-    assert ": String(m.content)}" in TSX
+    # Linkified rendering kept when the chat search is closed (track bk).
+    assert "<Linkified text={String(m.content)} />" in TSX
 
 
 def test_marks_use_existing_conv_mark_style():
