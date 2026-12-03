@@ -70,7 +70,7 @@ def get_current_context(
         conn.set_user_context(str(user_id))
         row = conn.execute(
             """
-            SELECT tm.role, u.status AS user_status, u.token_version AS token_version, t.status AS tenant_status, u.email AS user_email, u.invited AS user_invited
+            SELECT tm.role, u.status AS user_status, u.token_version AS token_version, t.status AS tenant_status, u.email AS user_email, u.invited AS user_invited, u.access_tier AS access_tier
             FROM tenant_memberships tm
             JOIN users u ON u.id = tm.user_id
             JOIN tenants t ON t.id = tm.tenant_id
@@ -94,6 +94,7 @@ def get_current_context(
         role=Role(row["role"]),
         correlation_id=correlation_id,
         trace_id=trace_id,
+        access_tier=str(row["access_tier"] or "chat_user"),
     )
 
 

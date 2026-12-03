@@ -935,6 +935,12 @@ def google_signin_callback(request: Request, body: GoogleSignInCallbackRequest):
         return _issue_session(request, conn, dict(user), tenant_slug=None, device_id=body.device_id, auth_method="google")
 
 
+def _session_tier(conn: Any, user_id: str) -> str:
+    """Current access_tier from the DB (S12). The DB is the source of truth; the token claim is informational."""
+    row = conn.execute("SELECT access_tier FROM users WHERE id = ?", (user_id,)).fetchone()
+    return str((row["access_tier"] if row else None) or "chat_user")
+
+
 def _issue_session(
     request: Request,
     conn: Any,
@@ -977,7 +983,9 @@ def _issue_session(
     role = str(membership["role"])
     conn.set_tenant_context(tenant_id)
 
-    access_token = create_access_token({"sub": user_id, "tenant_id": tenant_id, "role": role, "ver": int(user["token_version"] or 0)})
+    access_token = create_access_token(
+        {"sub": user_id, "tenant_id": tenant_id, "role": role, "ver": int(user["token_version"] or 0), "tier": _session_tier(conn, user_id)}
+    )
     raw_refresh = generate_refresh_token(user_id=user_id, tenant_id=tenant_id, ttl_seconds=settings.refresh_token_ttl_seconds)
     csrf_token = generate_csrf_token()
     now = utc_now()
@@ -1111,7 +1119,7 @@ def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(de
 
         membership = conn.execute(
             """
-            SELECT tm.role, u.status AS user_status, t.status AS tenant_status, u.token_version AS token_version
+            SELECT tm.role, u.status AS user_status, t.status AS tenant_status, u.token_version AS token_version, u.access_tier AS access_tier
             FROM tenant_memberships tm
             JOIN users u ON u.id = tm.user_id
             JOIN tenants t ON t.id = tm.tenant_id
@@ -1133,7 +1141,13 @@ def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(de
         # the claim defaults to 0 and every refreshed session dies with 401 as
         # soon as a password reset bumps token_version.
         new_access = create_access_token(
-            {"sub": user_id, "tenant_id": tenant_id, "role": role, "ver": int(membership["token_version"] or 0)}
+            {
+                "sub": user_id,
+                "tenant_id": tenant_id,
+                "role": role,
+                "ver": int(membership["token_version"] or 0),
+                "tier": str(membership["access_tier"] or "chat_user"),
+            }
         )
         new_csrf = generate_csrf_token()
         refresh_exp = utc_after(hours=max(1, settings.refresh_token_ttl_seconds // 3600))
@@ -1385,7 +1399,7 @@ def get_me(request: Request, ctx: TenantContext = Depends(get_current_context)):
     with db_session() as conn:
         conn.set_user_context(ctx.user_id)
         user = conn.execute(
-            "SELECT id, email, display_name, mfa_enabled, status, created_at FROM users WHERE id = ?",
+            "SELECT id, email, display_name, mfa_enabled, status, created_at, access_tier FROM users WHERE id = ?",
             (ctx.user_id,),
         ).fetchone()
         memberships = conn.execute(
@@ -1401,6 +1415,7 @@ def get_me(request: Request, ctx: TenantContext = Depends(get_current_context)):
         request,
         {
             "user": dict(user) if user else None,
+            "access_tier": ctx.access_tier,
             "active_tenant_id": ctx.tenant_id,
             "memberships": [dict(m) for m in memberships],
         },
