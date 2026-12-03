@@ -4030,8 +4030,9 @@ def plan_from_prompt(
         task_id = str(uuid4())
         op_id = str(uuid4())
         now = utc_now()
+        project_id = require_uuid(body.project_id, "project_id")  # malformed ids 500 on PG otherwise
         with db_session(tenant_id=ctx.tenant_id) as conn:
-            proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone()
+            proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (project_id, ctx.tenant_id)).fetchone()
             if not proj:
                 raise ApiError(404, "NOT_FOUND", "Project not found")
             conn.execute(
@@ -4043,7 +4044,7 @@ def plan_from_prompt(
                 (
                     task_id,
                     ctx.tenant_id,
-                    body.project_id,
+                    project_id,
                     ctx.user_id,
                     parsed.goal[:280],
                     parsed.intent_type,
