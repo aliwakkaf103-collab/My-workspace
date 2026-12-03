@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
+import { statusLabel } from "../i18n/statusLabel";
 import { useI18n } from "../i18n/I18nContext";
 
 /**
@@ -90,7 +91,7 @@ export function SubscriberIntegrationsPage() {
                     {String(item.scopes || "")}
                   </td>
                   <td>
-                    <Badge tone={statusTone(String(item.status || ""))}>{String(item.status || "")}</Badge>
+                    <Badge tone={statusTone(String(item.status || ""))}>{statusLabel(t, item.status || "")}</Badge>
                   </td>
                   <td>
                     <Button variant="danger" onClick={() => void revoke(id)} disabled={revokingId === id}>
