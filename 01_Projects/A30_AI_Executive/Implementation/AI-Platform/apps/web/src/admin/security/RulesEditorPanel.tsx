@@ -82,6 +82,7 @@ export function RulesEditorPanel() {
         {t("rulesEditor")} ({rules.length})
       </h3>
       {error ? <p role="alert">{error}</p> : null}
+      <div className="table-wrap">
       <table>
         <thead>
           <tr>
@@ -110,6 +111,7 @@ export function RulesEditorPanel() {
           ))}
         </tbody>
       </table>
+      </div>
       <fieldset>
         <legend>{t("ruleCreate")}</legend>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
