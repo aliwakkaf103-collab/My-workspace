@@ -2348,6 +2348,19 @@ body[data-drawer-open] .pwa-install-banner {
   padding-inline-start: 18px;
 }
 
+/* Nits: no install banner over the login/register card; day pill must not cover bubble text on phones. */
+body:has(.login-card) .pwa-install-banner {
+  display: none;
+}
+@media (max-width: 480px) {
+  .msg-day {
+    pointer-events: none;
+  }
+  .msg-day-label {
+    opacity: 0.92;
+  }
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
