@@ -1,6 +1,6 @@
 # A30 AI Executive: finish line (no new scope)
 
-Date written: 2026-12-03. Each item has one yes/no check. The project is done when all ten are "yes".
+Date written: 2026-12-03. Each item has one yes/no check. The project is done when all eleven are "yes".
 "Live" means checked on the deployed build or on Ali's real phone, not only in unit tests.
 
 1. Android v2.1.0 opens the site. Check: Ali installs A30-debug-2.1.0.apk, the loading screen shows "v2.1.0 (3)", then the website login appears in Arabic RTL and he signs in. Yes/no, by screenshot.
@@ -13,3 +13,4 @@ Date written: 2026-12-03. Each item has one yes/no check. The project is done wh
 8. Neon free cap safe: compute use stays under 100 CU-h for December and the endpoint suspends when idle. Check: Neon project compute_time_seconds under 360000 on 2026-12-31, and endpoint state shows idle at least once.
 9. One free CI route for tests and APK builds is chosen by Ali and runs green once (GitHub Actions is failing today; Render deploys do not depend on it). Check: one green run of the chosen route on current main.
 10. Voice: one single text-to-speech call succeeds live (not a burst) once the Google quota recovers. Check: HTTP 200 with audio on the live API.
+11. Waves 5 to 8 (48 ops, reinstated by Ali on 2026-12-03): every op built, gated and live-probed. Check: docs/MATRIX shows 48 of 48 PASS on the live build. Nothing is shown to Ali until tested and ready. Status today: not started.

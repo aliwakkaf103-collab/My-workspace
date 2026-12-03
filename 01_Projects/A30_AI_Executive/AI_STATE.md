@@ -4,7 +4,7 @@ Last full refresh: 2026-12-03 22:00 (Asia/Damascus). Every line says how it was 
 
 ## Counts (honest)
 
-- Capped hardening list (waves 1 to 4, 51 ops): 40 live-probed, 3 partial, 8 built and gated but not live-counted. Detail: Implementation/AI-Platform/docs/MATRIX_wave34.md.
+- Hardening list, waves 1 to 4 (51 ops, done first): 40 live-probed, 3 partial, 8 built and gated but not live-counted. Detail: Implementation/AI-Platform/docs/MATRIX_wave34.md.
 - Tests on main: web 294 (tsc clean + vitest), API 717 + 717 = 1434 (pytest in two halves), Android 41 JVM unit tests. All local, run 2026-12-03 before the last push.
 - Android: v2.1.0 APK builds (WebView of the website, phone control in Settings). NOT run on any device or emulator yet, so nothing about it is live.
 
@@ -36,4 +36,5 @@ Ten items, each with a yes/no check. Ali's review of docs/AR_REVIEW.md (594 Arab
 
 - Repo: github.com/aliwakkaf103-collab/My-workspace (private). Code root: 01_Projects/A30_AI_Executive/Implementation/AI-Platform.
 - Render free: static site, Docker API service (API + in-container worker), old Postgres. Auto-deploy from main.
+- Waves 5 to 8 (48 ops: W5 13, W6 13, W7 12, W8 10) are REINSTATED by Ali on 2026-12-03 ("nothing is cancelled"). Not started. Nothing in them counts as done until it is tested and live-probed. Plan: Implementation/AI-Platform/docs/ops_plan.md.
 - Guardrails: free tier only, A30_LOCKDOWN stays false, no model tasks or TTS bursts in prod, no cleanup of existing data.
