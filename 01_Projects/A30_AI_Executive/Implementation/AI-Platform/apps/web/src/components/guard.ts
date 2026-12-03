@@ -25,9 +25,12 @@ export function guardedSubmit(key: string, fn: (e: React.FormEvent<HTMLFormEleme
   };
 }
 
-/** Parse a user-typed money amount. Returns null unless finite, >= 0 and <= max. */
+/** Parse a user-typed money amount. Returns null unless a plain decimal, >= 0 and <= max.
+ *  Number() alone also accepts hex ("0x10"), exponents ("1e3") and binary/octal literals. */
 export function parseBoundedAmount(raw: string, max: number): number | null {
-  const v = Number(raw.trim());
-  if (raw.trim() === "" || !Number.isFinite(v) || v < 0 || v > max) return null;
+  const text = raw.trim();
+  if (!/^\d+(\.\d+)?$/.test(text)) return null;
+  const v = Number(text);
+  if (!Number.isFinite(v) || v < 0 || v > max) return null;
   return v;
 }
