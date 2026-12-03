@@ -3438,7 +3438,7 @@ def delete_memory_item(request: Request, item_id: str, ctx: TenantContext = Depe
 @app.get("/api/v1/approvals", summary="List approval requests", tags=["Approvals"])
 def list_approvals(
     request: Request,
-    status: str | None = None,
+    status: str | None = Query(default=None, pattern=r"^(pending|approved|rejected|expired)$"),
     cursor: str | None = None,
     limit: int = Query(default=25, ge=1, le=100),
     ctx: TenantContext = Depends(require_perm("task:read")),
