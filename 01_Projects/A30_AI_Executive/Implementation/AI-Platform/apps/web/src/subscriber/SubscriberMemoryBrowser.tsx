@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
+import { statusLabel } from "../i18n/statusLabel";
 import { useI18n } from "../i18n/I18nContext";
 
 /**
@@ -75,7 +76,7 @@ export function SubscriberMemoryBrowser() {
                   {String(item.content || "")}
                 </td>
                 <td>
-                  <Badge tone={String(item.status) === "active" ? "success" : "neutral"}>{String(item.status || "")}</Badge>
+                  <Badge tone={String(item.status) === "active" ? "success" : "neutral"}>{statusLabel(t, item.status || "")}</Badge>
                 </td>
                 <td>{typeof item.confidence === "number" ? item.confidence.toFixed(2) : String(item.confidence ?? "")}</td>
               </tr>

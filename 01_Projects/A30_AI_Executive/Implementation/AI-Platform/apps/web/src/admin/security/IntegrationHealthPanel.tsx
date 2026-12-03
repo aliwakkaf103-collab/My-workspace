@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, friendlyError } from "../../api/client";
 import { Badge, Button } from "../../components/ui";
+import { statusLabel } from "../../i18n/statusLabel";
 import { useI18n } from "../../i18n/I18nContext";
 
 interface Integration {
@@ -63,7 +64,7 @@ export function IntegrationHealthPanel() {
       {error ? <p role="alert">{error}</p> : null}
       <p>
         {t("integrationGmail")}:{" "}
-        {gmail ? <Badge>{gmail.status}</Badge> : <Badge>{t("integrationNotConnected")}</Badge>}
+        {gmail ? <Badge>{statusLabel(t, gmail.status)}</Badge> : <Badge>{t("integrationNotConnected")}</Badge>}
       </p>
       {alerts.length ? (
         <div role="alert">
