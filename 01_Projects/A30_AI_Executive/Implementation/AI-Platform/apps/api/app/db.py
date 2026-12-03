@@ -924,6 +924,28 @@ def init_db(db_url: str | None = None) -> None:
         if invite_columns and "access_tier" not in invite_columns:
             # S17: nullable; NULL is read as the lowest tier.
             conn.execute("ALTER TABLE invite_codes ADD COLUMN access_tier TEXT DEFAULT 'chat_user'")
+        # Wave 7 (0035): task comments + per-user server-side settings.
+        conn.execute(
+            '''CREATE TABLE IF NOT EXISTS task_comments (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id),
+                task_id TEXT NOT NULL REFERENCES tasks(id),
+                author_id TEXT NOT NULL REFERENCES users(id),
+                body TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )'''
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_task_comments_task ON task_comments (tenant_id, task_id, created_at)")
+        conn.execute(
+            '''CREATE TABLE IF NOT EXISTS user_settings (
+                user_id TEXT NOT NULL REFERENCES users(id),
+                tenant_id TEXT NOT NULL REFERENCES tenants(id),
+                key TEXT NOT NULL,
+                value TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, key)
+            )'''
+        )
         if os.getenv("APP_ENV", settings.app_env).lower() in {"development", "test"}:
             _seed_defaults(conn)
 

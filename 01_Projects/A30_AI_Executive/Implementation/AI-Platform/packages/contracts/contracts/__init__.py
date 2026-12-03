@@ -543,3 +543,32 @@ class IncidentResponseProposeRequest(BaseModel):
 class ContactsImportRequest(BaseModel):
     csv_text: str = Field(min_length=1, max_length=200000)
     dry_run: bool = False
+# --- Wave 7: task collaboration + user preferences (P06, P07, W29, P14) ---
+
+
+class TaskCommentCreateRequest(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class TaskCommentResponse(BaseModel):
+    id: str
+    task_id: str
+    body: str
+    author_id: str
+    created_at: str
+
+
+class TaskTimelineEvent(BaseModel):
+    action: str
+    actor_type: str
+    outcome: str
+    reason: str | None = None
+    occurred_at: str
+
+
+class TaskTimelineResponse(BaseModel):
+    task_id: str
+    status: str
+    cancel_reason: str | None = None
+    events: list[TaskTimelineEvent]
+
