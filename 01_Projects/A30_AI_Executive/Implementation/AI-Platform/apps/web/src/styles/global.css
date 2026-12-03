@@ -2441,6 +2441,33 @@ body:has(.login-card) .pwa-install-banner {
   }
 }
 
+/* Wave 8: sortable subscriber table headers + pager. */
+.th-sort {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+  min-height: 24px;
+}
+.th-sort:hover {
+  text-decoration: underline;
+}
+.table-pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.pager-info {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {

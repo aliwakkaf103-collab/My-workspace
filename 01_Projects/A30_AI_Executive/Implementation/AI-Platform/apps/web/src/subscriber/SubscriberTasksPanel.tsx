@@ -4,6 +4,7 @@ import { Badge, Button, Card, EmptyState, SkeletonList } from "../components/ui"
 import { statusLabel } from "../i18n/statusLabel";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
+import { Pager, SortableTh, useTableControls } from "./tableControls";
 
 /**
  * C01: subscriber's own tasks overview. Self-fetches /tasks (tenant-scoped on
@@ -48,12 +49,16 @@ export function SubscriberTasksPanel() {
     return "neutral";
   };
 
-  const recent = useMemo(
-    () =>
-      [...tasks]
-        .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
-        .slice(0, 10),
-    [tasks],
+  const tc = useTableControls<Record<string, unknown>>(
+    tasks,
+    {
+      title: (x) => String(x.title || ""),
+      task_type: (x) => String(x.task_type || ""),
+      status: (x) => String(x.status || ""),
+      created_at: (x) => String(x.created_at || ""),
+    },
+    "created_at",
+    "desc",
   );
 
   return (
@@ -74,18 +79,18 @@ export function SubscriberTasksPanel() {
         {tasks.length === 0 && loading && <SkeletonList rows={2} />}
         {tasks.length === 0 && !loading && <EmptyState message={t("subTasksEmpty")} />}
       </div>
-      {recent.length > 0 && (
+      {tc.pageItems.length > 0 && (
         <table className="data-table">
           <thead>
             <tr>
-              <th scope="col">{t("subTasksColTitle")}</th>
-              <th scope="col">{t("subTasksColType")}</th>
-              <th scope="col">{t("subTasksColStatus")}</th>
-              <th scope="col">{t("subTasksColCreated")}</th>
+              <SortableTh label={t("subTasksColTitle")} col="title" controls={tc} />
+              <SortableTh label={t("subTasksColType")} col="task_type" controls={tc} />
+              <SortableTh label={t("subTasksColStatus")} col="status" controls={tc} />
+              <SortableTh label={t("subTasksColCreated")} col="created_at" controls={tc} />
             </tr>
           </thead>
           <tbody>
-            {recent.map((task) => (
+            {tc.pageItems.map((task) => (
               <tr key={String(task.id)}>
                 <td data-label={t("subTasksColTitle")} dir="auto">{String(task.title || "")}</td>
                 <td data-label={t("subTasksColType")} dir="auto">{String(task.task_type || "")}</td>
@@ -98,6 +103,7 @@ export function SubscriberTasksPanel() {
           </tbody>
         </table>
       )}
+      <Pager controls={tc} />
     </Card>
   );
 }

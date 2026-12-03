@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Button, Card } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
+import { Pager, SortableTh, useTableControls } from "./tableControls";
 
 const DAYS = 14;
 
@@ -63,8 +64,18 @@ export function SubscriberUsageChart() {
       const model = String(r.model || "unknown");
       totals[model] = (totals[model] || 0) + (Number(r.cost_usd) || 0);
     }
-    return Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    return Object.entries(totals);
   }, [records]);
+
+  const tc = useTableControls<[string, number]>(
+    byModel,
+    {
+      model: (r) => r[0],
+      cost: (r) => r[1],
+    },
+    "cost",
+    "desc",
+  );
 
   const maxCost = Math.max(...daily.map((b) => b.cost), 0.000001);
   const total = daily.reduce((sum, b) => sum + b.cost, 0);
@@ -102,12 +113,12 @@ export function SubscriberUsageChart() {
         <table className="data-table">
           <thead>
             <tr>
-              <th scope="col">{t("subUsageColModel")}</th>
-              <th scope="col">{t("subUsageColCost")}</th>
+              <SortableTh label={t("subUsageColModel")} col="model" controls={tc} />
+              <SortableTh label={t("subUsageColCost")} col="cost" controls={tc} />
             </tr>
           </thead>
           <tbody>
-            {byModel.map(([model, cost]) => (
+            {tc.pageItems.map(([model, cost]) => (
               <tr key={model}>
                 <td data-label={t("subUsageColModel")}>{model}</td>
                 <td data-label={t("subUsageColCost")}>${cost.toFixed(4)}</td>
@@ -116,6 +127,7 @@ export function SubscriberUsageChart() {
           </tbody>
         </table>
       )}
+      <Pager controls={tc} />
       {records.length === 0 && !loading && <span>{t("subUsageEmpty")}</span>}
     </Card>
   );
