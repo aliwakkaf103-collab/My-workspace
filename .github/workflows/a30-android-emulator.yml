@@ -1,8 +1,10 @@
 name: a30-android-emulator
-# Manual only. Boots an API 30 emulator on a KVM runner, installs the debug APK,
-# captures screenshots. Not scheduled: costs Actions minutes.
+# Manual, or push to the ci-emulator branch. Boots an API 30 emulator on a KVM runner,
+# installs the debug APK, takes screenshots, dumps the UI tree and logcat. Not scheduled.
 on:
   workflow_dispatch:
+  push:
+    branches: [ci-emulator]
 jobs:
   emulator:
     runs-on: ubuntu-latest
@@ -21,8 +23,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Build debug APK
-        run: gradle testDebugUnitTest assembleDebug --console=plain
+      - name: Build debug APK and instrumented test APK
+        run: gradle testDebugUnitTest assembleDebug assembleDebugAndroidTest --console=plain
       - name: Run on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -31,11 +33,22 @@ jobs:
           target: google_apis
           working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android
           script: |
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb shell monkey -p $(aapt dump badging app/build/outputs/apk/debug/app-debug.apk 2>/dev/null | sed -n "s/package: name='\([^']*\)'.*/\1/p" | head -1) -c android.intent.category.LAUNCHER 1 || true
-            sleep 25
-            mkdir -p /tmp/shots && adb exec-out screencap -p > /tmp/shots/launch.png
-            adb logcat -d -s AndroidRuntime:E > /tmp/shots/crash.txt
+            mkdir -p /tmp/shots
+            adb install -r app/build/outputs/apk/debug/app-debug.apk | tee /tmp/shots/install.txt
+            PKG=com.a30.executive
+            adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 | tee /tmp/shots/launch.txt
+            sleep 20; adb exec-out screencap -p > /tmp/shots/t20.png
+            sleep 25; adb exec-out screencap -p > /tmp/shots/t45.png
+            adb shell uiautomator dump /sdcard/ui.xml; adb pull /sdcard/ui.xml /tmp/shots/ui.xml || true
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > /tmp/shots/resumed.txt || true
+            adb logcat -d > /tmp/shots/logcat_full.txt
+            adb logcat -d -s AndroidRuntime:E chromium:E > /tmp/shots/crash.txt
+            adb shell pidof $PKG > /tmp/shots/pid.txt || echo "NOT RUNNING" > /tmp/shots/pid.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: emulator-shots, path: /tmp/shots }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: androidtest-apk
+          path: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android/app/build/outputs/apk/androidTest/debug/*.apk
