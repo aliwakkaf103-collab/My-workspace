@@ -1617,6 +1617,13 @@ def list_accounts(request: Request, ctx: TenantContext = Depends(require_tier("s
     )
 
 
+def _safe_heartbeat_age() -> int | None:
+    try:
+        return worker_heartbeat_age_seconds()
+    except Exception:
+        return None  # Redis down must not break the owner health page
+
+
 @app.get("/api/v1/admin/health", summary="Platform health snapshot (lockdown allowlist only)", tags=["Admin"])
 def admin_health(request: Request, ctx: TenantContext = Depends(require_tier("super_admin"))):
     """Owner-only live health snapshot: task throughput, outbox backlog, account
@@ -1666,6 +1673,10 @@ def admin_health(request: Request, ctx: TenantContext = Depends(require_tier("su
             "messages_24h": msgs_24h,
             "outbox_pending": outbox_pending,
             "audit_events_24h": audit_24h,
+            # P27: same booleans/ages as /readyz (never a key), so the admin page needs one call.
+            "worker_heartbeat_age_seconds": _safe_heartbeat_age(),
+            "llm_key_present": llm_key_present(),
+            "generated_at": utc_now(),
         },
     )
 
