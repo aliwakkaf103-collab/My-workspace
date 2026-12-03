@@ -69,7 +69,7 @@ export function SubscriberUsageChart() {
         </Button>
       }
     >
-      {error && <p className="text-danger">{error}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
       <div style={{ marginBottom: 8 }}>
         {t("subUsageTotal")}: ${total.toFixed(4)}
       </div>

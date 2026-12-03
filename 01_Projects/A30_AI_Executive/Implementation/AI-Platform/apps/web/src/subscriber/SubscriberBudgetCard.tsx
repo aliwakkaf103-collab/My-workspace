@@ -65,7 +65,7 @@ export function SubscriberBudgetCard() {
         </Button>
       }
     >
-      {error && <p className="text-danger">{error}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
       {!budget && !loading && !error && <span>{t("subBudgetEmpty")}</span>}
       {budget && (
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>

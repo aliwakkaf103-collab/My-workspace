@@ -63,7 +63,7 @@ export function SubscriberTasksPanel() {
         </Button>
       }
     >
-      {error && <p className="text-danger">{error}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
         {Object.entries(counts).map(([status, count]) => (
           <Badge key={status} tone={statusTone(status)}>
