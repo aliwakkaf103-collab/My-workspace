@@ -3912,6 +3912,18 @@ def list_notifications(
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
+@app.post("/api/v1/notifications/read-all", summary="Mark all of the caller's notifications read", tags=["Notifications"])
+def mark_all_notifications_read(request: Request, ctx: TenantContext = Depends(require_perm("notification:write"))):
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        cur = conn.execute(
+            "UPDATE notifications SET read_at = ? WHERE tenant_id = ? AND user_id = ? AND read_at IS NULL",
+            (now, ctx.tenant_id, ctx.user_id),
+        )
+        updated = cur.rowcount
+    return ok_response(request, {"updated": updated, "read_at": now})
+
+
 @app.post("/api/v1/notifications/{notification_id}/read", summary="Mark notification read", tags=["Notifications"])
 def mark_notification_read(request: Request, notification_id: str, ctx: TenantContext = Depends(require_perm("notification:write"))):
     notification_id = require_uuid(notification_id, "notification_id")
