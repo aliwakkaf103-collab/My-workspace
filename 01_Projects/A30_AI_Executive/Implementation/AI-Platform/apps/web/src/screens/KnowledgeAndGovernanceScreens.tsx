@@ -108,7 +108,7 @@ export function MemoryScreen({
                 <Button variant="secondary" onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "rejected" }) }); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{t("reject")}</Button>
               </>
             )}
-            <Button variant="danger" onClick={() => setDeleteId(String(m.id))}>{t("delete")}</Button>
+            <Button variant="danger" aria-label={`${t("delete")}: ${String(m.content).slice(0, 60)}`} onClick={() => setDeleteId(String(m.id))}>{t("delete")}</Button>
           </div>
         </div>
       ))}
@@ -251,7 +251,7 @@ export function KnowledgeScreen({
         {documents.map((d) => (
           <div key={String(d.id)} style={{ display: "flex", justifyContent: "space-between", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
             <span><strong dir="auto">{String(d.filename)}</strong> — <Badge>{DOC_STATUS_KEYS[String(d.status)] ? t(DOC_STATUS_KEYS[String(d.status)]) : String(d.status)} (<bdi dir="ltr">{String(d.progress_pct ?? 0)}%</bdi>)</Badge></span>
-            <Button variant="danger" onClick={() => setDeleteDocId(String(d.id))}>{t("delete")}</Button>
+            <Button variant="danger" aria-label={`${t("delete")}: ${String(d.filename)}`} onClick={() => setDeleteDocId(String(d.id))}>{t("delete")}</Button>
           </div>
         ))}
       </Card>
@@ -308,8 +308,8 @@ export function ToolsAndApprovalsScreen({
             </div>
             {a.status === "pending" && (
               <div style={{ display: "flex", gap: 8 }}>
-                <Button onClick={() => setPendingAction({ id: String(a.id), decision: "approved" })}>{t("approve")}</Button>
-                <Button variant="danger" onClick={() => setPendingAction({ id: String(a.id), decision: "rejected" })}>{t("reject")}</Button>
+                <Button aria-label={`${t("approve")}: ${String(a.action_type)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "approved" })}>{t("approve")}</Button>
+                <Button variant="danger" aria-label={`${t("reject")}: ${String(a.action_type)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "rejected" })}>{t("reject")}</Button>
               </div>
             )}
           </div>
