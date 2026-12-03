@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Any, Generic, TypeVar
 from uuid import uuid4
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 T = TypeVar("T")
 
@@ -329,6 +329,14 @@ class BudgetUpdateRequest(BaseModel):
     monthly_limit_usd: float = Field(gt=0)
     warn_threshold_pct: int = Field(default=70, ge=1, le=99)
     critical_threshold_pct: int = Field(default=90, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def _warn_below_critical(self) -> "BudgetUpdateRequest":
+        # budget.py checks critical first, then warn; warn >= critical would
+        # mislabel every warning-tier alert as critical.
+        if self.warn_threshold_pct >= self.critical_threshold_pct:
+            raise ValueError("warn_threshold_pct must be below critical_threshold_pct")
+        return self
 
 
 class SkillUpdateRequest(BaseModel):
