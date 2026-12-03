@@ -46,6 +46,7 @@ from app.helpers import (
     iso_ts,
     parse_json_field,
     record_audit_event,
+    require_uuid,
     save_idempotency_record,
     utc_after,
     utc_now,
@@ -3065,6 +3066,7 @@ def get_chat_attachment(
 
     from fastapi import Response
 
+    attachment_id = require_uuid(attachment_id, "attachment_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute(
             "SELECT mime_type, data_base64 FROM chat_attachments WHERE id = ? AND tenant_id = ?",
@@ -3127,12 +3129,12 @@ def post_message(
         for att in body.attachments:
             att_type = att.get("type")
             if att_type == "image":
-                att_id = str(att.get("attachment_id") or "")
+                att_id = require_uuid(att.get("attachment_id"), "attachment_id")
                 found = conn.execute(
                     "SELECT id FROM chat_attachments WHERE id = ? AND tenant_id = ?", (att_id, ctx.tenant_id)
                 ).fetchone()
             elif att_type == "document":
-                doc_id = str(att.get("document_id") or "")
+                doc_id = require_uuid(att.get("document_id"), "document_id")
                 found = conn.execute(
                     "SELECT id FROM documents WHERE id = ? AND tenant_id = ?", (doc_id, ctx.tenant_id)
                 ).fetchone()

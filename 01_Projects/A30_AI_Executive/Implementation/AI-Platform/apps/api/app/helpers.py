@@ -205,3 +205,18 @@ def save_idempotency_record(
             utc_now(),
         ),
     )
+
+
+def require_uuid(value: Any, field: str) -> str:
+    """Return value as a canonical UUID string or raise 400.
+
+    id columns are UUID on PG: passing malformed text into a WHERE against one
+    raises 'invalid input syntax' and surfaces as a 500. SQLite silently
+    accepts any text, so this only bit in production. Validate at the edge.
+    """
+    from app.deps import ApiError
+
+    try:
+        return str(UUID(str(value).strip()))
+    except (ValueError, AttributeError):
+        raise ApiError(400, "VALIDATION_ERROR", f"{field} must be a valid UUID")
