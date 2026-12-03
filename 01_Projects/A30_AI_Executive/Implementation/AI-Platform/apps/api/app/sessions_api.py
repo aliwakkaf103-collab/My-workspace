@@ -70,5 +70,27 @@ def get_sessions(request: Request, ctx: TenantContext = Depends(get_current_cont
     return ok_response(request, {"items": items})
 
 
+def delete_session(session_id: str, request: Request, ctx: TenantContext = Depends(get_current_context)):
+    """S06: revoke one of MY sessions. Unknown, foreign or already-revoked ids are a 404 (no existence leak)."""
+    fid = require_uuid(session_id, "session_id")
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        current = _current_family(conn, request, ctx.tenant_id, ctx.user_id)
+        if revoke_family(conn, ctx.tenant_id, ctx.user_id, fid) == 0:
+            raise ApiError(404, "NOT_FOUND", "Session not found")
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="auth.session.revoked",
+            resource_type="session",
+            resource_id=fid,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+        )
+    return ok_response(request, {"status": "revoked", "id": fid, "was_current": fid == current})
+
+
 def register_sessions(app: FastAPI) -> None:
     app.get("/api/v1/auth/sessions", summary="List my active sessions", tags=["Auth"])(get_sessions)
+    app.delete("/api/v1/auth/sessions/{session_id}", summary="Revoke one of my sessions", tags=["Auth"])(delete_session)
