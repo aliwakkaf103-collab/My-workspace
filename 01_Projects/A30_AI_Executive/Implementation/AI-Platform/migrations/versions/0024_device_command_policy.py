@@ -4,15 +4,15 @@ Adds timeout_seconds/expires_at (queue + ack timeouts) and the approval
 decision fields to device_commands, and widens the status CHECK with
 'pending_approval', 'expired' and 'rejected'. Additive only.
 
-Revision ID: 0023_device_command_policy
-Revises: 0022_device_pairing
+Revision ID: 0024_device_command_policy
+Revises: 0023_device_pairing
 """
 from __future__ import annotations
 
 from alembic import op
 
-revision = "0023_device_command_policy"
-down_revision = "0022_device_pairing"
+revision = "0024_device_command_policy"
+down_revision = "0023_device_pairing"
 branch_labels = None
 depends_on = None
 
