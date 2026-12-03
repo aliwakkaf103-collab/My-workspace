@@ -1127,6 +1127,13 @@ export function ConversationsScreen({
               rows={1}
               value={content}
               onChange={(e) => setContent(e.target.value)}
+              onPaste={(e) => {
+                // Pasted images/files become attachments instead of a broken blob URL.
+                const files = Array.from(e.clipboardData?.files || []);
+                if (!files.length) return;
+                e.preventDefault();
+                addAttachmentFiles(files);
+              }}
               onKeyDown={(e) => {
                 // Enter sends; Shift+Enter inserts a newline.
                 if (e.key === "Enter" && !e.shiftKey) {
