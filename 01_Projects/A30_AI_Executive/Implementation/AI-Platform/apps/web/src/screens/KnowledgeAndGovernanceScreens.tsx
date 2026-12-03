@@ -120,6 +120,10 @@ export function MemoryScreen({
   );
 }
 
+const DOC_STATUS_KEYS: Record<string, TranslationKey> = {
+  indexed: "docStatusIndexed", processing: "docStatusProcessing", failed: "docStatusFailed", queued: "docStatusQueued", uploaded: "docStatusQueued",
+};
+
 export function KnowledgeScreen({
   projectId,
   documents,
@@ -210,9 +214,10 @@ export function KnowledgeScreen({
             <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{String(r.snippet)}</div>
           </div>
         ))}
+        {documents.length === 0 && <p className="muted-text">{t("emptyDocuments")}</p>}
         {documents.map((d) => (
           <div key={String(d.id)} style={{ display: "flex", justifyContent: "space-between", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
-            <span><strong dir="auto">{String(d.filename)}</strong> — <Badge>{String(d.status)} ({String(d.progress_pct ?? 0)}%)</Badge></span>
+            <span><strong dir="auto">{String(d.filename)}</strong> — <Badge>{DOC_STATUS_KEYS[String(d.status)] ? t(DOC_STATUS_KEYS[String(d.status)]) : String(d.status)} (<bdi dir="ltr">{String(d.progress_pct ?? 0)}%</bdi>)</Badge></span>
             <Button variant="danger" onClick={() => setDeleteDocId(String(d.id))}>{t("delete")}</Button>
           </div>
         ))}
