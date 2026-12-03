@@ -3578,6 +3578,15 @@ def decide_approval(
 def list_devices(request: Request, ctx: TenantContext = Depends(require_perm("device:read"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
         rows = [dict(r) for r in conn.execute("SELECT * FROM devices WHERE tenant_id = ? ORDER BY created_at DESC", (ctx.tenant_id,)).fetchall()]
+    for row in rows:
+        # SQLite stores capabilities as JSON text and shizuku_available as 0/1; PostgreSQL returns native types.
+        caps = row.get("capabilities")
+        if isinstance(caps, str):
+            try:
+                row["capabilities"] = json.loads(caps)
+            except ValueError:
+                row["capabilities"] = {}
+        row["shizuku_available"] = bool(row.get("shizuku_available"))
     return ok_response(request, {"items": rows, "next_cursor": None})
 
 
