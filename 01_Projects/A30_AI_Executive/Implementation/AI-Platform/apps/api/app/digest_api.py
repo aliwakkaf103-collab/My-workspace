@@ -19,6 +19,14 @@ from app.deps import TenantContext, require_perm
 from app.envelope import ok_response
 from app.helpers import json_param, utc_now
 
+# P03 digest copy, per the user's server-persisted pref_lang (W29). English is
+# the default and is byte-identical to the pre-i18n strings; the Arabic wording
+# is a Levantine-voice placeholder pending Ali's review (docs/AR_WAVE678_WORDING.md).
+_DIGEST_STRINGS = {
+    "en": {"title": "Daily digest", "body": "{tasks} tasks completed today, {approvals} approvals pending."},
+    "ar": {"title": "ملخص اليوم", "body": "خلصت {tasks} مهمة اليوم، وفي {approvals} موافقة بانتظارك."},
+}
+
 
 def register_digest(app: FastAPI) -> None:
     @app.post("/api/v1/digest/daily", summary="Create (or return) today's digest notification (P03)", tags=["Notifications"])
@@ -50,8 +58,14 @@ def register_digest(app: FastAPI) -> None:
                 "SELECT count(*) AS n FROM approval_requests WHERE tenant_id = ? AND status = 'pending'",
                 (ctx.tenant_id,),
             ).fetchone()["n"])
-            title = "Daily digest"
-            body = f"{tasks_done} tasks completed today, {approvals_pending} approvals pending."
+            lang_row = conn.execute(
+                "SELECT value FROM user_settings WHERE tenant_id = ? AND user_id = ? AND key = 'pref_lang'",
+                (ctx.tenant_id, ctx.user_id),
+            ).fetchone()
+            lang = str(lang_row["value"]) if lang_row is not None else "en"
+            strings = _DIGEST_STRINGS.get(lang, _DIGEST_STRINGS["en"])
+            title = strings["title"]
+            body = strings["body"].format(tasks=tasks_done, approvals=approvals_pending)
             notif_id = str(uuid4())
             now = utc_now()
             conn.execute(
