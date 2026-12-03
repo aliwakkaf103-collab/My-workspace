@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
-import { statusLabel } from "../i18n/statusLabel";
+import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 
 /**
@@ -9,7 +9,7 @@ import { useI18n } from "../i18n/I18nContext";
  * the API) and summarizes by status with a recent-activity table.
  */
 export function SubscriberTasksPanel() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [tasks, setTasks] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +67,7 @@ export function SubscriberTasksPanel() {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
         {Object.entries(counts).map(([status, count]) => (
           <Badge key={status} tone={statusTone(status)}>
-            {statusLabel(t, status)}: {count}
+            {status}: {count}
           </Badge>
         ))}
         {tasks.length === 0 && !loading && <span>{t("subTasksEmpty")}</span>}
@@ -88,9 +88,9 @@ export function SubscriberTasksPanel() {
                 <td>{String(task.title || "")}</td>
                 <td>{String(task.task_type || "")}</td>
                 <td>
-                  <Badge tone={statusTone(String(task.status || ""))}>{statusLabel(t, task.status || "")}</Badge>
+                  <Badge tone={statusTone(String(task.status || ""))}>{String(task.status || "")}</Badge>
                 </td>
-                <td>{String(task.created_at || "").slice(0, 19).replace("T", " ")}</td>
+                <td>{formatDateTime(task.created_at, lang)}</td>
               </tr>
             ))}
           </tbody>
