@@ -68,6 +68,33 @@ def test_readyz_503_when_db_down(monkeypatch):
         raise RuntimeError("db down")
 
     monkeypatch.setattr(api_main, "db_session", boom)
+    monkeypatch.setattr(api_main, "_READYZ_DB_OK_AT", 0.0)
     r = TestClient(api_main.app).get("/api/v1/readyz")
     assert r.status_code == 503
     assert r.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+
+
+def test_readyz_caches_db_ping(monkeypatch):
+    calls = []
+
+    class Conn:
+        def execute(self, *_a, **_k):
+            calls.append(1)
+            return self
+
+        def fetchone(self):
+            return (1,)
+
+    class Ctx:
+        def __enter__(self):
+            return Conn()
+
+        def __exit__(self, *a):
+            return False
+
+    monkeypatch.setattr(api_main, "db_session", lambda **k: Ctx())
+    monkeypatch.setattr(api_main, "_READYZ_DB_OK_AT", 0.0)
+    c = TestClient(api_main.app)
+    assert c.get("/api/v1/readyz").status_code == 200
+    assert c.get("/api/v1/readyz").status_code == 200
+    assert len(calls) == 1

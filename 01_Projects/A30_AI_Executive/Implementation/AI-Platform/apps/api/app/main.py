@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import time
 import re
 import secrets
 import urllib.parse
@@ -414,12 +415,20 @@ async def health_ready(request: Request):
     return await loop.run_in_executor(_HEALTH_EXECUTOR, _readiness_check, request)
 
 
+_READYZ_DB_OK_AT = 0.0
+_READYZ_DB_CACHE_SECONDS = float(os.getenv("READYZ_DB_CACHE_SECONDS", "30"))
+
+
 def _readiness_check(request: Request):
+    global _READYZ_DB_OK_AT
     try:
         # Direct (non-pooled) connection: readiness must fail fast when the DB is
-        # down instead of waiting on the pool's checkout timeout.
-        with db_session(pooled=False) as conn:
-            conn.execute("SELECT 1").fetchone()
+        # down instead of waiting on the pool's checkout timeout. A successful ping is
+        # cached briefly so frequent platform probes do not keep a free-tier database awake.
+        if time.monotonic() - _READYZ_DB_OK_AT >= _READYZ_DB_CACHE_SECONDS or _READYZ_DB_OK_AT == 0.0:
+            with db_session(pooled=False) as conn:
+                conn.execute("SELECT 1").fetchone()
+            _READYZ_DB_OK_AT = time.monotonic()
         hb_age = worker_heartbeat_age_seconds()
         llm_ok = llm_key_present()
         return ok_response(
