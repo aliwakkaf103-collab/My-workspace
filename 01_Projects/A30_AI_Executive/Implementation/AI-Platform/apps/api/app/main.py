@@ -3706,6 +3706,8 @@ def create_integration(request: Request, body: IntegrationCreateRequest, ctx: Te
     conn_id = str(uuid4())
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
+        if body.project_id and not conn.execute("SELECT 1 FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone():
+            raise ApiError(404, "NOT_FOUND", "Project not found")
         conn.execute(
             """
             INSERT INTO tool_connections (id, tenant_id, project_id, provider, name, credential_ref, scopes, status, created_at, updated_at)
