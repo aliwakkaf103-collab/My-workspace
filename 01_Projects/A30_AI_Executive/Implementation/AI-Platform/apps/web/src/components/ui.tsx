@@ -1,5 +1,6 @@
 import React from "react";
 import { useFocusTrap } from "./focus";
+import { useI18n } from "../i18n/I18nContext";
 
 export function Button({
   variant = "primary",
@@ -95,6 +96,7 @@ export function StateBanner({
   onDismiss?: () => void;
   dismissLabel?: string;
 }) {
+  const { t } = useI18n();
   const colors = {
     error: "var(--tint-danger)",
     success: "var(--tint-success)",
@@ -119,15 +121,15 @@ export function StateBanner({
       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         {onRetry && (
           <Button variant="secondary" onClick={onRetry}>
-            {retryLabel || "Retry"}
+            {retryLabel || t("retry")}
           </Button>
         )}
         {onDismiss && (
           <button
             type="button"
             className="banner-dismiss"
-            aria-label={dismissLabel || "Dismiss"}
-            title={dismissLabel || "Dismiss"}
+            aria-label={dismissLabel || t("dismissBanner")}
+            title={dismissLabel || t("dismissBanner")}
             onClick={onDismiss}
             style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: 16, lineHeight: 1, padding: "6px 8px", color: "inherit" }}
           >
