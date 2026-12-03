@@ -5,11 +5,14 @@ import { useI18n } from "../i18n/I18nContext";
 // Ops 8/9 view: children of a plan with cap and budget rollup. Strings are local (AR/EN) to keep
 // translations.ts untouched; the Arabic is plain MSA and needs Ali's wording review.
 const STR = {
-  en: { title: "Child tasks", none: "No child tasks", slots: "Slots left", budget: "Budget", allocated: "Allocated", spent: "Spent", loading: "Loading…", review: "Review", reviewing: "Reviewing…", score: "Score", pass: "Pass", fail: "Fail", retried: "Retry queued", failedFinal: "Review failed", heuristic: "Heuristic" },
-  ar: { title: "المهام الفرعية", none: "لا توجد مهام فرعية", slots: "الخانات المتبقية", budget: "الميزانية", allocated: "المخصص", spent: "المصروف", loading: "جارٍ التحميل…", review: "مراجعة", reviewing: "جارٍ المراجعة…", score: "الدرجة", pass: "ناجح", fail: "راسب", retried: "تمت جدولة إعادة المحاولة", failedFinal: "فشلت المراجعة", heuristic: "تقدير آلي" },
+  en: { title: "Child tasks", none: "No child tasks", slots: "Slots left", budget: "Budget", allocated: "Allocated", spent: "Spent", loading: "Loading…", review: "Review", reviewing: "Reviewing…", score: "Score", pass: "Pass", fail: "Fail", retried: "Retry queued", failedFinal: "Review failed", heuristic: "Heuristic", cancelPlan: "Cancel plan", approve: "Approve plan", reject: "Reject plan", awaiting: "Awaiting approval before it can run", failed: "Action failed" },
+  ar: { title: "المهام الفرعية", none: "لا توجد مهام فرعية", slots: "الخانات المتبقية", budget: "الميزانية", allocated: "المخصص", spent: "المصروف", loading: "جارٍ التحميل…", review: "مراجعة", reviewing: "جارٍ المراجعة…", score: "الدرجة", pass: "ناجح", fail: "راسب", retried: "تمت جدولة إعادة المحاولة", failedFinal: "فشلت المراجعة", heuristic: "تقدير آلي", cancelPlan: "إلغاء الخطة", approve: "الموافقة على الخطة", reject: "رفض الخطة", awaiting: "بانتظار الموافقة قبل التشغيل", failed: "فشل الإجراء" },
 } as const;
 
+const TERMINAL = ["completed", "failed", "cancelled", "expired"];
+
 export type TreeData = {
+  parent?: { id: string; status: string };
   children: { id: string; title: string; status: string; budget_max_usd: number; cost_usd: number }[];
   rollup: { child_count: number; child_cap: number; slots_left: number; budget_usd: number; allocated_usd: number; spent_usd: number };
 };
@@ -28,8 +31,11 @@ export function ReviewBadge({ review, lang }: { review: ReviewData; lang: "ar" |
   );
 }
 
-export function TaskTreeView({ data, lang, reviews = {}, busy = null, onReview }: {
-  data: TreeData; lang: "ar" | "en"; reviews?: Record<string, ReviewData>; busy?: string | null; onReview?: (id: string) => void;
+type Act = "cancel-plan" | "approve-plan" | "reject-plan";
+
+export function TaskTreeView({ data, lang, reviews = {}, reviewBusy = null, onReview, onAction, busy }: {
+  data: TreeData; lang: "ar" | "en"; reviews?: Record<string, ReviewData>; reviewBusy?: string | null; onReview?: (id: string) => void;
+  onAction?: (a: Act) => void; busy?: boolean;
 }) {
   const s = STR[lang];
   const r = data.rollup;
@@ -50,13 +56,23 @@ export function TaskTreeView({ data, lang, reviews = {}, busy = null, onReview }
                 {c.title} · {c.status} · {usd(c.budget_max_usd)}
                 {reviews[c.id] ? <> <ReviewBadge review={reviews[c.id]} lang={lang} /></> : null}
                 {onReview && REVIEWABLE.includes(c.status) && reviews[c.id]?.final_state !== "review_failed" ? (
-                  <button type="button" className="btn btn-secondary btn-mini review-btn" disabled={busy === c.id} onClick={() => onReview(c.id)}>
-                    {busy === c.id ? s.reviewing : s.review}
+                  <button type="button" className="btn btn-secondary btn-mini review-btn" disabled={reviewBusy === c.id} onClick={() => onReview(c.id)}>
+                    {reviewBusy === c.id ? s.reviewing : s.review}
                   </button>
                 ) : null}
               </li>
             ))}
           </ul>
+          {data.parent?.status === "pending_approval" && <p role="status" className="muted-text">{s.awaiting}</p>}
+          {onAction && data.parent?.status === "pending_approval" && (
+            <>
+              <button type="button" className="btn btn-primary btn-mini" disabled={busy} onClick={() => onAction("approve-plan")}>{s.approve}</button>{" "}
+              <button type="button" className="btn btn-secondary btn-mini" disabled={busy} onClick={() => onAction("reject-plan")}>{s.reject}</button>{" "}
+            </>
+          )}
+          {onAction && data.children.some((c) => !TERMINAL.includes(c.status)) && (
+            <button type="button" className="btn btn-secondary btn-mini" disabled={busy} onClick={() => onAction("cancel-plan")}>{s.cancelPlan}</button>
+          )}
         </>
       )}
     </section>
@@ -68,23 +84,40 @@ export function TaskTree({ taskId }: { taskId: string }) {
   const [data, setData] = useState<TreeData | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [reviews, setReviews] = useState<Record<string, ReviewData>>({});
-  const [busy, setBusy] = useState<string | null>(null);
-  const load = () => apiFetch<TreeData>(`/tasks/${taskId}/tree`).then((d) => setData(d));
+  const [reviewBusy, setReviewBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [rev, setRev] = useState(0);
   const onReview = (id: string) => {
-    setBusy(id);
+    setReviewBusy(id);
     apiFetch<ReviewData>(`/tasks/${id}/review`, { method: "POST" })
-      .then((r) => { setReviews((m) => ({ ...m, [id]: r })); return load(); })
+      .then((r) => { setReviews((m) => ({ ...m, [id]: r })); setRev((n) => n + 1); })
       .catch((e) => setErr(friendlyError(e)))
-      .finally(() => setBusy(null));
+      .finally(() => setReviewBusy(null));
   };
   useEffect(() => {
     let live = true;
     apiFetch<TreeData>(`/tasks/${taskId}/tree`).then((d) => live && setData(d)).catch((e) => live && setErr(friendlyError(e)));
     return () => { live = false; };
-  }, [taskId]);
-  if (err) return <p role="alert" className="muted-text">{err}</p>;
+  }, [taskId, rev]);
+  const act = (a: Act) => {
+    setBusy(true);
+    setErr(null);
+    apiFetch(
+      a === "cancel-plan" ? `/tasks/${taskId}/cancel-plan` : a === "approve-plan" ? `/tasks/${taskId}/approve-plan` : `/tasks/${taskId}/reject-plan`,
+      { method: "POST", body: JSON.stringify({}) },
+    )
+      .then(() => setRev((n) => n + 1))
+      .catch((e) => setErr(friendlyError(e)))
+      .finally(() => setBusy(false));
+  };
+  if (err && !data) return <p role="alert" className="muted-text">{err}</p>;
   if (!data) return <p className="muted-text">{STR[lang === "ar" ? "ar" : "en"].loading}</p>;
   // a child's own tree resolves to its parent: only show for tasks that own children
   if (data.children.length === 0) return null;
-  return <TaskTreeView data={data} lang={lang === "ar" ? "ar" : "en"} reviews={reviews} busy={busy} onReview={onReview} />;
+  return (
+    <>
+      {err && <p role="alert" className="muted-text">{err}</p>}
+      <TaskTreeView data={data} lang={lang === "ar" ? "ar" : "en"} reviews={reviews} reviewBusy={reviewBusy} onReview={onReview} onAction={act} busy={busy} />
+    </>
+  );
 }

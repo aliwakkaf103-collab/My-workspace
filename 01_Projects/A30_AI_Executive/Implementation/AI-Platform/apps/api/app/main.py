@@ -166,6 +166,7 @@ from app.services.plan_subtasks import create_subtasks_from_plan
 from app.services.planner import build_execution_plan
 from app.services.task_tree import register_task_tree_routes
 from app.services.task_review import register_task_review_routes
+from app.services.plan_gate import create_gate as create_plan_gate, register_plan_gate_routes
 from providers.embeddings import EmbeddingProviderError, cosine_similarity, get_embedding_provider
 from providers.llm import LLMMessage
 from providers.router import ModelRouter
@@ -203,6 +204,7 @@ app = FastAPI(
 app.openapi = lambda: build_openapi_schema(app)  # type: ignore[method-assign]
 register_task_tree_routes(app)
 register_task_review_routes(app)
+register_plan_gate_routes(app)
 register_skill_foundry(app)
 
 if posthog_client is not None and PosthogASGIMiddleware is not None:
@@ -4166,6 +4168,8 @@ def plan_from_prompt(
     body: PlanExecuteRequest,
     ctx: TenantContext = Depends(require_perm("task:write")),
 ):
+    if body.require_approval and not (body.auto_create_task and body.create_subtasks):
+        raise ApiError(422, "VALIDATION_ERROR", "require_approval needs auto_create_task and create_subtasks")
     parsed = parse_intent(body.prompt)
     plan = build_execution_plan(
         parsed,
@@ -4236,7 +4240,9 @@ def plan_from_prompt(
                     budget_max_usd=body.budget_max_usd,
                     now=now,
                 )
-        created_task = {"id": task_id, "status": "blocked" if subtasks else "pending", "operation_id": op_id, "created_at": now}
+            if body.require_approval and subtasks:
+                create_plan_gate(conn, tenant_id=ctx.tenant_id, parent_id=task_id, user_id=ctx.user_id, now=now)
+        created_task = {"id": task_id, "status": "pending_approval" if (body.require_approval and subtasks) else ("blocked" if subtasks else "pending"), "operation_id": op_id, "created_at": now}
         if body.create_subtasks:
             created_task["subtasks"] = subtasks
 

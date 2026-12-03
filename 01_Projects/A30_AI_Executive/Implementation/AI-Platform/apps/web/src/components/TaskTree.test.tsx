@@ -19,6 +19,17 @@ describe("TaskTreeView", () => {
     expect(renderToStaticMarkup(<TaskTreeView data={data} lang="ar" />)).toContain("المهام الفرعية");
     expect(renderToStaticMarkup(<TaskTreeView data={{ ...data, children: [] }} lang="ar" />)).toContain("لا توجد مهام فرعية");
   });
+  it("shows approve/reject only while pending_approval and cancel while children are live", () => {
+    const gated = { ...data, parent: { id: "p", status: "pending_approval" }, children: [{ ...data.children[0], status: "pending" }] };
+    const html = renderToStaticMarkup(<TaskTreeView data={gated} lang="en" onAction={() => {}} />);
+    expect(html).toContain("Approve plan");
+    expect(html).toContain("Reject plan");
+    expect(html).toContain("Cancel plan");
+    const done = renderToStaticMarkup(<TaskTreeView data={data} lang="en" onAction={() => {}} />);
+    expect(done).not.toContain("Approve plan");
+    expect(done).not.toContain("Cancel plan");
+    expect(renderToStaticMarkup(<TaskTreeView data={gated} lang="en" />)).not.toContain("Approve plan");
+  });
 });
 
 describe("TaskTreeView review", () => {
