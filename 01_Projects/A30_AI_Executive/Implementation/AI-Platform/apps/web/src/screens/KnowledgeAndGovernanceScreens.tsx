@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { auditActionLabel, auditResourceLabel, toolNameLabel, toolDescLabel } from "../i18n/auditLabels";
-import { ATTACH_ACCEPT, precheckFile, resolveDocMime, uploadDocumentAttachment } from "../attachments/attachmentsApi";
+import { ATTACH_ACCEPT, precheckFile, resolveDocMime } from "../attachments/attachmentsApi";
+import { UploadCancelledError, uploadDocumentWithProgress } from "../attachments/uploadWithProgress";
 import { ApiClientError, apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, SkeletonList, StateBanner } from "../components/ui";
@@ -254,6 +255,9 @@ export function KnowledgeScreen({
   // the failed upload's File (no re-picking) or the failed search (query is kept).
   const [failedUpload, setFailedUpload] = useState<File | null>(null);
   const [searchFailed, setSearchFailed] = useState(false);
+  // W28: live upload progress + a cancel handle for the in-flight upload.
+  const [uploadProgress, setUploadProgress] = useState<{ name: string; pct: number } | null>(null);
+  const uploadCancelRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     setResults([]);
@@ -262,6 +266,8 @@ export function KnowledgeScreen({
     setError(null);
     setFailedUpload(null);
     setSearchFailed(false);
+    uploadCancelRef.current?.();
+    setUploadProgress(null);
   }, [projectId]);
 
   async function uploadFile(file: File) {
@@ -281,11 +287,19 @@ export function KnowledgeScreen({
       return;
     }
     try {
-      await uploadDocumentAttachment(projectId, file);
+      setUploadProgress({ name: file.name, pct: 0 });
+      const handle = uploadDocumentWithProgress(projectId, file, resolveDocMime(file) || file.type || "text/plain", (pct) => setUploadProgress({ name: file.name, pct }));
+      uploadCancelRef.current = handle.cancel;
+      await handle.promise;
+      uploadCancelRef.current = null;
+      setUploadProgress(null);
       setFailedUpload(null);
       setSearchFailed(false);
       await onReload();
     } catch (err) {
+      uploadCancelRef.current = null;
+      setUploadProgress(null);
+      if (err instanceof UploadCancelledError) return; // user cancelled: no error banner, no failedUpload retry
       setFailedUpload(file);
       setSearchFailed(false);
       setError(friendlyError(err));
@@ -331,6 +345,14 @@ export function KnowledgeScreen({
           <input ref={fileInputRef} className="sr-only" tabIndex={-1} type="file" aria-label={t("uploadDocTitle")} accept={ATTACH_ACCEPT} onChange={handleFileUpload} disabled={!projectId} />
           <Button type="button" variant="secondary" disabled={!projectId} onClick={() => fileInputRef.current?.click()}>{t("chooseFileBtn")}</Button>
           <p className="muted-text small" dir="auto" style={{ marginTop: 6 }}>{t("uploadDocFormats")}</p>
+          {uploadProgress && (
+            <div role="status" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+              <span dir="auto">{t("uploadingFile").replace("{name}", uploadProgress.name)}</span>
+              <progress value={uploadProgress.pct} max={100} style={{ flex: "1 1 120px" }} />
+              <span>{uploadProgress.pct}%</span>
+              <Button type="button" variant="secondary" className="btn-mini" onClick={() => uploadCancelRef.current?.()}>{t("cancel")}</Button>
+            </div>
+          )}
         </div>
         <form onSubmit={guardedSubmit("kg:handleSearch:2", handleSearch)} style={{ display: "flex", gap: 8, marginBottom: 14 }}>
           <input className="input" aria-label={t("search")} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} disabled={!projectId} />
