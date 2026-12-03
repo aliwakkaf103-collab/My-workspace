@@ -84,6 +84,7 @@ export function UserMenu({
   const { t, lang, setLang, theme, setTheme } = useI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -91,7 +92,12 @@ export function UserMenu({
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        // The focused menu item unmounts with the panel; return focus to the
+        // trigger so keyboard users are not dropped to <body>.
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("touchstart", onDown);
@@ -110,6 +116,7 @@ export function UserMenu({
     <div className="user-menu-root" ref={rootRef}>
       <button
         type="button"
+        ref={triggerRef}
         className="user-chip"
         aria-haspopup="menu"
         aria-expanded={open}
