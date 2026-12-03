@@ -44,6 +44,8 @@ export const ERROR_COPY_BY_CODE: Record<string, ErrorCopy> = {
   TENANT_BUDGET_EXCEEDED: { ar: "وصلت للحد المسموح من الميزانية.", en: "The workspace budget limit has been reached." },
   QUOTA_EXCEEDED: { ar: "وصلت للحد المسموح، جرّب لاحقاً.", en: "A usage limit has been reached. Try again later." },
   NETWORK_ERROR: { ar: "تعذّر الاتصال بالخادم. تأكد من الإنترنت وأعد المحاولة.", en: "Unable to reach the server. Check your connection and retry." },
+  // Wave 7 (S34 web side): LLM quota exhausted -> 503 + Retry-After. AR is a placeholder for Ali's review.
+  LLM_QUOTA_EXHAUSTED: { ar: "المساعد مو متاح مؤقتاً، جرّب بعد لحظة.", en: "The assistant is temporarily unavailable. Try again in a moment." },
 };
 
 export const ERROR_COPY_BY_STATUS: Record<number, ErrorCopy> = {
