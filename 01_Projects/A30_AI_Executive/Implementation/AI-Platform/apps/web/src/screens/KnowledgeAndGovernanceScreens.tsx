@@ -469,14 +469,14 @@ export function AuditAndAdminScreens({
       <Card title={t("navAudit")}>
         <div className="table-wrap" hidden={audits.length === 0}>
           <table className="data-table">
-            <thead><tr><th>Action</th><th>Resource</th><th>Outcome</th><th>Time</th></tr></thead>
+            <thead><tr><th>{t("auditColAction")}</th><th>{t("auditColResource")}</th><th>{t("auditColOutcome")}</th><th>{t("auditColTime")}</th></tr></thead>
             <tbody>
               {audits.map((a) => (
                 <tr key={String(a.id)}>
-                  <td data-label="Action" dir="auto">{String(a.action)}</td>
-                  <td data-label="Resource" dir="auto">{String(a.resource_type)}</td>
-                  <td data-label="Outcome"><Badge>{String(a.outcome)}</Badge></td>
-                  <td data-label="Time" dir="ltr">{String(a.occurred_at)}</td>
+                  <td data-label={t("auditColAction")} dir="auto">{String(a.action)}</td>
+                  <td data-label={t("auditColResource")} dir="auto">{String(a.resource_type)}</td>
+                  <td data-label={t("auditColOutcome")}><Badge>{String(a.outcome)}</Badge></td>
+                  <td data-label={t("auditColTime")} dir="ltr">{String(a.occurred_at)}</td>
                 </tr>
               ))}
             </tbody>
