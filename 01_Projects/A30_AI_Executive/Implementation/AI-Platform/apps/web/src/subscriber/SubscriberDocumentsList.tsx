@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
-import { statusLabel } from "../i18n/statusLabel";
+import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 
 /**
@@ -10,7 +10,7 @@ import { useI18n } from "../i18n/I18nContext";
  * status and upload date.
  */
 export function SubscriberDocumentsList() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [docs, setDocs] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,9 +75,9 @@ export function SubscriberDocumentsList() {
                 <td>{String(doc.mime_type || "")}</td>
                 <td>{fmtSize(doc.size_bytes)}</td>
                 <td>
-                  <Badge tone={statusTone(String(doc.status || ""))}>{statusLabel(t, doc.status || "")}</Badge>
+                  <Badge tone={statusTone(String(doc.status || ""))}>{String(doc.status || "")}</Badge>
                 </td>
-                <td>{String(doc.created_at || "").slice(0, 19).replace("T", " ")}</td>
+                <td>{formatDateTime(doc.created_at, lang)}</td>
               </tr>
             ))}
           </tbody>
