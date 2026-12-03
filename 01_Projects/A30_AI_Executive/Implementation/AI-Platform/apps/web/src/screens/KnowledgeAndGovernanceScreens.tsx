@@ -8,6 +8,7 @@ import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { SkillFoundryPanel } from "./SkillFoundryPanel";
+import { HealthPanel } from "../admin/HealthPanel";
 import { UsageChart, DailyPoint, MonthlyPoint } from "../components/UsageChart";
 
 // Memory category badges reuse the same keys as the category <select>; the
@@ -752,6 +753,7 @@ export function AuditAndAdminScreens({
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {actionError && <StateBanner tone="error" message={actionError} />}
+        <HealthPanel />
         <Card title={t("enrollDevice")}>
           <form
             onSubmit={guardedSubmit("kg:device-enroll", async (e) => {
