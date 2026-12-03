@@ -7,7 +7,7 @@ TSX = (ROOT / "apps/web/src/screens/ConversationsScreen.tsx").read_text()
 
 
 def test_chat_search_count_localized():
-    m = re.search(r'className="conv-chat-search-count"([^>]*)>([^<]+)</span>', TSX)
+    m = re.search(r'className="conv-chat-search-count"([^>]*)>([\s\S]*?)</span>\n', TSX)
     assert m, "chat search count badge not found"
     assert "dir={bubbleTimeDir(lang)}" in m.group(1)
     assert "localizeDigits(visibleMessages.length, lang)" in m.group(2)
