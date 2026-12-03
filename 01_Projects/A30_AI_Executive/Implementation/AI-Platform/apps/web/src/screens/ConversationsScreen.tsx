@@ -109,6 +109,11 @@ export function ConversationsScreen({
   const [searchMode, setSearchMode] = useState("text");
   const [searching, setSearching] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [newBelow, setNewBelow] = useState(false);
+  // Set by handleSend so the next messages render always lands on Ali's own
+  // message + reply, even if he had scrolled up to read history.
+  const forceScrollRef = useRef(false);
   const messagesRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -196,6 +201,9 @@ export function ConversationsScreen({
 
   async function openConversation(id: string, targetMessageId: string | null = null) {
     setError(null);
+    // Opening a conversation always lands on the latest message (unless a
+    // search match targets a specific one); only later arrivals keep place.
+    if (!targetMessageId) forceScrollRef.current = true;
     setSelectedId(id);
     setRenameTarget(null);
     setHighlightId(targetMessageId);
@@ -213,7 +221,10 @@ export function ConversationsScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openRequest?.key]);
 
-  // After messages render: jump to the matched message from search, else to the latest message.
+  // After messages render: jump to the matched message from search; otherwise
+  // scroll to the latest message only when the user is already near the bottom
+  // or just sent a message himself. If he scrolled up to read, keep his place
+  // and show a "new below" pill instead of yanking the view down.
   useEffect(() => {
     const box = messagesRef.current;
     if (!box || messages.length === 0) return;
@@ -226,8 +237,30 @@ export function ConversationsScreen({
       box.scrollTop = 0; // match is beyond the loaded window: land on the conversation top
       return;
     }
-    box.scrollTop = box.scrollHeight;
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
+    if (forceScrollRef.current || nearBottom) {
+      box.scrollTop = box.scrollHeight;
+      setNewBelow(false);
+    } else {
+      setNewBelow(true);
+    }
+    forceScrollRef.current = false;
   }, [messages, highlightId, view]);
+
+  function handleMessagesScroll() {
+    const box = messagesRef.current;
+    if (!box) return;
+    const dist = box.scrollHeight - box.scrollTop - box.clientHeight;
+    setShowScrollBottom(dist > 300);
+    if (dist < 80) setNewBelow(false);
+  }
+
+  function scrollToLatest() {
+    const box = messagesRef.current;
+    if (!box) return;
+    box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
+    setNewBelow(false);
+  }
 
   function updatePending(localId: string, patch: Partial<PendingAttachment>) {
     setPendingAtts((prev) => prev.map((p) => (p.localId === localId ? { ...p, ...patch } : p)));
@@ -293,6 +326,7 @@ export function ConversationsScreen({
     setVoiceAutoplayId(null);
     setSending(true);
     setError(null);
+    forceScrollRef.current = true;
     try {
       let id = selectedId;
       if (!id) {
@@ -404,7 +438,7 @@ export function ConversationsScreen({
               </>
             )}
           </div>
-          <div className="conv-messages" ref={messagesRef}>
+          <div className="conv-messages" ref={messagesRef} onScroll={handleMessagesScroll}>
             {messages.length === 0 ? (
               <div className="conv-empty">
                 <IconChat width={28} height={28} />
@@ -427,6 +461,11 @@ export function ConversationsScreen({
               })
             )}
           </div>
+          {(showScrollBottom || newBelow) && (
+            <button type="button" className={`scroll-bottom-btn ${newBelow ? "scroll-bottom-new" : ""}`} onClick={scrollToLatest}>
+              {newBelow ? t("newMessagesBelow") : t("scrollToLatest")} ↓
+            </button>
+          )}
           <AttachmentChips items={pendingAtts} onRemove={removePending} />
           <form onSubmit={handleSend} className="conv-composer">
             <AttachButton disabled={!projectId || sending} onFiles={addAttachmentFiles} />
