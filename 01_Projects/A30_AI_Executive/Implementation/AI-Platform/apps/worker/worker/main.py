@@ -764,6 +764,20 @@ def run_gmail_maintenance_safely() -> dict[str, int] | None:
 GMAIL_MAINTENANCE_INTERVAL_SECONDS = float(os.getenv("A30_GMAIL_MAINTENANCE_INTERVAL_SECONDS", "21600"))
 
 
+WORKER_IDLE_MAX_SECONDS = float(os.getenv("WORKER_IDLE_MAX_SECONDS", "60"))
+WORKER_IDLE_MIN_SECONDS = float(os.getenv("WORKER_IDLE_MIN_SECONDS", "5"))
+
+
+def next_poll_delay(base: float, current: float, had_work: bool, *, idle_min: float | None = None, idle_max: float | None = None) -> float:
+    """Idle backoff so a free-tier database can suspend: busy cycles poll at ``base``;
+    idle cycles start at ``idle_min`` and double up to ``idle_max``."""
+    lo = WORKER_IDLE_MIN_SECONDS if idle_min is None else idle_min
+    hi = WORKER_IDLE_MAX_SECONDS if idle_max is None else idle_max
+    if had_work:
+        return base
+    return min(max(hi, base), max(current * 2, lo, base))
+
+
 def run_forever() -> None:
     validate_security_config()
     init_db()
@@ -778,7 +792,9 @@ def run_forever() -> None:
     )
     last_heartbeat = 0.0
     last_gmail_maintenance = 0.0
+    delay = settings.worker_poll_interval
     while True:
+        had_work = False
         if time.monotonic() - last_gmail_maintenance >= GMAIL_MAINTENANCE_INTERVAL_SECONDS or last_gmail_maintenance == 0.0:
             last_gmail_maintenance = time.monotonic()
             run_gmail_maintenance_safely()
@@ -789,6 +805,7 @@ def run_forever() -> None:
             processed = process_pending_tasks(queue=q)
             dispatched = dispatch_outbox_events(queue=q, require_broker=settings.is_production)
             stale_agents = check_stale_agent_heartbeats()
+            had_work = bool(processed or dispatched or stale_agents)
             now = time.monotonic()
             if processed or dispatched or stale_agents or now - last_heartbeat >= 60:
                 log_event(
@@ -805,7 +822,8 @@ def run_forever() -> None:
                 worker_id=f"worker-{os.getpid()}",
                 error_type=type(exc).__name__,
             )
-        time.sleep(settings.worker_poll_interval)
+        delay = next_poll_delay(settings.worker_poll_interval, delay, had_work)
+        time.sleep(delay)
 
 
 if __name__ == "__main__":
