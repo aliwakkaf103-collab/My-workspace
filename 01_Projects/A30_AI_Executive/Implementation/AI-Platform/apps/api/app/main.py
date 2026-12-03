@@ -167,6 +167,7 @@ from app.contacts_tags import register_contact_tags
 from app.memory_versions import register_memory_versions
 from app.task_templates import register_task_templates
 from app.sessions_api import register_sessions
+from app.agent_definition_ops import register_agent_definition_ops
 from app.documents_tags import register_document_tags
 from worker.skill_foundry import coded_errors
 from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
@@ -5065,6 +5066,7 @@ register_contact_tags(app)
 register_memory_versions(app)
 register_task_templates(app)
 register_sessions(app, clear_cookies=_clear_auth_cookies, set_cookies=_set_auth_cookies)
+register_agent_definition_ops(app)
 register_document_tags(app)
 
 
