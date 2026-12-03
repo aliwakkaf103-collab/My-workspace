@@ -8,6 +8,7 @@ from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.db import db_session
+from app.envelope import sanitize_request_id
 from app.lockdown import email_allowed
 from app.security import decode_access_token
 from domain import Role, TenantContext
@@ -85,8 +86,8 @@ def get_current_context(
     if int(claims.get("ver", 0)) != int(row["token_version"] or 0):
         raise ApiError(401, "UNAUTHENTICATED", "Session has been revoked")
 
-    correlation_id = x_correlation_id or getattr(request.state, "request_id", str(uuid4()))
-    trace_id = x_trace_id or str(uuid4())
+    correlation_id = sanitize_request_id(x_correlation_id) or getattr(request.state, "request_id", str(uuid4()))
+    trace_id = sanitize_request_id(x_trace_id) or str(uuid4())
     return TenantContext(
         tenant_id=str(tenant_id),
         user_id=str(user_id),
