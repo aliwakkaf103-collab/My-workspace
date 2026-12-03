@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sqlite3
+import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,6 +20,11 @@ try:
 except ImportError:  # pragma: no cover - optional in local SQLite-only dev/test
     psycopg = None  # type: ignore[assignment]
     dict_row = None  # type: ignore[assignment]
+
+try:
+    from psycopg_pool import ConnectionPool
+except ImportError:  # pragma: no cover - pooling is optional; falls back to per-call connections
+    ConnectionPool = None  # type: ignore[assignment,misc]
 
 
 SQLITE_DDL = """
@@ -542,6 +549,72 @@ def _pg_connect_timeout() -> int:
         return 10
 
 
+_POOLS: dict[str, Any] = {}
+_POOLS_FAILED: set[str] = set()
+_POOLS_LOCK = threading.Lock()
+
+
+def _env_int(name: str, default: int, lo: int, hi: int) -> int:
+    try:
+        return max(lo, min(hi, int(os.getenv(name, str(default)))))
+    except ValueError:
+        return default
+
+
+def _get_pool(url: str) -> Any | None:
+    """Small per-process psycopg pool, or None to use per-call connections.
+
+    Free-tier PostgreSQL caps total connections (~97); a connection per request
+    plus the worker exhausts it under any concurrency. Defaults are deliberately
+    small (DB_POOL_MAX_SIZE=5 per process). DB_POOL_ENABLED=false disables it.
+    If the pool cannot be created we remember that and fall back, never raising.
+    """
+    if ConnectionPool is None or os.getenv("DB_POOL_ENABLED", "true").lower() in {"0", "false", "no"}:
+        return None
+    pool = _POOLS.get(url)
+    if pool is not None or url in _POOLS_FAILED:
+        return pool
+    with _POOLS_LOCK:
+        pool = _POOLS.get(url)
+        if pool is not None or url in _POOLS_FAILED:
+            return pool
+        try:
+            max_size = _env_int("DB_POOL_MAX_SIZE", 5, 1, 50)
+            min_size = min(_env_int("DB_POOL_MIN_SIZE", 1, 0, 50), max_size)
+            kwargs: dict[str, Any] = {"row_factory": dict_row}
+            if "connect_timeout" not in url:
+                kwargs["connect_timeout"] = _pg_connect_timeout()
+            pool = ConnectionPool(
+                url,
+                min_size=min_size,
+                max_size=max_size,
+                timeout=_env_int("DB_POOL_TIMEOUT_SECONDS", 30, 1, 300),
+                max_idle=_env_int("DB_POOL_MAX_IDLE_SECONDS", 300, 10, 3600),
+                kwargs=kwargs,
+                check=ConnectionPool.check_connection,  # drop connections the server closed while idle
+                open=False,
+            )
+            pool.open(wait=False)  # never block startup on the database being up
+        except Exception as exc:  # pragma: no cover - exercised via fake in tests
+            _POOLS_FAILED.add(url)
+            logging.getLogger("a30.api").warning("db pool disabled, using direct connections: %s", type(exc).__name__)
+            return None
+        _POOLS[url] = pool
+        return pool
+
+
+def close_pools() -> None:
+    with _POOLS_LOCK:
+        pools = list(_POOLS.values())
+        _POOLS.clear()
+        _POOLS_FAILED.clear()
+    for pool in pools:
+        try:
+            pool.close()
+        except Exception:  # pragma: no cover
+            pass
+
+
 def _sqlite_path(url: str) -> str:
     if url.startswith("sqlite:///"):
         return url.removeprefix("sqlite:///")
@@ -574,6 +647,8 @@ class DBConnection:
         self.dialect = dialect
         self._user_context: str | None = None
         self._tenant_context: str | None = None
+        self._pool: Any = None
+        self._closed = False
 
     def execute(self, sql: str, params: Sequence[Any] | None = None) -> Any:
         if self.dialect == "postgresql":
@@ -623,16 +698,31 @@ class DBConnection:
             pass
 
     def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        pool, self._pool = self._pool, None
+        if pool is not None:
+            # putconn rolls back any open transaction (dropping SET LOCAL role/GUCs)
+            # and discards broken connections, so nothing leaks between users.
+            pool.putconn(self._conn)
+            return
         self._conn.close()
 
 
-def get_connection(db_url: str | None = None) -> DBConnection:
+def get_connection(db_url: str | None = None, *, pooled: bool = True) -> DBConnection:
     url = _active_db_url(db_url)
     app_env = os.getenv("APP_ENV", settings.app_env).lower()
 
     if _is_postgres_url(url):
         if psycopg is None:
             raise RuntimeError("psycopg is required for PostgreSQL connections. Install psycopg[binary].")
+        pool = _get_pool(url) if pooled else None
+        if pool is not None:
+            raw = pool.getconn()  # raises PoolTimeout rather than opening unbounded connections
+            conn = DBConnection(raw, dialect="postgresql")
+            conn._pool = pool
+            return conn
         kwargs: dict[str, Any] = {"row_factory": dict_row}
         if "connect_timeout" not in url:
             # Without a timeout an unreachable database hangs every request (and
@@ -654,8 +744,8 @@ def get_connection(db_url: str | None = None) -> DBConnection:
 
 
 @contextmanager
-def db_session(db_url: str | None = None, *, tenant_id: str | None = None) -> Iterator[DBConnection]:
-    conn = get_connection(db_url)
+def db_session(db_url: str | None = None, *, tenant_id: str | None = None, pooled: bool = True) -> Iterator[DBConnection]:
+    conn = get_connection(db_url, pooled=pooled)
     try:
         if tenant_id:
             conn.set_tenant_context(tenant_id)
