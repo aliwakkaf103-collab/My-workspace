@@ -94,8 +94,8 @@ export function SubscriberUsageChart() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>{t("subUsageColModel")}</th>
-              <th>{t("subUsageColCost")}</th>
+              <th scope="col">{t("subUsageColModel")}</th>
+              <th scope="col">{t("subUsageColCost")}</th>
             </tr>
           </thead>
           <tbody>

@@ -46,8 +46,8 @@ export function RateLimitPanel() {
       <table>
         <thead>
           <tr>
-            <th>{t("rateLimitCounter")}</th>
-            <th>{t("rateLimitHits")}</th>
+            <th scope="col">{t("rateLimitCounter")}</th>
+            <th scope="col">{t("rateLimitHits")}</th>
           </tr>
         </thead>
         <tbody>

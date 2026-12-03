@@ -77,10 +77,10 @@ export function SubscriberTasksPanel() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>{t("subTasksColTitle")}</th>
-              <th>{t("subTasksColType")}</th>
-              <th>{t("subTasksColStatus")}</th>
-              <th>{t("subTasksColCreated")}</th>
+              <th scope="col">{t("subTasksColTitle")}</th>
+              <th scope="col">{t("subTasksColType")}</th>
+              <th scope="col">{t("subTasksColStatus")}</th>
+              <th scope="col">{t("subTasksColCreated")}</th>
             </tr>
           </thead>
           <tbody>

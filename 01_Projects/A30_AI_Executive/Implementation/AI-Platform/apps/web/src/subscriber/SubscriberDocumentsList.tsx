@@ -62,11 +62,11 @@ export function SubscriberDocumentsList() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>{t("subDocsColName")}</th>
-              <th>{t("subDocsColType")}</th>
-              <th>{t("subDocsColSize")}</th>
-              <th>{t("subDocsColStatus")}</th>
-              <th>{t("subDocsColUploaded")}</th>
+              <th scope="col">{t("subDocsColName")}</th>
+              <th scope="col">{t("subDocsColType")}</th>
+              <th scope="col">{t("subDocsColSize")}</th>
+              <th scope="col">{t("subDocsColStatus")}</th>
+              <th scope="col">{t("subDocsColUploaded")}</th>
             </tr>
           </thead>
           <tbody>
