@@ -322,6 +322,18 @@ CREATE TABLE IF NOT EXISTS conversation_reads (
     PRIMARY KEY (tenant_id, user_id, conversation_id)
 );
 
+CREATE TABLE IF NOT EXISTS contacts (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    email TEXT,
+    phone TEXT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_contacts_user ON contacts(user_id);
+
 CREATE TABLE IF NOT EXISTS chat_attachments (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL,
