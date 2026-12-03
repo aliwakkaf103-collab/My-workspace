@@ -170,6 +170,7 @@ from app.sessions_api import register_sessions
 from app.dead_letter_api import register_dead_letter
 from app.quota_api import register_quota_handler
 from app.task_collab_api import register_task_collab
+from app.user_prefs_api import register_user_prefs
 from app.agent_definition_ops import register_agent_definition_ops
 from app.documents_tags import register_document_tags
 from worker.skill_foundry import coded_errors
@@ -5087,6 +5088,7 @@ register_sessions(app, clear_cookies=_clear_auth_cookies, set_cookies=_set_auth_
 register_dead_letter(app)
 register_quota_handler(app)
 register_task_collab(app)
+register_user_prefs(app)
 register_agent_definition_ops(app)
 register_document_tags(app)
 
