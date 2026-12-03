@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
-import { Badge, Button, Card } from "../components/ui";
+import { Badge, Button, Card, EmptyState } from "../components/ui";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
@@ -127,7 +127,7 @@ export function SubscriberNotificationsCenter() {
     >
       <NotificationPrefsPanel />
       {error && <p className="text-danger" role="alert">{error}</p>}
-      {items.length === 0 && !loading && <span>{t("subNotificationsEmpty")}</span>}
+      {items.length === 0 && !loading && <EmptyState message={t("subNotificationsEmpty")} />}
       {items.length > 0 && (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
           {items.map((n) => {

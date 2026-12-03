@@ -51,6 +51,31 @@ export function Card({ title, actions, children, className }: { title?: string; 
   );
 }
 
+/** Empty list state: a short message plus an optional next-action button. */
+export function EmptyState({
+  message,
+  hint,
+  actionLabel,
+  onAction,
+  actionDisabled,
+}: {
+  message: string;
+  hint?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  actionDisabled?: boolean;
+}) {
+  return (
+    <div className="empty-state" role="status">
+      <p className="empty-state-title" dir="auto">{message}</p>
+      {hint && <p className="empty-state-hint muted-text" dir="auto">{hint}</p>}
+      {actionLabel && onAction && (
+        <Button variant="secondary" onClick={onAction} disabled={actionDisabled}>{actionLabel}</Button>
+      )}
+    </div>
+  );
+}
+
 export function Badge({
   tone = "neutral",
   children,

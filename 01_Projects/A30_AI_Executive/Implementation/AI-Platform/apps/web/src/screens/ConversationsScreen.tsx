@@ -3,7 +3,7 @@ import { isEscapeDismiss, isPlainEnterSubmit } from "../components/keys";
 import { findMarks } from "./searchMarks";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
-import { Badge, Button, ConfirmDialog, StateBanner } from "../components/ui";
+import { Badge, Button, ConfirmDialog, EmptyState, StateBanner } from "../components/ui";
 import { IconCaret, IconChat, IconClose } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
 import { VoiceRecorderButton } from "../voice/VoiceRecorderButton";
@@ -1388,7 +1388,7 @@ export function ConversationsScreen({
           </div>
         ) : (
           <div className="conv-list">
-            {conversations.length === 0 && <p className="muted-text conv-empty-note">{t("noConversations")}</p>}
+            {conversations.length === 0 && <EmptyState message={t("noConversations")} actionLabel={`+ ${t("newChat")}`} actionDisabled={!projectId} onAction={() => { if (onNewChatRequest) onNewChatRequest(); else { startDraft(); setView("chat"); } }} />}
             {conversations.map((c) => {
               const id = String(c.id);
               const renaming = renameTarget?.id === id;
