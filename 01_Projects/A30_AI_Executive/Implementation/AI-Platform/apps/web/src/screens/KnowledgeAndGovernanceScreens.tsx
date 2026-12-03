@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { auditActionLabel, auditResourceLabel, toolNameLabel, toolDescLabel } from "../i18n/auditLabels";
 import { ATTACH_ACCEPT, precheckFile, resolveDocMime, uploadDocumentAttachment } from "../attachments/attachmentsApi";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
@@ -299,7 +300,7 @@ export function ToolsAndApprovalsScreen({
   approvals: Record<string, unknown>[];
   onReload: () => Promise<void>;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [pendingAction, setPendingAction] = useState<{ id: string; decision: "approved" | "rejected" } | null>(null);
   const [decisionError, setDecisionError] = useState<string | null>(null);
 
@@ -326,9 +327,9 @@ export function ToolsAndApprovalsScreen({
         <div className="grid-cards">
           {tools.map((tl) => (
             <div key={String(tl.name)} style={{ background: "var(--bg-elevated)", padding: 12, borderRadius: 8 }}>
-              <strong dir="auto">{String(tl.name)}</strong>{" "}
+              <strong dir="auto">{toolNameLabel(lang, tl.name)}</strong>{lang === "ar" && toolNameLabel(lang, tl.name) !== String(tl.name) ? <> <code dir="ltr" className="muted-text small">{String(tl.name)}</code></> : null}{" "}
               <Badge tone={tl.side_effect ? "danger" : "success"}>{tl.side_effect ? t("toolSideEffect") : t("toolReadOnly")}</Badge>
-              <p style={{ fontSize: 13, color: "var(--text-secondary)" }} dir="auto">{String(tl.description)}</p>
+              <p style={{ fontSize: 13, color: "var(--text-secondary)" }} dir="auto">{toolDescLabel(lang, tl.name, tl.description)}</p>
             </div>
           ))}
         </div>
@@ -524,8 +525,8 @@ export function AuditAndAdminScreens({
             <tbody>
               {audits.map((a) => (
                 <tr key={String(a.id)}>
-                  <td data-label={t("auditColAction")} dir="auto">{String(a.action)}</td>
-                  <td data-label={t("auditColResource")} dir="auto">{String(a.resource_type)}</td>
+                  <td data-label={t("auditColAction")} dir="auto">{auditActionLabel(lang, a.action)}</td>
+                  <td data-label={t("auditColResource")} dir="auto">{auditResourceLabel(lang, a.resource_type)}</td>
                   <td data-label={t("auditColOutcome")}><Badge>{AUDIT_OUTCOME_KEYS[String(a.outcome)] ? t(AUDIT_OUTCOME_KEYS[String(a.outcome)]) : String(a.outcome)}</Badge></td>
                   <td data-label={t("auditColTime")} dir="ltr">{formatDateTime(a.occurred_at, lang)}</td>
                 </tr>

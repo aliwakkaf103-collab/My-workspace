@@ -2080,3 +2080,14 @@ input[type="search"]::-webkit-search-cancel-button {
   opacity: 0.6;
   cursor: default;
 }
+
+/* Sidebar labels wrap instead of truncating (AR labels are long at desktop width). */
+.sidebar .nav-item span {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+}
+.sidebar .nav-item {
+  height: auto;
+}

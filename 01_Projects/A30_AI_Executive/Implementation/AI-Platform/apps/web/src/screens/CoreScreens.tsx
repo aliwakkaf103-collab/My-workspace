@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { auditActionLabel } from "../i18n/auditLabels";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { isEscapeDismiss } from "../components/keys";
 import { whenVisible } from "../components/polling";
@@ -344,7 +345,7 @@ function RecentActivityCard({ audits }: { audits: Record<string, unknown>[] }) {
           return (
             <div key={String(row.id)} className="activity-row">
               <span className="activity-dot" style={{ background: tone }} aria-hidden="true" />
-              <span className="activity-text" dir="auto">{String(row.action || "")} · {String(row.resource_type || "")}</span>
+              <span className="activity-text" dir="auto">{auditActionLabel(lang, row.action)}</span>
               <span className="muted-text small">{relativeTime(row.occurred_at, t, lang)}</span>
             </div>
           );
