@@ -31,6 +31,11 @@
             android:foregroundServiceType="dataSync" />
 
         <service
+            android:name=".phonecontrol.PhoneControlService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
             android:name=".services.A30FirebaseMessagingService"
             android:exported="false">
             <intent-filter>

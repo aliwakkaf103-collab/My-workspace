@@ -267,6 +267,7 @@ fun A30RootScreen(
                         })
                     }
                     Text("Shizuku Status: ${shizuku.checkStatus(shizukuOptIn)}")
+                    com.a30.executive.phonecontrol.PhoneControlSection(lang)
                 }
             }
         }
