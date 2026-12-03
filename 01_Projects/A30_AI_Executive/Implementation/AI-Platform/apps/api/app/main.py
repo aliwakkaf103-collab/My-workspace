@@ -168,6 +168,7 @@ from app.memory_versions import register_memory_versions
 from app.task_templates import register_task_templates
 from app.sessions_api import register_sessions
 from app.dead_letter_api import register_dead_letter
+from app.quota_api import register_quota_handler
 from app.agent_definition_ops import register_agent_definition_ops
 from app.documents_tags import register_document_tags
 from worker.skill_foundry import coded_errors
@@ -3693,7 +3694,11 @@ def post_message(
         # message so the client's reload after send shows it immediately.
         try:
             reply_text, grounding_sources = _generate_chat_reply(conn, ctx.tenant_id, conversation_id, ctx.user_id)
-        except Exception:
+        except Exception as reply_exc:
+            from providers.llm import LLMQuotaExhausted
+
+            if isinstance(reply_exc, LLMQuotaExhausted):
+                raise  # S34: client gets 503 + Retry-After instead of a silent no-reply
             reply_text, grounding_sources = "", []
         if reply_text:
             reply_id = str(uuid4())
@@ -5079,6 +5084,7 @@ register_memory_versions(app)
 register_task_templates(app)
 register_sessions(app, clear_cookies=_clear_auth_cookies, set_cookies=_set_auth_cookies)
 register_dead_letter(app)
+register_quota_handler(app)
 register_agent_definition_ops(app)
 register_document_tags(app)
 
