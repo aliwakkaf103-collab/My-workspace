@@ -233,9 +233,14 @@ export function Topbar({
         <button type="button" className="icon-btn refresh-btn" aria-label={t("refresh")} title={t("refresh")} onClick={onRefresh}>
           <I.IconRefresh width={18} height={18} />
         </button>
-        <button type="button" className="icon-btn bell-btn" aria-label={t("navNotifications")} onClick={onBell}>
+        <button
+          type="button"
+          className="icon-btn bell-btn"
+          aria-label={unreadCount > 0 ? t("notifBellUnread").replace("{n}", String(unreadCount)) : t("navNotifications")}
+          onClick={onBell}
+        >
           <I.IconBell width={18} height={18} />
-          {unreadCount > 0 && <span className="bell-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+          {unreadCount > 0 && <span className="bell-badge" aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</span>}
         </button>
         <UserMenu displayName={displayName} email={email} onAccount={onAccount} onLogout={onLogout} />
       </div>
