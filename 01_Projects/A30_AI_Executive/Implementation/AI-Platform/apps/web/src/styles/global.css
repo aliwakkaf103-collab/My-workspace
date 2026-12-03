@@ -1735,3 +1735,44 @@ form[data-busy] button[type="submit"] {
   font-size: 14px;
   font-weight: 600;
 }
+
+/* Auto-width icon button for text feedback (e.g. "copied" state) so it never wraps. */
+.icon-btn-auto {
+  width: auto;
+  min-width: 36px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+/* Search input with inline clear button. */
+.conv-search-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.conv-search-wrap .conv-search {
+  width: 100%;
+}
+.conv-search-clear {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface-strong, var(--surface));
+  color: var(--muted, var(--text));
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+}
+.conv-search-clear:hover {
+  color: var(--text);
+}

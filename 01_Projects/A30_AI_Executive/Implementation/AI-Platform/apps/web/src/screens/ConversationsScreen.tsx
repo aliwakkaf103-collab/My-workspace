@@ -251,6 +251,7 @@ export function ConversationsScreen({
   const rowPressRef = useRef<number | null>(null);
   const [renameTarget, setRenameTarget] = useState<{ id: string; value: string } | null>(null);
   const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [searchMode, setSearchMode] = useState("text");
   const [searching, setSearching] = useState(false);
@@ -825,7 +826,7 @@ export function ConversationsScreen({
                   </button>
                 )}
                 {selectedId && messages.length > 0 && (
-                  <button type="button" className="icon-btn" aria-label={t("copyTranscript")} title={t("copyTranscript")} onClick={() => void copyTranscript()}>
+                  <button type="button" className="icon-btn icon-btn-auto" aria-label={t("copyTranscript")} title={t("copyTranscript")} onClick={() => void copyTranscript()}>
                     {transcriptCopied ? t("copiedMsg") : "⧉"}
                   </button>
                 )}
@@ -936,16 +937,35 @@ export function ConversationsScreen({
       {banner}
       <section className="card conv-list-card" ref={listRef}>
         <div className="conv-toolbar">
-          <input
-            type="search"
-            className="input conv-search"
-            dir="auto"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("searchConvs")}
-            aria-label={t("searchConvs")}
-            disabled={!projectId}
-          />
+          <div className="conv-search-wrap">
+            <input
+              ref={searchInputRef}
+              type="search"
+              className="input conv-search"
+              dir="auto"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                if (query) setQuery("");
+                else searchInputRef.current?.blur();
+              }}
+              placeholder={t("searchConvs")}
+              aria-label={t("searchConvs")}
+              disabled={!projectId}
+            />
+            {query && (
+              <button
+                type="button"
+                className="conv-search-clear"
+                aria-label={t("clearSearch")}
+                title={t("clearSearch")}
+                onClick={() => { setQuery(""); searchInputRef.current?.focus(); }}
+              >
+                ×
+              </button>
+            )}
+          </div>
           <Button onClick={() => { if (onNewChatRequest) onNewChatRequest(); else { startDraft(); setView("chat"); } }} disabled={!projectId}>+ {t("newChat")}</Button>
         </div>
 
