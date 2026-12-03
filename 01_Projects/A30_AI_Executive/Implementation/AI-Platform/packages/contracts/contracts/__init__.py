@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Literal, TypeVar
 from uuid import uuid4
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -57,6 +57,8 @@ class InviteCreateRequest(BaseModel):
     max_uses: int = Field(default=1, ge=1, le=100)
     expires_in_hours: int | None = Field(default=None, ge=1, le=8760)
     note: str = Field(default="", max_length=200)
+    # S17: tier granted when the invite is accepted. super_admin cannot be granted by invite.
+    access_tier: Literal["chat_user", "subscriber"] = "chat_user"
 
 
 class SessionCreateRequest(BaseModel):
