@@ -12,7 +12,7 @@ from typing import Any
 
 from policies import SECRET_PATTERNS
 
-SENSITIVE_KEY_RE = re.compile(r"(password|passwd|secret|token|api_?key|authorization|cookie|credential|otp|code_hash)", re.IGNORECASE)
+SENSITIVE_KEY_RE = re.compile(r"(password|passwd|secret|token|api_?key|authorization|cookie|credential|otp|code_hash|email|recipient)", re.IGNORECASE)
 REDACTED = "[REDACTED]"
 
 
