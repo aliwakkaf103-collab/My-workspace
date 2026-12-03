@@ -209,13 +209,32 @@ function LiveBudgetCard({ initial }: { initial: Record<string, unknown> | null }
   );
 }
 
+// Arabic plural + digit handling for relative timestamps: Syrian forms
+// (دقيقة/دقيقتين/دقايق, ساعة/ساعتين/ساعات) with Eastern Arabic digits.
+const EASTERN_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+function localizeDigits(n: number, lang: string): string {
+  if (lang !== "ar") return String(n);
+  return String(n).replace(/\d/g, (d) => EASTERN_DIGITS[Number(d)]);
+}
+
 export function relativeTime(iso: unknown, t: (key: TranslationKey) => string, lang: string): string {
   const ms = Date.now() - new Date(String(iso || "")).getTime();
   if (!Number.isFinite(ms)) return "";
   const minutes = Math.max(0, Math.floor(ms / 60000));
-  if (minutes < 60) return t("agoMinutes").replace("{n}", String(minutes));
+  if (minutes < 1) return t("agoNow");
+  if (minutes < 60) {
+    if (minutes === 1) return t("agoMinute1");
+    if (minutes === 2) return t("agoMinutes2");
+    const key = minutes <= 10 ? "agoMinutesFew" : "agoMinutesMany";
+    return t(key).replace("{n}", localizeDigits(minutes, lang));
+  }
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return t("agoHours").replace("{n}", String(hours));
+  if (hours < 24) {
+    if (hours === 1) return t("agoHour1");
+    if (hours === 2) return t("agoHours2");
+    const key = hours <= 10 ? "agoHoursFew" : "agoHoursMany";
+    return t(key).replace("{n}", localizeDigits(hours, lang));
+  }
   return new Date(String(iso)).toLocaleDateString(lang === "ar" ? "ar" : "en", { month: "short", day: "numeric" });
 }
 
