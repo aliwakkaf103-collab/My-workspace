@@ -1016,7 +1016,7 @@ def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(de
 
         membership = conn.execute(
             """
-            SELECT tm.role, u.status AS user_status, t.status AS tenant_status
+            SELECT tm.role, u.status AS user_status, t.status AS tenant_status, u.token_version AS token_version
             FROM tenant_memberships tm
             JOIN users u ON u.id = tm.user_id
             JOIN tenants t ON t.id = tm.tenant_id
@@ -1034,7 +1034,12 @@ def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(de
             tenant_id=tenant_id,
             ttl_seconds=settings.refresh_token_ttl_seconds,
         )
-        new_access = create_access_token({"sub": user_id, "tenant_id": tenant_id, "role": role})
+        # The access token must carry the CURRENT token_version: without "ver"
+        # the claim defaults to 0 and every refreshed session dies with 401 as
+        # soon as a password reset bumps token_version.
+        new_access = create_access_token(
+            {"sub": user_id, "tenant_id": tenant_id, "role": role, "ver": int(membership["token_version"] or 0)}
+        )
         new_csrf = generate_csrf_token()
         refresh_exp = utc_after(hours=max(1, settings.refresh_token_ttl_seconds // 3600))
 
