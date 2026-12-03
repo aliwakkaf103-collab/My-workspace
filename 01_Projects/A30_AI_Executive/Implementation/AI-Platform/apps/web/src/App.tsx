@@ -482,7 +482,7 @@ function DashboardApp() {
 }
 
 function FreezeNotice() {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   const [frozen, setFrozen] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -515,9 +515,7 @@ function FreezeNotice() {
         borderBottom: "1px solid var(--banner-border)",
       }}
     >
-      {lang === "ar"
-        ? "المنصة مغلقة مؤقتاً لأعمال التطوير والتحسين، وستعود قريباً بإذن الله. شكراً لصبركم."
-        : "The platform is temporarily closed for development and improvements. It will be back soon. Thank you for your patience."}
+      {t("freezeNotice")}
     </div>
   );
 }
