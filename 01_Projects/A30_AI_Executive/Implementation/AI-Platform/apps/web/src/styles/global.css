@@ -959,6 +959,19 @@ a {
   text-overflow: ellipsis;
 }
 
+/* Phones: back + four action buttons leave the title ~1 character. Put the
+   title on its own row under the controls so it stays readable. */
+@media (max-width: 480px) {
+  .conv-header {
+    flex-wrap: wrap;
+  }
+
+  .conv-header .conv-title {
+    order: 1;
+    flex: 1 1 100%;
+  }
+}
+
 .conv-messages {
   display: flex;
   flex-direction: column;
