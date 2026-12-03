@@ -239,6 +239,13 @@ export function localizeDigits(n: number, lang: string): string {
   return String(n).replace(/\d/g, (d) => EASTERN_DIGITS[Number(d)]);
 }
 
+// Same digit conversion for strings that are already formatted ("09:41"),
+// where round-tripping through Number would drop the zero padding.
+export function localizeDigitsText(text: string, lang: string): string {
+  if (lang !== "ar") return text;
+  return text.replace(/\d/g, (d) => EASTERN_DIGITS[Number(d)]);
+}
+
 export function relativeTime(iso: unknown, t: (key: TranslationKey) => string, lang: string): string {
   const ms = Date.now() - new Date(String(iso || "")).getTime();
   if (!Number.isFinite(ms)) return "";
