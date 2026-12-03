@@ -1693,13 +1693,20 @@ def list_projects(
             query += " AND status = ?"
             params.append(status)
         if cursor:
-            query += f" AND created_at {op} ?"
-            params.append(cursor)
-        query += f" ORDER BY created_at {order} LIMIT ?"
+            # Composite "<created_at>|<id>" cursor so rows sharing a timestamp are not
+            # skipped. A bare timestamp (older clients) still works.
+            c_ts, _, c_id = cursor.partition("|")
+            if c_id:
+                query += f" AND (created_at {op} ? OR (created_at = ? AND id {op} ?))"
+                params.extend([c_ts, c_ts, c_id])
+            else:
+                query += f" AND created_at {op} ?"
+                params.append(c_ts)
+        query += f" ORDER BY created_at {order}, id {order} LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
 
-    next_cursor = str(rows[limit - 1]["created_at"]) if len(rows) > limit else None
+    next_cursor = f"{rows[limit - 1]['created_at']}|{rows[limit - 1]['id']}" if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
@@ -2139,12 +2146,19 @@ def list_agent_instances(
             query += " AND state = ?"
             params.append(state)
         if cursor:
-            query += " AND created_at < ?"
-            params.append(cursor)
-        query += " ORDER BY created_at DESC LIMIT ?"
+            # Composite "<created_at>|<id>" cursor so rows sharing a timestamp are not
+            # skipped. A bare timestamp (older clients) still works.
+            c_ts, _, c_id = cursor.partition("|")
+            if c_id:
+                query += " AND (created_at < ? OR (created_at = ? AND id < ?))"
+                params.extend([c_ts, c_ts, c_id])
+            else:
+                query += " AND created_at < ?"
+                params.append(c_ts)
+        query += " ORDER BY created_at DESC, id DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
-    next_cursor = str(rows[limit - 1]["created_at"]) if len(rows) > limit else None
+    next_cursor = f"{rows[limit - 1]['created_at']}|{rows[limit - 1]['id']}" if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
