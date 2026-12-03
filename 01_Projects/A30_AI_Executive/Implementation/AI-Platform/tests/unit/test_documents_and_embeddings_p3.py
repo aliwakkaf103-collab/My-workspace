@@ -121,6 +121,38 @@ class TestDocumentsAndEmbeddingsP3(unittest.TestCase):
         srch_after = self.client.get("/api/v1/knowledge/search?query=Galaxy+A30+battery", headers=hdrs)
         self.assertFalse(any(i.get("document_id") == doc_id for i in srch_after.json()["data"]["items"]))
 
+    def test_05_upload_rejects_foreign_or_unknown_project(self) -> None:
+        hdrs = self._login()
+        b64 = base64.b64encode(b"project scoping probe document").decode("ascii")
+        body = {"filename": "probe.md", "mime_type": "text/markdown", "content_base64": b64, "chunk_size": 200, "chunk_overlap": 40}
+
+        # Unknown project id.
+        r = self.client.post("/api/v1/documents/upload", json={**body, "project_id": str(__import__("uuid").uuid4())}, headers=hdrs)
+        self.assertEqual(r.status_code, 404, r.text)
+
+        # Another tenant's project id.
+        me = self.client.get("/api/v1/me", headers=hdrs).json()["data"]
+        my_tid = me["active_tenant_id"]
+        other_pid = str(__import__("uuid").uuid4())
+        with db_session() as conn:
+            now = __import__("app.helpers", fromlist=["utc_now"]).utc_now()
+            other_tid = str(__import__("uuid").uuid4())
+            conn.execute("INSERT INTO tenants (id, slug, name, status, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?)", (other_tid, f"other-{other_tid[:8]}", "Other", now, now))
+            owner = conn.execute("SELECT id FROM users WHERE email = 'owner@ai-platform.local'").fetchone()
+            conn.execute("INSERT INTO projects (id, tenant_id, owner_id, key, name, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'active', ?, ?)", (other_pid, other_tid, str(owner["id"]), "main", "Other main", now, now))
+        r2 = self.client.post("/api/v1/documents/upload", json={**body, "project_id": other_pid}, headers=hdrs)
+        self.assertEqual(r2.status_code, 404, r2.text)
+        with db_session() as conn:
+            n = conn.execute("SELECT COUNT(*) AS n FROM documents WHERE project_id = ?", (other_pid,)).fetchone()["n"]
+        self.assertEqual(int(n), 0)
+
+        # Own tenant's project works.
+        with db_session() as conn:
+            own = conn.execute("SELECT id FROM projects WHERE tenant_id = ? AND status = 'active' LIMIT 1", (my_tid,)).fetchone()
+        self.assertIsNotNone(own)
+        r3 = self.client.post("/api/v1/documents/upload", json={**body, "project_id": str(own["id"])}, headers=hdrs)
+        self.assertEqual(r3.status_code, 201, r3.text)
+
 
 if __name__ == "__main__":
     unittest.main()
