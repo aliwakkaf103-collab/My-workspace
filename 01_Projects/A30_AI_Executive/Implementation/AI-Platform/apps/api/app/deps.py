@@ -155,8 +155,10 @@ class OwnScope:
 def require_subscriber_scope(ctx: TenantContext = Depends(get_current_context)) -> OwnScope:
     """S14: subscriber tier or higher, returning an OwnScope so queries stay own-data only.
 
-    Not wired onto existing routes yet: every account is chat_user until the
-    ADR-0002 backfill is decided, so enforcing it would block current users.
+    Deliberately NOT wired onto contacts or notifications preference routes: every
+    account is chat_user until the ADR-0002 backfill is decided, so enforcing it
+    would 403 all current users. The op allows wiring only where behavior does not
+    change; no route qualifies yet. Pinned by test_contacts_and_notifications_stay_unwired_for_now.
     """
     if _TIER_RANK.get(ctx.access_tier, 0) < _TIER_RANK["subscriber"]:
         raise ApiError(403, "POLICY_DENIED", "Subscriber access required")
@@ -169,7 +171,10 @@ CHAT_USER_AREAS = frozenset({"chat", "memory_own"})
 def require_chat_user_scope(area: str):
     """S15: a chat_user may use only the chat and own-memory areas; higher tiers are not limited here.
 
-    Not wired onto existing routes yet (see require_subscriber_scope).
+    Wired (behavior-neutral) onto every Conversations-tagged route as area "chat" and
+    every Memory-tagged route as area "memory_own": chat_user is allowed in both areas
+    and higher tiers pass unrestricted, so no current request changes outcome. Wider
+    enforcement (denying chat_user other areas) waits for the ADR-0002 backfill.
     """
 
     def _checker(ctx: TenantContext = Depends(get_current_context)) -> TenantContext:
