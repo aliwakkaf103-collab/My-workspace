@@ -1813,6 +1813,13 @@ form[data-busy] button[type="submit"] {
 }
 .conv-search-wrap .conv-search {
   width: 100%;
+  /* Room for the clear (×) button; also hide the browser's native cancel. */
+  padding-inline-end: 34px;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 .conv-search-clear {
   position: absolute;
