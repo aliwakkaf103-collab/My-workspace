@@ -65,7 +65,7 @@ export function MemoryScreen({
       <Card title={t("navMemory")}>
       <form onSubmit={guardedSubmit("kg:handleSave:1", handleSave)} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
         <input className="input" aria-label={t("memorySubjectPlaceholder")} style={{ flex: "1 1 160px" }} value={subject} disabled={!projectId} onChange={(e) => setSubject(e.target.value)} placeholder={t("memorySubjectPlaceholder")} />
-        <select className="select" style={{ flex: "0 0 150px" }} value={category} disabled={!projectId} onChange={(e) => setCategory(e.target.value)}>
+        <select className="select" aria-label={t("memoryCategoryLabel")} style={{ flex: "0 0 150px" }} value={category} disabled={!projectId} onChange={(e) => setCategory(e.target.value)}>
           <option value="fact">{t("memoryCatFact")}</option>
           <option value="preference">{t("memoryCatPreference")}</option>
           <option value="project_context">{t("memoryCatProjectContext")}</option>
@@ -226,7 +226,7 @@ export function KnowledgeScreen({
           <input type="file" onChange={handleFileUpload} disabled={!projectId} />
         </div>
         <form onSubmit={guardedSubmit("kg:handleSearch:2", handleSearch)} style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-          <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} disabled={!projectId} />
+          <input className="input" aria-label={t("search")} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} disabled={!projectId} />
           <Button type="submit" disabled={!projectId}>{t("search")}</Button>
         </form>
         {results.map((r, idx) => (
