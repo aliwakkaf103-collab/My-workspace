@@ -134,9 +134,10 @@ export function KnowledgeScreen({
   const [results, setResults] = useState<Record<string, unknown>[]>([]);
   const [deleteDocId, setDeleteDocId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // The file behind a failed upload, so the error banner's retry can resend it
-  // without making the user pick the same file again.
+  // The action behind the latest failure, so the error banner's retry re-runs it:
+  // the failed upload's File (no re-picking) or the failed search (query is kept).
   const [failedUpload, setFailedUpload] = useState<File | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
 
   useEffect(() => {
     setResults([]);
@@ -144,6 +145,7 @@ export function KnowledgeScreen({
     setDeleteDocId(null);
     setError(null);
     setFailedUpload(null);
+    setSearchFailed(false);
   }, [projectId]);
 
   async function uploadFile(file: File) {
@@ -165,9 +167,11 @@ export function KnowledgeScreen({
         }),
       });
       setFailedUpload(null);
+      setSearchFailed(false);
       await onReload();
     } catch (err) {
       setFailedUpload(file);
+      setSearchFailed(false);
       setError(friendlyError(err));
     }
   }
@@ -178,21 +182,29 @@ export function KnowledgeScreen({
     await uploadFile(file);
   }
 
-  async function handleSearch(e: React.FormEvent) {
-    e.preventDefault();
+  async function runSearch() {
     if (!projectId) return;
     setError(null);
     try {
       const res = await apiFetch<ApiList>(`/knowledge/search?query=${encodeURIComponent(query)}&project_id=${encodeURIComponent(projectId)}`);
       setResults(res.items);
+      setSearchFailed(false);
     } catch (err) {
+      // The query text stays in the input, so retry re-runs the same search.
+      setSearchFailed(true);
+      setFailedUpload(null);
       setError(friendlyError(err));
     }
   }
 
+  async function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    await runSearch();
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {error && <StateBanner tone="error" message={error} onRetry={failedUpload ? () => void uploadFile(failedUpload) : undefined} retryLabel={failedUpload ? t("retry") : undefined} />}
+      {error && <StateBanner tone="error" message={error} onRetry={failedUpload ? () => void uploadFile(failedUpload) : searchFailed ? () => void runSearch() : undefined} retryLabel={failedUpload || searchFailed ? t("retry") : undefined} />}
       {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navKnowledge")}>
         <div style={{ marginBottom: 14 }}>

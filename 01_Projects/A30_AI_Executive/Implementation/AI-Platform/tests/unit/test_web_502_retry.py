@@ -39,7 +39,20 @@ def test_document_upload_failure_is_retryable_without_repicking() -> None:
     assert "const [failedUpload, setFailedUpload] = useState<File | null>(null);" in knowledge
     assert "async function uploadFile(file: File)" in knowledge
     assert "setFailedUpload(file);" in knowledge
-    assert "onRetry={failedUpload ? () => void uploadFile(failedUpload) : undefined}" in knowledge
+    # The upload branch still owns the banner retry when an upload failed
+    # (widened when search failures got their own retry in b3/ux-502-search).
+    assert "onRetry={failedUpload ? () => void uploadFile(failedUpload)" in knowledge
+
+
+def test_knowledge_search_failure_is_retryable() -> None:
+    screens = (SRC / "screens/KnowledgeAndGovernanceScreens.tsx").read_text(encoding="utf-8")
+    knowledge = screens[screens.index("export function KnowledgeScreen"):]
+    assert "const [searchFailed, setSearchFailed] = useState(false);" in knowledge
+    assert "async function runSearch()" in knowledge
+    assert "setSearchFailed(true);" in knowledge
+    assert "onRetry={failedUpload ? () => void uploadFile(failedUpload) : searchFailed ? () => void runSearch() : undefined}" in knowledge
+    # Only the latest failure owns the retry button: each failure clears the other flag.
+    assert knowledge.count("setSearchFailed(false);") >= 3  # project switch, upload success/fail, search success
 
 
 def test_retry_copy_exists_in_both_languages() -> None:
