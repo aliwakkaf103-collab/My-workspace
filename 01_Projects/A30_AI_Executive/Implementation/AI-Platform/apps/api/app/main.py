@@ -4150,6 +4150,18 @@ def delete_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(r
         if not row:
             raise ApiError(404, "NOT_FOUND", "Skill not found")
         conn.execute("UPDATE skills SET approval_status = 'disabled', updated_at = ? WHERE id = ? AND tenant_id = ?", (now, skill_id, ctx.tenant_id))
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="skill.disabled",
+            resource_type="skill",
+            resource_id=skill_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
     return ok_response(request, {"id": skill_id, "approval_status": "disabled"})
 
 
