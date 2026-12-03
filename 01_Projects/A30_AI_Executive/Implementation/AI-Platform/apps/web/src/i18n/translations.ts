@@ -898,6 +898,7 @@ export const TRANSLATIONS = {
     unpinConv: "فك التثبيت",
     pinnedConv: "مثبتة",
     healthWorkerAlarm: "تنبيه: عامل المهام متوقف منذ أكثر من دقيقتين. المهام الجديدة ما رح تشتغل قبل ما يرجع.",
+    filterAllStatuses: "كل الحالات",
   },
   en: {
     appTitle: "A30 AI Executive — Command Center",
@@ -1796,6 +1797,7 @@ export const TRANSLATIONS = {
     unpinConv: "Unpin",
     pinnedConv: "Pinned",
     healthWorkerAlarm: "Alarm: the task worker has been silent for over 2 minutes. New tasks will not run until it recovers.",
+    filterAllStatuses: "All statuses",
   },
 } as const;
 

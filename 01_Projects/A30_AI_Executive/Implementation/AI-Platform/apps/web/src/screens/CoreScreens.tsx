@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { TASK_FILTER_ALL, filterTasksByStatus, presentStatuses, readTaskStatusFilter, writeTaskStatusFilter } from "./taskFilter";
+import { statusLabel } from "../i18n/statusLabel";
 import { auditActionLabel } from "../i18n/auditLabels";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { isEscapeDismiss } from "../components/keys";
@@ -450,6 +452,13 @@ export function TasksScreen({
   const [cancelTarget, setCancelTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>(() => readTaskStatusFilter(window.location.search));
+  const visibleTasks = filterTasksByStatus(tasks, statusFilter);
+
+  function pickStatusFilter(status: string) {
+    setStatusFilter(status);
+    writeTaskStatusFilter(status);
+  }
 
   const TERMINAL = ["completed", "failed", "cancelled", "expired"];
   const hasActive = tasks.some((tk) => !TERMINAL.includes(String(tk.status)));
@@ -603,6 +612,12 @@ export function TasksScreen({
           {templateId && <Button variant="danger" type="button" onClick={() => setDeleteTemplateOpen(true)}>{t("templateDelete")}</Button>}
         </div>
 
+        <div className="filter-row" role="group" aria-label={t("colStatus")} hidden={tasks.length === 0}>
+          <button type="button" className={`filter-chip${statusFilter === TASK_FILTER_ALL ? " filter-chip-active" : ""}`} aria-pressed={statusFilter === TASK_FILTER_ALL} onClick={() => pickStatusFilter(TASK_FILTER_ALL)}>{t("filterAllStatuses")}</button>
+          {presentStatuses(tasks).map((st) => (
+            <button key={st} type="button" className={`filter-chip${statusFilter === st ? " filter-chip-active" : ""}`} aria-pressed={statusFilter === st} onClick={() => pickStatusFilter(st)}>{statusLabel(t, st)}</button>
+          ))}
+        </div>
         <div className="table-wrap" hidden={tasks.length === 0}>
           <table className="data-table">
             <thead>
@@ -614,7 +629,7 @@ export function TasksScreen({
               </tr>
             </thead>
             <tbody>
-              {tasks.map((tk) => {
+              {visibleTasks.map((tk) => {
                 const expanded = expandedId === String(tk.id);
                 return (
                   <React.Fragment key={String(tk.id)}>
