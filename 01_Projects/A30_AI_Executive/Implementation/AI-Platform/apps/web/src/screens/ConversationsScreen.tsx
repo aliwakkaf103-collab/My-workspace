@@ -271,6 +271,7 @@ export function ConversationsScreen({
   const [query, setQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [activeHit, setActiveHit] = useState(0);
   const [searchMode, setSearchMode] = useState("text");
   const [searching, setSearching] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -360,6 +361,7 @@ export function ConversationsScreen({
         if (alive) {
           setHits(res.items);
           setSearchMode(res.mode);
+          setActiveHit(0);
         }
       } catch (err) {
         if (alive) {
@@ -1221,11 +1223,19 @@ export function ConversationsScreen({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  const first = (hits || [])[0];
-                  if (first) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  const count = (hits || []).length;
+                  if (count) {
                     e.preventDefault();
-                    void openConversation(first.conversation_id, first.message_id);
+                    setActiveHit((i) => (e.key === "ArrowDown" ? Math.min(i + 1, count - 1) : Math.max(i - 1, 0)));
+                  }
+                  return;
+                }
+                if (e.key === "Enter") {
+                  const target = (hits || [])[activeHit] ?? (hits || [])[0];
+                  if (target) {
+                    e.preventDefault();
+                    void openConversation(target.conversation_id, target.message_id);
                   }
                   return;
                 }
@@ -1235,6 +1245,7 @@ export function ConversationsScreen({
               }}
               placeholder={t("searchConvs")}
               aria-label={t("searchConvs")}
+              aria-activedescendant={hits && hits[activeHit] ? `conv-hit-${hits[activeHit].conversation_id}` : undefined}
               disabled={!projectId}
             />
             {query && (
@@ -1257,13 +1268,13 @@ export function ConversationsScreen({
             {searchMode === "text+ai" && hits && hits.length > 0 && <div className="conv-note"><Badge>{t("searchExpanded")}</Badge></div>}
             {searching && !hits && <p className="muted-text">{t("loadingData")}</p>}
             {hits && hits.length === 0 && !searching && <p className="muted-text conv-empty-note">{t("noResults")}</p>}
-            {(hits || []).map((h) => {
+            {(hits || []).map((h, hi) => {
               const hitConv = conversations.find((c) => String(c.id) === h.conversation_id);
               void draftsVersion; // re-read storage after every draft change
               let hitDraft = "";
               hitDraft = readDraft(String(h.conversation_id)).trim();
               return (
-                <button key={h.conversation_id} type="button" className="conv-row conv-row-btn" onClick={() => openConversation(h.conversation_id, h.message_id)}>
+                <button key={h.conversation_id} id={`conv-hit-${h.conversation_id}`} type="button" className={`conv-row conv-row-btn${hi === activeHit ? " conv-hit-active" : ""}`} onClick={() => openConversation(h.conversation_id, h.message_id)}>
                   <span className="conv-avatar" aria-hidden="true">{(h.title.trim()[0] || "?").toUpperCase()}</span>
                   <span className="conv-main">
                     <span className="conv-title-line" dir="auto">{h.title}</span>
