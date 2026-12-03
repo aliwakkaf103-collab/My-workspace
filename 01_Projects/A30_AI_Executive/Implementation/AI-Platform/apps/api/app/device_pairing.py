@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from app.db import db_session
 from app.device_command_policy import (
     COMMAND_ALLOWLIST,
+    validate_command_payload,
     DEFAULT_TIMEOUT_SECONDS,
     MAX_TIMEOUT_SECONDS,
     command_requires_approval,
@@ -186,6 +187,9 @@ def queue_command(request: Request, device_id: str, body: CommandCreateRequest, 
     # explicit web-UI approval (pending_approval) before the device can ever see them.
     if body.kind not in COMMAND_ALLOWLIST:
         raise ApiError(400, "COMMAND_NOT_ALLOWED", "Command kind is not on the device-command allowlist")
+    payload_error = validate_command_payload(body.kind, body.payload)
+    if payload_error:
+        raise ApiError(422, "VALIDATION_ERROR", payload_error)
     status = "pending_approval" if command_requires_approval(body.kind) else "queued"
     cmd_id = str(uuid4())
     expires_at = utc_after(seconds=body.timeout_seconds, hours=0)
