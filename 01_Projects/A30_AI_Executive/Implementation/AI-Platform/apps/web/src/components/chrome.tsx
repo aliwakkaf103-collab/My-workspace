@@ -302,6 +302,13 @@ export function SidebarNav({
   const asideRef = React.useRef<HTMLElement>(null);
   // Mobile drawer: focus moves in, Tab wraps, focus returns to the menu button on close.
   useFocusTrap(open, () => asideRef.current, onClose, ".drawer-head .icon-btn");
+  // The fixed PWA install banner sits above the drawer and would cover its last items
+  // (Language / Theme). A body flag lets the stylesheet hide it while the drawer is open.
+  useEffect(() => {
+    if (!open) return undefined;
+    document.body.setAttribute("data-drawer-open", "true");
+    return () => document.body.removeAttribute("data-drawer-open");
+  }, [open]);
   // Arrow/Home/End move focus between sidebar items; Tab stays native (every item is a tab stop).
   const onNavKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     const items = Array.from(asideRef.current?.querySelectorAll<HTMLButtonElement>("button.nav-item") ?? []);

@@ -2138,6 +2138,11 @@ input[type="search"] {
   }
 }
 
+/* W4 nit: the install banner must not cover the bottom of the open mobile drawer. */
+body[data-drawer-open] .pwa-install-banner {
+  display: none !important;
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
