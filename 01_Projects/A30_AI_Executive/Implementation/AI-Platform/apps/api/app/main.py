@@ -43,6 +43,7 @@ from app.helpers import (
     enqueue_outbox_event,
     get_idempotency_record,
     hash_payload,
+    iso_ts,
     parse_json_field,
     record_audit_event,
     save_idempotency_record,
@@ -2330,7 +2331,7 @@ def list_conversations(
             ).fetchone()
             row["last_message"] = re.sub(r"\s+", " ", str(last["content"])).strip()[:160] if last else ""
             row["last_message_sender"] = str(last["sender_type"]) if last else None
-            row["last_message_at"] = str(last["created_at"]) if last else None
+            row["last_message_at"] = iso_ts(last["created_at"]) if last else None
             # Per-user read marker: no marker row means 0 unread (baseline for
             # conversations that existed before read-state shipped).
             marker = conn.execute(

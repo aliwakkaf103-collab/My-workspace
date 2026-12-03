@@ -1,4 +1,5 @@
 """F10 Agent run timeline: ordered, human-readable events for one task (task lifecycle + audit trail + approvals)."""
+#NOTE (2026-12 audit): no production caller yet; row handling here is not PG-type-safe (datetimes/UUIDs flow out raw) - normalize before wiring up.
 
 from __future__ import annotations
 
