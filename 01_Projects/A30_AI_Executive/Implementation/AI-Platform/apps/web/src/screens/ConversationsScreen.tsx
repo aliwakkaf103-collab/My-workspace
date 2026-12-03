@@ -267,6 +267,7 @@ export function ConversationsScreen({
   const [searchMode, setSearchMode] = useState("text");
   const [searching, setSearching] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [unreadDividerId, setUnreadDividerId] = useState<string | null>(null);
   const [msgMenuFor, setMsgMenuFor] = useState<string | null>(null);
   const [transcriptCopied, setTranscriptCopied] = useState(false);
   const [expandedMsgs, setExpandedMsgs] = useState<Set<string>>(new Set());
@@ -477,10 +478,14 @@ export function ConversationsScreen({
     setHighlightId(targetMessageId);
     setView("chat");
     try {
-      setMessages(await loadMessages(id));
+      const unread = Number(conversations.find((c) => String(c.id) === id)?.unread_count || 0);
+      const loaded = await loadMessages(id);
+      setMessages(loaded);
+      // Mark where the unread run starts (only when it begins inside the loaded window).
+      setUnreadDividerId(unread > 0 && unread < loaded.length ? String(loaded[loaded.length - unread].id) : null);
       setMessagesError(false);
       focusComposer();
-      void markRead(id, Number(conversations.find((c) => String(c.id) === id)?.unread_count || 0) > 0);
+      void markRead(id, unread > 0);
     } catch (err) {
       // Never leave the previous conversation's messages under this title.
       setMessages([]);
@@ -917,8 +922,14 @@ export function ConversationsScreen({
                 const thisDay = dayKey(m.created_at);
                 const prevDay = i > 0 ? dayKey(messages[i - 1].created_at) : null;
                 const showDivider = thisDay !== "" && thisDay !== prevDay;
+                const showUnreadDivider = unreadDividerId !== null && String(m.id) === unreadDividerId;
                 return (
                   <React.Fragment key={String(m.id)}>
+                    {showUnreadDivider && (
+                      <div className="conv-unread-divider" role="separator" aria-label={t("unreadMessages")}>
+                        <span>{t("unreadMessages")}</span>
+                      </div>
+                    )}
                     {showDivider && (
                       <div className="msg-day" role="separator">
                         <span className="msg-day-label">{dayLabel(m.created_at, Date.now(), t, lang)}</span>

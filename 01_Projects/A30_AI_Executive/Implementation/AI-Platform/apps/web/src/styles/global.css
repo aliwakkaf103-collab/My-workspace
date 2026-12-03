@@ -1827,3 +1827,21 @@ form[data-busy] button[type="submit"] {
   line-height: 20px;
   text-align: center;
 }
+
+/* Unread-run divider inside the message list. */
+.conv-unread-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 2px;
+  color: var(--accent, var(--text));
+  font-size: 11px;
+  font-weight: 700;
+}
+.conv-unread-divider::before,
+.conv-unread-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--accent, var(--border));
+  opacity: 0.5;
+}
