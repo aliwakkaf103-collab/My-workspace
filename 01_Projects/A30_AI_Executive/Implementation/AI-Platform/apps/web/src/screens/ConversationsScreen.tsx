@@ -8,6 +8,7 @@ import { VoiceRecorderButton } from "../voice/VoiceRecorderButton";
 import { TtsPlayButton } from "../voice/TtsPlayButton";
 import { localizeDigits, relativeTime } from "./CoreScreens";
 import type { TranslationKey } from "../i18n/translations";
+import { readDraft, writeDraft, removeDraft } from "../drafts";
 import { AttachButton } from "../attachments/AttachButton";
 import { AttachmentChips } from "../attachments/AttachmentChips";
 import { MessageAttachments } from "../attachments/MessageAttachments";
@@ -252,7 +253,7 @@ export function ConversationsScreen({
   const [messages, setMessages] = useState<Row[]>([]);
   const [messagesError, setMessagesError] = useState(false);
   const [content, setContent] = useState(() => {
-    try { return localStorage.getItem("a30_conv_draft_new") || ""; } catch { return ""; }
+    return readDraft("new");
   });
   const contentRef = useRef("");
   const draftConvRef = useRef<string>("new");
@@ -409,19 +410,18 @@ export function ConversationsScreen({
     const prev = draftConvRef.current;
     try {
       const draft = contentRef.current;
-      if (draft.trim()) localStorage.setItem(`a30_conv_draft_${prev}`, draft);
-      else localStorage.removeItem(`a30_conv_draft_${prev}`);
+      writeDraft(prev, draft);
       setDraftsVersion((v) => v + 1); // re-render rows so the draft indicator updates
     } catch { /* storage unavailable: drafts simply don't persist */ }
   }
 
   function draftFor(id: string): string {
-    try { return localStorage.getItem(`a30_conv_draft_${id}`) || ""; } catch { return ""; }
+    return readDraft(id);
   }
 
   function clearDraft(...ids: (string | null)[]) {
     try {
-      ids.forEach((id) => localStorage.removeItem(`a30_conv_draft_${id || "new"}`));
+      ids.forEach((id) => removeDraft(id));
       setDraftsVersion((v) => v + 1);
     } catch { /* storage unavailable */ }
   }
@@ -1261,7 +1261,7 @@ export function ConversationsScreen({
               const hitConv = conversations.find((c) => String(c.id) === h.conversation_id);
               void draftsVersion; // re-read storage after every draft change
               let hitDraft = "";
-              try { hitDraft = (localStorage.getItem(`a30_conv_draft_${h.conversation_id}`) || "").trim(); } catch { /* unavailable */ }
+              hitDraft = readDraft(String(h.conversation_id)).trim();
               return (
                 <button key={h.conversation_id} type="button" className="conv-row conv-row-btn" onClick={() => openConversation(h.conversation_id, h.message_id)}>
                   <span className="conv-avatar" aria-hidden="true">{(h.title.trim()[0] || "?").toUpperCase()}</span>
@@ -1303,7 +1303,7 @@ export function ConversationsScreen({
                             {(() => {
                               void draftsVersion; // re-read storage after every draft change
                               let draft = "";
-                              try { draft = (localStorage.getItem(`a30_conv_draft_${id}`) || "").trim(); } catch { /* unavailable */ }
+                              draft = readDraft(id).trim();
                               if (draft) return <><span className="conv-draft-prefix">{t("draftPrefix")}</span>{draft}</>;
                               return preview ? (c.last_message_sender === "user" ? t("youPrefix") : "") + preview : "\u00a0";
                             })()}
