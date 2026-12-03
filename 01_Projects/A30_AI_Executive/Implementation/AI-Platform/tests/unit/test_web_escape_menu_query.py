@@ -12,7 +12,7 @@ TSX = (Path(__file__).resolve().parents[2] / "apps/web/src/screens/Conversations
 
 
 def test_search_input_yields_escape_to_open_row_menu() -> None:
-    anchor = 'if (e.key !== "Escape") return;'
+    anchor = 'if (!isEscapeDismiss(e)) return;'
     block = TSX[TSX.index(anchor):]
     block = block[:block.index("}}")]
     assert "if (menuId !== null) return;" in block

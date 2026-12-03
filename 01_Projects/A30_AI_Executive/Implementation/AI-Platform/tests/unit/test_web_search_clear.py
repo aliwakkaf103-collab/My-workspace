@@ -13,7 +13,7 @@ def test_search_clear_button_present():
 
 def test_escape_clears_query():
     tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
-    assert 'e.key !== "Escape"' in tsx
+    assert '!isEscapeDismiss(e)' in tsx
     assert 'setQuery("")' in tsx
 
 

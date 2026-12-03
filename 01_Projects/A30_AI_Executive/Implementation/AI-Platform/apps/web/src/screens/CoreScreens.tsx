@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
+import { isEscapeDismiss } from "../components/keys";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
@@ -135,7 +136,7 @@ export function ProjectsScreen({
                       onKeyDown={(e) => {
                         // Escape backs out of editing without saving, matching the
                         // chat surface's dismiss conventions.
-                        if (e.key === "Escape") {
+                        if (isEscapeDismiss(e)) {
                           e.preventDefault();
                           setEditingId("");
                         }
