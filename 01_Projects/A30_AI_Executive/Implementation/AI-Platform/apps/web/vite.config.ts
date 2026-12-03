@@ -8,6 +8,8 @@ export default defineConfig({
     exclude: ["**/node_modules/**", "**/dist/**", "tests/e2e/**"],
   },
   build: {
+    // Old Android WebViews (e.g. Chrome 83 on API 30 devices) cannot parse ??= / ||= / &&=; transpile for Chrome 80+.
+    target: ["chrome80", "safari13"],
     // Generate maps for PostHog upload without advertising them in served bundles.
     sourcemap: "hidden",
   },
