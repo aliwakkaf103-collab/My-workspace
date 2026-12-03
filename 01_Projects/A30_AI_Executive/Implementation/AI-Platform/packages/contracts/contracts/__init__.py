@@ -301,7 +301,9 @@ class DocumentUploadRequest(BaseModel):
     project_id: str | None = None
     filename: str = Field(min_length=1, max_length=255)
     mime_type: str = Field(min_length=1, max_length=128)
-    content_base64: str = Field(min_length=1)
+    # Pre-decode cap matching the 20 MB server limit (base64 inflates by 4/3);
+    # without it an arbitrarily large body is decoded before being rejected.
+    content_base64: str = Field(min_length=1, max_length=28_000_000)
     chunk_size: int = Field(default=800, ge=100, le=4000)
     chunk_overlap: int = Field(default=150, ge=0, le=1000)
 
