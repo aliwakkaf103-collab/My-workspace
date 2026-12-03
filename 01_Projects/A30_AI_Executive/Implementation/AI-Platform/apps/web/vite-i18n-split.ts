@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { dictChunkFiles, preloadScript, type BundleChunk } from "./src/i18n/dictPreload";
 
 // Serves each language block of src/i18n/translations.ts as its own virtual
 // module, so the app can download only the active language. translations.ts
@@ -20,6 +21,15 @@ export function sliceLanguageBlock(source: string, lang: "ar" | "en"): string {
 export function i18nSplit() {
   return {
     name: "i18n-split",
+    transformIndexHtml: {
+      order: "post" as const,
+      handler(_html: string, ctx: { bundle?: Record<string, BundleChunk> }) {
+        if (!ctx.bundle) return []; // dev server: nothing hashed to preload
+        const files = dictChunkFiles(ctx.bundle);
+        if (!files.ar && !files.en) return [];
+        return [{ tag: "script", children: preloadScript(files), injectTo: "head-prepend" as const }];
+      },
+    },
     resolveId(id: string) {
       return id in IDS ? `\0${id}` : null;
     },
