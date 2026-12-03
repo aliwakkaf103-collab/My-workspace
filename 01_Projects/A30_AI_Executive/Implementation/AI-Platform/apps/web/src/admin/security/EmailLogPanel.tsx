@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, friendlyError } from "../../api/client";
 import { Badge, Button } from "../../components/ui";
+import { statusLabel } from "../../i18n/statusLabel";
 import { useI18n } from "../../i18n/I18nContext";
 
 interface MailDelivery {
@@ -68,7 +69,7 @@ export function EmailLogPanel() {
               </td>
               <td>{m.channel}</td>
               <td>
-                <Badge>{m.status}</Badge>
+                <Badge>{statusLabel(t, m.status)}</Badge>
               </td>
               <td>{m.error || ""}</td>
             </tr>
