@@ -102,8 +102,43 @@ function ImageLightbox({ url, filename, onClose }: { url: string; filename: stri
   );
 }
 
-export function MessageAttachments({ attachments }: { attachments: AttachmentRow[] }) {
+// Document chip on a message: downloadable when it carries a chat attachment id.
+function DocAttachment({ att }: { att: AttachmentRow }) {
   const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const id = String(att.attachment_id || "");
+  const name = String(att.filename || t("attachmentDoc"));
+  if (!id) {
+    return (
+      <span className="msg-attach-doc" dir="auto">
+        <IconFile width={14} height={14} /> {name}
+      </span>
+    );
+  }
+  const download = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const blob = await apiFetchBlob(`/chat/attachments/${encodeURIComponent(id)}`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch { /* bytes unavailable: the chip stays put, no error surface for downloads */ }
+    finally { setBusy(false); }
+  };
+  return (
+    <button type="button" className="msg-attach-doc msg-attach-doc-btn" dir="auto" onClick={() => void download()} disabled={busy} aria-label={name} title={name}>
+      <IconFile width={14} height={14} /> {name}
+    </button>
+  );
+}
+
+export function MessageAttachments({ attachments }: { attachments: AttachmentRow[] }) {
   const items = attachments.filter((a) => a && (a.type === "image" || a.type === "document" || a.type === "file"));
   if (!items.length) return null;
   return (
@@ -112,9 +147,7 @@ export function MessageAttachments({ attachments }: { attachments: AttachmentRow
         a.type === "image" ? (
           <ImageAttachment key={String(a.attachment_id || i)} att={a} />
         ) : (
-          <span key={String(a.document_id || a.attachment_id || i)} className="msg-attach-doc" dir="auto">
-            <IconFile width={14} height={14} /> {String(a.filename || t("attachmentDoc"))}
-          </span>
+          <DocAttachment key={String(a.document_id || a.attachment_id || i)} att={a} />
         ),
       )}
     </div>
