@@ -21,9 +21,10 @@ export function VoiceRecorderButton({
   onText: (text: string) => void;
   onError?: (message: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [supported] = useState(() => voiceInputSupported());
   const [phase, setPhase] = useState<Phase>("idle");
+  const [elapsed, setElapsed] = useState(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
@@ -34,6 +35,17 @@ export function VoiceRecorderButton({
   }, []);
 
   useEffect(() => stopTracks, [stopTracks]);
+
+  // Elapsed-time feedback while recording (resets the moment recording stops).
+  useEffect(() => {
+    if (phase !== "recording") {
+      setElapsed(0);
+      return undefined;
+    }
+    const started = Date.now();
+    const id = window.setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 500);
+    return () => window.clearInterval(id);
+  }, [phase]);
 
   const stop = useCallback(() => {
     const recorder = recorderRef.current;
@@ -95,6 +107,11 @@ export function VoiceRecorderButton({
       title={phase === "recording" ? t("voiceStop") : t("voiceRecord")}
     >
       {phase === "transcribing" ? <span className="voice-spinner" aria-hidden>…</span> : phase === "recording" ? <IconStop width={18} height={18} /> : <IconMic width={18} height={18} />}
+      {phase === "recording" && (
+        <span className="voice-mic-timer" dir="ltr" aria-hidden>
+          {`${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`.replace(/\d/g, (d) => (lang === "ar" ? "٠١٢٣٤٥٦٧٨٩"[Number(d)] : d))}
+        </span>
+      )}
       {busy && <span className="sr-only">{phase === "recording" ? t("voiceStop") : t("voiceTranscribing")}</span>}
     </button>
   );
