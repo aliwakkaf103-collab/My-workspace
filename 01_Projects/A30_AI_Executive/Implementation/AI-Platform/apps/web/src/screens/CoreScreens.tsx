@@ -563,6 +563,30 @@ export function TasksScreen({
   );
 }
 
+const AGENT_COMPLEXITY_KEYS: Record<string, TranslationKey> = {
+  low: "complexityLow",
+  medium: "complexityMedium",
+  high: "complexityHigh",
+};
+
+const AGENT_STATE_KEYS: Record<string, TranslationKey> = {
+  queued: "statusQueued",
+  running: "statusRunning",
+  waiting: "stateWaiting",
+  degraded: "stateDegraded",
+  stopping: "stateStopping",
+  stopped: "stateStopped",
+  failed: "statusFailed",
+  completed: "statusCompleted",
+};
+
+// Backend enums arrive in English; map known values to localized labels and
+// fall back to the raw value for anything new so nothing renders blank.
+function agentEnumLabel(value: unknown, keys: Record<string, TranslationKey>, t: (key: TranslationKey) => string): string {
+  const key = keys[String(value)];
+  return key ? t(key) : String(value ?? "");
+}
+
 export function AgentsScreen({
   catalog,
   instances,
@@ -570,7 +594,7 @@ export function AgentsScreen({
   catalog: Record<string, unknown>[];
   instances: Record<string, unknown>[];
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <Card title={t("navAgents")}>
@@ -580,17 +604,17 @@ export function AgentsScreen({
               <strong dir="auto">{String(ag.name_ar || ag.agent_key)}</strong>
               <p style={{ fontSize: 13, color: "var(--text-secondary)" }} dir="auto">{String(ag.responsibility)}</p>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <Badge>max ${String(ag.max_cost_usd)}</Badge>
-                <Badge>{String(ag.default_complexity)}</Badge>
+                <Badge>{t("agentMaxCost").replace("{n}", String(ag.max_cost_usd))}</Badge>
+                <Badge>{agentEnumLabel(ag.default_complexity, AGENT_COMPLEXITY_KEYS, t)}</Badge>
               </div>
             </div>
           ))}
         </div>
       </Card>
-      <Card title={`Running Instances (${instances.length})`}>
+      <Card title={t("runningInstances").replace("{n}", localizeDigits(instances.length, lang))}>
         {instances.length === 0 ? <p className="muted-text">{t("emptyInstances")}</p> : instances.map((inst) => (
           <div key={String(inst.id)} style={{ padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
-            <Badge>{String(inst.state)}</Badge> <span dir="ltr">{String(inst.id).slice(0, 8)}</span>
+            <Badge>{agentEnumLabel(inst.state, AGENT_STATE_KEYS, t)}</Badge> <span dir="ltr">{String(inst.id).slice(0, 8)}</span>
           </div>
         ))}
       </Card>
