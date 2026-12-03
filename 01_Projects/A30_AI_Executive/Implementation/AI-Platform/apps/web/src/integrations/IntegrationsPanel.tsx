@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { apiFetch, friendlyError } from "../api/client";
-import { Badge, Button } from "../components/ui";
+import { Badge, Button, ConfirmDialog } from "../components/ui";
 import { statusLabel } from "../i18n/statusLabel";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -21,10 +21,9 @@ export function IntegrationsPanel({
   const { t } = useI18n();
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ id: string; action: "revoke" | "disconnect" } | null>(null);
 
   const act = async (integrationId: string, action: "revoke" | "disconnect") => {
-    const label = action === "revoke" ? t("integrationRevoke") : t("integrationDisconnect");
-    if (!window.confirm(t("integrationConfirm").replace("{action}", label))) return;
     setBusyId(integrationId);
     setError(null);
     try {
@@ -55,10 +54,10 @@ export function IntegrationsPanel({
               {i.status ? <Badge>{statusLabel(t, i.status)}</Badge> : null}
             </span>
             <span style={{ display: "flex", gap: 6 }}>
-              <Button variant="secondary" disabled={busyId === id} onClick={() => void act(id, "revoke")}>
+              <Button variant="secondary" disabled={busyId === id} onClick={() => setPending({ id, action: "revoke" })}>
                 {t("integrationRevoke")}
               </Button>
-              <Button variant="danger" disabled={busyId === id} onClick={() => void act(id, "disconnect")}>
+              <Button variant="danger" disabled={busyId === id} onClick={() => setPending({ id, action: "disconnect" })}>
                 {t("integrationDisconnect")}
               </Button>
             </span>
@@ -66,6 +65,21 @@ export function IntegrationsPanel({
         );
       })}
       {error ? <p role="alert">{error}</p> : null}
+      {/* Same in-app confirm as the rest of the app (focus trap, themed, RTL);
+          window.confirm blocked the tab and escaped the app's direction/theme. */}
+      <ConfirmDialog
+        open={pending !== null}
+        title={t("confirmSensitiveTitle")}
+        message={pending ? t("integrationConfirm").replace("{action}", pending.action === "revoke" ? t("integrationRevoke") : t("integrationDisconnect")) : ""}
+        confirmLabel={t("confirm")}
+        cancelLabel={t("cancel")}
+        onCancel={() => setPending(null)}
+        onConfirm={() => {
+          const p = pending;
+          setPending(null);
+          if (p) void act(p.id, p.action);
+        }}
+      />
     </div>
   );
 }
