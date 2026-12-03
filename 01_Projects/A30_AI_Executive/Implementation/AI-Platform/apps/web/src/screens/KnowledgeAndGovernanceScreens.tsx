@@ -305,6 +305,7 @@ export function ToolsAndApprovalsScreen({
         ))}
       </Card>
       <Card title={t("navToolsApprovals")}>
+        {tools.length === 0 && <p className="muted-text">{t("emptyTools")}</p>}
         <div className="grid-cards">
           {tools.map((tl) => (
             <div key={String(tl.name)} style={{ background: "var(--bg-elevated)", padding: 12, borderRadius: 8 }}>
