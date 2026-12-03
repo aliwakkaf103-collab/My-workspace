@@ -341,20 +341,20 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       <Card>
         <SectionHeader title={t("socIncidentsTitle")} />
         <form onSubmit={guardedSubmit("soc:handleCorrelateIncident:4", handleCorrelateIncident)} style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-          <input className="input" value={incidentTitle} onChange={(e) => setIncidentTitle(e.target.value)} placeholder={t("socIncidentTitlePlaceholder")} style={{ flex: 1 }} />
+          <input className="input" aria-label={t("socIncidentTitleLabel")} value={incidentTitle} onChange={(e) => setIncidentTitle(e.target.value)} placeholder={t("socIncidentTitlePlaceholder")} style={{ flex: 1 }} />
           <Button type="submit">{t("socRunCorrelation")}</Button>
         </form>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
-          <select className="input" value={responseAction} onChange={(e) => setResponseAction(e.target.value)}>
+          <select className="input" aria-label={t("socResponseActionLabel")} value={responseAction} onChange={(e) => setResponseAction(e.target.value)}>
             <option value="revoke_session">revoke_session</option>
             <option value="block_ip">block_ip</option>
             <option value="rotate_credential">rotate_credential</option>
             <option value="isolate_workload">isolate_workload</option>
             <option value="notify_soc">notify_soc</option>
           </select>
-          <input className="input" value={responseTarget} onChange={(e) => setResponseTarget(e.target.value)} placeholder={t("socResponseTarget")} />
-          <input className="input" value={responseReason} onChange={(e) => setResponseReason(e.target.value)} placeholder={t("socResponseReason")} />
+          <input className="input" aria-label={t("socResponseTarget")} value={responseTarget} onChange={(e) => setResponseTarget(e.target.value)} placeholder={t("socResponseTarget")} />
+          <input className="input" aria-label={t("socResponseReason")} value={responseReason} onChange={(e) => setResponseReason(e.target.value)} placeholder={t("socResponseReason")} />
           {lastResponseId && (
             <Button variant="primary" onClick={handleExecuteResponse}>{t("socExecuteApproved")}</Button>
           )}
