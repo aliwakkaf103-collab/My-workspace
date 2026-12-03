@@ -628,18 +628,36 @@ export function ConversationsScreen({
     if (files.length && projectId && !sending) addAttachmentFiles(files);
   }
 
-  // Ctrl/Cmd+K jumps to the conversation search box from anywhere in the screen.
+  // Keyboard shortcuts: Ctrl/Cmd+K jumps to search; "n" starts a new chat when
+  // focus is not in a text field (Gmail-style).
   useEffect(() => {
+    function inTextField(el: EventTarget | null): boolean {
+      const node = el as HTMLElement | null;
+      if (!node || !node.tagName) return false;
+      const tag = node.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || node.isContentEditable;
+    }
     function onSearchShortcut(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setView("list");
         requestAnimationFrame(() => searchInputRef.current?.focus());
+        return;
+      }
+      if (e.key.toLowerCase() === "n" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !inTextField(e.target)) {
+        if (!projectId) return;
+        e.preventDefault();
+        if (onNewChatRequest) onNewChatRequest();
+        else {
+          startDraft();
+          setView("chat");
+        }
       }
     }
     window.addEventListener("keydown", onSearchShortcut);
     return () => window.removeEventListener("keydown", onSearchShortcut);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, onNewChatRequest]);
 
   // Long bubbles collapse to a few lines with a show more/less toggle.
   const LONG_MSG_CHARS = 600;
