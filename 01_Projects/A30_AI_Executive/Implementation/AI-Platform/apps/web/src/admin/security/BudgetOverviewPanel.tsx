@@ -82,6 +82,7 @@ export function BudgetOverviewPanel() {
         </Button>
       </header>
       {error ? <p role="alert">{error}</p> : null}
+      {!error && !loading && byAgent.length === 0 ? <p>{t("budgetAgentsEmpty")}</p> : null}
       {budget ? (
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
           <div>
