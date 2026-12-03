@@ -533,6 +533,19 @@ CREATE TABLE IF NOT EXISTS plan_gates (
     UNIQUE (parent_task_id)
 );
 
+CREATE TABLE IF NOT EXISTS task_templates (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    created_by TEXT NOT NULL REFERENCES users(id),
+    name TEXT NOT NULL,
+    title TEXT NOT NULL,
+    task_type TEXT NOT NULL DEFAULT 'general',
+    priority INTEGER NOT NULL DEFAULT 3 CHECK (priority BETWEEN 1 AND 5),
+    input TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    UNIQUE (tenant_id, name)
+);
+
 CREATE TABLE IF NOT EXISTS oauth_states (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL REFERENCES tenants(id),

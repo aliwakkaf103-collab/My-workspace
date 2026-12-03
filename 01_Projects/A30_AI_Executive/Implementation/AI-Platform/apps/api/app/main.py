@@ -159,6 +159,8 @@ from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest
 from app.skill_versions import register as register_skill_versions, snapshot_skill
 from app.notification_prefs import register_notification_prefs
 from app.contacts_tags import register_contact_tags
+from app.memory_versions import register_memory_versions
+from app.task_templates import register_task_templates
 from app.documents_tags import register_document_tags
 from worker.skill_foundry import coded_errors
 from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
@@ -1512,7 +1514,21 @@ def list_invites(request: Request, ctx: TenantContext = Depends(require_tier("su
         rows = conn.execute(
             "SELECT id, note, max_uses, uses, expires_at, revoked_at, created_at, access_tier FROM invite_codes ORDER BY created_at DESC LIMIT 100"
         ).fetchall()
-    return ok_response(request, {"items": [dict(r) for r in rows], "next_cursor": None})
+    items = []
+    now_iso = utc_now()
+    for r in rows:
+        d = dict(r)
+        # P26: derived status so the UI can show why a code is dead.
+        if d.get("revoked_at"):
+            d["status"] = "revoked"
+        elif d.get("expires_at") and str(d["expires_at"]) <= now_iso:
+            d["status"] = "expired"
+        elif int(d.get("uses") or 0) >= int(d.get("max_uses") or 1):
+            d["status"] = "used_up"
+        else:
+            d["status"] = "active"
+        items.append(d)
+    return ok_response(request, {"items": items, "next_cursor": None})
 
 
 @app.post("/api/v1/admin/invites/{invite_id}/revoke", summary="Revoke an invite code (owner only)", tags=["Admin"])
@@ -1521,7 +1537,25 @@ def revoke_invite(request: Request, invite_id: str, ctx: TenantContext = Depends
     with db_session(tenant_id=ctx.tenant_id) as conn:
         _require_owner_allowlist(conn, ctx.user_id)
         now = utc_now()
+        existing = conn.execute("SELECT id, revoked_at FROM invite_codes WHERE id = ?", (invite_id,)).fetchone()
+        if not existing:
+            raise ApiError(404, "NOT_FOUND", "Invite not found")
+        if existing["revoked_at"]:
+            # Already revoked: idempotent, no second audit event.
+            return ok_response(request, {"id": invite_id, "revoked_at": str(existing["revoked_at"])})
         conn.execute("UPDATE invite_codes SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", (now, invite_id))
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="invite.revoked",
+            resource_type="invite_code",
+            resource_id=invite_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
     return ok_response(request, {"id": invite_id, "revoked_at": now})
 
 
@@ -4781,6 +4815,8 @@ def list_skill_runs(request: Request, skill_id: str, ctx: TenantContext = Depend
 register_skill_versions(app)
 register_notification_prefs(app)
 register_contact_tags(app)
+register_memory_versions(app)
+register_task_templates(app)
 register_document_tags(app)
 
 
