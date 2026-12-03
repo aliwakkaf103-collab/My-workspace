@@ -540,7 +540,12 @@ export function ConversationsScreen({
     }
   }
 
+  // Bumped on every open/retry so a slow response for a conversation the user
+  // already left cannot overwrite the one now on screen.
+  const openSeqRef = useRef(0);
+
   async function openConversation(id: string, targetMessageId: string | null = null) {
+    const seq = ++openSeqRef.current;
     setError(null);
     // Opening a conversation always lands on the latest message (unless a
     // search match targets a specific one); only later arrivals keep place.
@@ -554,6 +559,7 @@ export function ConversationsScreen({
     try {
       const unread = Number(conversations.find((c) => String(c.id) === id)?.unread_count || 0);
       const loaded = await loadMessages(id);
+      if (seq !== openSeqRef.current) return;
       setMessages(loaded);
       // Mark where the unread run starts (only when it begins inside the loaded window).
       setUnreadDividerId(unread > 0 && unread < loaded.length ? String(loaded[loaded.length - unread].id) : null);
@@ -562,6 +568,7 @@ export function ConversationsScreen({
       focusComposer();
       void markRead(id, unread > 0);
     } catch (err) {
+      if (seq !== openSeqRef.current) return;
       // Never leave the previous conversation's messages under this title.
       setMessages([]);
       setMessagesError(true);
@@ -572,11 +579,15 @@ export function ConversationsScreen({
   // Retry after a failed message load (transient network/API blips).
   async function retryMessages() {
     if (!selectedId) return;
+    const seq = ++openSeqRef.current;
     setMessagesError(false);
     setError(null);
     try {
-      setMessages(await loadMessages(selectedId));
+      const loaded = await loadMessages(selectedId);
+      if (seq !== openSeqRef.current) return;
+      setMessages(loaded);
     } catch (err) {
+      if (seq !== openSeqRef.current) return;
       setMessages([]);
       setMessagesError(true);
       setError(friendlyError(err));
