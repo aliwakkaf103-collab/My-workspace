@@ -7,9 +7,11 @@ import type { PendingAttachment } from "./attachmentsApi";
 export function AttachmentChips({
   items,
   onRemove,
+  onRetry,
 }: {
   items: PendingAttachment[];
   onRemove: (localId: string) => void;
+  onRetry?: (localId: string) => void;
 }) {
   const { t } = useI18n();
   if (!items.length) return null;
@@ -26,7 +28,16 @@ export function AttachmentChips({
             {a.filename}
           </span>
           {a.status === "uploading" && <span className="attach-status">{t("attachmentUploading")}</span>}
-          {a.status === "error" && <span className="attach-status attach-status-error">{t("attachmentFailed")}</span>}
+          {a.status === "error" && (
+            <>
+              <span className="attach-status attach-status-error">{t("attachmentFailed")}</span>
+              {onRetry && (
+                <button type="button" className="attach-retry" onClick={() => onRetry(a.localId)}>
+                  {t("retry")}
+                </button>
+              )}
+            </>
+          )}
           <button
             type="button"
             className="attach-remove"

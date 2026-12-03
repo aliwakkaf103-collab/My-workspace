@@ -780,18 +780,31 @@ export function ConversationsScreen({
         size_bytes: file.size,
         status: "uploading",
         previewUrl: kind === "image" ? URL.createObjectURL(file) : undefined,
+        file,
       };
       setPendingAtts((prev) => [...prev, pending]);
-      const upload = kind === "image"
-        ? uploadChatImage(file).then((r) => ({ attachment_id: r.attachment_id, mime_type: r.mime_type }))
-        : uploadDocumentAttachment(projectId, file).then((r) => ({ document_id: r.document_id }));
-      upload
-        .then((ids) => updatePending(localId, { ...ids, status: "ready" }))
-        .catch((err) => {
-          updatePending(localId, { status: "error" });
-          setError(err instanceof Error && err.message === "image_too_large" ? t("attachmentTooLarge") : friendlyError(err));
-        });
+      uploadPending(pending);
     }
+  }
+
+  function uploadPending(p: PendingAttachment) {
+    if (!p.file) return;
+    const upload = p.kind === "image"
+      ? uploadChatImage(p.file).then((r) => ({ attachment_id: r.attachment_id, mime_type: r.mime_type }))
+      : uploadDocumentAttachment(projectId, p.file).then((r) => ({ document_id: r.document_id }));
+    upload
+      .then((ids) => updatePending(p.localId, { ...ids, status: "ready" }))
+      .catch((err) => {
+        updatePending(p.localId, { status: "error" });
+        setError(err instanceof Error && err.message === "image_too_large" ? t("attachmentTooLarge") : friendlyError(err));
+      });
+  }
+
+  function retryPending(localId: string) {
+    const p = pendingAtts.find((x) => x.localId === localId);
+    if (!p || p.status !== "error") return;
+    updatePending(localId, { status: "uploading" });
+    uploadPending(p);
   }
 
   async function handleSend(e: React.FormEvent) {
@@ -1107,7 +1120,7 @@ export function ConversationsScreen({
               {newBelow ? t("newMessagesBelow") : t("scrollToLatest")} ↓
             </button>
           )}
-          <AttachmentChips items={pendingAtts} onRemove={removePending} />
+          <AttachmentChips items={pendingAtts} onRemove={removePending} onRetry={retryPending} />
           <form onSubmit={guardedSubmit("conv:handleSend:2", handleSend)} className="conv-composer">
             <AttachButton disabled={!projectId || sending} onFiles={addAttachmentFiles} />
             <VoiceRecorderButton

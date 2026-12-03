@@ -1364,6 +1364,21 @@ a {
   opacity: 0.6;
   padding: 0;
 }
+.attach-retry {
+  border: 1px solid var(--danger, #c0392b);
+  color: var(--danger, #c0392b);
+  background: transparent;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.attach-retry:hover {
+  background: var(--danger, #c0392b);
+  color: #fff;
+}
+
 .attach-remove:hover {
   opacity: 1;
 }
