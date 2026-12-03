@@ -119,6 +119,7 @@ from app.security_headers_mw import SecurityHeadersMiddleware
 from app.rate_limit import (
     api_rate_limiter,
     auth_rate_limiter,
+    login_email_limiter,
     password_reset_confirm_limiter,
     password_reset_request_limiter,
 )
@@ -603,8 +604,15 @@ def register_account(request: Request, background_tasks: BackgroundTasks, body: 
 
 @app.post("/api/v1/auth/session", summary="Login and create session", tags=["Auth"])
 def create_session(request: Request, body: SessionCreateRequest):
+    email = body.email.strip().lower()
+    email_ok, email_retry_after = login_email_limiter.allow(f"login-email:{email}")
+    if not email_ok:
+        metrics.inc("login_email_rate_limited_total")
+        resp = error_response(request, status_code=429, code="RATE_LIMITED", message="Too many login attempts for this email")
+        resp.headers["Retry-After"] = str(email_retry_after)
+        return resp
     with db_session() as conn:
-        user = conn.execute("SELECT * FROM users WHERE email = ?", (body.email.strip().lower(),)).fetchone()
+        user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
         if not user or user["status"] != "active" or not verify_password(body.password, user["password_hash"]):
             raise ApiError(401, "UNAUTHENTICATED", "Invalid credentials")
         if not email_allowed(user["email"]) and not user["invited"]:
