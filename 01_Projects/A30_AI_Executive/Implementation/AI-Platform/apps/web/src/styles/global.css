@@ -1505,3 +1505,12 @@ form[data-busy] button[type="submit"] {
   opacity: 0.6;
   pointer-events: none;
 }
+
+/* Composer polish: auto-growing textarea */
+.conv-input {
+  resize: none;
+  min-height: 40px;
+  max-height: 132px;
+  overflow-y: auto;
+  line-height: 1.45;
+}

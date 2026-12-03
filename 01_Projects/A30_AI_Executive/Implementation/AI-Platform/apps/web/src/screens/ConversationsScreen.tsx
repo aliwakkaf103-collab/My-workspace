@@ -111,6 +111,7 @@ export function ConversationsScreen({
   const [searching, setSearching] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
   const startDraft = useCallback(() => {
@@ -213,6 +214,20 @@ export function ConversationsScreen({
     if (openRequest) void openConversation(openRequest.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openRequest?.key]);
+
+  // Auto-grow the composer up to ~6 lines, then let it scroll internally.
+  // Empty content clears the inline height: a wrapped placeholder inflates
+  // scrollHeight, which would leave the composer stuck tall after sending.
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    if (!content) {
+      el.style.height = "";
+      return;
+    }
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+  }, [content]);
 
   // After messages render: jump to the matched message from search, else to the latest message.
   useEffect(() => {
@@ -439,7 +454,25 @@ export function ConversationsScreen({
               }}
               onError={(message) => setError(message)}
             />
-            <input className="input" dir="auto" aria-label={t("messagePlaceholder")} value={content} onChange={(e) => setContent(e.target.value)} placeholder={t("messagePlaceholder")} disabled={!projectId || sending} />
+            <textarea
+              ref={composerRef}
+              className="input conv-input"
+              dir="auto"
+              aria-label={t("messagePlaceholder")}
+              rows={1}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter sends; Shift+Enter inserts a newline.
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder={t("messagePlaceholder")}
+              title={t("composerHint")}
+              disabled={!projectId || sending}
+            />
             <Button type="submit" disabled={!projectId || sending || (!content.trim() && !pendingAtts.some((p) => p.status === "ready")) || pendingAtts.some((p) => p.status === "uploading")}>{t("send")}</Button>
           </form>
         </section>
