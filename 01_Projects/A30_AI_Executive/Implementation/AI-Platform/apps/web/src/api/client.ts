@@ -147,6 +147,32 @@ export function getCookie(name: string): string {
   return match ? decodeURIComponent(match[2]) : "";
 }
 
+// W12: session hint for boot gating. The API mirrors every ai_access_token
+// set/clear onto this JS-readable cookie (apps/api/app/session_hint_mw.py), so
+// a browser that never logged in sends zero authenticated boot requests
+// instead of three that all 401. The hint is a UX optimization, never a
+// security boundary: the server stays authoritative, and a stale hint costs
+// one 401 cycle that clears it. Stored Bearer tokens also count, because the
+// localStorage fallback path can hold a session without any cookies.
+const SESSION_HINT_COOKIE = "a30_session_hint";
+
+export function hasSessionHint(): boolean {
+  try {
+    if (getCookie(SESSION_HINT_COOKIE)) return true;
+    return Boolean(getStoredAccessToken() || getStoredRefreshToken());
+  } catch {
+    return false;
+  }
+}
+
+export function clearSessionHint(): void {
+  try {
+    document.cookie = `${SESSION_HINT_COOKIE}=; Max-Age=0; Path=/`;
+  } catch {
+    // Ignore: nothing readable to clear.
+  }
+}
+
 function getPostHogHeaders(): Record<string, string> {
   if (typeof window === "undefined") return {};
   const distinctId = window.posthog?.get_distinct_id?.();
