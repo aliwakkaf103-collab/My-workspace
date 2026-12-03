@@ -205,7 +205,7 @@ export function SkillFoundryPanel({ skills, onReload }: { skills: Record<string,
         <fieldset style={{ border: 0, padding: 0 }}>
           <legend>{t("sfTools")}</legend>
           {SAFE_TOOLS.map((tool) => (
-            <label key={tool} style={{ marginInlineEnd: 12 }}>
+            <label key={tool} className="sf-tool-row" style={{ marginInlineEnd: 12 }}>
               <input type="checkbox" checked={tools.includes(tool)} onChange={(e) => setTools(e.target.checked ? [...tools, tool] : tools.filter((x) => x !== tool))} /> <span dir="ltr">{tool}</span>
             </label>
           ))}
