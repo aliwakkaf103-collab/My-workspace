@@ -5,7 +5,7 @@ from typing import Any
 from uuid import uuid4
 
 from app.db import DBConnection
-from app.helpers import parse_json_field, record_audit_event, utc_now
+from app.helpers import is_past, parse_json_field, record_audit_event, utc_now
 
 INCIDENT_STATES = ("detected", "triaged", "investigating", "contained", "resolved", "closed")
 
@@ -26,7 +26,7 @@ def assert_asset_authorized(conn: DBConnection, *, tenant_id: str, asset_id: str
     if not str(row["authorization_proof"]).strip():
         raise AssetAuthorizationError("Asset lacks documented authorization proof")
     now = utc_now()
-    if str(row["authorized_until"]) < now:
+    if is_past(row["authorized_until"]):
         conn.execute(
             "UPDATE authorized_assets SET status = 'expired', updated_at = ? WHERE id = ? AND tenant_id = ?",
             (now, asset_id, tenant_id),
@@ -111,7 +111,8 @@ def correlate_incident(
     evidence_ids = [str(e["id"]) for e in events]
     timeline = [
         {
-            "occurred_at": e["occurred_at"],
+            # PostgreSQL returns TIMESTAMPTZ as datetime (SQLite returns text); json.dumps cannot take it.
+            "occurred_at": e["occurred_at"].isoformat() if hasattr(e["occurred_at"], "isoformat") else e["occurred_at"],
             "event_id": str(e["id"]),
             "event_type": e["event_type"],
             "mitre": f"{e['mitre_tactic']} / {e['mitre_technique']}",
@@ -143,7 +144,7 @@ def correlate_incident(
             max_sev,
             summary,
             json.dumps(evidence_ids),
-            json.dumps(timeline, ensure_ascii=False),
+            json.dumps(timeline, ensure_ascii=False, default=str),
             json.dumps(response_plan, ensure_ascii=False),
             exec_brief,
             now,
