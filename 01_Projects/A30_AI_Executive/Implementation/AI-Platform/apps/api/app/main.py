@@ -1556,18 +1556,18 @@ def _clean_contact_email(value: str | None) -> str | None:
 
 
 @app.get("/api/v1/contacts", summary="List the caller's contacts", tags=["Contacts"])
-def list_contacts(request: Request, q: str | None = None, ctx: TenantContext = Depends(get_current_context)):
+def list_contacts(request: Request, q: str | None = None, limit: int = Query(default=500, ge=1, le=500), ctx: TenantContext = Depends(get_current_context)):
     with db_session() as conn:
         conn.set_user_context(ctx.user_id)
         if q:
             escaped = q.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             like = "%" + escaped + "%"
             rows = conn.execute(
-                "SELECT * FROM contacts WHERE user_id = ? AND (lower(name) LIKE ? ESCAPE '\\' OR lower(coalesce(email,'')) LIKE ? ESCAPE '\\') ORDER BY lower(name)",
-                (ctx.user_id, like, like),
+                "SELECT * FROM contacts WHERE user_id = ? AND (lower(name) LIKE ? ESCAPE '\\' OR lower(coalesce(email,'')) LIKE ? ESCAPE '\\') ORDER BY lower(name) LIMIT ?",
+                (ctx.user_id, like, like, limit),
             ).fetchall()
         else:
-            rows = conn.execute("SELECT * FROM contacts WHERE user_id = ? ORDER BY lower(name)", (ctx.user_id,)).fetchall()
+            rows = conn.execute("SELECT * FROM contacts WHERE user_id = ? ORDER BY lower(name) LIMIT ?", (ctx.user_id, limit)).fetchall()
     return ok_response(request, {"items": [_contact_row(r) for r in rows], "next_cursor": None})
 
 
