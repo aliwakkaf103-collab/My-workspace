@@ -622,7 +622,7 @@ export function AuditAndAdminScreens({
             style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
           >
             <input className="input" aria-label={t("inviteNotePlaceholder")} style={{ flex: "1 1 180px" }} value={inviteNote} onChange={(e) => setInviteNote(e.target.value)} placeholder={t("inviteNotePlaceholder")} />
-            <input className="input" aria-label={t("inviteMaxUses")} style={{ flex: "0 0 110px" }} type="number" min={1} max={100} value={inviteMaxUses} onChange={(e) => setInviteMaxUses(Math.max(1, Number(e.target.value) || 1))} placeholder={t("inviteMaxUses")} />
+            <input className="input" aria-label={t("inviteMaxUses")} style={{ flex: "0 0 110px" }} type="number" min={1} max={100} value={inviteMaxUses} onChange={(e) => setInviteMaxUses(Math.min(100, Math.max(1, Number(e.target.value) || 1)))} placeholder={t("inviteMaxUses")} />
             <Button type="submit">{t("create")}</Button>
           </form>
           {invites.length === 0 ? <p className="muted-text">{t("emptyInvites")}</p> : invites.map((inv) => (
