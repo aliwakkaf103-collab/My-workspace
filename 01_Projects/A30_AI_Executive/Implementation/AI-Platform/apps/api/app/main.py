@@ -158,6 +158,7 @@ from worker.agents import AGENT_CATALOG
 from app.services.agent_presets import PresetCloneRequest, list_presets, preset_default_name, preset_definition_fields
 from app.services.plan_subtasks import create_subtasks_from_plan
 from app.services.planner import build_execution_plan
+from app.services.task_tree import register_task_tree_routes
 from providers.embeddings import EmbeddingProviderError, cosine_similarity, get_embedding_provider
 from providers.llm import LLMMessage
 from providers.router import ModelRouter
@@ -193,6 +194,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.openapi = lambda: build_openapi_schema(app)  # type: ignore[method-assign]
+register_task_tree_routes(app)
 
 if posthog_client is not None and PosthogASGIMiddleware is not None:
     app.add_middleware(PosthogASGIMiddleware, client=posthog_client)
