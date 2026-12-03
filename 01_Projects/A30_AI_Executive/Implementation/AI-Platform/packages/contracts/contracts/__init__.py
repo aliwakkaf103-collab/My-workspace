@@ -603,3 +603,11 @@ class MemoryBulkDecideResponse(BaseModel):
     decided: list[str]
     skipped: list[MemoryBulkDecideSkipped]
     reviewed_at: str
+
+
+class DailyDigestResponse(BaseModel):
+    created: bool
+    digest_date: str
+    reason: str | None = None
+    tasks_completed: int | None = None
+    approvals_pending: int | None = None
