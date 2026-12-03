@@ -14,7 +14,8 @@ def test_draft_storage_keyed_per_conversation():
 def test_draft_saved_and_restored_on_switch():
     tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
     assert "localStorage.setItem(`a30_conv_draft_${prev}`, draft)" in tsx
-    assert 'localStorage.getItem(`a30_conv_draft_${next}`)' in tsx
+    assert "setContent(draftFor(next))" in tsx
+    assert 'localStorage.getItem(`a30_conv_draft_${id}`)' in tsx
     assert '|| "new"' in tsx  # the unsaved new-chat draft has its own key
 
 
