@@ -4,6 +4,7 @@ import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
+import { projectFormError } from "./projectForm";
 import { RISK_KEYS } from "./KnowledgeAndGovernanceScreens";
 
 export function ProjectsScreen({
@@ -32,8 +33,9 @@ export function ProjectsScreen({
     setError(null);
     setSuccess(null);
     const normalizedKey = key.trim().toLowerCase();
-    if (!/^[a-z0-9_-]{2,64}$/.test(normalizedKey)) {
-      setError(t("projectKeyInvalid"));
+    const formError = projectFormError(name, normalizedKey);
+    if (formError) {
+      setError(t(formError));
       return;
     }
     try {
@@ -63,9 +65,14 @@ export function ProjectsScreen({
 
   async function saveProject(e: React.FormEvent) {
     e.preventDefault();
-    if (!editingId || !editName.trim()) return;
+    if (!editingId) return;
     setError(null);
     setSuccess(null);
+    const formError = projectFormError(editName);
+    if (formError) {
+      setError(t(formError));
+      return;
+    }
     try {
       await apiFetch(`/projects/${editingId}`, {
         method: "PATCH",
