@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { ATTACH_ACCEPT, precheckFile, resolveDocMime, uploadDocumentAttachment } from "../attachments/attachmentsApi";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/ui";
@@ -173,21 +174,21 @@ export function KnowledgeScreen({
   async function uploadFile(file: File) {
     if (!projectId) return;
     setError(null);
+    // Same checks as the chat attachment path: supported type (extension
+    // fallback for empty browser MIME), not empty, within the 20 MB cap.
+    if (!resolveDocMime(file)) {
+      setFailedUpload(null);
+      setError(t("attachmentUnsupported"));
+      return;
+    }
+    const precheck = precheckFile(file, "document");
+    if (precheck) {
+      setFailedUpload(null);
+      setError(t(precheck === "empty" ? "attachmentEmpty" : "attachmentTooLarge"));
+      return;
+    }
     try {
-      const buf = await file.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      const b64 = btoa(bin);
-      await apiFetch("/documents/upload", {
-        method: "POST",
-        body: JSON.stringify({
-          project_id: projectId,
-          filename: file.name,
-          mime_type: file.type || "text/plain",
-          content_base64: b64,
-        }),
-      });
+      await uploadDocumentAttachment(projectId, file);
       setFailedUpload(null);
       setSearchFailed(false);
       await onReload();
@@ -234,7 +235,7 @@ export function KnowledgeScreen({
       <Card title={t("navKnowledge")}>
         <div style={{ marginBottom: 14 }}>
           <label style={{ display: "block", marginBottom: 6 }}>{t("uploadDocTitle")}</label>
-          <input type="file" aria-label={t("uploadDocTitle")} onChange={handleFileUpload} disabled={!projectId} />
+          <input type="file" aria-label={t("uploadDocTitle")} accept={ATTACH_ACCEPT} onChange={handleFileUpload} disabled={!projectId} />
         </div>
         <form onSubmit={guardedSubmit("kg:handleSearch:2", handleSearch)} style={{ display: "flex", gap: 8, marginBottom: 14 }}>
           <input className="input" aria-label={t("search")} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} disabled={!projectId} />
