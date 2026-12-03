@@ -599,8 +599,16 @@ export function TasksScreen({
         onCancel={() => setCancelTarget(null)}
         onConfirm={async () => {
           if (cancelTarget) {
-            await apiFetch(`/tasks/${cancelTarget}/cancel`, { method: "POST", body: JSON.stringify({ reason: "user_cancelled" }) });
+            const target = cancelTarget;
+            // Close first so a failure does not leave the dialog stuck open and
+            // the rejection unhandled; surface the error in the page banner.
             setCancelTarget(null);
+            setError(null);
+            try {
+              await apiFetch(`/tasks/${target}/cancel`, { method: "POST", body: JSON.stringify({ reason: "user_cancelled" }) });
+            } catch (err) {
+              setError(friendlyError(err));
+            }
             await onReload();
           }
         }}
