@@ -3,6 +3,7 @@ import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card, EmptyState, SkeletonList } from "../components/ui";
 import { statusLabel } from "../i18n/statusLabel";
 import { useI18n } from "../i18n/I18nContext";
+import { Pager, SortableTh, useTableControls } from "./tableControls";
 
 /**
  * C03: subscriber's own memory browser. Self-fetches /memory/search with an
@@ -55,6 +56,14 @@ export function SubscriberMemoryBrowser() {
     void load("");
   }, [load]);
 
+  const tc = useTableControls<Record<string, unknown>>(items, {
+    subject: (x) => String(x.subject || ""),
+    memory_type: (x) => String(x.memory_type || ""),
+    content: (x) => String(x.content || ""),
+    status: (x) => String(x.status || ""),
+    confidence: (x) => Number(x.confidence ?? 0),
+  });
+
   return (
     <Card>
       <form
@@ -86,15 +95,15 @@ export function SubscriberMemoryBrowser() {
         <table className="data-table">
           <thead>
             <tr>
-              <th scope="col">{t("subMemoryColSubject")}</th>
-              <th scope="col">{t("subMemoryColType")}</th>
-              <th scope="col">{t("subMemoryColContent")}</th>
-              <th scope="col">{t("subMemoryColStatus")}</th>
-              <th scope="col">{t("subMemoryColConfidence")}</th>
+              <SortableTh label={t("subMemoryColSubject")} col="subject" controls={tc} />
+              <SortableTh label={t("subMemoryColType")} col="memory_type" controls={tc} />
+              <SortableTh label={t("subMemoryColContent")} col="content" controls={tc} />
+              <SortableTh label={t("subMemoryColStatus")} col="status" controls={tc} />
+              <SortableTh label={t("subMemoryColConfidence")} col="confidence" controls={tc} />
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => (
+            {tc.pageItems.map((item) => (
               <tr key={String(item.id)}>
                 <td data-label={t("subMemoryColSubject")} dir="auto">{String(item.subject || "")}</td>
                 <td data-label={t("subMemoryColType")}>{String(item.memory_type || "")}</td>
@@ -110,6 +119,7 @@ export function SubscriberMemoryBrowser() {
           </tbody>
         </table>
       )}
+      <Pager controls={tc} />
     </Card>
   );
 }

@@ -3,6 +3,7 @@ import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
+import { Pager, SortableTh, useTableControls } from "./tableControls";
 import type { TranslationKey } from "../i18n/translations";
 
 /**
@@ -58,6 +59,13 @@ export function SubscriberAgentsList() {
     return "neutral";
   };
 
+  const tc = useTableControls<Record<string, unknown>>(items, {
+    id: (x) => String(x.id || ""),
+    state: (x) => String(x.state || ""),
+    autonomy: (x) => Number(x.autonomy_level ?? 0),
+    heartbeat: (x) => String(x.last_heartbeat_at || ""),
+  });
+
   return (
     <Card
       actions={
@@ -79,14 +87,14 @@ export function SubscriberAgentsList() {
         <table className="data-table">
           <thead>
             <tr>
-              <th scope="col">{t("subAgentsColId")}</th>
-              <th scope="col">{t("subAgentsColState")}</th>
-              <th scope="col">{t("subAgentsColAutonomy")}</th>
-              <th scope="col">{t("subAgentsColHeartbeat")}</th>
+              <SortableTh label={t("subAgentsColId")} col="id" controls={tc} />
+              <SortableTh label={t("subAgentsColState")} col="state" controls={tc} />
+              <SortableTh label={t("subAgentsColAutonomy")} col="autonomy" controls={tc} />
+              <SortableTh label={t("subAgentsColHeartbeat")} col="heartbeat" controls={tc} />
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => (
+            {tc.pageItems.map((item) => (
               <tr key={String(item.id)}>
                 <td data-label={t("subAgentsColId")} dir="ltr" style={{ fontFamily: "monospace", fontSize: 12 }}>{String(item.id || "").slice(0, 8)}</td>
                 <td data-label={t("subAgentsColState")}>
@@ -99,6 +107,7 @@ export function SubscriberAgentsList() {
           </tbody>
         </table>
       )}
+      <Pager controls={tc} />
     </Card>
   );
 }
