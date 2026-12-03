@@ -175,6 +175,17 @@ class TaskCreateRequest(BaseModel):
     task_type: str = "general"
     priority: int = Field(default=3, ge=1, le=5)
     input: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("input")
+    @classmethod
+    def _input_size_bounded(cls, v: dict[str, Any]) -> dict[str, Any]:
+        # Stored verbatim as JSON on the task row; keep one task's input payload
+        # under 64 KB serialized.
+        import json as _json
+
+        if len(_json.dumps(v, ensure_ascii=False, default=str)) > 65536:
+            raise ValueError("input payload too large (max 64 KB serialized)")
+        return v
     deadline_at: str | None = None
     dependencies: list[str] = Field(default_factory=list)
     budget_max_usd: float = Field(default=5.0, gt=0)
