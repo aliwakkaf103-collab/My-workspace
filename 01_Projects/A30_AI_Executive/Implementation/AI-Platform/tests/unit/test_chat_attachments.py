@@ -94,7 +94,7 @@ class TestChatAttachments(unittest.TestCase):
         self.assertEqual(got.headers["content-type"], "image/png")
         self.assertTrue(got.content.startswith(b"\x89PNG"))
         # another tenant must not see it
-        self.assertEqual(c.get("/api/v1/chat/attachments/does-not-exist", headers=self.headers).status_code, 404)
+        self.assertEqual(c.get(f"/api/v1/chat/attachments/{__import__('uuid').uuid4()}", headers=self.headers).status_code, 404)
 
         seen = {}
         orig = main_module.tracked_generate
@@ -126,13 +126,15 @@ class TestChatAttachments(unittest.TestCase):
         # Found by functional probing: a message referencing a nonexistent
         # attachment id was stored, leaving a dangling ref that renders as a
         # broken image/chip. post_message now validates references first.
+        import uuid
+
         c = self.client
         conv_id = self._new_conversation()
-        ghost_img = {"type": "image", "attachment_id": "does-not-exist", "filename": "x.png", "mime_type": "image/png"}
+        ghost_img = {"type": "image", "attachment_id": str(uuid.uuid4()), "filename": "x.png", "mime_type": "image/png"}
         r = c.post(f"/api/v1/conversations/{conv_id}/messages", json={"content": "hi", "attachments": [ghost_img]}, headers=self.headers)
         self.assertEqual(r.status_code, 400, r.text)
         self.assertEqual(r.json()["error"]["code"], "VALIDATION_ERROR")
-        ghost_doc = {"type": "document", "document_id": "does-not-exist", "filename": "x.txt"}
+        ghost_doc = {"type": "document", "document_id": str(uuid.uuid4()), "filename": "x.txt"}
         r2 = c.post(f"/api/v1/conversations/{conv_id}/messages", json={"content": "hi", "attachments": [ghost_doc]}, headers=self.headers)
         self.assertEqual(r2.status_code, 400, r2.text)
         # and the dangling ref was not stored
@@ -141,6 +143,25 @@ class TestChatAttachments(unittest.TestCase):
         items = msgs.json()["data"]
         items = items.get("items", items) if isinstance(items, dict) else items
         self.assertFalse(any(m.get("attachments") for m in items if isinstance(m, dict) and m.get("sender_type") == "user"))
+
+    def test_malformed_attachment_id_is_400_not_500(self) -> None:
+        # Found 2026-12-03: chat_attachments.id (and documents.id) are UUID
+        # columns on PG, so comparing one against malformed text raises
+        # 'invalid input syntax' and surfaced as a 500 in production. SQLite
+        # accepts any text, hiding it in dev. Malformed ids are now rejected
+        # with 400 before any query runs.
+        c = self.client
+        r = c.get("/api/v1/chat/attachments/not-a-uuid", headers=self.headers)
+        self.assertEqual(r.status_code, 400, r.text)
+        self.assertEqual(r.json()["error"]["code"], "VALIDATION_ERROR")
+        conv_id = self._new_conversation()
+        bad_img = {"type": "image", "attachment_id": "not-a-uuid", "filename": "x.png", "mime_type": "image/png"}
+        r2 = c.post(f"/api/v1/conversations/{conv_id}/messages", json={"content": "hi", "attachments": [bad_img]}, headers=self.headers)
+        self.assertEqual(r2.status_code, 400, r2.text)
+        self.assertEqual(r2.json()["error"]["code"], "VALIDATION_ERROR")
+        bad_doc = {"type": "document", "document_id": "not-a-uuid", "filename": "x.txt"}
+        r3 = c.post(f"/api/v1/conversations/{conv_id}/messages", json={"content": "hi", "attachments": [bad_doc]}, headers=self.headers)
+        self.assertEqual(r3.status_code, 400, r3.text)
 
 
 if __name__ == "__main__":
