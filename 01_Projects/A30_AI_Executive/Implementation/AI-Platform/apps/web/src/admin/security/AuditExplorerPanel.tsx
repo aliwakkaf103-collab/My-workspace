@@ -80,6 +80,7 @@ export function AuditExplorerPanel() {
         </Button>
       </div>
       {error ? <p role="alert">{error}</p> : null}
+      {!error && !loading && items.length === 0 ? <p>{t("auditLogEmpty")}</p> : null}
       <div className="table-wrap">
       <table>
         <thead>
