@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import sys
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -38,8 +39,24 @@ def health() -> dict[str, str]:
     return {"status": "ok", "isolation_backend": backend}
 
 
+def _require_runner_token(token: str | None) -> None:
+    """Shared-secret gate for /execute (the body carries approval_valid, so it must not be callable anonymously).
+
+    SKILL_RUNNER_TOKEN set: the X-Runner-Token header must match (constant-time).
+    Unset: allowed only outside staging/production; in staging/production the runner fails closed.
+    """
+    expected = os.getenv("SKILL_RUNNER_TOKEN", "").strip()
+    if not expected:
+        if os.getenv("APP_ENV", "development").lower() in {"production", "staging"}:
+            raise HTTPException(status_code=503, detail="Skill runner is not configured (SKILL_RUNNER_TOKEN missing)")
+        return
+    if not token or not hmac.compare_digest(token.encode("utf-8"), expected.encode("utf-8")):
+        raise HTTPException(status_code=401, detail="Invalid runner token")
+
+
 @app.post("/execute")
-def execute(body: RunnerExecuteRequest) -> dict[str, Any]:
+def execute(body: RunnerExecuteRequest, x_runner_token: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_runner_token(x_runner_token)
     runner = SkillSandboxRunner()
     try:
         res = runner.execute_skill(
