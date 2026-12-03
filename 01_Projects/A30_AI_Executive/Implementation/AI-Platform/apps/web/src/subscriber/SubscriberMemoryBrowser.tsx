@@ -71,7 +71,7 @@ export function SubscriberMemoryBrowser() {
           <tbody>
             {items.map((item) => (
               <tr key={String(item.id)}>
-                <td>{String(item.subject || "")}</td>
+                <td dir="auto">{String(item.subject || "")}</td>
                 <td>{String(item.memory_type || "")}</td>
                 <td style={{ maxWidth: 360, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {String(item.content || "")}

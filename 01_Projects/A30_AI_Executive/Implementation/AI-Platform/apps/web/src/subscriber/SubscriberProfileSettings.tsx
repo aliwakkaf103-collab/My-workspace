@@ -58,7 +58,7 @@ export function SubscriberProfileSettings() {
       {user && (
         <div style={{ marginBottom: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-            <strong>{user.display_name || user.email || ""}</strong>
+            <strong dir="auto">{user.display_name || user.email || ""}</strong>
             <Badge tone={user.mfa_enabled ? "success" : "warning"}>
               {user.mfa_enabled ? t("subProfileMfaOn") : t("subProfileMfaOff")}
             </Badge>

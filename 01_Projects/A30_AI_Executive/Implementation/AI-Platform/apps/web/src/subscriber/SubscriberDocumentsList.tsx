@@ -72,13 +72,13 @@ export function SubscriberDocumentsList() {
           <tbody>
             {docs.map((doc) => (
               <tr key={String(doc.id)}>
-                <td>{String(doc.filename || "")}</td>
+                <td dir="auto">{String(doc.filename || "")}</td>
                 <td>{String(doc.mime_type || "")}</td>
                 <td>{fmtSize(doc.size_bytes)}</td>
                 <td>
                   <Badge tone={statusTone(String(doc.status || ""))}>{statusLabel(t, doc.status || "")}</Badge>
                 </td>
-                <td>{formatDateTime(doc.created_at, lang)}</td>
+<td dir="ltr">{formatDateTime(doc.created_at, lang)}</td>
               </tr>
             ))}
           </tbody>
