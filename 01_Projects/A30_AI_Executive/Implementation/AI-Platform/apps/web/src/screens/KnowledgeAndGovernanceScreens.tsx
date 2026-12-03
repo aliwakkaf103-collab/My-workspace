@@ -73,7 +73,7 @@ export function MemoryScreen({
           <option value="reference">{t("memoryCatReference")}</option>
         </select>
         <input className="input" aria-label={t("memoryContentPlaceholder")} style={{ flex: "2 1 240px" }} value={content} disabled={!projectId} onChange={(e) => setContent(e.target.value)} placeholder={t("memoryContentPlaceholder")} />
-        <Button type="submit" disabled={!projectId}>{t("save")}</Button>
+        <Button type="submit" disabled={!projectId || !subject.trim() || !content.trim()}>{t("save")}</Button>
       </form>
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10, flexWrap: "wrap" }}>
         <input className="input" aria-label={t("memorySearchPlaceholder")} style={{ flex: "1 1 200px" }} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("memorySearchPlaceholder")} />
