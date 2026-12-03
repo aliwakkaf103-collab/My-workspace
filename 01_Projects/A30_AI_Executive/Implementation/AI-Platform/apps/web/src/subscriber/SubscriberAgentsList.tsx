@@ -3,11 +3,19 @@ import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
+import type { TranslationKey } from "../i18n/translations";
 
 /**
  * C08: subscriber's own agents list. Shows tenant-scoped agent instances
  * with state, autonomy level and last heartbeat, plus a state tally.
  */
+const SUB_AGENT_STATE_KEYS: Record<string, TranslationKey> = {
+  running: "subAgentStateRunning", active: "subAgentStateActive",
+  failed: "subAgentStateFailed", error: "subAgentStateError",
+  stopped: "subAgentStateStopped", paused: "subAgentStatePaused",
+  created: "subAgentStateCreated", starting: "subAgentStateStarting",
+};
+
 export function SubscriberAgentsList() {
   const { t, lang } = useI18n();
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
@@ -59,7 +67,7 @@ export function SubscriberAgentsList() {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
         {Object.entries(counts).map(([state, count]) => (
           <Badge key={state} tone={stateTone(state)}>
-            {state}: {count}
+{SUB_AGENT_STATE_KEYS[state] ? t(SUB_AGENT_STATE_KEYS[state]) : state}: {count}
           </Badge>
         ))}
       </div>
@@ -79,7 +87,7 @@ export function SubscriberAgentsList() {
               <tr key={String(item.id)}>
                 <td dir="ltr" style={{ fontFamily: "monospace", fontSize: 12 }}>{String(item.id || "").slice(0, 8)}</td>
                 <td>
-                  <Badge tone={stateTone(String(item.state || ""))}>{String(item.state || "")}</Badge>
+                  <Badge tone={stateTone(String(item.state || ""))}>{SUB_AGENT_STATE_KEYS[String(item.state || "")] ? t(SUB_AGENT_STATE_KEYS[String(item.state || "")]) : String(item.state || "")}</Badge>
                 </td>
                 <td>{String(item.autonomy_level ?? "")}</td>
 <td dir="ltr">{item.last_heartbeat_at ? formatDateTime(item.last_heartbeat_at, lang) : t("subAgentsNoHeartbeat")}</td>
