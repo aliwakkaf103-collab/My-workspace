@@ -493,7 +493,7 @@ export function AuditAndAdminScreens({
     if (mode !== "admin") return;
     apiFetch<{ items: Record<string, unknown>[] }>("/admin/invites")
       .then((r) => setInvites(r.items))
-      .catch(() => setInvites([]));
+      .catch((err) => { setInvites([]); setInviteError(friendlyError(err)); });
   }, [mode]);
 
   if (mode === "audit") {
