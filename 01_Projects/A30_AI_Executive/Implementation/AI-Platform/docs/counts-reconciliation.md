@@ -25,6 +25,6 @@ Total: **52** (ops_plan.md). Using the lead's probe records as cited in AI_STATE
 2. Confirm which op the "51" cap removed from waves 1-4, or adopt 52 everywhere.
 3. Then fix the same numbers in AI_STATE.md (Counts section) and FINISH_LINE.md (items 4 and 12) - I did not edit the headline numbers myself because they are the lead's probe claims.
 
-## Merge-policy contradiction (same review item)
+## Merge-policy note (same review item)
 
-`AI_READ_FIRST.md` still says merges need Ali's approval; the newer standing decision (per the parent's relay) is that the lead merges gated branches without asking. Both files should state one rule. Not edited here: policy wording is Ali's to ratify, and the next AI_STATE refresh should carry it.
+`AI_READ_FIRST.md` still says merges need Ali's approval. Ali's own standing grant (his channel, 2026-12-03 ~22:20 +03, plus same-evening confirmations ~20:37/20:47) gives full authority with advance approval and asks only to be kept informed - so lead merges of gated branches are covered, and the stale line in AI_READ_FIRST.md should say so on its next refresh. Not edited here: AI_READ_FIRST is the lead's onboarding doc. Money actions remain outside this grant.
