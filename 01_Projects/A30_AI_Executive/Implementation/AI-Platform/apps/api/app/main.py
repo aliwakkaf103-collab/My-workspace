@@ -38,6 +38,7 @@ from app.db import close_pools, db_session, init_db
 from app.deps import ApiError, get_current_context, require_perm, require_tier, verify_csrf_if_cookie_auth
 from app.envelope import build_openapi_schema, error_response, get_request_id, ok_response, sanitize_request_id
 from app.lockdown import allowed_emails, email_allowed, lockdown_enabled
+from app.tiers import set_access_tier
 from app.helpers import (
     json_param,
     dump_model,
@@ -599,6 +600,16 @@ def register_account(request: Request, background_tasks: BackgroundTasks, body: 
             resource_id=user_id,
             outcome="success",
         )
+        if invite_row:
+            # S17: accepting an invite sets the invite's tier (NULL reads as the lowest tier).
+            set_access_tier(
+                conn,
+                tenant_id=tenant_id,
+                actor_user_id=str(invite_row["created_by"] or user_id),
+                target_user_id=user_id,
+                new_tier=str(invite_row["access_tier"] or "chat_user"),
+                source="invite_accept",
+            )
         record_audit_event(
             conn,
             tenant_id=tenant_id,
@@ -1441,8 +1452,8 @@ def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContex
         if body.expires_in_hours:
             expires_at = (datetime.now(timezone.utc) + timedelta(hours=body.expires_in_hours)).isoformat().replace("+00:00", "Z")
         conn.execute(
-            "INSERT INTO invite_codes (id, code_hash, note, max_uses, uses, expires_at, revoked_at, created_by, created_at) VALUES (?, ?, ?, ?, 0, ?, NULL, ?, ?)",
-            (invite_id, hash_token(raw_code), body.note, body.max_uses, expires_at, ctx.user_id, now),
+            "INSERT INTO invite_codes (id, code_hash, note, max_uses, uses, expires_at, revoked_at, created_by, created_at, access_tier) VALUES (?, ?, ?, ?, 0, ?, NULL, ?, ?, ?)",
+            (invite_id, hash_token(raw_code), body.note, body.max_uses, expires_at, ctx.user_id, now, body.access_tier),
         )
         record_audit_event(
             conn,
@@ -1458,7 +1469,7 @@ def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContex
         )
     return ok_response(
         request,
-        {"id": invite_id, "code": raw_code, "max_uses": body.max_uses, "expires_at": expires_at, "note": body.note, "created_at": now},
+        {"id": invite_id, "code": raw_code, "max_uses": body.max_uses, "expires_at": expires_at, "note": body.note, "created_at": now, "access_tier": body.access_tier},
         status_code=201,
     )
 
@@ -1468,7 +1479,7 @@ def list_invites(request: Request, ctx: TenantContext = Depends(require_tier("su
     with db_session(tenant_id=ctx.tenant_id) as conn:
         _require_owner_allowlist(conn, ctx.user_id)
         rows = conn.execute(
-            "SELECT id, note, max_uses, uses, expires_at, revoked_at, created_at FROM invite_codes ORDER BY created_at DESC LIMIT 100"
+            "SELECT id, note, max_uses, uses, expires_at, revoked_at, created_at, access_tier FROM invite_codes ORDER BY created_at DESC LIMIT 100"
         ).fetchall()
     return ok_response(request, {"items": [dict(r) for r in rows], "next_cursor": None})
 

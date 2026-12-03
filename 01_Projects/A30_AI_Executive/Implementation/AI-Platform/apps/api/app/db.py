@@ -557,6 +557,7 @@ CREATE TABLE IF NOT EXISTS invite_codes (
     expires_at TEXT,
     revoked_at TEXT,
     created_by TEXT,
+    access_tier TEXT DEFAULT 'chat_user',
     created_at TEXT NOT NULL
 );
 
@@ -897,6 +898,10 @@ def init_db(db_url: str | None = None) -> None:
 
             for owner_email in allowed_emails():
                 conn.execute("UPDATE users SET access_tier = 'super_admin' WHERE lower(email) = ?", (owner_email,))
+        invite_columns = {row["name"] for row in conn.execute("PRAGMA table_info(invite_codes)").fetchall()}
+        if invite_columns and "access_tier" not in invite_columns:
+            # S17: nullable; NULL is read as the lowest tier.
+            conn.execute("ALTER TABLE invite_codes ADD COLUMN access_tier TEXT DEFAULT 'chat_user'")
         if os.getenv("APP_ENV", settings.app_env).lower() in {"development", "test"}:
             _seed_defaults(conn)
 
