@@ -9243,6 +9243,44 @@ paths:
                 type: string
         '403':
           description: Owner account only
+  /api/v1/memory/items/bulk-decide:
+    post:
+      tags:
+      - Memory
+      summary: Bulk approve/reject memory items (W27)
+      operationId: bulk_decide_api_v1_memory_items_bulk_decide_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryBulkDecideRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     AgentDefinitionApproveRequest:

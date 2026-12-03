@@ -586,3 +586,20 @@ class UserPreferencesResponse(BaseModel):
 class ConversationPinRequest(BaseModel):
     """W24: pin or unpin a conversation (pinned ones sort first in the list)."""
     pinned: bool
+
+
+class MemoryBulkDecideRequest(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=100)
+    decision: str = Field(pattern=r"^(active|rejected)$")
+
+
+class MemoryBulkDecideSkipped(BaseModel):
+    id: str
+    reason: str
+
+
+class MemoryBulkDecideResponse(BaseModel):
+    decision: str
+    decided: list[str]
+    skipped: list[MemoryBulkDecideSkipped]
+    reviewed_at: str
