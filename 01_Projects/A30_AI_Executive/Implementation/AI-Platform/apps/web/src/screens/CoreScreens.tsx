@@ -379,6 +379,11 @@ export function DashboardScreen({
   );
 }
 
+const TASK_STATUS_KEYS: Record<string, TranslationKey> = {
+  queued: "statusQueued", pending: "statusPending", running: "statusRunning", completed: "statusCompleted",
+  failed: "statusFailed", cancelled: "statusCancelled", expired: "statusExpired",
+};
+
 export function TasksScreen({
   projectId,
   tasks,
@@ -422,21 +427,21 @@ export function TasksScreen({
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {Boolean(res.model) && <Badge>{String(res.model)}</Badge>}
             {Boolean(res.agent_key) && <Badge>{String(res.agent_key)}</Badge>}
-            {typeof res.tokens_used === "number" && <Badge>{String(res.tokens_used)} tokens</Badge>}
+            {typeof res.tokens_used === "number" && <Badge>{String(res.tokens_used)} {t("taskTokens")}</Badge>}
           </div>
         )}
         {steps.length > 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             {steps.map((st, i) => (
               <div key={i} style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                {String(st.step_id)}: {String(st.tool)} - {st.ok ? "ok" : "failed"}
+                {String(st.step_id)}: {String(st.tool)} - {st.ok ? t("taskStepOk") : t("taskStepFailed")}
               </div>
             ))}
           </div>
         )}
         {err && (
           <div style={{ background: "var(--bg-elevated)", padding: 10, borderRadius: 8, color: "var(--danger)", whiteSpace: "pre-wrap" }}>
-            {String(err.reason || err.error || JSON.stringify(err))}
+            {String(err.reason || err.error || t("taskErrorGeneric"))}
           </div>
         )}
       </div>
@@ -502,10 +507,10 @@ export function TasksScreen({
           <table className="data-table">
             <thead>
               <tr>
-                <th>Title</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>{t("colTitle")}</th>
+                <th>{t("colType")}</th>
+                <th>{t("colStatus")}</th>
+                <th>{t("colActions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -514,10 +519,10 @@ export function TasksScreen({
                 return (
                   <React.Fragment key={String(tk.id)}>
                     <tr onClick={() => setExpandedId(expanded ? null : String(tk.id))} style={{ cursor: "pointer" }}>
-                      <td data-label="Title" dir="auto">{String(tk.title)}</td>
-                      <td data-label="Type"><Badge>{String(tk.task_type)}</Badge></td>
-                      <td data-label="Status"><Badge tone={tk.status === "completed" ? "success" : tk.status === "failed" ? "danger" : "warning"}>{String(tk.status)}</Badge></td>
-                      <td data-label="Actions">
+                      <td data-label={t("colTitle")} dir="auto">{String(tk.title)}</td>
+                      <td data-label={t("colType")}><Badge>{String(tk.task_type)}</Badge></td>
+                      <td data-label={t("colStatus")}><Badge tone={tk.status === "completed" ? "success" : tk.status === "failed" ? "danger" : "warning"}>{TASK_STATUS_KEYS[String(tk.status)] ? t(TASK_STATUS_KEYS[String(tk.status)]) : String(tk.status)}</Badge></td>
+                      <td data-label={t("colActions")}>
                         {!TERMINAL.includes(String(tk.status)) && (
                           <Button variant="danger" onClick={(e) => { e.stopPropagation(); setCancelTarget(String(tk.id)); }}>{t("cancel")}</Button>
                         )}
