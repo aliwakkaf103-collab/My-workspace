@@ -4202,11 +4202,14 @@ def execute_skill(
 
     runner = SkillSandboxRunner()
     try:
+        # approval_valid deliberately not taken from the request body: a client
+        # asserting its own approval bypasses the side-effect tool gate. Direct
+        # skill execution has no approval linkage yet, so it always runs
+        # unapproved (side-effect tools return requires_approval).
         res = runner.execute_skill(
             tenant_id=ctx.tenant_id,
             manifest=manifest,
             inputs=body.inputs,
-            approval_valid=body.approval_valid,
         )
     except SkillSandboxUnavailableError as exc:
         raise ApiError(503, "SERVICE_UNAVAILABLE", str(exc))
