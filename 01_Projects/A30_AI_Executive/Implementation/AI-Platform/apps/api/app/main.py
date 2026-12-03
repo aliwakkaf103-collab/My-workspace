@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field
 
 from app.auto_title import maybe_autotitle
 from app.conv_search import EXPAND_PROMPT, parse_expansion, search_conversations
+from app.conv_search import escape_like as _escape_like
 from app.config import settings, validate_security_config
 from app.email import is_email_configured, send_password_reset_email  # noqa: F401  (import names kept patchable for tests)
 from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
@@ -3284,8 +3285,10 @@ def search_memory(
                 sql += f" AND memory_type IN ({placeholders})"
                 params.extend(type_list)
         if query:
-            sql += " AND content LIKE ?"
-            params.append(f"%{query}%")
+            # PostgreSQL LIKE is case-sensitive (SQLite's is not) and % / _ in
+            # user input acted as wildcards: lower both sides and escape.
+            sql += " AND LOWER(content) LIKE LOWER(?) ESCAPE '\\'"
+            params.append(f"%{_escape_like(query)}%")
         sql += " ORDER BY confidence DESC, created_at DESC LIMIT ?"
         params.append(limit)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
