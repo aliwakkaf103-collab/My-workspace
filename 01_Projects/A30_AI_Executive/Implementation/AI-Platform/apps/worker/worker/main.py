@@ -200,377 +200,380 @@ def process_pending_tasks(
     processed = 0
 
     for tenant_id in _active_tenant_ids():
-        reclaim_expired_locks(tenant_id, queue=q)
+        try:
+            reclaim_expired_locks(tenant_id, queue=q)
 
-        with db_session(tenant_id=tenant_id) as conn:
-            # 1. Unblock tasks whose dependencies are all completed
-            blocked_tasks = conn.execute("SELECT id, tenant_id FROM tasks WHERE tenant_id = ? AND status = 'blocked'", (tenant_id,)).fetchall()
-            for bt in blocked_tasks:
-                incomplete = conn.execute(
-                    """
-                    SELECT COUNT(*) AS cnt
-                    FROM task_dependencies td
-                    JOIN tasks dep ON dep.id = td.depends_on_task_id
-                    WHERE td.task_id = ? AND dep.status != 'completed'
-                    """,
-                    (bt["id"],),
-                ).fetchone()["cnt"]
-                if incomplete == 0:
-                    conn.execute("UPDATE tasks SET status = 'pending', updated_at = ? WHERE id = ? AND tenant_id = ?", (utc_now(), bt["id"], tenant_id))
-                    q.enqueue_task(tenant_id=tenant_id, task_id=str(bt["id"]))
+            with db_session(tenant_id=tenant_id) as conn:
+                # 1. Unblock tasks whose dependencies are all completed
+                blocked_tasks = conn.execute("SELECT id, tenant_id FROM tasks WHERE tenant_id = ? AND status = 'blocked'", (tenant_id,)).fetchall()
+                for bt in blocked_tasks:
+                    incomplete = conn.execute(
+                        """
+                        SELECT COUNT(*) AS cnt
+                        FROM task_dependencies td
+                        JOIN tasks dep ON dep.id = td.depends_on_task_id
+                        WHERE td.task_id = ? AND dep.status != 'completed'
+                        """,
+                        (bt["id"],),
+                    ).fetchone()["cnt"]
+                    if incomplete == 0:
+                        conn.execute("UPDATE tasks SET status = 'pending', updated_at = ? WHERE id = ? AND tenant_id = ?", (utc_now(), bt["id"], tenant_id))
+                        q.enqueue_task(tenant_id=tenant_id, task_id=str(bt["id"]))
 
-            # 2. Claim tasks atomically and commit lease immediately so API cancellations are never blocked
-            tasks = _claim_task_ids(conn, tenant_id, w_id)
-            conn.commit()
+                # 2. Claim tasks atomically and commit lease immediately so API cancellations are never blocked
+                tasks = _claim_task_ids(conn, tenant_id, w_id)
+                conn.commit()
 
-            for task in tasks:
-                task_id = str(task["id"])
-                task_input = parse_json_field(task["input"], default={})
-                plan = parse_json_field(task.get("plan_json"), default={})
-                risk_level = RiskLevel(task_input.get("risk_level", "low"))
-                autonomy = AutonomyLevel(int(task_input.get("autonomy_level", 2)))
-                approved_row = conn.execute(
-                    "SELECT id FROM approval_requests WHERE task_id = ? AND status = 'approved' LIMIT 1",
-                    (task_id,),
-                ).fetchone()
-
-                decision = authorize_action(
-                    scope=str(task["project_id"]),
-                    allowed_actions={"research", "general", "analysis", "code", "memory", "schedule", "security_audit", "device_action", "communication"},
-                    action_type=task["task_type"],
-                    risk_level=risk_level,
-                    autonomy_level=autonomy,
-                    remaining_budget=float(task["budget_max_usd"]) - float(task["cost_usd"]),
-                    estimated_cost=0.01,
-                    approval_valid=approved_row is not None,
-                )
-
-                now = utc_now()
-                if decision.decision == "DENY":
-                    conn.execute(
-                        "UPDATE tasks SET status = 'failed', locked_by = NULL, lock_expires_at = NULL, error_detail = ?, updated_at = ? WHERE id = ?",
-                        (json.dumps({"reason": decision.reason}), now, task_id),
-                    )
-                    _insert_task_notification(
-                        conn,
-                        tenant_id=tenant_id,
-                        user_id=str(task["created_by"]),
-                        title=f"❌ فشلت: {task['title']}",
-                        body=str(decision.reason)[:300],
-                        task_id=task_id,
-                        now=now,
-                    )
-                    metrics.inc("tasks.denied")
-                    continue
-
-                if decision.decision == "WAIT_FOR_APPROVAL":
-                    existing_req = conn.execute(
-                        "SELECT id FROM approval_requests WHERE task_id = ? AND status = 'pending'",
+                for task in tasks:
+                    task_id = str(task["id"])
+                    task_input = parse_json_field(task["input"], default={})
+                    plan = parse_json_field(task.get("plan_json"), default={})
+                    risk_level = RiskLevel(task_input.get("risk_level", "low"))
+                    autonomy = AutonomyLevel(int(task_input.get("autonomy_level", 2)))
+                    approved_row = conn.execute(
+                        "SELECT id FROM approval_requests WHERE task_id = ? AND status = 'approved' LIMIT 1",
                         (task_id,),
                     ).fetchone()
-                    if not existing_req:
-                        approval_id = str(uuid4())
-                        conn.execute(
-                            """
-                            INSERT INTO approval_requests
-                                (id, tenant_id, project_id, task_id, action_type, risk_level, payload, payload_hash, reason, status, expires_at, created_at)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
-                            """,
-                            (
-                                approval_id,
-                                tenant_id,
-                                task["project_id"],
-                                task_id,
-                                task["task_type"],
-                                risk_level.value,
-                                json.dumps(task_input, ensure_ascii=False),
-                                hash_payload(task_input),
-                                "Autonomy policy requires human approval",
-                                utc_after(24),
-                                now,
-                            ),
-                        )
-                        conn.execute(
-                            "UPDATE tasks SET status = 'awaiting_approval', locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ?",
-                            (now, task_id),
-                        )
-                        enqueue_outbox_event(
-                            conn,
-                            tenant_id=tenant_id,
-                            source="ai.policies",
-                            event_type="approval.requested.v1",
-                            aggregate_type="approval_request",
-                            aggregate_id=approval_id,
-                            correlation_id=str(task["operation_id"]),
-                            data={"approval_id": approval_id, "task_id": task_id, "risk_level": risk_level.value},
-                        )
-                    else:
-                        conn.execute("UPDATE tasks SET locked_by = NULL, lock_expires_at = NULL WHERE id = ?", (task_id,))
-                    continue
 
-                # Build plan if not already attached
-                if not plan or not plan.get("steps"):
-                    parsed = parse_intent(task["title"])
-                    plan = build_execution_plan(
-                        parsed,
+                    decision = authorize_action(
                         scope=str(task["project_id"]),
+                        allowed_actions={"research", "general", "analysis", "code", "memory", "schedule", "security_audit", "device_action", "communication"},
+                        action_type=task["task_type"],
+                        risk_level=risk_level,
                         autonomy_level=autonomy,
                         remaining_budget=float(task["budget_max_usd"]) - float(task["cost_usd"]),
-                    ).to_dict()
-                    conn.execute("UPDATE tasks SET plan_json = ?, status = 'running', started_at = COALESCE(started_at, ?) WHERE id = ?", (json.dumps(plan, ensure_ascii=False), now, task_id))
-
-                # Step-by-step execution with cooperative cancellation & timeout checks
-                step_results: list[dict[str, Any]] = []
-                total_tokens = 0
-                total_cost = 0.0
-                aborted_status: str | None = None
-                step_failed_error: str | None = None
-
-                steps = sorted(plan.get("steps", []), key=lambda s: int(s.get("order", 0)))
-                if not steps:
-                    steps = [{"step_id": "step-1", "order": 1, "tool_name": "knowledge_search", "title": task["title"]}]
-
-                for step in steps:
-                    abort_reason = _is_cancelled_or_timed_out(conn, task_id, tenant_id, task.get("deadline_at"))
-                    if abort_reason:
-                        aborted_status = abort_reason
-                        break
-
-                    tool_name = step.get("tool_name", "knowledge_search")
-                    try:
-                        agent_spec = resolve_agent_for_task(task["task_type"])
-                        tool_payload = {"query": task["title"], "step_id": str(step.get("step_id", "step-1"))}
-                        if tool_name == "calculator":
-                            tool_payload = {"expression": "1 + 1", "step_id": str(step.get("step_id", "step-1"))}
-                        elif tool_name == "document_reader":
-                            tool_payload = {"document_ref": task["title"][:200], "step_id": str(step.get("step_id", "step-1"))}
-
-                        if prod_gateway is not None:
-                            _wire_knowledge_tool(prod_gateway, tenant_id)
-                            tool_res = prod_gateway.execute(
-                                tool_name,
-                                tool_payload,
-                                tenant_id=tenant_id,
-                                allowed_tools=agent_spec.allowed_tools,
-                                autonomy_level=autonomy,
-                                remaining_budget_usd=float(task["budget_max_usd"]) - float(task["cost_usd"]),
-                                approval_valid=approved_row is not None,
-                            )
-                        else:
-                            tool_res = tool_gateway.execute(tool_name, tool_payload)
-                        if not tool_res.ok:
-                            raise RuntimeError(tool_res.error or f"Tool {tool_name} failed")
-                        record_audit_event(
-                            conn,
-                            tenant_id=tenant_id,
-                            actor_type="agent",
-                            actor_id=None,
-                            action="tool.executed",
-                            resource_type="tool",
-                            resource_id=tool_name,
-                            outcome="success",
-                            correlation_id=str(task["operation_id"]),
-                            metadata={"step_id": step.get("step_id")},
-                        )
-                        step_results.append({"step_id": step.get("step_id"), "tool": tool_name, "ok": True, "output": tool_res.output})
-                    except Exception as exc:
-                        step_failed_error = str(exc)
-                        plan = replan_on_failure(plan, str(step.get("step_id", "step-1")), step_failed_error)
-                        break
-
-                if aborted_status:
-                    partial = {"partial_steps": step_results, "reason": aborted_status}
-                    conn.execute(
-                        """
-                        UPDATE tasks
-                        SET status = ?, result = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ?
-                        WHERE id = ? AND tenant_id = ?
-                        """,
-                        (aborted_status, json.dumps(partial, ensure_ascii=False), utc_now(), task_id, tenant_id),
+                        estimated_cost=0.01,
+                        approval_valid=approved_row is not None,
                     )
-                    metrics.inc(f"tasks.{aborted_status}")
-                    log_event(f"task.{aborted_status}", tenant_id=tenant_id, task_id=task_id, completed_steps=len(step_results))
-                    enqueue_outbox_event(
-                        conn,
-                        tenant_id=tenant_id,
-                        source="ai.tasks",
-                        event_type=f"task.{aborted_status}.v1",
-                        aggregate_type="task",
-                        aggregate_id=task_id,
-                        correlation_id=str(task["operation_id"]),
-                        data={"task_id": task_id, "completed_steps": len(step_results)},
-                    )
-                    capture_event(
-                        f"task_{aborted_status}",
-                        str(task["created_by"]),
-                        {"task_type": task["task_type"], "completed_steps": len(step_results)},
-                    )
-                    processed += 1
-                    continue
 
-                if step_failed_error:
-                    attempts = int(task["attempt_count"]) + 1
-                    max_attempts = int(task.get("max_attempts") or 3)
-                    if attempts >= max_attempts:
+                    now = utc_now()
+                    if decision.decision == "DENY":
                         conn.execute(
-                            """
-                            UPDATE tasks
-                            SET status = 'failed', attempt_count = ?, plan_json = ?, error_detail = ?,
-                                locked_by = NULL, lock_expires_at = NULL, updated_at = ?
-                            WHERE id = ?
-                            """,
-                            (attempts, json.dumps(plan, ensure_ascii=False), json.dumps({"error": step_failed_error}), utc_now(), task_id),
+                            "UPDATE tasks SET status = 'failed', locked_by = NULL, lock_expires_at = NULL, error_detail = ?, updated_at = ? WHERE id = ?",
+                            (json.dumps({"reason": decision.reason}), now, task_id),
                         )
-                        q.push_dlq(tenant_id=tenant_id, task_id=task_id, reason=step_failed_error, payload={"step_results": step_results})
                         _insert_task_notification(
                             conn,
                             tenant_id=tenant_id,
                             user_id=str(task["created_by"]),
                             title=f"❌ فشلت: {task['title']}",
-                            body=str(step_failed_error)[:300],
+                            body=str(decision.reason)[:300],
                             task_id=task_id,
-                            now=utc_now(),
+                            now=now,
                         )
-                        metrics.inc("tasks.failed")
-                        capture_event(
-                            "task_failed",
-                            str(task["created_by"]),
-                            {"task_type": task["task_type"], "failure_class": "execution_error", "attempt_count": attempts},
-                        )
-                    else:
-                        backoff = compute_backoff_seconds(attempts)
+                        metrics.inc("tasks.denied")
+                        continue
+
+                    if decision.decision == "WAIT_FOR_APPROVAL":
+                        existing_req = conn.execute(
+                            "SELECT id FROM approval_requests WHERE task_id = ? AND status = 'pending'",
+                            (task_id,),
+                        ).fetchone()
+                        if not existing_req:
+                            approval_id = str(uuid4())
+                            conn.execute(
+                                """
+                                INSERT INTO approval_requests
+                                    (id, tenant_id, project_id, task_id, action_type, risk_level, payload, payload_hash, reason, status, expires_at, created_at)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+                                """,
+                                (
+                                    approval_id,
+                                    tenant_id,
+                                    task["project_id"],
+                                    task_id,
+                                    task["task_type"],
+                                    risk_level.value,
+                                    json.dumps(task_input, ensure_ascii=False),
+                                    hash_payload(task_input),
+                                    "Autonomy policy requires human approval",
+                                    utc_after(24),
+                                    now,
+                                ),
+                            )
+                            conn.execute(
+                                "UPDATE tasks SET status = 'awaiting_approval', locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ?",
+                                (now, task_id),
+                            )
+                            enqueue_outbox_event(
+                                conn,
+                                tenant_id=tenant_id,
+                                source="ai.policies",
+                                event_type="approval.requested.v1",
+                                aggregate_type="approval_request",
+                                aggregate_id=approval_id,
+                                correlation_id=str(task["operation_id"]),
+                                data={"approval_id": approval_id, "task_id": task_id, "risk_level": risk_level.value},
+                            )
+                        else:
+                            conn.execute("UPDATE tasks SET locked_by = NULL, lock_expires_at = NULL WHERE id = ?", (task_id,))
+                        continue
+
+                    # Build plan if not already attached
+                    if not plan or not plan.get("steps"):
+                        parsed = parse_intent(task["title"])
+                        plan = build_execution_plan(
+                            parsed,
+                            scope=str(task["project_id"]),
+                            autonomy_level=autonomy,
+                            remaining_budget=float(task["budget_max_usd"]) - float(task["cost_usd"]),
+                        ).to_dict()
+                        conn.execute("UPDATE tasks SET plan_json = ?, status = 'running', started_at = COALESCE(started_at, ?) WHERE id = ?", (json.dumps(plan, ensure_ascii=False), now, task_id))
+
+                    # Step-by-step execution with cooperative cancellation & timeout checks
+                    step_results: list[dict[str, Any]] = []
+                    total_tokens = 0
+                    total_cost = 0.0
+                    aborted_status: str | None = None
+                    step_failed_error: str | None = None
+
+                    steps = sorted(plan.get("steps", []), key=lambda s: int(s.get("order", 0)))
+                    if not steps:
+                        steps = [{"step_id": "step-1", "order": 1, "tool_name": "knowledge_search", "title": task["title"]}]
+
+                    for step in steps:
+                        abort_reason = _is_cancelled_or_timed_out(conn, task_id, tenant_id, task.get("deadline_at"))
+                        if abort_reason:
+                            aborted_status = abort_reason
+                            break
+
+                        tool_name = step.get("tool_name", "knowledge_search")
+                        try:
+                            agent_spec = resolve_agent_for_task(task["task_type"])
+                            tool_payload = {"query": task["title"], "step_id": str(step.get("step_id", "step-1"))}
+                            if tool_name == "calculator":
+                                tool_payload = {"expression": "1 + 1", "step_id": str(step.get("step_id", "step-1"))}
+                            elif tool_name == "document_reader":
+                                tool_payload = {"document_ref": task["title"][:200], "step_id": str(step.get("step_id", "step-1"))}
+
+                            if prod_gateway is not None:
+                                _wire_knowledge_tool(prod_gateway, tenant_id)
+                                tool_res = prod_gateway.execute(
+                                    tool_name,
+                                    tool_payload,
+                                    tenant_id=tenant_id,
+                                    allowed_tools=agent_spec.allowed_tools,
+                                    autonomy_level=autonomy,
+                                    remaining_budget_usd=float(task["budget_max_usd"]) - float(task["cost_usd"]),
+                                    approval_valid=approved_row is not None,
+                                )
+                            else:
+                                tool_res = tool_gateway.execute(tool_name, tool_payload)
+                            if not tool_res.ok:
+                                raise RuntimeError(tool_res.error or f"Tool {tool_name} failed")
+                            record_audit_event(
+                                conn,
+                                tenant_id=tenant_id,
+                                actor_type="agent",
+                                actor_id=None,
+                                action="tool.executed",
+                                resource_type="tool",
+                                resource_id=tool_name,
+                                outcome="success",
+                                correlation_id=str(task["operation_id"]),
+                                metadata={"step_id": step.get("step_id")},
+                            )
+                            step_results.append({"step_id": step.get("step_id"), "tool": tool_name, "ok": True, "output": tool_res.output})
+                        except Exception as exc:
+                            step_failed_error = str(exc)
+                            plan = replan_on_failure(plan, str(step.get("step_id", "step-1")), step_failed_error)
+                            break
+
+                    if aborted_status:
+                        partial = {"partial_steps": step_results, "reason": aborted_status}
                         conn.execute(
                             """
                             UPDATE tasks
-                            SET status = 'retrying', attempt_count = ?, plan_json = ?, next_retry_at = ?,
-                                error_detail = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ?
-                            WHERE id = ?
+                            SET status = ?, result = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ?
+                            WHERE id = ? AND tenant_id = ?
                             """,
-                            (attempts, json.dumps(plan, ensure_ascii=False), _utc_plus_seconds(backoff), json.dumps({"error": step_failed_error}), utc_now(), task_id),
+                            (aborted_status, json.dumps(partial, ensure_ascii=False), utc_now(), task_id, tenant_id),
                         )
-                        metrics.inc("tasks.retried")
-                    log_event("task.step_failed", tenant_id=tenant_id, task_id=task_id, attempt=attempts, error=step_failed_error)
-                    processed += 1
-                    continue
+                        metrics.inc(f"tasks.{aborted_status}")
+                        log_event(f"task.{aborted_status}", tenant_id=tenant_id, task_id=task_id, completed_steps=len(step_results))
+                        enqueue_outbox_event(
+                            conn,
+                            tenant_id=tenant_id,
+                            source="ai.tasks",
+                            event_type=f"task.{aborted_status}.v1",
+                            aggregate_type="task",
+                            aggregate_id=task_id,
+                            correlation_id=str(task["operation_id"]),
+                            data={"task_id": task_id, "completed_steps": len(step_results)},
+                        )
+                        capture_event(
+                            f"task_{aborted_status}",
+                            str(task["created_by"]),
+                            {"task_type": task["task_type"], "completed_steps": len(step_results)},
+                        )
+                        processed += 1
+                        continue
 
-                # Check tenant budget before model synthesis
-                agent_spec = resolve_agent_for_task(task["task_type"])
-                try:
-                    budget_info = check_budget_before_execution(conn, tenant_id=tenant_id, estimated_cost_usd=0.001)
-                except BudgetExceededError as b_exc:
+                    if step_failed_error:
+                        attempts = int(task["attempt_count"]) + 1
+                        max_attempts = int(task.get("max_attempts") or 3)
+                        if attempts >= max_attempts:
+                            conn.execute(
+                                """
+                                UPDATE tasks
+                                SET status = 'failed', attempt_count = ?, plan_json = ?, error_detail = ?,
+                                    locked_by = NULL, lock_expires_at = NULL, updated_at = ?
+                                WHERE id = ?
+                                """,
+                                (attempts, json.dumps(plan, ensure_ascii=False), json.dumps({"error": step_failed_error}), utc_now(), task_id),
+                            )
+                            q.push_dlq(tenant_id=tenant_id, task_id=task_id, reason=step_failed_error, payload={"step_results": step_results})
+                            _insert_task_notification(
+                                conn,
+                                tenant_id=tenant_id,
+                                user_id=str(task["created_by"]),
+                                title=f"❌ فشلت: {task['title']}",
+                                body=str(step_failed_error)[:300],
+                                task_id=task_id,
+                                now=utc_now(),
+                            )
+                            metrics.inc("tasks.failed")
+                            capture_event(
+                                "task_failed",
+                                str(task["created_by"]),
+                                {"task_type": task["task_type"], "failure_class": "execution_error", "attempt_count": attempts},
+                            )
+                        else:
+                            backoff = compute_backoff_seconds(attempts)
+                            conn.execute(
+                                """
+                                UPDATE tasks
+                                SET status = 'retrying', attempt_count = ?, plan_json = ?, next_retry_at = ?,
+                                    error_detail = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ?
+                                WHERE id = ?
+                                """,
+                                (attempts, json.dumps(plan, ensure_ascii=False), _utc_plus_seconds(backoff), json.dumps({"error": step_failed_error}), utc_now(), task_id),
+                            )
+                            metrics.inc("tasks.retried")
+                        log_event("task.step_failed", tenant_id=tenant_id, task_id=task_id, attempt=attempts, error=step_failed_error)
+                        processed += 1
+                        continue
+
+                    # Check tenant budget before model synthesis
+                    agent_spec = resolve_agent_for_task(task["task_type"])
+                    try:
+                        budget_info = check_budget_before_execution(conn, tenant_id=tenant_id, estimated_cost_usd=0.001)
+                    except BudgetExceededError as b_exc:
+                        conn.execute(
+                            "UPDATE tasks SET status = 'failed', error_detail = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ?",
+                            (json.dumps({"reason": str(b_exc)}), utc_now(), task_id),
+                        )
+                        _insert_task_notification(
+                            conn,
+                            tenant_id=tenant_id,
+                            user_id=str(task["created_by"]),
+                            title=f"❌ فشلت: {task['title']}",
+                            body=str(b_exc)[:300],
+                            task_id=task_id,
+                            now=utc_now(),
+                        )
+                        metrics.inc("tasks.budget_blocked")
+                        capture_event(
+                            "task_failed",
+                            str(task["created_by"]),
+                            {"task_type": task["task_type"], "failure_class": "budget_exceeded"},
+                        )
+                        continue
+
+                    if router is not None:
+                        synth = synthesize_with_agent(
+                            agent=agent_spec,
+                            tenant_id=tenant_id,
+                            task_title=task["title"],
+                            step_outputs=step_results,
+                            router=router,
+                            remaining_budget_usd=min(float(task["budget_max_usd"]) - float(task["cost_usd"]), budget_info["remaining_daily_usd"]),
+                        )
+                        total_tokens += int(synth["tokens_in"]) + int(synth["tokens_out"])
+                        total_cost += float(synth["cost_usd"])
+                        record_actual_usage(
+                            conn,
+                            tenant_id=tenant_id,
+                            user_id=str(task["created_by"]),
+                            project_id=str(task["project_id"]),
+                            task_id=task_id,
+                            agent_key=agent_spec.agent_key,
+                            provider=synth["provider"],
+                            model=synth["model"],
+                            tokens_in=int(synth["tokens_in"]),
+                            tokens_out=int(synth["tokens_out"]),
+                            cost_usd=float(synth["cost_usd"]),
+                            is_actual=bool(synth["is_actual_usage"]),
+                        )
+                        result_payload = {
+                            "summary": synth["summary"],
+                            "provider": synth["provider"],
+                            "model": synth["model"],
+                            "agent_key": synth["agent_key"],
+                            "route_reason": synth["route_reason"],
+                            "tokens_used": total_tokens,
+                            "steps": step_results,
+                        }
+                    else:
+                        model_res = model_provider.generate(
+                            prompt=f"{task['title']}: {json.dumps(task_input, ensure_ascii=False)}",
+                            context={"steps": step_results},
+                        )
+                        total_tokens += model_res.tokens_used
+                        total_cost += model_res.cost_usd
+                        result_payload = {
+                            "summary": model_res.content,
+                            "model": model_res.model,
+                            "tokens_used": total_tokens,
+                            "steps": step_results,
+                        }
+                    done_at = utc_now()
                     conn.execute(
-                        "UPDATE tasks SET status = 'failed', error_detail = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ?",
-                        (json.dumps({"reason": str(b_exc)}), utc_now(), task_id),
+                        """
+                        UPDATE tasks
+                        SET status = 'completed', result = ?, plan_json = ?, attempt_count = attempt_count + 1,
+                            cost_usd = cost_usd + ?, completed_at = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (json.dumps(result_payload, ensure_ascii=False), json.dumps(plan, ensure_ascii=False), total_cost, done_at, done_at, task_id),
                     )
-                    _insert_task_notification(
+                    record_audit_event(
                         conn,
                         tenant_id=tenant_id,
-                        user_id=str(task["created_by"]),
-                        title=f"❌ فشلت: {task['title']}",
-                        body=str(b_exc)[:300],
-                        task_id=task_id,
-                        now=utc_now(),
+                        actor_type="system",
+                        actor_id=None,
+                        action="task.completed",
+                        resource_type="task",
+                        resource_id=task_id,
+                        outcome="success",
+                        correlation_id=str(task["operation_id"]),
+                        metadata={"cost_usd": total_cost, "worker_id": w_id},
                     )
-                    metrics.inc("tasks.budget_blocked")
+                    enqueue_outbox_event(
+                        conn,
+                        tenant_id=tenant_id,
+                        source="ai.tasks",
+                        event_type="task.completed.v1",
+                        aggregate_type="task",
+                        aggregate_id=task_id,
+                        correlation_id=str(task["operation_id"]),
+                        data={"task_id": task_id, "cost_usd": total_cost},
+                    )
+                    metrics.inc("tasks.completed")
                     capture_event(
-                        "task_failed",
+                        "task_completed",
                         str(task["created_by"]),
-                        {"task_type": task["task_type"], "failure_class": "budget_exceeded"},
+                        {
+                            "task_type": task["task_type"],
+                            "cost_usd": round(total_cost, 6),
+                            "tokens_used": total_tokens,
+                        },
                     )
-                    continue
-
-                if router is not None:
-                    synth = synthesize_with_agent(
-                        agent=agent_spec,
-                        tenant_id=tenant_id,
-                        task_title=task["title"],
-                        step_outputs=step_results,
-                        router=router,
-                        remaining_budget_usd=min(float(task["budget_max_usd"]) - float(task["cost_usd"]), budget_info["remaining_daily_usd"]),
-                    )
-                    total_tokens += int(synth["tokens_in"]) + int(synth["tokens_out"])
-                    total_cost += float(synth["cost_usd"])
-                    record_actual_usage(
-                        conn,
-                        tenant_id=tenant_id,
-                        user_id=str(task["created_by"]),
-                        project_id=str(task["project_id"]),
-                        task_id=task_id,
-                        agent_key=agent_spec.agent_key,
-                        provider=synth["provider"],
-                        model=synth["model"],
-                        tokens_in=int(synth["tokens_in"]),
-                        tokens_out=int(synth["tokens_out"]),
-                        cost_usd=float(synth["cost_usd"]),
-                        is_actual=bool(synth["is_actual_usage"]),
-                    )
-                    result_payload = {
-                        "summary": synth["summary"],
-                        "provider": synth["provider"],
-                        "model": synth["model"],
-                        "agent_key": synth["agent_key"],
-                        "route_reason": synth["route_reason"],
-                        "tokens_used": total_tokens,
-                        "steps": step_results,
-                    }
-                else:
-                    model_res = model_provider.generate(
-                        prompt=f"{task['title']}: {json.dumps(task_input, ensure_ascii=False)}",
-                        context={"steps": step_results},
-                    )
-                    total_tokens += model_res.tokens_used
-                    total_cost += model_res.cost_usd
-                    result_payload = {
-                        "summary": model_res.content,
-                        "model": model_res.model,
-                        "tokens_used": total_tokens,
-                        "steps": step_results,
-                    }
-                done_at = utc_now()
-                conn.execute(
-                    """
-                    UPDATE tasks
-                    SET status = 'completed', result = ?, plan_json = ?, attempt_count = attempt_count + 1,
-                        cost_usd = cost_usd + ?, completed_at = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ?
-                    WHERE id = ?
-                    """,
-                    (json.dumps(result_payload, ensure_ascii=False), json.dumps(plan, ensure_ascii=False), total_cost, done_at, done_at, task_id),
-                )
-                record_audit_event(
-                    conn,
-                    tenant_id=tenant_id,
-                    actor_type="system",
-                    actor_id=None,
-                    action="task.completed",
-                    resource_type="task",
-                    resource_id=task_id,
-                    outcome="success",
-                    correlation_id=str(task["operation_id"]),
-                    metadata={"cost_usd": total_cost, "worker_id": w_id},
-                )
-                enqueue_outbox_event(
-                    conn,
-                    tenant_id=tenant_id,
-                    source="ai.tasks",
-                    event_type="task.completed.v1",
-                    aggregate_type="task",
-                    aggregate_id=task_id,
-                    correlation_id=str(task["operation_id"]),
-                    data={"task_id": task_id, "cost_usd": total_cost},
-                )
-                metrics.inc("tasks.completed")
-                capture_event(
-                    "task_completed",
-                    str(task["created_by"]),
-                    {
-                        "task_type": task["task_type"],
-                        "cost_usd": round(total_cost, 6),
-                        "tokens_used": total_tokens,
-                    },
-                )
-                _deliver_task_result_to_chat(conn, tenant_id=tenant_id, task=task, result_payload=result_payload, done_at=done_at)
-                log_event("task.completed", tenant_id=tenant_id, task_id=task_id, worker_id=w_id, cost_usd=total_cost)
-                processed += 1
+                    _deliver_task_result_to_chat(conn, tenant_id=tenant_id, task=task, result_payload=result_payload, done_at=done_at)
+                    log_event("task.completed", tenant_id=tenant_id, task_id=task_id, worker_id=w_id, cost_usd=total_cost)
+                    processed += 1
+        except Exception as exc:  # noqa: BLE001 - one bad tenant must not starve the others
+            log_event("worker.tenant_process_failed", tenant_id=tenant_id, error_type=type(exc).__name__)
     return processed
 
 
@@ -654,44 +657,47 @@ def dispatch_outbox_events(queue: RedisTaskQueue | None = None, *, require_broke
     broker_up = q.is_available()
 
     for tenant_id in _active_tenant_ids():
-        with db_session(tenant_id=tenant_id) as conn:
-            now = utc_now()
-            events = conn.execute(
-                """
-                SELECT * FROM outbox_events
-                WHERE tenant_id = ? AND published_at IS NULL AND next_attempt_at <= ?
-                ORDER BY created_at ASC LIMIT 50
-                """,
-                (tenant_id, now),
-            ).fetchall()
-            for ev in events:
-                payload_str = ev["payload"] if isinstance(ev["payload"], str) else json.dumps(ev["payload"], ensure_ascii=False)
-                if broker_up:
-                    ok = q.publish_event(tenant_id=tenant_id, event_type=ev["event_type"], payload_json=payload_str)
-                    if ok:
+        try:
+            with db_session(tenant_id=tenant_id) as conn:
+                now = utc_now()
+                events = conn.execute(
+                    """
+                    SELECT * FROM outbox_events
+                    WHERE tenant_id = ? AND published_at IS NULL AND next_attempt_at <= ?
+                    ORDER BY created_at ASC LIMIT 50
+                    """,
+                    (tenant_id, now),
+                ).fetchall()
+                for ev in events:
+                    payload_str = ev["payload"] if isinstance(ev["payload"], str) else json.dumps(ev["payload"], ensure_ascii=False)
+                    if broker_up:
+                        ok = q.publish_event(tenant_id=tenant_id, event_type=ev["event_type"], payload_json=payload_str)
+                        if ok:
+                            conn.execute(
+                                "UPDATE outbox_events SET published_at = ?, attempts = attempts + 1, last_error = NULL WHERE id = ?",
+                                (now, ev["id"]),
+                            )
+                            dispatched += 1
+                            continue
+                    elif not require_broker:
+                        # Local standalone mode without Redis broker: record local dispatch
                         conn.execute(
-                            "UPDATE outbox_events SET published_at = ?, attempts = attempts + 1, last_error = NULL WHERE id = ?",
+                            "UPDATE outbox_events SET published_at = ?, attempts = attempts + 1 WHERE id = ?",
                             (now, ev["id"]),
                         )
                         dispatched += 1
                         continue
-                elif not require_broker:
-                    # Local standalone mode without Redis broker: record local dispatch
-                    conn.execute(
-                        "UPDATE outbox_events SET published_at = ?, attempts = attempts + 1 WHERE id = ?",
-                        (now, ev["id"]),
-                    )
-                    dispatched += 1
-                    continue
 
-                # Redis down or publish failed when broker is required -> backoff retry, never drop event!
-                attempts = int(ev["attempts"]) + 1
-                backoff = compute_backoff_seconds(attempts)
-                conn.execute(
-                    "UPDATE outbox_events SET attempts = ?, next_attempt_at = ?, last_error = ? WHERE id = ?",
-                    (attempts, _utc_plus_seconds(backoff), "redis_broker_unavailable", ev["id"]),
-                )
-                metrics.inc("outbox.retry_scheduled")
+                    # Redis down or publish failed when broker is required -> backoff retry, never drop event!
+                    attempts = int(ev["attempts"]) + 1
+                    backoff = compute_backoff_seconds(attempts)
+                    conn.execute(
+                        "UPDATE outbox_events SET attempts = ?, next_attempt_at = ?, last_error = ? WHERE id = ?",
+                        (attempts, _utc_plus_seconds(backoff), "redis_broker_unavailable", ev["id"]),
+                    )
+                    metrics.inc("outbox.retry_scheduled")
+        except Exception as exc:  # noqa: BLE001 - one bad tenant must not starve the others
+            log_event("worker.tenant_outbox_failed", tenant_id=tenant_id, error_type=type(exc).__name__)
     return dispatched
 
 
@@ -699,18 +705,21 @@ def check_stale_agent_heartbeats() -> int:
     marked = 0
     cutoff = (datetime.now(timezone.utc) - timedelta(seconds=settings.heartbeat_stale_seconds)).isoformat().replace("+00:00", "Z")
     for tenant_id in _active_tenant_ids():
-        with db_session(tenant_id=tenant_id) as conn:
-            stale = conn.execute(
-                "SELECT id, tenant_id FROM agent_instances WHERE tenant_id = ? AND state = 'running' AND last_heartbeat_at < ?",
-                (tenant_id, cutoff),
-            ).fetchall()
-            now = utc_now()
-            for row in stale:
-                conn.execute(
-                    "UPDATE agent_instances SET state = 'degraded', updated_at = ? WHERE id = ? AND tenant_id = ?",
-                    (now, row["id"], tenant_id),
-                )
-                marked += 1
+        try:
+            with db_session(tenant_id=tenant_id) as conn:
+                stale = conn.execute(
+                    "SELECT id, tenant_id FROM agent_instances WHERE tenant_id = ? AND state = 'running' AND last_heartbeat_at < ?",
+                    (tenant_id, cutoff),
+                ).fetchall()
+                now = utc_now()
+                for row in stale:
+                    conn.execute(
+                        "UPDATE agent_instances SET state = 'degraded', updated_at = ? WHERE id = ? AND tenant_id = ?",
+                        (now, row["id"], tenant_id),
+                    )
+                    marked += 1
+        except Exception as exc:  # noqa: BLE001 - one bad tenant must not starve the others
+            log_event("worker.tenant_heartbeat_check_failed", tenant_id=tenant_id, error_type=type(exc).__name__)
     return marked
 
 
