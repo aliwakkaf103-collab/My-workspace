@@ -182,6 +182,15 @@ class AgentInstanceCreateRequest(BaseModel):
     autonomy_level: int = Field(default=2, ge=1, le=5)
     config: dict[str, Any] = Field(default_factory=dict)
 
+    @field_validator("config")
+    @classmethod
+    def _config_size_bounded(cls, v: dict[str, Any]) -> dict[str, Any]:
+        import json as _json
+
+        if len(_json.dumps(v, ensure_ascii=False, default=str)) > 65536:
+            raise ValueError("config too large (max 64 KB serialized)")
+        return v
+
 
 class AgentInstanceStopRequest(BaseModel):
     graceful: bool = True
