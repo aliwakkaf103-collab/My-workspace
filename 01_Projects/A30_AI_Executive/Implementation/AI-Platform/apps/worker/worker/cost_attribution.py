@@ -19,7 +19,7 @@ def attribute_costs(conn: DBConnection, *, tenant_id: str, since: str | None = N
     agents: dict[str, dict[str, Any]] = defaultdict(lambda: {"calls": 0, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0, "estimated_calls": 0})
     tasks: dict[str, float] = defaultdict(float)
     for r in rows:
-        a = agents[r["agent_key"] or "general"]
+        a = agents[str(r["agent_key"] or "general")]
         a["calls"] += 1
         a["tokens_in"] += int(r["tokens_in"] or 0)
         a["tokens_out"] += int(r["tokens_out"] or 0)
@@ -27,7 +27,7 @@ def attribute_costs(conn: DBConnection, *, tenant_id: str, since: str | None = N
         if not r["is_actual"]:
             a["estimated_calls"] += 1
         if r["task_id"]:
-            tasks[r["task_id"]] += float(r["cost_usd"] or 0.0)
+            tasks[str(r["task_id"])] += float(r["cost_usd"] or 0.0)
     total = sum(a["cost_usd"] for a in agents.values())
     out_agents = []
     for key, a in sorted(agents.items(), key=lambda kv: -kv[1]["cost_usd"]):
