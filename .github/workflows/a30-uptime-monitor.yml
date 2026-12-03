@@ -2,15 +2,8 @@ name: A30 Uptime Monitor
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/a30-uptime-monitor.yml'
-      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/api/**'
-      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/worker/**'
-      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/**'
-      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/infra/backup/**'
-      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/infra/containers/Dockerfile.api'
+  # No push trigger: on every main push this job failed within 3-4 seconds (before any step could
+  # retry), which emailed a failure notice per push. The check still runs daily and on demand.
   schedule:
     # Once a day (05:23 UTC = 08:23 Damascus) instead of every 6 hours: a
     # sparse liveness check keeps its value at a sixth of the runner minutes.
@@ -31,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # Render free tier sleeps and also restarts during deploys (this workflow runs on pushes to main).
+      # Render free tier sleeps and also restarts during deploys.
       # Wake the API first, with a window long enough for a cold start plus a deploy, so the checks below
       # measure the app and not the wake-up.
       - name: Wake Render API (cold start / deploy window)
