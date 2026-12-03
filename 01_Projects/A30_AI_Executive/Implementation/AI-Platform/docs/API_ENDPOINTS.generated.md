@@ -1,7 +1,7 @@
 # A30 API endpoints (generated)
 
 Generated from the running FastAPI app by `scripts/gen_api_reference.py`. Do not edit by hand.
-Operations: **111**. The Auth column says whether the operation declares authentication in the OpenAPI document.
+Operations: **130**. The Auth column says whether the operation declares authentication in the OpenAPI document.
 
 ## Admin
 
@@ -79,18 +79,40 @@ Operations: **111**. The Auth column says whether the operation declares authent
 
 | Method | Path | Summary | Auth |
 |---|---|---|---|
+| POST | `/api/v1/chat/attachments` | Upload an image for a chat message | yes |
+| GET | `/api/v1/chat/attachments/{attachment_id}` | Download a chat image | yes |
+| POST | `/api/v1/chat/transcribe` | Transcribe a voice note to text | yes |
+| POST | `/api/v1/chat/tts` | Speak text aloud (WAV audio) | yes |
 | GET | `/api/v1/conversations` | List conversations | yes |
 | POST | `/api/v1/conversations` | Create conversation | yes |
+| GET | `/api/v1/conversations/search` | Search conversations by title and content | yes |
+| PATCH | `/api/v1/conversations/{conversation_id}` | Rename conversation | yes |
 | DELETE | `/api/v1/conversations/{conversation_id}` | Delete conversation and its messages | yes |
 | GET | `/api/v1/conversations/{conversation_id}/messages` | List conversation messages | yes |
 | POST | `/api/v1/conversations/{conversation_id}/messages` | Post message | yes |
+| POST | `/api/v1/conversations/{conversation_id}/read` | Mark a conversation read for the current user | yes |
+
+## Device
+
+| Method | Path | Summary | Auth |
+|---|---|---|---|
+| GET | `/api/v1/device/commands` | Device polls its queued commands (device token only) | yes |
+| POST | `/api/v1/device/commands/{command_id}/result` | Device reports a command result (device token only) | yes |
 
 ## Devices
 
 | Method | Path | Summary | Auth |
 |---|---|---|---|
+| GET | `/api/v1/device-commands/allowlist` | List allowlisted device command kinds | yes |
+| POST | `/api/v1/device-commands/{command_id}/decision` | Approve or reject an approval-gated command | yes |
 | GET | `/api/v1/devices` | List enrolled devices | yes |
 | POST | `/api/v1/devices/enroll` | Enroll device | yes |
+| POST | `/api/v1/devices/pair` | Exchange a pairing code for a commands-only device token | yes |
+| GET | `/api/v1/devices/pairing-status` | Pairing state per device | yes |
+| GET | `/api/v1/devices/{device_id}/commands` | List commands for a device | yes |
+| POST | `/api/v1/devices/{device_id}/commands` | Queue a command for a paired device | yes |
+| POST | `/api/v1/devices/{device_id}/pairing-code` | Create one-time device pairing code | yes |
+| POST | `/api/v1/devices/{device_id}/revoke` | Revoke a device and its token | yes |
 
 ## Documents
 
@@ -136,6 +158,7 @@ Operations: **111**. The Auth column says whether the operation declares authent
 | Method | Path | Summary | Auth |
 |---|---|---|---|
 | POST | `/api/v1/memory/auto-curate` | Auto-curate pending memory candidates | yes |
+| GET | `/api/v1/memory/export` | Export my memory as JSON | yes |
 | POST | `/api/v1/memory/items` | Create memory item | yes |
 | PATCH | `/api/v1/memory/items/{item_id}` | Update or merge memory item | yes |
 | DELETE | `/api/v1/memory/items/{item_id}` | Delete memory item | yes |
@@ -147,6 +170,7 @@ Operations: **111**. The Auth column says whether the operation declares authent
 | Method | Path | Summary | Auth |
 |---|---|---|---|
 | GET | `/api/v1/notifications` | List notifications | yes |
+| POST | `/api/v1/notifications/read-all` | Mark all of the caller's notifications read | yes |
 | POST | `/api/v1/notifications/{notification_id}/read` | Mark notification read | yes |
 
 ## Observability

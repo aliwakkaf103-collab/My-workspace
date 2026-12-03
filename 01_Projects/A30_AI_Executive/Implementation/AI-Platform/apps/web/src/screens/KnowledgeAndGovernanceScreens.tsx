@@ -491,6 +491,7 @@ export function BudgetsUsageScreen({
 
 import { IntegrationsPanel } from "../integrations/IntegrationsPanel";
 import { DevicePairingControls, usePairingStatus } from "../devices/DevicePairing";
+import { DeviceCommandsPanel } from "./DeviceCommandsPanel";
 
 export function AuditAndAdminScreens({
   mode,
@@ -624,6 +625,7 @@ export function AuditAndAdminScreens({
             </div>
           ))}
         </Card>
+        <DeviceCommandsPanel />
         <Card title={t("inviteCodesTitle")}>
           {inviteForbidden && <p className="muted-text" role="status">{t("inviteOwnerOnly")}</p>}
           {inviteError && <StateBanner tone="error" message={inviteError} />}

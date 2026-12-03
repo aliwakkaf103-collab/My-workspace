@@ -3792,8 +3792,10 @@ def decide_approval(
 # Devices, Documents, Skills, Integrations, Usage, Notifications
 # ============================================================
 from app.device_pairing import router as device_pairing_router  # noqa: E402  (op 12)
+from app.device_command_policy import router as device_command_policy_router  # noqa: E402  (ops 13/14)
 
 app.router.routes.extend(device_pairing_router.routes)  # same routes on any FastAPI version
+app.router.routes.extend(device_command_policy_router.routes)
 
 
 @app.get("/api/v1/devices", summary="List enrolled devices", tags=["Devices"])
