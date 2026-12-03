@@ -1843,6 +1843,9 @@ form[data-busy] button[type="submit"] {
   -webkit-line-clamp: 8;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* Fade the clamped tail so a cut-off message reads as truncated, not whole. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 100%);
 }
 .msg-more-btn {
   align-self: flex-start;
