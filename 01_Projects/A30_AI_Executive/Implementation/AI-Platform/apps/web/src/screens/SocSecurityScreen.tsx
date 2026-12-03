@@ -18,6 +18,8 @@ export const SOC_LABEL_KEYS: Record<string, TranslationKey> = {
   active: "socStatusActive", revoked: "socStatusRevoked", open: "socStatusOpen", investigating: "socStatusInvestigating",
   contained: "socStatusContained", closed: "socStatusClosed",
   detected: "socStatusDetected", triaged: "socStatusTriaged", resolved: "socStatusResolved",
+  domain: "socAssetTypeDomain", ip_cidr: "socAssetTypeIpCidr", service: "socAssetTypeService",
+  cloud_account: "socAssetTypeCloudAccount", repository: "socAssetTypeRepository",
 };
 
 export function SocSecurityScreen({ assets, events, rules, incidents, onReload }: SocSecurityScreenProps) {
@@ -247,11 +249,9 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
         <SectionHeader title={t("socAssetsTitle")} />
         <form onSubmit={guardedSubmit("soc:handleRegisterAsset:1", handleRegisterAsset)} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
           <select aria-label={t("socAssetTypeLabel")} value={assetType} onChange={(e) => setAssetType(e.target.value)} className="input">
-            <option value="domain">domain</option>
-            <option value="ip_cidr">ip_cidr</option>
-            <option value="service">service</option>
-            <option value="cloud_account">cloud_account</option>
-            <option value="repository">repository</option>
+            {["domain", "ip_cidr", "service", "cloud_account", "repository"].map((v) => (
+              <option key={v} value={v}>{socLabel(v)}</option>
+            ))}
           </select>
           <input className="input" aria-label={t("socAssetIdentifier")} value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t("socAssetIdentifier")} required />
           <input className="input" aria-label={t("socAssetDisplayName")} value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t("socAssetDisplayName")} required />
