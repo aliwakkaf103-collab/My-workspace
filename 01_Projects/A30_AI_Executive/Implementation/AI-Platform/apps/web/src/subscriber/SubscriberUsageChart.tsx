@@ -33,17 +33,25 @@ export function SubscriberUsageChart() {
     void load();
   }, [load]);
 
+  // Bucket by the viewer's local calendar day, not the UTC day: a cost made at
+  // 1am local time belongs to the day the subscriber experienced, not yesterday.
   const daily = useMemo(() => {
+    const dayKey = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const buckets: { day: string; cost: number }[] = [];
     const index: Record<string, number> = {};
+    const now = new Date();
     for (let i = DAYS - 1; i >= 0; i--) {
-      const d = new Date(Date.now() - i * 24 * 3600 * 1000).toISOString().slice(0, 10);
-      index[d] = buckets.length;
-      buckets.push({ day: d, cost: 0 });
+      // Local-date arithmetic (not now - i*24h) so DST transitions stay correct.
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const k = dayKey(d);
+      index[k] = buckets.length;
+      buckets.push({ day: k, cost: 0 });
     }
     for (const r of records) {
-      const day = String(r.created_at || "").slice(0, 10);
-      const i = index[day];
+      const ts = new Date(String(r.created_at || ""));
+      if (Number.isNaN(ts.getTime())) continue;
+      const i = index[dayKey(ts)];
       if (i !== undefined) buckets[i].cost += Number(r.cost_usd) || 0;
     }
     return buckets;
