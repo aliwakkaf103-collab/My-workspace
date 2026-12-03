@@ -319,6 +319,7 @@ export const TRANSLATIONS = {
     budgetAgentsEmpty: "لا يوجد استخدام لأي وكيل بعد.",
 
     integrationHealth: "صحة التكاملات",
+    integrationsEmpty: "لا توجد تكاملات مهيأة بعد.",
     integrationGmail: "اتصال Gmail",
     integrationNotConnected: "غير متصل",
     integrationAlertTitle: "تنبيهات صيانة رمز Gmail",
@@ -919,6 +920,7 @@ export const TRANSLATIONS = {
     budgetAgentsEmpty: "No per-agent usage yet.",
 
     integrationHealth: "Integration health",
+    integrationsEmpty: "No integrations configured yet.",
     integrationGmail: "Gmail connection",
     integrationNotConnected: "Not connected",
     integrationAlertTitle: "Gmail token maintenance alerts",
