@@ -5286,6 +5286,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/skills/from-conversation:
+    post:
+      tags:
+      - Skills
+      summary: Draft a skill from a conversation (not saved, never published)
+      operationId: skill_from_conversation_api_v1_skills_from_conversation_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: x-correlation-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Correlation-Id
+      - name: x-trace-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Trace-Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillFromConversationBody'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/skills/validate:
     post:
       tags:
@@ -8417,6 +8478,17 @@ components:
           pattern: ^(low|medium|high|critical)$
           type: string
           default: medium
+    SkillFromConversationBody:
+      properties:
+        conversation_id:
+          type: string
+          maxLength: 64
+          minLength: 1
+          title: Conversation Id
+      type: object
+      required:
+      - conversation_id
+      title: SkillFromConversationBody
     SkillDraftBody:
       properties:
         name:
