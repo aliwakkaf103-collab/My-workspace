@@ -1621,7 +1621,7 @@ def list_projects(
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
 
-    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    next_cursor = str(rows[limit - 1]["created_at"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
@@ -1800,7 +1800,7 @@ def list_agent_definitions(
         query += " ORDER BY created_at DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
-    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    next_cursor = str(rows[limit - 1]["created_at"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
@@ -2060,7 +2060,7 @@ def list_agent_instances(
         query += " ORDER BY created_at DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
-    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    next_cursor = str(rows[limit - 1]["created_at"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
@@ -2204,7 +2204,7 @@ def list_tasks(
         query += f" ORDER BY created_at {order} LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
-    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    next_cursor = str(rows[limit - 1]["created_at"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
@@ -2312,15 +2312,18 @@ def list_conversations(
     ctx: TenantContext = Depends(require_perm("conversation:read")),
 ):
     with db_session(tenant_id=ctx.tenant_id) as conn:
+        # Chat UX: order by recent activity (updated_at is bumped on every new
+        # message and rename), not by creation time - an old conversation with a
+        # new message must rise to the top. The cursor rides the same key.
         query = "SELECT * FROM conversations WHERE tenant_id = ?"
         params: list[Any] = [ctx.tenant_id]
         if project_id:
             query += " AND project_id = ?"
             params.append(project_id)
         if cursor:
-            query += " AND created_at < ?"
+            query += " AND updated_at < ?"
             params.append(cursor)
-        query += " ORDER BY created_at DESC LIMIT ?"
+        query += " ORDER BY updated_at DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
         page = rows[:limit]
@@ -2345,9 +2348,9 @@ def list_conversations(
                 ).fetchone()["n"])
             else:
                 row["unread_count"] = 0
-    # Newest activity first (WhatsApp-style); cursor paging above still follows creation order.
-    page.sort(key=lambda r: str(r.get("last_message_at") or r.get("created_at") or "").replace("T", " "), reverse=True)
-    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    # Cursor is the page's own last row: "updated_at < cursor" excludes it, so
+    # pointing at the next page's first row (rows[limit]) would skip that row.
+    next_cursor = str(page[-1]["updated_at"]) if len(rows) > limit and page else None
     return ok_response(request, {"items": page, "next_cursor": next_cursor})
 
 
@@ -3183,6 +3186,12 @@ def post_message(
             candidates = _extract_memory_candidates(conn, ctx.tenant_id, ctx.user_id, conversation_id, body.content, reply_text)
             if candidates:
                 reply_payload["memory_candidates_created"] = candidates
+        # Bump activity AFTER the reply/autotitle so the list's activity
+        # ordering sees this exchange as the conversation's last activity.
+        conn.execute(
+            "UPDATE conversations SET updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (utc_now(), conversation_id, ctx.tenant_id),
+        )
         flush_usage(conn, tenant_id=ctx.tenant_id, user_id=ctx.user_id, project_id=str(conv["project_id"]))
 
     return ok_response(request, {"message_id": msg_id, "sequence_no": seq, "status": "accepted", **reply_payload}, status_code=202)
@@ -3416,7 +3425,7 @@ def list_approvals(
         sql += " ORDER BY created_at DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
-    next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
+    next_cursor = str(rows[limit - 1]["created_at"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
@@ -3784,7 +3793,7 @@ def list_audit_events(
         sql += f" ORDER BY occurred_at {order} LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
-    next_cursor = str(rows[limit]["occurred_at"]) if len(rows) > limit else None
+    next_cursor = str(rows[limit - 1]["occurred_at"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
