@@ -388,6 +388,7 @@ class PlanExecuteRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=4000)
     autonomy_level: int = Field(default=2, ge=1, le=5)
     auto_create_task: bool = True
+    create_subtasks: bool = False  # op 7: one child task per plan step, linked to the parent
     budget_max_usd: float = Field(default=5.0, gt=0, le=10_000)
 
 
