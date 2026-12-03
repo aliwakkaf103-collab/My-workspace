@@ -773,6 +773,10 @@ export function ConversationsScreen({
     }
     function onSearchShortcut(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        // The command palette owns Ctrl/Cmd+K unless focus is already in a chat
+        // search box; there the key keeps its original "jump to search" meaning.
+        const el = e.target as HTMLElement | null;
+        if (!el || typeof el.closest !== "function" || !el.closest("[data-chat-search]")) return;
         e.preventDefault();
         setView("list");
         requestAnimationFrame(() => searchInputRef.current?.focus());
@@ -1239,6 +1243,7 @@ export function ConversationsScreen({
                 }}
                 placeholder={t("searchInConv")}
                 aria-label={t("searchInConv")}
+                data-chat-search="true"
               />
               {chatQueryTrim && (
                 <span className="conv-chat-search-count" role="status" dir={bubbleTimeDir(lang)}>
@@ -1394,6 +1399,7 @@ export function ConversationsScreen({
               ref={searchInputRef}
               type="search"
               className="input conv-search"
+              data-chat-search="true"
               dir="auto"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

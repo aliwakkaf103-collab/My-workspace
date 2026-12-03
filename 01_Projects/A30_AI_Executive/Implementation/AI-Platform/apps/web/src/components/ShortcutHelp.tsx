@@ -9,6 +9,7 @@ export type ShortcutLang = "ar" | "en";
 // the shared translation tables stay untouched.
 export const SHORTCUTS: { keys: string[]; label: Record<ShortcutLang, string> }[] = [
   { keys: ["?"], label: { en: "Show this help", ar: "إظهار هذه المساعدة" } },
+  { keys: ["Ctrl", "K"], label: { en: "Open the command palette", ar: "فتح قائمة الأوامر" } },
   { keys: ["Esc"], label: { en: "Close a dialog or menu", ar: "إغلاق النافذة أو القائمة" } },
   { keys: ["Enter"], label: { en: "Send the message", ar: "إرسال الرسالة" } },
   { keys: ["Shift", "Enter"], label: { en: "New line in the message", ar: "سطر جديد في الرسالة" } },
