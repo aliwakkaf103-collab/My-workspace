@@ -1,5 +1,5 @@
 """F03 Worker heartbeat dashboard feed: per-agent liveness rows for a tenant."""
-#NOTE (2026-12 audit): no production caller yet; row handling here is not PG-type-safe (datetimes/UUIDs flow out raw) - normalize before wiring up.
+#NOTE (2026-12 audit): no production caller yet. Output ids/states are now normalized to str (PG UUID-safe).
 
 from __future__ import annotations
 
@@ -44,5 +44,5 @@ def build_heartbeat_feed(
         else:
             status = "healthy"
         summary[status] += 1
-        agents.append({"id": r["id"], "state": r["state"], "heartbeat_age_seconds": age, "status": status})
+        agents.append({"id": str(r["id"]), "state": str(r["state"]), "heartbeat_age_seconds": age, "status": status})
     return {"tenant_id": tenant_id, "generated_at": now.isoformat().replace("+00:00", "Z"), "summary": summary, "agents": agents}
