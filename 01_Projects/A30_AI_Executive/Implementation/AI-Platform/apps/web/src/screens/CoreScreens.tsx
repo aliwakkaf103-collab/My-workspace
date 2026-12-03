@@ -537,8 +537,15 @@ export function TasksScreen({
                   <React.Fragment key={String(tk.id)}>
                     <tr onClick={() => setExpandedId(expanded ? null : String(tk.id))} style={{ cursor: "pointer" }}>
                       <td data-label={t("colTitle")} dir="auto">
-                        {/* The row toggles on mouse click; this button gives keyboard and AT users the same expand/collapse with state. */}
-                        <button type="button" className="link-btn" aria-expanded={expanded} onClick={(e) => { e.stopPropagation(); setExpandedId(expanded ? null : String(tk.id)); }}>
+                        <button
+                          type="button"
+                          className="task-expand-toggle"
+                          aria-expanded={expanded}
+                          aria-controls={`task-detail-${String(tk.id)}`}
+                          aria-label={`${t("taskToggleDetails")}: ${String(tk.title)}`}
+                          onClick={(e) => { e.stopPropagation(); setExpandedId(expanded ? null : String(tk.id)); }}
+                          style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: "inherit", font: "inherit", textAlign: "start" }}
+                        >
                           {String(tk.title)}
                         </button>
                       </td>
@@ -554,7 +561,7 @@ export function TasksScreen({
                       </td>
                     </tr>
                     {expanded && (
-                      <tr>
+                      <tr id={`task-detail-${String(tk.id)}`}>
                         <td colSpan={4}>{taskResultView(tk)}</td>
                       </tr>
                     )}
