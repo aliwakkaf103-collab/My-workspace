@@ -3,6 +3,7 @@ import { apiFetch, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, SectionHeader, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
+import { TranslationKey } from "../i18n/translations";
 
 interface SocSecurityScreenProps {
   assets: Record<string, unknown>[];
@@ -12,8 +13,15 @@ interface SocSecurityScreenProps {
   onReload: () => Promise<void>;
 }
 
+const SOC_LABEL_KEYS: Record<string, TranslationKey> = {
+  low: "sevLow", medium: "sevMedium", high: "sevHigh", critical: "sevCritical",
+  active: "socStatusActive", revoked: "socStatusRevoked", open: "socStatusOpen", investigating: "socStatusInvestigating",
+  contained: "socStatusContained", closed: "socStatusClosed",
+};
+
 export function SocSecurityScreen({ assets, events, rules, incidents, onReload }: SocSecurityScreenProps) {
   const { t } = useI18n();
+  const socLabel = (v: string) => (SOC_LABEL_KEYS[v] ? t(SOC_LABEL_KEYS[v]) : v);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -254,13 +262,13 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
         ) : (
           <div style={{ display: "grid", gap: 8 }}>
             {assets.map((a) => (
-              <div key={String(a.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: 8, border: "1px solid var(--border-subtle)", borderRadius: 8 }}>
+              <div key={String(a.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 8, border: "1px solid var(--border-subtle)", borderRadius: 8 }}>
                 <div>
                   <strong dir="auto">{String(a.display_name)}</strong> ({String(a.asset_type)}: {String(a.identifier)})
                   <div style={{ fontSize: 12, color: "var(--text-secondary)" }} dir="auto">{String(a.authorization_proof)}</div>
                 </div>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <Badge tone={String(a.status) === "active" ? "success" : "danger"}>{String(a.status)}</Badge>
+                  <Badge tone={String(a.status) === "active" ? "success" : "danger"}>{socLabel(String(a.status))}</Badge>
                   {String(a.status) === "active" && (
                     <Button variant="danger" onClick={() => setRevokeTarget(String(a.id))}>{t("socRevokeAsset")}</Button>
                   )}
@@ -290,7 +298,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
             <div key={String(ev.id)} style={{ padding: 8, borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <strong dir="auto">{String(ev.event_type)}</strong>
-                <Badge tone={String(ev.severity) === "critical" || String(ev.severity) === "high" ? "danger" : "neutral"}>{String(ev.severity)}</Badge>
+                <Badge tone={String(ev.severity) === "critical" || String(ev.severity) === "high" ? "danger" : "neutral"}>{socLabel(String(ev.severity))}</Badge>
               </div>
               <div dir="auto">{String(ev.raw_summary)}</div>
               <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
@@ -319,7 +327,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
           </form>
           {rules.map((r) => (
             <div key={String(r.id)} style={{ padding: 8, borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
-              <strong dir="auto">{String(r.name)}</strong> (v{String(r.version)}) — <Badge tone="neutral">{String(r.severity)}</Badge>
+              <strong dir="auto">{String(r.name)}</strong> (v{String(r.version)}) — <Badge tone="neutral">{socLabel(String(r.severity))}</Badge>
               <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
                 {String(r.mitre_tactic || "-")} · {String(r.mitre_technique || "-")}
               </div>
@@ -363,8 +371,8 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
                     <div style={{ fontSize: 12, color: "var(--text-secondary)" }} dir="auto">{String(inc.summary)}</div>
                   </div>
                   <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                    <Badge tone={String(inc.severity) === "critical" || String(inc.severity) === "high" ? "danger" : "warning"}>{String(inc.severity)}</Badge>
-                    <Badge tone="neutral">{String(inc.status)}</Badge>
+                    <Badge tone={String(inc.severity) === "critical" || String(inc.severity) === "high" ? "danger" : "warning"}>{socLabel(String(inc.severity))}</Badge>
+                    <Badge tone="neutral">{socLabel(String(inc.status))}</Badge>
                     <Button variant="secondary" onClick={() => handleProposeResponse(String(inc.id))}>{t("socProposeResponse")}</Button>
                     <Button variant="secondary" onClick={() => handleUpdateIncidentStatus(String(inc.id), "closed")}>{t("socCloseIncident")}</Button>
                   </div>
