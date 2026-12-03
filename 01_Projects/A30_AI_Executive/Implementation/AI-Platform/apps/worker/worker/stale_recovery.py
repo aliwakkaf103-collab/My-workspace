@@ -59,4 +59,8 @@ def apply_recovery(conn: DBConnection, *, tenant_id: str, **kw: Any) -> list[dic
             "UPDATE agent_instances SET state = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND state = ?",
             (m["to"], ts, m["id"], tenant_id, m["from"]),
         )
-    return moves
+        # Conditional update: an agent that heartbeated/changed state since planning is not reported as moved.
+        if getattr(cur, "rowcount", 1) == 0:
+            continue
+        applied.append(m)
+    return applied
