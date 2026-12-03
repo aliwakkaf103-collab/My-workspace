@@ -3,6 +3,8 @@ import { apiFetch, ApiList } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { SubscriberAgentsList } from "./SubscriberAgentsList";
+import { SubscriberChangelog, changelogTitle } from "./SubscriberChangelog";
+import { latestChangelogSummary } from "./changelog";
 import { SubscriberBudgetCard } from "./SubscriberBudgetCard";
 import { SubscriberDataExport } from "./SubscriberDataExport";
 import { SubscriberDocumentsList } from "./SubscriberDocumentsList";
@@ -50,7 +52,7 @@ async function profileSummary(): Promise<string> {
 }
 
 export function SubscriberPanels() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <div className="subscriber-panels">
       <CollapsibleSection title={t("subTasksTitle")} loadSummary={() => countItems("/tasks?limit=100")}>
@@ -79,6 +81,9 @@ export function SubscriberPanels() {
       </CollapsibleSection>
       <CollapsibleSection title={t("subProfileTitle")} loadSummary={profileSummary}>
         <SubscriberProfileSettings />
+      </CollapsibleSection>
+      <CollapsibleSection title={changelogTitle(lang)} loadSummary={() => Promise.resolve(latestChangelogSummary(lang))}>
+        <SubscriberChangelog />
       </CollapsibleSection>
       <CollapsibleSection title={t("subExportTitle")}>
         <SubscriberDataExport />
