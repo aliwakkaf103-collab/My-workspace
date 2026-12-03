@@ -1,10 +1,11 @@
 // W30: admin cards are usable at 390px (no horizontal scroll, cards stacked).
-import { launch, newContext, login, check, skip, shot, done } from "./lib.mjs";
+import { launch, newContext, login, check, skip, shot, gotoScreen, done } from "./lib.mjs";
 
 const browser = await launch();
 const { context } = await newContext(browser, { viewport: { width: 390, height: 844 } });
 const page = await login(context);
-await page.goto(`${new URL(page.url()).origin}/admin`, { waitUntil: "networkidle" }).catch(() => {});
+
+if (!(await gotoScreen(page, /devices|integrations|الأجهزة|admin/i))) { skip("admin nav button not found (QA account may lack admin access)"); await shot(page, "no-nav"); await browser.close(); done(); }
 
 const scrollW = await page.evaluate(() => document.scrollingElement.scrollWidth);
 check(scrollW <= 391, `no horizontal scroll at 390px (scrollWidth=${scrollW})`);

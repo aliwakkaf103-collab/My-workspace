@@ -1,20 +1,27 @@
-// W27: selecting memory items shows the bulk decide bar; cancel restores.
-import { launch, newContext, login, check, skip, shot, firstVisible, done } from "./lib.mjs";
+// W27: seed two memory items via the API, then the bulk decide bar must appear
+// on multi-select and cancel must dismiss it without changes.
+import { launch, newContext, login, check, skip, shot, firstVisible, gotoScreen, base, done } from "./lib.mjs";
 
 const browser = await launch();
 const { context } = await newContext(browser);
 const page = await login(context);
-await page.goto(`${new URL(page.url()).origin}/memory`, { waitUntil: "networkidle" }).catch(() => {});
+
+for (const n of [1, 2]) {
+  const res = await page.request.post(`${base()}/api/v1/memory/items`, { data: { content: `qa-probe-bulk-${Date.now()}-${n}` } });
+  if (res.status() !== 201) { skip(`could not seed a memory item via POST /api/v1/memory/items (HTTP ${res.status()})`); await browser.close(); done(); }
+}
+check(true, "seeded 2 memory items via the API");
+
+if (!(await gotoScreen(page, /memory|الذاكرة/i))) { skip("memory nav button not found"); await shot(page, "no-nav"); await browser.close(); done(); }
 
 const boxes = page.locator('input[type="checkbox"]');
-const n = await boxes.count();
-if (n < 2) { skip(`need >=2 selectable memory items, found ${n}`); await shot(page, "not-enough-items"); await browser.close(); done(); }
+if ((await boxes.count()) < 2) { skip(`need >=2 selectable memory items, found ${await boxes.count()} checkboxes`); await shot(page, "not-enough-items"); await browser.close(); done(); }
 await boxes.nth(0).check();
 await boxes.nth(1).check();
 
 const bar = await firstVisible(page, [
-  page.getByRole("button", { name: /decide|keep|archive|حفظ/i }).first().locator("xpath=ancestor-or-self::*[self::div or self::section][1]"),
   page.locator("[class*=bulk], [class*=Bulk]"),
+  page.getByRole("button", { name: /approve|reject|keep|حفظ|قرار/i }),
 ], 4000);
 check(!!bar, "bulk decide bar appeared after selecting 2 items");
 await shot(page, "bulk-bar");
