@@ -492,7 +492,7 @@ export function BudgetsUsageScreen({
 
 import { IntegrationsPanel } from "../integrations/IntegrationsPanel";
 import { DevicePairingControls, usePairingStatus } from "../devices/DevicePairing";
-import { DeviceCommandsPanel } from "./DeviceCommandsPanel";
+import { DeviceCommandsPanel, deviceSetKey } from "./DeviceCommandsPanel";
 import { SkillFoundryPanel as SkillVersionsPanel } from "../foundry/SkillFoundryPanel";
 
 export function AuditAndAdminScreens({
@@ -627,7 +627,7 @@ export function AuditAndAdminScreens({
             </div>
           ))}
         </Card>
-        <DeviceCommandsPanel />
+        <DeviceCommandsPanel refreshKey={deviceSetKey(devices)} />
         <Card title={t("inviteCodesTitle")}>
           {inviteForbidden && <p className="muted-text" role="status">{t("inviteOwnerOnly")}</p>}
           {inviteError && <StateBanner tone="error" message={inviteError} />}

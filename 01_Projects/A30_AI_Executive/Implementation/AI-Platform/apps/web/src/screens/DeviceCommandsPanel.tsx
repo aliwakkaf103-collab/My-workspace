@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ApiClientError, apiFetch, friendlyError } from "../api/client";
 import { guardedSubmit } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/ui";
@@ -109,7 +109,12 @@ export function DeviceCommandList({
   );
 }
 
-export function DeviceCommandsPanel() {
+/** Changes whenever the enrolled/revoked device set changes, so the panel can re-read /devices on its own. */
+export function deviceSetKey(rows: Row[]): string {
+  return rows.map((d) => `${String(d.id)}:${String(d.status)}`).join("|");
+}
+
+export function DeviceCommandsPanel({ refreshKey }: { refreshKey?: string } = {}) {
   const { t, lang } = useI18n();
   const [devices, setDevices] = useState<Row[]>([]);
   const [allowlist, setAllowlist] = useState<AllowlistItem[]>([]);
@@ -173,6 +178,17 @@ export function DeviceCommandsPanel() {
       setError(friendlyError(err));
     }
   };
+
+  // Enrolling (or revoking) a device elsewhere on the screen refreshes this list without a manual Refresh.
+  const firstKey = useRef(true);
+  useEffect(() => {
+    if (firstKey.current) {
+      firstKey.current = false;
+      return;
+    }
+    void refreshAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
 
   const selected = allowlist.find((a) => a.kind === kind);
 
