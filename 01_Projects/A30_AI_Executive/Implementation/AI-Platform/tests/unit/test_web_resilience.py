@@ -9,7 +9,8 @@ def _r(p):
 
 def test_document_title_per_screen():
     s = _r("App.tsx")
-    assert "document.title" in s and "screenTitleKeyFor" in s
+    assert "document.title" in s and "documentTitleFor" in s
+    assert "screenTitleKeyFor" in _r("screenTitle.ts")
 
 
 def test_theme_color_follows_theme():
