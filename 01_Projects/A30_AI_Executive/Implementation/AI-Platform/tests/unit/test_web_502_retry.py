@@ -12,13 +12,12 @@ SRC = Path(__file__).resolve().parents[2] / "apps/web/src"
 
 
 def test_upstream_error_has_friendly_english_copy() -> None:
+    # W14: the code -> copy table lives in api/errorCopy.ts and client.ts consults it.
+    table = (SRC / "api/errorCopy.ts").read_text(encoding="utf-8")
+    assert "UPSTREAM_ERROR" in table
+    assert "An external service is unavailable right now" in table
     client = (SRC / "api/client.ts").read_text(encoding="utf-8")
-    assert "EN_BY_CODE" in client
-    assert client.index("EN_BY_CODE") < client.index("EN_BY_STATUS")
-    block = client[client.index("EN_BY_CODE"):client.index("EN_BY_STATUS")]
-    assert "UPSTREAM_ERROR" in block
-    # The localization path consults it before falling back to the raw message.
-    assert "EN_BY_CODE[code] || msg" in client
+    assert 'errorCopyFor(code, status, "en")' in client
 
 
 def test_memory_save_failure_is_retryable() -> None:

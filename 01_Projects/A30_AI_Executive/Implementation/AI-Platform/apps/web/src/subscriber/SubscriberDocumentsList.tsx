@@ -111,7 +111,7 @@ export function SubscriberDocumentsList() {
             {docs.map((doc) => (
               <tr key={String(doc.id)}>
                 <td dir="auto">{String(doc.filename || "")}</td>
-                <td>{String(doc.mime_type || "")}</td>
+                <td dir="ltr">{String(doc.mime_type || "")}</td>
                 <td>{fmtSize(doc.size_bytes)}</td>
                 <td>
                   <Badge tone={statusTone(String(doc.status || ""))}>{statusLabel(t, doc.status || "")}</Badge>

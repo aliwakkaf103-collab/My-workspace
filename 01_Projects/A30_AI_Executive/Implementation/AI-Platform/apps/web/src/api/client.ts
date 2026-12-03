@@ -1,3 +1,5 @@
+import { ERROR_COPY_BY_CODE, errorCopyFor } from "./errorCopy";
+
 const API_BASE = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
 
 // Bearer-token session fallback. The API sets HttpOnly cookies at login, but
@@ -73,48 +75,6 @@ const AR_MESSAGES: Record<string, string> = {
   "Gmail is not connected - complete the Google consent flow first": "Gmail غير مربوط بعد، أكمل الربط عبر Google أولاً.",
   "Request failed": "فشل الطلب، أعد المحاولة.",
 };
-const AR_BY_CODE: Record<string, string> = {
-  UNAUTHENTICATED: "انتهت الجلسة أو بيانات الدخول غير صحيحة.",
-  RATE_LIMITED: "محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.",
-  INTERNAL_ERROR: "حدث خطأ في الخادم، أعد المحاولة بعد قليل.",
-  NOT_FOUND: "العنصر المطلوب غير موجود.",
-  POLICY_DENIED: "هذا الإجراء غير مسموح لحسابك.",
-  UPSTREAM_ERROR: "تعذّر الاتصال بخدمة خارجية، أعد المحاولة.",
-  VALIDATION_ERROR: "في قيمة غير صحيحة بالمدخلات، راجعها وأعد المحاولة.",
-  SERVICE_UNAVAILABLE: "الخدمة مو متاحة هلق، جرّب بعد شوي.",
-  MAINTENANCE_MODE: "المنصة بالصيانة هلق، جرّب بعد شوي.",
-  ACCESS_LOCKED: "الوصول مقفل مؤقتاً.",
-  REGISTRATION_CLOSED: "التسجيل مغلق مؤقتاً.",
-  INVALID_RESET_TOKEN: "رابط إعادة التعيين غير صالح أو منتهي، اطلب رابط جديد.",
-  EMAIL_VERIFICATION_REQUIRED: "لازم تأكّد بريدك الإلكتروني أولاً.",
-  PAYLOAD_TOO_LARGE: "الملف أو الطلب كبير كتير، صغّره وجرّب مرة تانية.",
-  CSRF_FAILED: "تعذّر التحقق من الطلب، حدّث الصفحة وأعد المحاولة.",
-  NETWORK_ERROR: "تعذّر الاتصال بالخادم. تأكد من الإنترنت وأعد المحاولة.",
-};
-const AR_BY_STATUS: Record<number, string> = {
-  400: "الطلب غير صحيح، راجع المدخلات وأعد المحاولة.",
-  401: "انتهت الجلسة، سجّل الدخول من جديد.",
-  403: "هذا الإجراء غير مسموح لحسابك.",
-  404: "العنصر المطلوب غير موجود.",
-  409: "في تعارض مع بيانات موجودة، حدّث الصفحة وأعد المحاولة.",
-  413: "الطلب كبير كتير، صغّره وجرّب مرة تانية.",
-  422: "في قيمة غير صحيحة بالمدخلات، راجعها وأعد المحاولة.",
-  429: "محاولات كتيرة، انتظر شوي وأعد المحاولة.",
-  500: "صار خطأ بالخادم، أعد المحاولة بعد شوي.",
-  502: "الخادم عم يصحى، أعد المحاولة بعد لحظات.",
-  503: "الخدمة مو متاحة هلق، جرّب بعد شوي.",
-  504: "الخادم تأخر بالرد، أعد المحاولة.",
-};
-const EN_BY_CODE: Record<string, string> = {
-  // Server messages for these codes are operator detail (provider names, HTTP
-  // codes, quota metrics), not user copy - swap in a friendly retryable line.
-  UPSTREAM_ERROR: "An external service is unavailable right now. Please retry.",
-};
-const EN_BY_STATUS: Record<number, string> = {
-  502: "The server is waking up, retry in a moment.",
-  503: "Service unavailable right now, try again shortly.",
-  504: "The server took too long to answer, retry.",
-};
 const HAS_ARABIC = /[\u0600-\u06FF]/;
 const NETWORK_MESSAGE = { ar: "تعذّر الاتصال بالخادم. تأكد من الإنترنت وأعد المحاولة.", en: "Unable to reach the server. Check your connection and retry." };
 
@@ -153,13 +113,17 @@ export function friendlyError(err: unknown): string {
 function localizeApiMessage(code: string, msg: string, status = 0): string {
   const lang = currentLang();
   if (lang === "en") {
-    if (status && EN_BY_STATUS[status] && msg === "Request failed") return EN_BY_STATUS[status];
-    return EN_BY_CODE[code] || msg;
+    // Known server messages are safe to show as-is; everything else maps by
+    // code or status. Unknown English server text is never shown.
+    if (Object.prototype.hasOwnProperty.call(AR_MESSAGES, msg) && msg !== "Request failed") return msg;
+    return errorCopyFor(code, status, "en");
   }
-  // Known message, then known code, then an Arabic message from the server
-  // itself, then the HTTP status. Raw English never reaches an Arabic UI.
-  if (msg === "Request failed" && AR_BY_STATUS[status]) return AR_BY_STATUS[status];
-  return AR_MESSAGES[msg] || AR_BY_CODE[code] || (HAS_ARABIC.test(msg) ? msg : "") || AR_BY_STATUS[status] || AR_MESSAGES["Request failed"];
+  // Known message, then code/status table. An Arabic message from the server
+  // is kept only when the code is not in the table.
+  if (AR_MESSAGES[msg] && msg !== "Request failed") return AR_MESSAGES[msg];
+  if (ERROR_COPY_BY_CODE[code]) return ERROR_COPY_BY_CODE[code].ar;
+  if (HAS_ARABIC.test(msg)) return msg;
+  return errorCopyFor(code, status, "ar");
 }
 
 export class ApiClientError extends Error {

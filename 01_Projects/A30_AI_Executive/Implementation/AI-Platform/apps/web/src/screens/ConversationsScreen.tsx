@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { wrapBidi } from "../components/bidi";
 import { isEscapeDismiss, isPlainEnterSubmit } from "../components/keys";
 import { findMarks } from "./searchMarks";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
@@ -45,7 +46,7 @@ const URL_TRAIL = /[.,;:!?…،؛؟)\]]+$/;
 
 function Linkified({ text }: { text: string }) {
   const matches = [...text.matchAll(URL_RE)];
-  if (!matches.length) return <>{text}</>;
+  if (!matches.length) return <>{wrapBidi(text)}</>;
   const out: React.ReactNode[] = [];
   let cursor = 0;
   matches.forEach((m, i) => {
@@ -54,11 +55,11 @@ function Linkified({ text }: { text: string }) {
     if (trail) url = url.slice(0, url.length - trail[0].length);
     if (!url) return;
     const start = m.index ?? 0;
-    if (start > cursor) out.push(text.slice(cursor, start));
+    if (start > cursor) out.push(...wrapBidi(text.slice(cursor, start), `p${i}-`));
     out.push(<a key={i} className="msg-link" dir="ltr" href={url} target="_blank" rel="noopener noreferrer">{url}</a>);
     cursor = start + url.length;
   });
-  if (cursor < text.length) out.push(text.slice(cursor));
+  if (cursor < text.length) out.push(...wrapBidi(text.slice(cursor), "tail"));
   return <>{out}</>;
 }
 
