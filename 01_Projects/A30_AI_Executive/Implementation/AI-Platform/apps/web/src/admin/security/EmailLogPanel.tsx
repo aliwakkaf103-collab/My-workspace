@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, friendlyError } from "../../api/client";
 import { Badge, Button } from "../../components/ui";
-import { statusLabel } from "../../i18n/statusLabel";
+import { formatDateTime } from "../../i18n/formatTime";
 import { useI18n } from "../../i18n/I18nContext";
 
 interface MailDelivery {
@@ -16,7 +16,7 @@ interface MailDelivery {
 
 /** B05: transactional email delivery log (mail_deliveries) for the owner. */
 export function EmailLogPanel() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [items, setItems] = useState<MailDelivery[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,14 +62,14 @@ export function EmailLogPanel() {
         <tbody>
           {items.map((m) => (
             <tr key={m.id}>
-              <td>{m.created_at}</td>
+              <td>{formatDateTime(m.created_at, lang)}</td>
               <td>{m.recipient}</td>
               <td>
                 <Badge>{m.kind}</Badge>
               </td>
               <td>{m.channel}</td>
               <td>
-                <Badge>{statusLabel(t, m.status)}</Badge>
+                <Badge>{m.status}</Badge>
               </td>
               <td>{m.error || ""}</td>
             </tr>
