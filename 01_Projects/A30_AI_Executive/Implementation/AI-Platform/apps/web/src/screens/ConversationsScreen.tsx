@@ -4,6 +4,7 @@ import { findMarks } from "./searchMarks";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { FailedSendActions } from "./FailedSendActions";
+import { scrollTopAfterPrepend, scrolledUpMoreThanScreen, type ScrollSnapshot } from "./chatScroll";
 import { Badge, Button, ConfirmDialog, EmptyState, SkeletonList, StateBanner } from "../components/ui";
 import { IconCaret, IconChat, IconClose } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
@@ -351,6 +352,7 @@ export function ConversationsScreen({
   // Set by handleSend so the next messages render always lands on Ali's own
   // message + reply, even if he had scrolled up to read history.
   const forceScrollRef = useRef(false);
+  const scrollSnapRef = useRef<ScrollSnapshot | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -671,6 +673,13 @@ export function ConversationsScreen({
         return;
       }
     }
+    // Older messages were prepended: keep the message the reader was looking at in place.
+    const keepTop = forceScrollRef.current ? null : scrollTopAfterPrepend(scrollSnapRef.current, messages.map((m) => String(m.id)), box.scrollHeight);
+    if (keepTop !== null) {
+      box.scrollTop = keepTop;
+      scrollSnapRef.current = { firstId: String(messages[0].id), scrollHeight: box.scrollHeight, scrollTop: box.scrollTop };
+      return;
+    }
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
     if (forceScrollRef.current || nearBottom) {
       box.scrollTop = box.scrollHeight;
@@ -679,13 +688,15 @@ export function ConversationsScreen({
       setNewBelow(true);
     }
     forceScrollRef.current = false;
+    scrollSnapRef.current = { firstId: String(messages[0].id), scrollHeight: box.scrollHeight, scrollTop: box.scrollTop };
   }, [messages, highlightId, unreadDividerId, view]);
 
   function handleMessagesScroll() {
     const box = messagesRef.current;
     if (!box) return;
     const dist = box.scrollHeight - box.scrollTop - box.clientHeight;
-    setShowScrollBottom(dist > 300);
+    setShowScrollBottom(scrolledUpMoreThanScreen(box.scrollHeight, box.scrollTop, box.clientHeight));
+    scrollSnapRef.current = messages.length ? { firstId: String(messages[0].id), scrollHeight: box.scrollHeight, scrollTop: box.scrollTop } : null;
     if (dist < 80) setNewBelow(false);
   }
 
