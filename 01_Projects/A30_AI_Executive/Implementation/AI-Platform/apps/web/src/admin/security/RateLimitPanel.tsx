@@ -42,6 +42,7 @@ export function RateLimitPanel() {
       </header>
       {error ? <p role="alert">{error}</p> : null}
       {!error && !rateLimitCounters.length ? <p>{t("rateLimitNone")}</p> : null}
+      <div className="table-wrap">
       <table>
         <thead>
           <tr>
@@ -58,6 +59,7 @@ export function RateLimitPanel() {
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }
