@@ -88,6 +88,7 @@ export function StateBanner({
   retryLabel,
   onDismiss,
   dismissLabel,
+  id,
 }: {
   tone: "error" | "success" | "info";
   message: string;
@@ -95,6 +96,7 @@ export function StateBanner({
   retryLabel?: string;
   onDismiss?: () => void;
   dismissLabel?: string;
+  id?: string;
 }) {
   const { t } = useI18n();
   const colors = {
@@ -104,6 +106,7 @@ export function StateBanner({
   };
   return (
     <div
+      id={id}
       role={tone === "error" ? "alert" : "status"}
       aria-live={tone === "error" ? "assertive" : "polite"}
       aria-atomic="true"
