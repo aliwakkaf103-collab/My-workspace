@@ -2100,3 +2100,11 @@ input::placeholder {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* text-overflow on the input itself is what ellipsizes a long placeholder. */
+input.input,
+.input,
+input[type="text"],
+input[type="search"] {
+  text-overflow: ellipsis;
+}
