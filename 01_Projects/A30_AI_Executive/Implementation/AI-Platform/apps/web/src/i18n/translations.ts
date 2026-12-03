@@ -893,6 +893,8 @@ export const TRANSLATIONS = {
     w8CtHide: "إخفاء المقطع",
     w8CtShortened: "تم اختصار المقطع.",
     w8Print: "طباعة هذه الصفحة",
+    // Wave 6 (AR placeholders pending Ali review)
+    healthWorkerAlarm: "تنبيه: عامل المهام متوقف منذ أكثر من دقيقتين. المهام الجديدة ما رح تشتغل قبل ما يرجع.",
   },
   en: {
     appTitle: "A30 AI Executive — Command Center",
@@ -1786,6 +1788,8 @@ export const TRANSLATIONS = {
     w8CtHide: "Hide the passage",
     w8CtShortened: "The passage was shortened.",
     w8Print: "Print this page",
+    // Wave 6
+    healthWorkerAlarm: "Alarm: the task worker has been silent for over 2 minutes. New tasks will not run until it recovers.",
   },
 } as const;
 

@@ -26,6 +26,13 @@ export function workerState(age: number | null | undefined): "ok" | "stale" | "u
   return age > HEARTBEAT_STALE_SECONDS ? "stale" : "ok";
 }
 
+/** S30: prominent alarm when the worker heartbeat is stale. Renders nothing otherwise. */
+export function WorkerAlarm({ ageSeconds }: { ageSeconds: number | null | undefined }) {
+  const { t } = useI18n();
+  if (workerState(ageSeconds) !== "stale") return null;
+  return <StateBanner tone="error" message={t("healthWorkerAlarm")} />;
+}
+
 /** P27: owner-only platform health page. The API enforces the owner gate; a 403 hides the panel. */
 export function HealthPanel() {
   const { t, lang } = useI18n();
@@ -60,6 +67,7 @@ export function HealthPanel() {
   const wsKey = ws === "ok" ? "healthWorkerOk" : ws === "stale" ? "healthWorkerStale" : "healthWorkerUnknown";
   return (
     <Card title={t("healthTitle")}>
+      <WorkerAlarm ageSeconds={health.worker_heartbeat_age_seconds} />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
         <Badge>{t("healthWorker")}: {t(wsKey)}{ws !== "unknown" ? ` (${health.worker_heartbeat_age_seconds}s)` : ""}</Badge>
         <Badge>{t("healthLlmKey")}: {health.llm_key_present ? t("healthYes") : t("healthNo")}</Badge>
