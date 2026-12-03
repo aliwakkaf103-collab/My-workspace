@@ -33,6 +33,20 @@ type SearchHit = {
   title_match: boolean;
 };
 
+// All case-insensitive occurrences of query in text, as [start, end) pairs for Highlighted.
+function findMarks(text: string, query: string): number[][] {
+  if (!query) return [];
+  const marks: number[][] = [];
+  const hay = text.toLowerCase();
+  const needle = query.toLowerCase();
+  let idx = hay.indexOf(needle);
+  while (idx !== -1 && marks.length < 100) {
+    marks.push([idx, idx + needle.length]);
+    idx = hay.indexOf(needle, idx + needle.length);
+  }
+  return marks;
+}
+
 function Highlighted({ text, marks }: { text: string; marks: number[][] }) {
   if (!marks.length) return <>{text}</>;
   const parts: React.ReactNode[] = [];
@@ -1111,7 +1125,7 @@ export function ConversationsScreen({
                     )}
                     <div id={`msg-${String(m.id)}`} className={`msg ${mine ? "msg-mine" : "msg-agent"} ${highlightId === String(m.id) ? "msg-flash" : ""}`} {...bubbleLongPressProps(String(m.id))}>
                       <span className="msg-who">{mine ? t("senderYou") : t("senderA30")}</span>
-                      <span dir="auto" className={`msg-text ${String(m.content).length > LONG_MSG_CHARS && !expandedMsgs.has(String(m.id)) ? "msg-text-clamped" : ""}`}>{String(m.content)}</span>
+                      <span dir="auto" className={`msg-text ${String(m.content).length > LONG_MSG_CHARS && !expandedMsgs.has(String(m.id)) ? "msg-text-clamped" : ""}`}>{chatQueryTrim ? <Highlighted text={String(m.content)} marks={findMarks(String(m.content), chatQueryTrim)} /> : String(m.content)}</span>
                       {String(m.content).length > LONG_MSG_CHARS && (
                         <button type="button" className="msg-more-btn" onClick={() => toggleMsgExpanded(String(m.id))}>
                           {expandedMsgs.has(String(m.id)) ? t("showLess") : t("showMore")}
