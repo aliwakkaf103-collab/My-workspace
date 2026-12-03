@@ -47,8 +47,9 @@ class TestRbacIntegrity(unittest.TestCase):
             for p in perms:
                 resource, _, action = p.partition(":")
                 if action in ("write", "delete", "approve", "respond"):
-                    # notification:write is allowed alongside read; every other resource needs read too
-                    self.assertIn(f"{resource}:read", perms, f"{role.value} has {p} without {resource}:read")
+                    # budgets are read through usage:read, so budget:write pairs with that
+                    reader = "usage:read" if resource == "budget" else f"{resource}:read"
+                    self.assertIn(reader, perms, f"{role.value} has {p} without {reader}")
 
     def test_least_privilege_boundaries(self) -> None:
         sensitive = {"agent:approve", "memory:approve", "memory:delete", "skill:approve", "soc:write", "soc:respond",
