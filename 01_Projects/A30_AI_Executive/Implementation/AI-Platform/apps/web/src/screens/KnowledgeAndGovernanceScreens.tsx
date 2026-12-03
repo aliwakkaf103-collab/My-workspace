@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/ui";
+import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 
@@ -496,7 +497,7 @@ export function AuditAndAdminScreens({
                   <td data-label={t("auditColAction")} dir="auto">{String(a.action)}</td>
                   <td data-label={t("auditColResource")} dir="auto">{String(a.resource_type)}</td>
                   <td data-label={t("auditColOutcome")}><Badge>{String(a.outcome)}</Badge></td>
-                  <td data-label={t("auditColTime")} dir="ltr">{String(a.occurred_at)}</td>
+                  <td data-label={t("auditColTime")} dir="auto">{formatDateTime(a.occurred_at, lang)}</td>
                 </tr>
               ))}
             </tbody>
