@@ -34,8 +34,10 @@ export function MemoryScreen({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
+  const [rejectedNotice, setRejectedNotice] = useState(false);
 
   useEffect(() => {
+    setRejectedNotice(false);
     setSubject("");
     setContent("");
     setDeleteId(null);
@@ -48,11 +50,17 @@ export function MemoryScreen({
     setError(null);
     try {
       // Auto-curation decides promote/review/reject server-side; no manual approve call needed.
-      await apiFetch<{ id: string }>("/memory/items", {
+      setRejectedNotice(false);
+      const saved = await apiFetch<{ id: string; status?: string }>("/memory/items", {
         method: "POST",
         headers: { "Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({ project_id: projectId, subject: subject.trim(), memory_type: "semantic", category, content: content.trim(), source: "web_ui" }),
       });
+      if (saved && saved.status === "rejected") {
+        // Server-side curation dropped it (e.g. noise). Keep the draft and say so instead of failing silently.
+        setRejectedNotice(true);
+        return;
+      }
       setSubject("");
       setContent("");
       await onReload();
@@ -74,6 +82,7 @@ export function MemoryScreen({
     <div style={{ display: "grid", gap: 12 }}>
       {/* Failure keeps the draft, so the banner's retry re-sends exactly what the user typed. */}
       {error && <StateBanner tone="error" message={error} onRetry={() => void saveMemory()} retryLabel={t("retry")} />}
+      {rejectedNotice && <StateBanner tone="info" message={t("memorySaveRejected")} onDismiss={() => setRejectedNotice(false)} dismissLabel={t("dismissBanner")} />}
       {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navMemory")}>
       <form onSubmit={guardedSubmit("kg:handleSave:1", handleSave)} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
