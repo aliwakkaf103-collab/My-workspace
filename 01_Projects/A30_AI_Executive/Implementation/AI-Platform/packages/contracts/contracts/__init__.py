@@ -190,7 +190,7 @@ class AgentInstanceStopRequest(BaseModel):
 class TaskCreateRequest(BaseModel):
     project_id: str
     title: str = Field(min_length=1, max_length=300)
-    task_type: str = "general"
+    task_type: str = Field(default="general", min_length=1, max_length=64)
     priority: int = Field(default=3, ge=1, le=5)
     input: dict[str, Any] = Field(default_factory=dict)
 
