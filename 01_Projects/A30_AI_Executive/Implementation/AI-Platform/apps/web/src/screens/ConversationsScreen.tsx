@@ -571,7 +571,15 @@ export function ConversationsScreen({
   async function copyTranscript() {
     const you = t("senderYou");
     const a30 = t("senderA30");
-    const lines = messages.map((m) => `${m.sender_type === "user" ? you : a30}: ${String(m.content)}`);
+    const lines = messages.flatMap((m) => {
+      const out = [`${m.sender_type === "user" ? you : a30}: ${String(m.content)}`];
+      const atts = Array.isArray(m.attachments) ? (m.attachments as Record<string, unknown>[]) : [];
+      for (const a of atts) {
+        const name = String(a.filename || "").trim();
+        if (name) out.push(`📎 ${name}`);
+      }
+      return out;
+    });
     const text = [String(currentTitle || ""), ...lines].filter(Boolean).join("\n\n");
     if (!text.trim()) return;
     const ok = await copyToClipboard(text);

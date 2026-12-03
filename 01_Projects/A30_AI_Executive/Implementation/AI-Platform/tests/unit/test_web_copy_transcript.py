@@ -21,3 +21,10 @@ def test_transcript_format_uses_sender_labels():
 def test_i18n_key_present():
     t = (WEB / "i18n" / "translations.ts").read_text(encoding="utf-8")
     assert t.count("copyTranscript:") == 2, "copyTranscript must exist in both ar and en blocks"
+
+
+def test_transcript_includes_attachment_filenames():
+    tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
+    assert "messages.flatMap" in tsx
+    assert "a.filename" in tsx
+    assert "📎" in tsx
