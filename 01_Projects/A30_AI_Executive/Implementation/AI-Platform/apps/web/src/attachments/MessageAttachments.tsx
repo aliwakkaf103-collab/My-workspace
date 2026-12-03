@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetchBlob } from "../api/client";
-import { IconFile } from "../components/icons";
+import { IconClose, IconFile } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
 
 type AttachmentRow = Record<string, unknown>;
@@ -13,6 +13,7 @@ function ImageAttachment({ att }: { att: AttachmentRow }) {
   const { t } = useI18n();
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [lightbox, setLightbox] = useState(false);
   const id = String(att.attachment_id || "");
 
   useEffect(() => {
@@ -46,9 +47,43 @@ function ImageAttachment({ att }: { att: AttachmentRow }) {
   }
   if (!url) return <span className="msg-attach-img msg-attach-loading" aria-hidden="true" />;
   return (
-    <a href={url} target="_blank" rel="noreferrer" className="msg-attach-img-link">
-      <img className="msg-attach-img" src={url} alt={String(att.filename || "")} loading="lazy" decoding="async" />
-    </a>
+    <>
+      <button type="button" className="msg-attach-img-link" aria-label={t("viewImage")} onClick={() => setLightbox(true)}>
+        <img className="msg-attach-img" src={url} alt={String(att.filename || "")} loading="lazy" decoding="async" />
+      </button>
+      {lightbox && <ImageLightbox url={url} filename={String(att.filename || "")} onClose={() => setLightbox(false)} />}
+    </>
+  );
+}
+
+// Full-screen viewer for an image attachment: backdrop click or Escape closes,
+// body scroll is locked while open, focus lands on the close button.
+function ImageLightbox({ url, filename, onClose }: { url: string; filename: string; onClose: () => void }) {
+  const { t } = useI18n();
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  return (
+    <div className="lightbox-backdrop" role="dialog" aria-modal="true" aria-label={filename || t("viewImage")} onClick={onClose}>
+      <button type="button" ref={closeRef} className="lightbox-close" aria-label={t("closeLightbox")} onClick={onClose}>
+        <IconClose width={18} height={18} />
+      </button>
+      <img className="lightbox-img" src={url} alt={filename} onClick={(e) => e.stopPropagation()} />
+      {filename && <span className="lightbox-caption" dir="auto">{filename}</span>}
+    </div>
   );
 }
 
