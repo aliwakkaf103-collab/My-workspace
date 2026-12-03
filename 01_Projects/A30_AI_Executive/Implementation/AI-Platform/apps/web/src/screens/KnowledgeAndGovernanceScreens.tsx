@@ -316,14 +316,68 @@ export function ToolsAndApprovalsScreen({
   const { t, lang } = useI18n();
   const [pendingAction, setPendingAction] = useState<{ id: string; decision: "approved" | "rejected" } | null>(null);
   const [decisionError, setDecisionError] = useState<string | null>(null);
+  // P08: client-side status filter (the list is already loaded) and bulk decide.
+  const [filter, setFilter] = useState<"all" | "pending" | "decided">("all");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkDecision, setBulkDecision] = useState<"approved" | "rejected" | null>(null);
+  const [bulkResults, setBulkResults] = useState<{ id: string; label: string; ok: boolean; error?: string }[]>([]);
+  const visible = approvals.filter((a) => (filter === "all" ? true : filter === "pending" ? a.status === "pending" : a.status !== "pending"));
+  const visiblePendingIds = visible.filter((a) => a.status === "pending").map((a) => String(a.id));
+  const selectedVisible = selected.filter((id) => visiblePendingIds.includes(id));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {decisionError && <StateBanner tone="error" message={decisionError} />}
       <Card title={t("kpiApprovals")}>
-        {approvals.length === 0 ? <p className="muted-text">{t("noPendingApprovals")}</p> : approvals.map((a) => (
+        <div role="group" aria-label={t("approvalFilterLabel")} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          {(["all", "pending", "decided"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              className={`btn btn-mini ${filter === f ? "btn-primary" : "btn-secondary"}`}
+              aria-pressed={filter === f}
+              onClick={() => { setFilter(f); setSelected([]); }}
+            >
+              {t(f === "all" ? "approvalFilterAll" : f === "pending" ? "approvalFilterPending" : "approvalFilterDecided")}
+            </button>
+          ))}
+        </div>
+        {visiblePendingIds.length > 0 && (
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <input
+                type="checkbox"
+                checked={selectedVisible.length === visiblePendingIds.length}
+                onChange={(e) => setSelected(e.target.checked ? visiblePendingIds : [])}
+              />
+              {t("approvalSelectAll")}
+            </label>
+            <span className="muted-text" aria-live="polite">{t("approvalSelectedCount")} {selectedVisible.length}</span>
+            <Button className="btn btn-primary btn-mini" disabled={selectedVisible.length === 0} onClick={() => setBulkDecision("approved")}>{t("approvalBulkApprove")}</Button>
+            <Button variant="danger" className="btn btn-mini" disabled={selectedVisible.length === 0} onClick={() => setBulkDecision("rejected")}>{t("approvalBulkReject")}</Button>
+          </div>
+        )}
+        {bulkResults.length > 0 && (
+          <ul aria-live="polite" style={{ margin: "0 0 8px", paddingInlineStart: 18 }}>
+            {bulkResults.map((r) => (
+              <li key={r.id} style={{ color: r.ok ? "var(--success)" : "var(--danger)" }} dir="auto">
+                {r.label}: {r.ok ? t("approvalBulkResultOk") : `${t("approvalBulkResultFail")}${r.error ? ` (${r.error})` : ""}`}
+              </li>
+            ))}
+          </ul>
+        )}
+        {approvals.length === 0 ? <p className="muted-text">{t("noPendingApprovals")}</p> : visible.length === 0 ? <p className="muted-text">{t("noApprovalsForFilter")}</p> : visible.map((a) => (
           <div key={String(a.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
             <div>
+              {a.status === "pending" && (
+                <input
+                  type="checkbox"
+                  style={{ marginInlineEnd: 8 }}
+                  aria-label={`${t("approvalSelectRow")}: ${String(a.action_type)}`}
+                  checked={selected.includes(String(a.id))}
+                  onChange={(e) => setSelected((cur) => (e.target.checked ? [...cur, String(a.id)] : cur.filter((x) => x !== String(a.id))))}
+                />
+              )}
               <strong dir="auto">{String(a.action_type)}</strong> <Badge tone="warning">{RISK_KEYS[String(a.risk_level)] ? t(RISK_KEYS[String(a.risk_level)]) : String(a.risk_level)}</Badge> <Badge>{APPROVAL_STATUS_KEYS[String(a.status)] ? t(APPROVAL_STATUS_KEYS[String(a.status)]) : String(a.status)}</Badge>
             </div>
             {a.status === "pending" && (
@@ -347,6 +401,36 @@ export function ToolsAndApprovalsScreen({
           ))}
         </div>
       </Card>
+      <ConfirmDialog
+        open={bulkDecision !== null}
+        title={t("confirmSensitiveTitle")}
+        message={t("approvalBulkConfirmMsg")}
+        confirmLabel={t("confirm")}
+        cancelLabel={t("cancel")}
+        onCancel={() => setBulkDecision(null)}
+        onConfirm={async () => {
+          if (!bulkDecision) return;
+          const decision = bulkDecision;
+          const ids = selectedVisible;
+          setBulkDecision(null);
+          setDecisionError(null);
+          const results: { id: string; label: string; ok: boolean; error?: string }[] = [];
+          // One call per item to the existing decision endpoint; a failure never stops the rest.
+          for (const id of ids) {
+            const row = approvals.find((x) => String(x.id) === id);
+            const label = String(row?.action_type ?? id);
+            try {
+              await apiFetch(`/approvals/${id}/decision`, { method: "POST", body: JSON.stringify({ decision, reason: decision }) });
+              results.push({ id, label, ok: true });
+            } catch (err) {
+              results.push({ id, label, ok: false, error: friendlyError(err) });
+            }
+          }
+          setBulkResults(results);
+          setSelected([]);
+          await onReload();
+        }}
+      />
       <ConfirmDialog
         open={pendingAction !== null}
         title={t("confirmSensitiveTitle")}
