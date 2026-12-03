@@ -8440,6 +8440,43 @@ paths:
           title: Require Approval
           type: boolean
           default: false
+  /api/v1/tenants/{tenant_id}/members/{user_id}/role:
+    patch:
+      tags:
+      - Admin
+      summary: Change a member's role (platform owner only)
+      operationId: change_member_role_api_v1_tenants__tenant_id__members__user_id__role_patch
+      parameters:
+      - required: true
+        schema:
+          title: Tenant Id
+          type: string
+        name: tenant_id
+        in: path
+      - required: true
+        schema:
+          title: User Id
+          type: string
+        name: user_id
+        in: path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipRoleChangeRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/tools:
     get:
       tags:
@@ -9834,6 +9871,18 @@ components:
         refresh_token:
           title: Refresh Token
           type: string
+    MembershipRoleChangeRequest:
+      title: MembershipRoleChangeRequest
+      type: object
+      required:
+      - role
+      properties:
+        role:
+          title: Role
+          type: string
+          minLength: 3
+          maxLength: 20
+          pattern: ^[a-z]+$
     MemoryApproveRequest:
       title: MemoryApproveRequest
       required:
