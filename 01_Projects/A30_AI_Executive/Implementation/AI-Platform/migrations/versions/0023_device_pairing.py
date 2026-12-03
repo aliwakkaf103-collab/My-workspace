@@ -1,14 +1,14 @@
 """Device pairing (op 12): one-time pairing codes, commands-only device tokens, command queue. Additive only.
 
-Revision ID: 0022_device_pairing
-Revises: 0021_pg_index_gaps
+Revision ID: 0023_device_pairing
+Revises: 0022_access_tier
 """
 from __future__ import annotations
 
 from alembic import op
 
-revision = "0022_device_pairing"
-down_revision = "0021_pg_index_gaps"
+revision = "0023_device_pairing"
+down_revision = "0022_access_tier"
 branch_labels = None
 depends_on = None
 

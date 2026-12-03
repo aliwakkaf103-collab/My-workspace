@@ -14,8 +14,14 @@ import json
 from typing import Any
 from uuid import uuid4
 
-MAX_SUBTASKS = 10
 ROLLUP_TITLE = "تجميع نتائج المهام الفرعية"  # MSA placeholder, owner to confirm
+
+
+def _cap() -> int:
+    # one cap for plan subtasks and POST /tasks/{id}/children (A30_MAX_CHILD_TASKS, default 8)
+    from app.services.task_tree import max_children
+
+    return max_children()
 
 
 def create_subtasks_from_plan(
@@ -31,7 +37,7 @@ def create_subtasks_from_plan(
     budget_max_usd: float,
     now: str,
 ) -> list[dict[str, Any]]:
-    steps = sorted(plan.get("steps") or [], key=lambda s: int(s.get("order", 0)))[:MAX_SUBTASKS]
+    steps = sorted(plan.get("steps") or [], key=lambda s: int(s.get("order", 0)))[:_cap()]
     if not steps:
         return []
     ids = {s["step_id"]: str(uuid4()) for s in steps}
