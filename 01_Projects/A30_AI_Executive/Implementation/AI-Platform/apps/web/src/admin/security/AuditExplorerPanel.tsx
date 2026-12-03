@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { auditActionLabel, auditResourceLabel, shortId } from "../../i18n/auditLabels";
 import { apiFetch, friendlyError } from "../../api/client";
 import { Badge, Button } from "../../components/ui";
 import { formatDateTime } from "../../i18n/formatTime";
@@ -97,10 +98,10 @@ export function AuditExplorerPanel() {
             <tr key={e.id}>
               <td>{formatDateTime(e.occurred_at, lang)}</td>
               <td>
-                <Badge>{e.action}</Badge>
+                <Badge>{auditActionLabel(lang, e.action)}</Badge>
               </td>
               <td>
-                {e.resource_type} {e.resource_id}
+                <span title={String(e.resource_id)} dir="auto">{auditResourceLabel(lang, e.resource_type)} <bdi dir="ltr">{shortId(e.resource_id)}</bdi></span>
               </td>
               <td>
                 {e.actor_type} {e.actor_id}
