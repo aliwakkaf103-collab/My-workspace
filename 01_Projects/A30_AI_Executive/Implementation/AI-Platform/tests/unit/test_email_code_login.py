@@ -22,7 +22,7 @@ os.environ["A30_LOCKDOWN"] = "false"
 from fastapi.testclient import TestClient  # noqa: E402
 from app.db import db_session, init_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.rate_limit import password_reset_request_limiter  # noqa: E402
+from app.rate_limit import auth_rate_limiter, password_reset_request_limiter  # noqa: E402
 
 OWNER_EMAIL = "owner@ai-platform.local"
 
@@ -41,6 +41,7 @@ class TestEmailCodeLogin(unittest.TestCase):
     def setUp(self) -> None:
         # Tests share the process-wide limiter; start each test with a clean slate.
         password_reset_request_limiter.reset()
+        auth_rate_limiter.reset()
 
     def _request_code(self, email: str) -> str | None:
         with patch("app.main.deliver_login_code", return_value="log"):
