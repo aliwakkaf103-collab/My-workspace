@@ -5,9 +5,11 @@ TSX = (Path(__file__).resolve().parents[2] / "apps" / "web" / "src" / "screens" 
 
 
 def test_find_marks_helper_case_insensitive_and_capped():
-    assert "function findMarks(text: string, query: string): number[][]" in TSX
-    assert "hay.indexOf(needle)" in TSX  # case-insensitive scan over lowered text
-    assert "marks.length < 100" in TSX  # pathological long messages stay cheap
+    helper = (Path(__file__).resolve().parents[2] / "apps" / "web" / "src" / "screens" / "searchMarks.ts").read_text(encoding="utf-8")
+    assert 'import { findMarks } from "./searchMarks";' in TSX
+    assert "export function findMarks(text: string, query: string): number[][]" in helper
+    assert "norm.indexOf(needle)" in helper  # case/diacritic-folded scan
+    assert "marks.length < 100" in helper  # pathological long messages stay cheap
 
 
 def test_bubbles_highlight_when_chat_search_active():
