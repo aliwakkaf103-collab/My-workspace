@@ -401,7 +401,8 @@ export function KnowledgeScreen({
   );
 }
 
-export const RISK_KEYS: Record<string, TranslationKey> = { low: "riskLow", medium: "riskMedium", high: "riskHigh" };
+import { RISK_KEYS } from "./riskKeys";
+export { RISK_KEYS };
 // Audit outcomes arrive in English from the backend; localize the known ones.
 const AUDIT_OUTCOME_KEYS: Record<string, TranslationKey> = { success: "outcomeSuccess", failure: "outcomeFailure", failed: "outcomeFailure", denied: "outcomeDenied" };
 // Auto-curation decisions arrive in English from the backend; localize the known ones.
