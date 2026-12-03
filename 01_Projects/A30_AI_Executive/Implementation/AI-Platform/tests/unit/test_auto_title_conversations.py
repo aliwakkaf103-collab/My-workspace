@@ -261,7 +261,7 @@ class TestAutoTitleApi(unittest.TestCase):
         r = self.client.patch(f"/api/v1/conversations/{conv['id']}", json={"title": "  اسمي  "}, headers=self.headers)
         self.assertEqual(r.status_code, 200, r.text)
         self.assertEqual(self._titles()[conv["id"]], "اسمي")
-        self.assertEqual(self.client.patch("/api/v1/conversations/nope", json={"title": "x"}, headers=self.headers).status_code, 404)
+        self.assertEqual(self.client.patch(f"/api/v1/conversations/{__import__('uuid').uuid4()}", json={"title": "x"}, headers=self.headers).status_code, 404)
         self.assertEqual(self.client.patch(f"/api/v1/conversations/{conv['id']}", json={"title": "   "}, headers=self.headers).status_code, 400)
         # a renamed conversation is not auto-titled afterwards
         self._fill(conv["id"], 6, lambda _p: "Auto")
