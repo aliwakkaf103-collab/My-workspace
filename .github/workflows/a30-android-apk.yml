@@ -1,0 +1,47 @@
+name: A30 Android build
+
+on:
+  push:
+    paths:
+      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android/**'
+      - '.github/workflows/a30-android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android platform
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: JVM unit tests
+        run: gradle testDebugUnitTest --stacktrace
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A30-debug-apk
+          path: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: A30-unit-test-reports
+          path: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android/app/build/reports/tests
+          retention-days: 7
