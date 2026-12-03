@@ -258,6 +258,7 @@ export function ConversationsScreen({
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [msgMenuFor, setMsgMenuFor] = useState<string | null>(null);
   const [transcriptCopied, setTranscriptCopied] = useState(false);
+  const [expandedMsgs, setExpandedMsgs] = useState<Set<string>>(new Set());
   const [failedSend, setFailedSend] = useState<{ text: string; attachments: Record<string, unknown>[] } | null>(null);
   const longPressRef = useRef<number | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
@@ -567,6 +568,18 @@ export function ConversationsScreen({
     if (files.length && projectId && !sending) addAttachmentFiles(files);
   }
 
+  // Long bubbles collapse to a few lines with a show more/less toggle.
+  const LONG_MSG_CHARS = 600;
+
+  function toggleMsgExpanded(id: string) {
+    setExpandedMsgs((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
   // Copy the whole conversation as plain text: title, then "sender: content" lines.
   async function copyTranscript() {
     const you = t("senderYou");
@@ -869,7 +882,12 @@ export function ConversationsScreen({
                     )}
                     <div id={`msg-${String(m.id)}`} className={`msg ${mine ? "msg-mine" : "msg-agent"} ${highlightId === String(m.id) ? "msg-flash" : ""}`} {...bubbleLongPressProps(String(m.id))}>
                       <span className="msg-who">{mine ? t("senderYou") : t("senderA30")}</span>
-                      <span dir="auto" className="msg-text">{String(m.content)}</span>
+                      <span dir="auto" className={`msg-text ${String(m.content).length > LONG_MSG_CHARS && !expandedMsgs.has(String(m.id)) ? "msg-text-clamped" : ""}`}>{String(m.content)}</span>
+                      {String(m.content).length > LONG_MSG_CHARS && (
+                        <button type="button" className="msg-more-btn" onClick={() => toggleMsgExpanded(String(m.id))}>
+                          {expandedMsgs.has(String(m.id)) ? t("showLess") : t("showMore")}
+                        </button>
+                      )}
                       <MessageAttachments attachments={atts} />
                       {!mine && <TtsPlayButton text={String(m.content)} autoplay={voiceAutoplayId === String(m.id)} />}
                       {sources.length > 0 && <MessageSources sources={sources} />}

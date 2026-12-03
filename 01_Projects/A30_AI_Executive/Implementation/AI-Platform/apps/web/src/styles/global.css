@@ -1776,3 +1776,21 @@ form[data-busy] button[type="submit"] {
 .conv-search-clear:hover {
   color: var(--text);
 }
+
+/* Long-message collapse: clamp with a show more/less toggle. */
+.msg-text-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 8;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.msg-more-btn {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  padding: 2px 0;
+  color: var(--accent, var(--text));
+  cursor: pointer;
+  font-size: 12px;
+  text-decoration: underline;
+}
