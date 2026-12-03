@@ -383,6 +383,8 @@ class BudgetUpdateRequest(BaseModel):
         # mislabel every warning-tier alert as critical.
         if self.warn_threshold_pct >= self.critical_threshold_pct:
             raise ValueError("warn_threshold_pct must be below critical_threshold_pct")
+        if self.daily_limit_usd > self.monthly_limit_usd:
+            raise ValueError("daily_limit_usd must not exceed monthly_limit_usd")
         return self
 
 
