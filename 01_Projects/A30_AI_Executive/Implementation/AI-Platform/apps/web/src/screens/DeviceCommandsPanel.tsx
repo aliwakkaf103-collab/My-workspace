@@ -148,12 +148,23 @@ export function DeviceCommandsPanel() {
     void reloadCommands(deviceId);
   }, [deviceId, reloadCommands]);
 
+  const refreshAll = async () => {
+    try {
+      const devs = await apiFetch<{ items: Row[] }>("/devices");
+      setDevices(devs.items);
+      if (devs.items.length > 0) setDeviceId((cur) => cur || String(devs.items[0].id));
+      await reloadCommands(deviceId || (devs.items[0] ? String(devs.items[0].id) : ""));
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  };
+
   const selected = allowlist.find((a) => a.kind === kind);
 
   return (
     <Card
       title={t("deviceCommandsTitle")}
-      actions={<button type="button" className="link-btn" onClick={() => void reloadCommands(deviceId)}>{t("refresh")}</button>}
+      actions={<button type="button" className="link-btn" onClick={() => void refreshAll()}>{t("refresh")}</button>}
     >
       {error && <StateBanner tone="error" message={error} />}
       {notice && <StateBanner tone="info" message={notice} />}
@@ -187,14 +198,14 @@ export function DeviceCommandsPanel() {
               ))}
             </select>
             <Button type="submit" disabled={!deviceId || !kind}>{t("deviceCommandQueue")}</Button>
-            {selected?.requires_approval && <Badge tone="warning">{t("deviceCommandNeedsApproval")}</Badge>}
+            {selected?.requires_approval && <span style={{ alignSelf: "center", display: "inline-flex" }}><Badge tone="warning">{t("deviceCommandNeedsApproval")}</Badge></span>}
           </form>
           <DeviceCommandList commands={commands} lang={lang} onDecide={(id, decision) => setPendingDecision({ id, decision })} />
         </>
       )}
       <ConfirmDialog
         open={pendingDecision !== null}
-        title={t("deviceCommandApproveTitle")}
+        title={pendingDecision?.decision === "rejected" ? t("deviceCommandRejectTitle") : t("deviceCommandApproveTitle")}
         message={pendingDecision?.decision === "approved" ? t("deviceCommandApproveMsg") : t("deviceCommandRejectMsg")}
         confirmLabel={t("confirm")}
         cancelLabel={t("cancel")}
