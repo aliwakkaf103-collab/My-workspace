@@ -143,6 +143,14 @@ def execute_agent_handoff(
     return AGENT_CATALOG[to_agent]
 
 
+def _escape_untrusted(text: str) -> str:
+    """Neutralize angle brackets so tool/document text cannot close the <untrusted_data> wrapper.
+
+    \\u003c / \\u003e are still valid JSON escapes, so the payload stays parseable and readable.
+    """
+    return text.replace("<", "\\u003c").replace(">", "\\u003e")
+
+
 def synthesize_with_agent(
     *,
     agent: SpecializedAgentSpec,
@@ -164,7 +172,7 @@ def synthesize_with_agent(
     )
     user_msg = LLMMessage(
         role="user",
-        content=f"Task: {task_title}\n<untrusted_data>\n{json.dumps(step_outputs, ensure_ascii=False)}\n</untrusted_data>",
+        content=f"Task: {task_title}\n<untrusted_data>\n{_escape_untrusted(json.dumps(step_outputs, ensure_ascii=False))}\n</untrusted_data>",
     )
     resp, profile, route_reason = router.generate_with_fallback(
         messages=[system_msg, user_msg],
