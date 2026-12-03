@@ -41,3 +41,17 @@ describe("mobile drawer dialog semantics", () => {
     await act(async () => { root.unmount(); });
   });
 });
+
+describe("drawer vs PWA install banner", () => {
+  it("flags the body while the drawer is open and clears it on close", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    await act(async () => { root.render(tree(true)); });
+    expect(document.body.hasAttribute("data-drawer-open")).toBe(true);
+    await act(async () => { root.render(tree(false)); });
+    expect(document.body.hasAttribute("data-drawer-open")).toBe(false);
+    await act(async () => { root.unmount(); });
+    host.remove();
+  });
+});
