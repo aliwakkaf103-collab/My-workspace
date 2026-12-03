@@ -1,14 +1,14 @@
 """Per-user notification preferences (on/off per notification type). Additive only.
 
-Revision ID: 0028_notification_prefs
-Revises: 0027_plan_gate
+Revision ID: 0026_notification_prefs
+Revises: 0025_skill_versions
 """
 from __future__ import annotations
 
 from alembic import op
 
-revision = "0028_notification_prefs"
-down_revision = "0027_plan_gate"
+revision = "0026_notification_prefs"
+down_revision = "0025_skill_versions"
 branch_labels = None
 depends_on = None
 

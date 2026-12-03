@@ -1,14 +1,14 @@
 """Document tags (tenant-scoped). Additive only.
 
-Revision ID: 0030_document_tags
-Revises: 0029_contact_tags
+Revision ID: 0028_document_tags
+Revises: 0027_contact_tags
 """
 from __future__ import annotations
 
 from alembic import op
 
-revision = "0030_document_tags"
-down_revision = "0029_contact_tags"
+revision = "0028_document_tags"
+down_revision = "0027_contact_tags"
 branch_labels = None
 depends_on = None
 
