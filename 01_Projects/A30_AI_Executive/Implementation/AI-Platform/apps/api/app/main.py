@@ -117,6 +117,7 @@ from contracts import (
 from app.observability import extract_trace_id, log_event, metrics
 from app.security_headers_mw import SecurityHeadersMiddleware
 from app.body_size_mw import BodySizeLimitMiddleware
+from app.readiness import llm_key_present, worker_heartbeat_age_seconds
 from app.route_limits import check_route_limit
 from app.rate_limit import (
     api_rate_limiter,
@@ -402,7 +403,19 @@ def health_ready(request: Request):
         # down instead of waiting on the pool's checkout timeout.
         with db_session(pooled=False) as conn:
             conn.execute("SELECT 1").fetchone()
-        return ok_response(request, {"status": "ready"})
+        hb_age = worker_heartbeat_age_seconds()
+        llm_ok = llm_key_present()
+        return ok_response(
+            request,
+            {
+                "status": "ready",
+                "db": "ok",
+                "worker_heartbeat_age_seconds": hb_age,
+                "llm_key_present": llm_ok,
+                # Informational: a missing worker or LLM key never fails readiness.
+                "degraded": [name for name, bad in (("worker", hb_age is None), ("llm", not llm_ok)) if bad],
+            },
+        )
     except Exception as exc:
         # Class name only: connection errors can embed the DSN.
         logger.warning("readiness check failed: %s", type(exc).__name__)
