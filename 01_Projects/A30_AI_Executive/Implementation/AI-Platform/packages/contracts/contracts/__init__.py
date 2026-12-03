@@ -400,11 +400,14 @@ class MemoryItemUpdateRequest(BaseModel):
     category: str | None = Field(default=None, pattern=r"^(preference|fact|project_context|instruction|reference)$")
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     resolve_conflict: bool = False
+    pinned: bool | None = None  # P10: always include in chat context (capped per tenant)
+    expires_at: str | None = Field(default=None, max_length=40)  # P13: ISO date/datetime, must be in the future
+    clear_expiry: bool = False  # P13: remove the expiry
 
     @model_validator(mode="after")
     def _at_least_one_change(self):
-        if not self.resolve_conflict and all(
-            getattr(self, f) is None for f in ("content", "category", "confidence")
+        if not self.resolve_conflict and not self.clear_expiry and all(
+            getattr(self, f) is None for f in ("content", "category", "confidence", "pinned", "expires_at")
         ):
             raise ValueError("at least one field must be provided")
         return self

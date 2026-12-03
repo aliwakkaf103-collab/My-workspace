@@ -43,6 +43,7 @@ from app.deps import ApiError, get_current_context, require_perm, require_tier, 
 from app.envelope import build_openapi_schema, error_response, get_request_id, ok_response, sanitize_request_id
 from app.lockdown import allowed_emails, email_allowed, lockdown_enabled
 from app.tiers import set_access_tier
+from app.memory_pins import check_can_pin, is_pinned, parse_expiry
 from app.helpers import (
     json_param,
     dump_model,
@@ -4614,14 +4615,22 @@ def update_memory_item(
         emb = get_embedding_provider().embed_text(f"{item['subject']}: {new_content}")
         now = utc_now()
         conflict_id = None if body.resolve_conflict else item["conflict_with_id"]
+        new_pinned = is_pinned(item["pinned"]) if body.pinned is None else body.pinned
+        if body.pinned and not is_pinned(item["pinned"]):
+            check_can_pin(conn, ctx.tenant_id, item)  # P10: active only, capped per tenant
+        new_expiry = item["expires_at"]
+        if body.clear_expiry:
+            new_expiry = None
+        elif body.expires_at is not None:
+            new_expiry = parse_expiry(body.expires_at)  # P13: ISO, future
 
         conn.execute(
             """
             UPDATE memory_items
-            SET content = ?, category = ?, confidence = ?, embedding = ?, embedding_model = ?, conflict_with_id = ?, updated_at = ?
+            SET content = ?, category = ?, confidence = ?, embedding = ?, embedding_model = ?, conflict_with_id = ?, pinned = ?, expires_at = ?, updated_at = ?
             WHERE id = ? AND tenant_id = ?
             """,
-            (new_content, new_cat, new_conf, json.dumps(emb.vector), emb.model, conflict_id, now, item_id, ctx.tenant_id),
+            (new_content, new_cat, new_conf, json.dumps(emb.vector), emb.model, conflict_id, bool(new_pinned) if conn.dialect == "postgresql" else int(bool(new_pinned)), new_expiry, now, item_id, ctx.tenant_id),
         )
         record_audit_event(
             conn,
@@ -4635,7 +4644,7 @@ def update_memory_item(
             correlation_id=ctx.correlation_id,
             trace_id=ctx.trace_id,
         )
-    return ok_response(request, {"id": item_id, "category": new_cat, "confidence": new_conf, "updated_at": now})
+    return ok_response(request, {"id": item_id, "category": new_cat, "confidence": new_conf, "pinned": bool(new_pinned), "expires_at": iso_ts(new_expiry) or None, "updated_at": now})
 
 
 @app.post("/api/v1/documents/upload", status_code=201, summary="Upload, validate, and index document", tags=["Documents"])

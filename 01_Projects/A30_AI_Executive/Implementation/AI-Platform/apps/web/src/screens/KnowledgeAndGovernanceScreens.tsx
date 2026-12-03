@@ -8,6 +8,7 @@ import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { SkillFoundryPanel } from "./SkillFoundryPanel";
+import { isPinned, setExpiry, setPinned, tomorrowInput } from "./memoryPinExpiry";
 import { UsageChart, DailyPoint, MonthlyPoint } from "../components/UsageChart";
 
 // Memory category badges reuse the same keys as the category <select>; the
@@ -41,6 +42,8 @@ export function MemoryScreen({
   const [rejectedNotice, setRejectedNotice] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
+  const [expiryId, setExpiryId] = useState<string | null>(null);
+  const [expiryDay, setExpiryDay] = useState("");
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [history, setHistory] = useState<Record<string, unknown>[]>([]);
 
@@ -143,6 +146,8 @@ export function MemoryScreen({
             <Badge>{MEMORY_CATEGORY_KEYS[String(m.category || m.memory_type)] ? t(MEMORY_CATEGORY_KEYS[String(m.category || m.memory_type)]) : String(m.category || m.memory_type)}</Badge>{" "}
             <Badge>{m.status === "candidate" ? t("memoryPendingApproval") : t("memoryActiveLabel")}</Badge>
             {m.source === "chat-extraction" && <Badge>{t("memoryFromChat")}</Badge>}
+            {isPinned(m) && <Badge>{t("memoryPinnedBadge")}</Badge>}
+            {m.expires_at ? <Badge>{t("memoryExpiresOn").replace("{date}", formatDateTime(m.expires_at, lang))}</Badge> : null}
             {(() => { const prov = m.provenance as Record<string, unknown> | undefined; const cur = prov?.auto_curation as Record<string, unknown> | undefined; return cur ? <span title={cur.reason ? `${t("memoryCurationReason")}: ${String(cur.reason)}` : undefined}><Badge>{t("memoryAutoCurated")}: {MEMORY_DECISION_KEYS[String(cur.decision)] ? t(MEMORY_DECISION_KEYS[String(cur.decision)]) : String(cur.decision)}</Badge></span> : null; })()}
             <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{String(m.content)}</div>
           </div>
@@ -153,10 +158,22 @@ export function MemoryScreen({
                 <Button variant="secondary" onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "rejected" }) }); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{t("reject")}</Button>
               </>
             )}
+            {m.status !== "candidate" && (
+              <Button variant="secondary" onClick={async () => { setError(null); try { await setPinned(String(m.id), !isPinned(m)); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{isPinned(m) ? t("memoryUnpin") : t("memoryPin")}</Button>
+            )}
+            <Button variant="secondary" onClick={() => { setExpiryId(expiryId === String(m.id) ? null : String(m.id)); setExpiryDay(""); }}>{t("memoryExpiryButton")}</Button>
             <Button variant="secondary" onClick={() => { setEditId(String(m.id)); setEditText(String(m.content)); }}>{t("memoryEdit")}</Button>
             <Button variant="secondary" onClick={() => (historyId === String(m.id) ? setHistoryId(null) : void loadHistory(String(m.id)))}>{historyId === String(m.id) ? t("memoryHideHistory") : t("memoryHistory")}</Button>
             <Button variant="danger" aria-label={`${t("delete")}: ${String(m.content).slice(0, 60)}`} onClick={() => setDeleteId(String(m.id))}>{t("delete")}</Button>
           </div>
+          {expiryId === String(m.id) && (
+            <form style={{ flex: "1 1 100%", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }} onSubmit={guardedSubmit("kg:memory-expiry", async (e) => { e.preventDefault(); setError(null); try { await setExpiry(String(m.id), expiryDay); setExpiryId(null); await onReload(); } catch (err) { setError(friendlyError(err)); } })}>
+              <input className="input" type="date" dir="ltr" aria-label={t("memoryExpiryButton")} min={tomorrowInput()} value={expiryDay} onChange={(e) => setExpiryDay(e.target.value)} style={{ flex: "0 1 180px" }} />
+              <Button type="submit" disabled={!expiryDay}>{t("save")}</Button>
+              {m.expires_at ? <Button type="button" variant="secondary" onClick={async () => { setError(null); try { await setExpiry(String(m.id), null); setExpiryId(null); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{t("memoryExpiryClear")}</Button> : null}
+              <Button type="button" variant="secondary" onClick={() => setExpiryId(null)}>{t("cancel")}</Button>
+            </form>
+          )}
           {editId === String(m.id) && (
             <form style={{ flex: "1 1 100%", display: "grid", gap: 6 }} onSubmit={guardedSubmit("kg:memory-revise", async (e) => { e.preventDefault(); await saveEdit(); })}>
               <textarea className="input" dir="auto" aria-label={t("memoryContentPlaceholder")} value={editText} onChange={(e) => setEditText(e.target.value)} rows={3} />
