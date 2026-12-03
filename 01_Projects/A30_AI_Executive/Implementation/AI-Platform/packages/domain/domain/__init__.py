@@ -13,6 +13,17 @@ class Role(str, Enum):
     MEMBER = "member"
 
 
+class AccessTier(str, Enum):
+    """ADR-0002 access tier: independent of the technical Role. Default is the lowest."""
+
+    SUPER_ADMIN = "super_admin"
+    SUBSCRIBER = "subscriber"
+    CHAT_USER = "chat_user"
+
+
+DEFAULT_ACCESS_TIER = AccessTier.CHAT_USER
+
+
 class AutonomyLevel(IntEnum):
     L1_SUGGEST = 1
     L2_INTERNAL = 2

@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS users (
     status TEXT NOT NULL DEFAULT 'active',
     google_sub TEXT,
     invited INTEGER NOT NULL DEFAULT 0,
+    access_tier TEXT NOT NULL DEFAULT 'chat_user',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -774,6 +775,13 @@ def init_db(db_url: str | None = None) -> None:
         user_columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
         if "token_version" not in user_columns:
             conn.execute("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0")
+        if "access_tier" not in user_columns:
+            # ADR-0002 A01: new column defaults to the lowest tier; only the allowlisted owner is promoted.
+            conn.execute("ALTER TABLE users ADD COLUMN access_tier TEXT NOT NULL DEFAULT 'chat_user'")
+            from app.lockdown import allowed_emails
+
+            for owner_email in allowed_emails():
+                conn.execute("UPDATE users SET access_tier = 'super_admin' WHERE lower(email) = ?", (owner_email,))
         if os.getenv("APP_ENV", settings.app_env).lower() in {"development", "test"}:
             _seed_defaults(conn)
 
@@ -799,6 +807,7 @@ def _seed_defaults(conn: DBConnection) -> None:
         "INSERT INTO users (id, email, display_name, password_hash, mfa_enabled, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (u1, "owner@ai-platform.local", "Platform Owner", hash_password("Admin123!"), bool(1) if conn.dialect == "postgresql" else 1, "active", now, now),
     )
+    conn.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = ?", (u1,))
     conn.execute(
         "INSERT INTO users (id, email, display_name, password_hash, mfa_enabled, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (u2, "user@acme.local", "Acme Admin", hash_password("Acme123!"), bool(0) if conn.dialect == "postgresql" else 0, "active", now, now),
