@@ -524,10 +524,10 @@ export function TasksScreen({
           <table className="data-table">
             <thead>
               <tr>
-                <th>{t("colTitle")}</th>
-                <th>{t("colType")}</th>
-                <th>{t("colStatus")}</th>
-                <th>{t("colActions")}</th>
+                <th scope="col">{t("colTitle")}</th>
+                <th scope="col">{t("colType")}</th>
+                <th scope="col">{t("colStatus")}</th>
+                <th scope="col">{t("colActions")}</th>
               </tr>
             </thead>
             <tbody>

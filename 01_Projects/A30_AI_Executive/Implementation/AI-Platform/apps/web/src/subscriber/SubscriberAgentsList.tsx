@@ -68,10 +68,10 @@ export function SubscriberAgentsList() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>{t("subAgentsColId")}</th>
-              <th>{t("subAgentsColState")}</th>
-              <th>{t("subAgentsColAutonomy")}</th>
-              <th>{t("subAgentsColHeartbeat")}</th>
+              <th scope="col">{t("subAgentsColId")}</th>
+              <th scope="col">{t("subAgentsColState")}</th>
+              <th scope="col">{t("subAgentsColAutonomy")}</th>
+              <th scope="col">{t("subAgentsColHeartbeat")}</th>
             </tr>
           </thead>
           <tbody>

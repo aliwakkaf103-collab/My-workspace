@@ -73,11 +73,11 @@ export function SubscriberIntegrationsPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>{t("subIntegrationsColProvider")}</th>
-              <th>{t("subIntegrationsColName")}</th>
-              <th>{t("subIntegrationsColScopes")}</th>
-              <th>{t("subIntegrationsColStatus")}</th>
-              <th>{t("subIntegrationsColActions")}</th>
+              <th scope="col">{t("subIntegrationsColProvider")}</th>
+              <th scope="col">{t("subIntegrationsColName")}</th>
+              <th scope="col">{t("subIntegrationsColScopes")}</th>
+              <th scope="col">{t("subIntegrationsColStatus")}</th>
+              <th scope="col">{t("subIntegrationsColActions")}</th>
             </tr>
           </thead>
           <tbody>

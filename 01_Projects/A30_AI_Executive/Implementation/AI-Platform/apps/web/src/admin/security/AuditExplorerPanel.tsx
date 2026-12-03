@@ -84,11 +84,11 @@ export function AuditExplorerPanel() {
       <table>
         <thead>
           <tr>
-            <th>{t("auditWhen")}</th>
-            <th>{t("auditAction")}</th>
-            <th>{t("auditResource")}</th>
-            <th>{t("auditActor")}</th>
-            <th>{t("auditOutcome")}</th>
+            <th scope="col">{t("auditWhen")}</th>
+            <th scope="col">{t("auditAction")}</th>
+            <th scope="col">{t("auditResource")}</th>
+            <th scope="col">{t("auditActor")}</th>
+            <th scope="col">{t("auditOutcome")}</th>
           </tr>
         </thead>
         <tbody>
