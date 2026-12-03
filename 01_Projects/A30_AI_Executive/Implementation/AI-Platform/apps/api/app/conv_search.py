@@ -13,6 +13,8 @@ import json
 import re
 from typing import Any, Callable
 
+from app.helpers import iso_ts
+
 MAX_TERMS = 6
 MIN_TERM_LEN = 2
 SNIPPET_RADIUS = 60
@@ -132,7 +134,7 @@ def _fetch(conn: Any, tenant_id: str, project_id: str | None, terms: list[str]) 
 
 def _score(msgs: list[dict], titles: list[dict], terms: list[str], weight: float, acc: dict[str, dict]) -> None:
     for row in titles:
-        entry = acc.setdefault(row["conversation_id"], {"conversation_id": row["conversation_id"], "title": row["title"], "project_id": row["project_id"], "score": 0.0, "best": None, "title_match": False, "last_at": str(row.get("created_at") or "")})
+        entry = acc.setdefault(row["conversation_id"], {"conversation_id": row["conversation_id"], "title": row["title"], "project_id": row["project_id"], "score": 0.0, "best": None, "title_match": False, "last_at": iso_ts(row.get("created_at"))})
         hits = sum(1 for t in terms if t in normalize(row["title"]))
         entry["score"] += weight * 5.0 * hits
         entry["title_match"] = True
@@ -141,12 +143,12 @@ def _score(msgs: list[dict], titles: list[dict], terms: list[str], weight: float
         hits = sum(1 for t in terms if t in norm)
         if not hits:
             continue
-        entry = acc.setdefault(row["conversation_id"], {"conversation_id": row["conversation_id"], "title": row["title"], "project_id": row["project_id"], "score": 0.0, "best": None, "title_match": False, "last_at": str(row["created_at"])})
+        entry = acc.setdefault(row["conversation_id"], {"conversation_id": row["conversation_id"], "title": row["title"], "project_id": row["project_id"], "score": 0.0, "best": None, "title_match": False, "last_at": iso_ts(row["created_at"])})
         msg_score = weight * (hits + (1.5 if hits == len(terms) else 0.0))
         entry["score"] += msg_score
         if entry["best"] is None or msg_score > entry["best"][0]:
             entry["best"] = (msg_score, row)
-        entry["last_at"] = max(entry["last_at"], str(row["created_at"]))
+        entry["last_at"] = max(entry["last_at"], iso_ts(row["created_at"]))
 
 
 def search_conversations(
