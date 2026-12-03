@@ -47,10 +47,30 @@ export function nextLocalId(): string {
   return `att-${Date.now()}-${seq}`;
 }
 
+// Browsers often report an empty or generic type for .md and .csv (Windows
+// maps .csv to application/vnd.ms-excel). The picker accepts these extensions,
+// so fall back to the extension for documents.
+const DOC_EXT_MIME: Record<string, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  txt: "text/plain",
+  md: "text/markdown",
+  csv: "text/csv",
+};
+
+export function resolveDocMime(file: { name?: string; type?: string }): string | null {
+  const type = file.type || "";
+  if (DOC_MIME_TYPES.has(type)) return type;
+  if (IMAGE_MIME_TYPES.has(type)) return null;
+  const ext = String(file.name || "").split(".").pop()?.toLowerCase() ?? "";
+  return String(file.name || "").includes(".") ? DOC_EXT_MIME[ext] ?? null : null;
+}
+
 export function classifyFile(file: File): "image" | "document" | "unsupported" {
   const mime = file.type || "";
   if (IMAGE_MIME_TYPES.has(mime)) return "image";
-  if (DOC_MIME_TYPES.has(mime)) return "document";
+  if (resolveDocMime(file)) return "document";
   return "unsupported";
 }
 
@@ -134,7 +154,7 @@ export async function uploadDocumentAttachment(
     body: JSON.stringify({
       project_id: projectId,
       filename: file.name,
-      mime_type: file.type || "text/plain",
+      mime_type: resolveDocMime(file) || file.type || "text/plain",
       content_base64,
     }),
   });
