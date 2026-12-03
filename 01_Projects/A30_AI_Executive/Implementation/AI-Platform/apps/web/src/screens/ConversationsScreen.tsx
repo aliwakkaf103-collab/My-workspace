@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { apiFetch, ApiList } from "../api/client";
+import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, ConfirmDialog, StateBanner } from "../components/ui";
 import { IconCaret, IconChat, IconClose } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
@@ -170,7 +170,7 @@ export function ConversationsScreen({
       } catch (err) {
         if (alive) {
           setHits([]);
-          setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+          setError(friendlyError(err));
         }
       } finally {
         if (alive) setSearching(false);
@@ -203,7 +203,7 @@ export function ConversationsScreen({
     try {
       setMessages(await loadMessages(id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     }
   }
 
@@ -318,7 +318,7 @@ export function ConversationsScreen({
       }
       await onReload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     } finally {
       setSending(false);
     }
@@ -333,7 +333,7 @@ export function ConversationsScreen({
       setRenameTarget(null);
       await onReload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     }
   }
 
@@ -346,7 +346,7 @@ export function ConversationsScreen({
       setConfirmDeleteId(null);
       await onReload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     }
   }
 

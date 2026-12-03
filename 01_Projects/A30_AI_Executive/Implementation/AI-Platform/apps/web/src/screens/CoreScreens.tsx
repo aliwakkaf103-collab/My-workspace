@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { apiFetch, ApiList } from "../api/client";
+import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
@@ -47,7 +47,7 @@ export function ProjectsScreen({
       onSelectProject(created.id);
       setSuccess(t("projectCreated"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     }
   }
 
@@ -73,7 +73,7 @@ export function ProjectsScreen({
       await onReload();
       setSuccess(t("projectUpdated"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     }
   }
 
@@ -273,7 +273,7 @@ function PendingApprovalsCard({
             });
             await onReload();
           } catch (err) {
-            setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+            setError(friendlyError(err));
           }
         }}
       />
@@ -440,20 +440,25 @@ export function TasksScreen({
         await onReload();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     }
   }
 
   async function handleManualCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!manualTitle.trim() || !projectId) return;
-    await apiFetch("/tasks", {
-      method: "POST",
-      headers: { "Idempotency-Key": crypto.randomUUID() },
-      body: JSON.stringify({ project_id: projectId, title: manualTitle.trim(), task_type: "research", priority: 2 }),
-    });
-    setManualTitle("");
-    await onReload();
+    setError(null);
+    try {
+      await apiFetch("/tasks", {
+        method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({ project_id: projectId, title: manualTitle.trim(), task_type: "research", priority: 2 }),
+      });
+      setManualTitle("");
+      await onReload();
+    } catch (err) {
+      setError(friendlyError(err));
+    }
   }
 
   return (
@@ -497,7 +502,7 @@ export function TasksScreen({
                           <Button variant="danger" onClick={(e) => { e.stopPropagation(); setCancelTarget(String(tk.id)); }}>{t("cancel")}</Button>
                         )}
                         {["failed", "expired", "cancelled"].includes(String(tk.status)) && (
-                          <Button variant="secondary" onClick={async (e) => { e.stopPropagation(); setError(null); try { await apiFetch(`/tasks/${tk.id}/retry`, { method: "POST" }); await onReload(); } catch (err) { setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR")); } }}>{t("taskRetry")}</Button>
+                          <Button variant="secondary" onClick={async (e) => { e.stopPropagation(); setError(null); try { await apiFetch(`/tasks/${tk.id}/retry`, { method: "POST" }); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{t("taskRetry")}</Button>
                         )}
                       </td>
                     </tr>

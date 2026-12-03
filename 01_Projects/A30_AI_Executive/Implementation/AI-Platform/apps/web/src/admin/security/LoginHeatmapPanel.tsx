@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { apiFetch } from "../../api/client";
+import { apiFetch, friendlyError } from "../../api/client";
 import { Button } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nContext";
 
@@ -28,7 +28,7 @@ export function LoginHeatmapPanel() {
       const res = await apiFetch<{ items: AuditEvent[] }>("/audit/events?action=auth.session.created&limit=100");
       setEvents(res.items || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }

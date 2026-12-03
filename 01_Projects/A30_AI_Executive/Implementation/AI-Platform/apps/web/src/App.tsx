@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { apiFetch, ApiList, clearAuthTokens } from "./api/client";
+import { apiFetch, ApiList, clearAuthTokens, friendlyError } from "./api/client";
 import { StateBanner, Button } from "./components/ui";
 import { BottomTabBar, PageHeader, ScreenId, SidebarNav, Topbar } from "./components/chrome";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
@@ -109,7 +109,7 @@ function DashboardApp() {
       setSocIncidents(sIn.items);
       setLastLoadedAt(new Date());
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("offlineRetry"));
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { friendlyError } from "../api/client";
 import { IconMic, IconStop } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
 import { pickRecorderMime, transcribeAudio, voiceInputSupported } from "./voiceApi";
@@ -64,7 +65,7 @@ export function VoiceRecorderButton({
           const text = await transcribeAudio(blob);
           if (text) onText(text);
         } catch (err) {
-          onError?.(err instanceof Error ? err.message : String(err));
+          onError?.(friendlyError(err));
         } finally {
           setPhase("idle");
         }
@@ -76,7 +77,7 @@ export function VoiceRecorderButton({
     } catch (err) {
       stopTracks();
       setPhase("idle");
-      onError?.(err instanceof Error ? err.message : String(err));
+      onError?.(friendlyError(err));
     }
   }, [onError, onText, stopTracks]);
 

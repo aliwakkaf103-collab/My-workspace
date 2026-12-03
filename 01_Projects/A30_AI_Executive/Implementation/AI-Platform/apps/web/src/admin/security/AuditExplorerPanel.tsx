@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "../../api/client";
+import { apiFetch, friendlyError } from "../../api/client";
 import { Badge, Button } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nContext";
 
@@ -38,7 +38,7 @@ export function AuditExplorerPanel() {
         setItems((prev) => (cursor ? [...prev, ...(res.items || [])] : res.items || []));
         setNextCursor(res.next_cursor || null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+        setError(friendlyError(err));
       } finally {
         setLoading(false);
       }
