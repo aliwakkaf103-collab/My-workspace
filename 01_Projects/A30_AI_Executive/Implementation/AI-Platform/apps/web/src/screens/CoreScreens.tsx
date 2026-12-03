@@ -536,7 +536,19 @@ export function TasksScreen({
                 return (
                   <React.Fragment key={String(tk.id)}>
                     <tr onClick={() => setExpandedId(expanded ? null : String(tk.id))} style={{ cursor: "pointer" }}>
-                      <td data-label={t("colTitle")} dir="auto">{String(tk.title)}</td>
+                      <td data-label={t("colTitle")} dir="auto">
+                        <button
+                          type="button"
+                          className="task-expand-toggle"
+                          aria-expanded={expanded}
+                          aria-controls={`task-detail-${String(tk.id)}`}
+                          aria-label={`${t("taskToggleDetails")}: ${String(tk.title)}`}
+                          onClick={(e) => { e.stopPropagation(); setExpandedId(expanded ? null : String(tk.id)); }}
+                          style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: "inherit", font: "inherit", textAlign: "start" }}
+                        >
+                          {String(tk.title)}
+                        </button>
+                      </td>
                       <td data-label={t("colType")}><Badge>{String(tk.task_type)}</Badge></td>
                       <td data-label={t("colStatus")}><Badge tone={tk.status === "completed" ? "success" : tk.status === "failed" ? "danger" : "warning"}>{TASK_STATUS_KEYS[String(tk.status)] ? t(TASK_STATUS_KEYS[String(tk.status)]) : String(tk.status)}</Badge></td>
                       <td data-label={t("colActions")}>
@@ -549,7 +561,7 @@ export function TasksScreen({
                       </td>
                     </tr>
                     {expanded && (
-                      <tr>
+                      <tr id={`task-detail-${String(tk.id)}`}>
                         <td colSpan={4}>{taskResultView(tk)}</td>
                       </tr>
                     )}
