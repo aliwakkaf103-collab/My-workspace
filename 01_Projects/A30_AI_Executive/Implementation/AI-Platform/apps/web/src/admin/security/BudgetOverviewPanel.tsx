@@ -98,6 +98,7 @@ export function BudgetOverviewPanel() {
           </div>
         </div>
       ) : null}
+      <div className="table-wrap">
       <table>
         <thead>
           <tr>
@@ -118,6 +119,7 @@ export function BudgetOverviewPanel() {
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }
