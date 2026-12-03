@@ -3,6 +3,7 @@ import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { Button } from "./ui";
 import { useFocusTrap } from "./focus";
+import { nextNavIndex } from "./keys";
 import { ShortcutHelp } from "./ShortcutHelp";
 import { localizeDigits } from "../screens/CoreScreens";
 import * as I from "./icons";
@@ -301,6 +302,14 @@ export function SidebarNav({
   const asideRef = React.useRef<HTMLElement>(null);
   // Mobile drawer: focus moves in, Tab wraps, focus returns to the menu button on close.
   useFocusTrap(open, () => asideRef.current, undefined, ".drawer-head .icon-btn");
+  // Arrow/Home/End move focus between sidebar items; Tab stays native (every item is a tab stop).
+  const onNavKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    const items = Array.from(asideRef.current?.querySelectorAll<HTMLButtonElement>("button.nav-item") ?? []);
+    const next = nextNavIndex(e, items.indexOf(document.activeElement as HTMLButtonElement), items.length);
+    if (next === null) return;
+    e.preventDefault();
+    items[next].focus();
+  };
   const renderItem = (item: NavItem) => (
     <button
       key={item.id}
@@ -316,7 +325,7 @@ export function SidebarNav({
   return (
     <>
       {open && <div className="drawer-backdrop" data-testid="drawer-backdrop" onClick={onClose} />}
-      <aside ref={asideRef} className={`sidebar ${open ? "drawer-open" : ""}`} aria-label={t("navAria")}>
+      <aside ref={asideRef} className={`sidebar ${open ? "drawer-open" : ""}`} aria-label={t("navAria")} onKeyDown={onNavKeyDown}>
         <div className="drawer-head mobile-only">
           <strong className="brand">{t("appShortTitle")}</strong>
           <button type="button" className="icon-btn" aria-label={t("closeMenu")} onClick={onClose}>
