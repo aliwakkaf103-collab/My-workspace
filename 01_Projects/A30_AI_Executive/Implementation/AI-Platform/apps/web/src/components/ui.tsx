@@ -51,6 +51,21 @@ export function Card({ title, actions, children, className }: { title?: string; 
   );
 }
 
+/** CSS-only skeleton rows shown while a list loads. Announced once as busy, rows are decorative. */
+export function SkeletonList({ rows = 4, label }: { rows?: number; label?: string }) {
+  const { t } = useI18n();
+  return (
+    <div className="skeleton-list" role="status" aria-busy="true" aria-label={label || t("loadingData")}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="skeleton-row" aria-hidden="true">
+          <span className="skeleton-line skeleton-line-title" />
+          <span className="skeleton-line skeleton-line-body" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Empty list state: a short message plus an optional next-action button. */
 export function EmptyState({
   message,
