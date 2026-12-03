@@ -8886,6 +8886,69 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/users/me/preferences:
+    get:
+      tags:
+      - Users
+      summary: My server-persisted preferences (W29/P14)
+      operationId: get_preferences_api_v1_users_me_preferences_get
+      security:
+      - HTTPBearer: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    put:
+      tags:
+      - Users
+      summary: Set one preference (W29/P14)
+      operationId: put_preference_api_v1_users_me_preferences_put
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPreferencePutRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
 components:
   schemas:
     AgentDefinitionApproveRequest:
@@ -10019,6 +10082,22 @@ components:
           title: Reason
           type: string
           default: cancelled_by_user
+    UserPreferencePutRequest:
+      title: UserPreferencePutRequest
+      required:
+      - key
+      - value
+      type: object
+      properties:
+        key:
+          title: Key
+          type: string
+          pattern: ^(pref_lang|pref_theme|persona_tone)$
+        value:
+          title: Value
+          type: string
+          minLength: 1
+          maxLength: 100
     TaskCommentCreateRequest:
       title: TaskCommentCreateRequest
       required:

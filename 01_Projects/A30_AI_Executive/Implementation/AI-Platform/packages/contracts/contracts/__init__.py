@@ -568,3 +568,14 @@ class TaskTimelineResponse(BaseModel):
     cancel_reason: str | None = None
     events: list[TaskTimelineEvent]
 
+
+
+class UserPreferencePutRequest(BaseModel):
+    key: str = Field(pattern=r"^(pref_lang|pref_theme|persona_tone)$")
+    value: str = Field(min_length=1, max_length=100)
+
+
+class UserPreferencesResponse(BaseModel):
+    pref_lang: str | None = None
+    pref_theme: str | None = None
+    persona_tone: int | None = None
