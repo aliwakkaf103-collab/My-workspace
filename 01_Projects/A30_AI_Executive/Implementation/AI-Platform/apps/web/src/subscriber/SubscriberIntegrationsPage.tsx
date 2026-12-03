@@ -86,9 +86,9 @@ export function SubscriberIntegrationsPage() {
               const id = String(item.id);
               return (
                 <tr key={id}>
-                  <td>{String(item.provider || "")}</td>
-                  <td>{String(item.name || "")}</td>
-                  <td style={{ maxWidth: 280, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <td dir="ltr">{String(item.provider || "")}</td>
+                  <td dir="auto">{String(item.name || "")}</td>
+                  <td dir="ltr" style={{ maxWidth: 280, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {String(item.scopes || "")}
                   </td>
                   <td>
