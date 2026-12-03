@@ -377,6 +377,7 @@ export const TRANSLATIONS = {
     youPrefix: "أنت: ",
 
     messagePlaceholder: "اكتب رسالتك هنا...",
+    composerHint: "Enter للإرسال، Shift+Enter لسطر جديد",
     attachFile: "أرفق ملف",
     attachmentUploading: "جارٍ الرفع…",
     attachmentFailed: "فشل الرفع",
@@ -786,6 +787,7 @@ export const TRANSLATIONS = {
     youPrefix: "You: ",
 
     messagePlaceholder: "Type your message...",
+    composerHint: "Enter to send, Shift+Enter for a new line",
     attachFile: "Attach a file",
     attachmentUploading: "Uploading…",
     attachmentFailed: "Upload failed",
