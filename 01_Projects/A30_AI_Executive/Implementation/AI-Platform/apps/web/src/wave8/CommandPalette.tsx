@@ -14,13 +14,16 @@ export function filterCommands<T extends { label: string }>(items: T[], query: s
 }
 
 /**
- * Ctrl/Cmd+K opens the palette. On the conversations and history screens Ctrl/Cmd+K already means
- * "search chats", so there it only opens with Ctrl/Cmd+Shift+K (which works on every screen).
+ * Ctrl/Cmd+K opens the palette on every screen - except while a chat search box
+ * (marked data-chat-search) has focus, where the key stays with chat search.
+ * Ctrl/Cmd+Shift+K always opens the palette, even from inside chat search.
  */
-export function isPaletteKey(e: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; shiftKey?: boolean }, screen: ScreenId): boolean {
+export function isPaletteKey(e: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; shiftKey?: boolean; target?: unknown }, screen: ScreenId): boolean {
+  void screen;
   if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "k") return false;
   if (e.shiftKey) return true;
-  return screen !== "conversations" && screen !== "history";
+  const el = e.target as HTMLElement | null;
+  return !el || typeof el.closest !== "function" || !el.closest("[data-chat-search]");
 }
 
 const SCREEN_ORDER: ScreenId[] = ["dashboard", "conversations", "history", "tasks", "memory", "knowledge", "agents", "toolsApprovals", "projects", "mySpace", "budgets", "audit", "notifications", "soc", "admin", "account", "preferences"];
