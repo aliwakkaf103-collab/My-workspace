@@ -1,6 +1,6 @@
 # Android phone control (op 15, Android side)
 
-Status: local-only. Unit-tested on the JVM. NOT live-probed, NOT run on a real phone.
+Status: built locally. 30 JVM unit tests pass and `assembleDebug` produces a debug APK (2026-12-03, JDK 17, Android SDK 35, Gradle 8.9; version 2.0.0, package com.a30.executive). NOT run on a real phone, NOT live-probed. The GitHub Actions workflow could not start (account-level failure, every workflow in the repo fails in 3-4 s), so the build was done outside CI.
 
 ## Flow
 1. Web UI: enroll the device, then create a pairing code (`POST /api/v1/devices/{id}/pairing-code`).
