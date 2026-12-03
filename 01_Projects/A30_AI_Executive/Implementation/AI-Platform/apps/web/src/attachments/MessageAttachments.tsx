@@ -9,12 +9,27 @@ type AttachmentRow = Record<string, unknown>;
 // authenticated (GET /chat/attachments/{id} -> image bytes) and shown inline;
 // documents render as filename chips. Falls back to a chip if the bytes are
 // unavailable (e.g. backend not deployed yet).
+
+// Image loads shift the layout; if the user is already near the bottom of the
+// message list, keep them pinned there instead of losing their place.
+function anchorScrollIfNearBottom(el: HTMLElement | null) {
+  const box = el?.closest(".conv-messages");
+  if (!box) return;
+  if (box.scrollHeight - box.scrollTop - box.clientHeight < 240) box.scrollTop = box.scrollHeight;
+}
 function ImageAttachment({ att }: { att: AttachmentRow }) {
   const { t } = useI18n();
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [lightbox, setLightbox] = useState(false);
+  const linkRef = useRef<HTMLButtonElement | null>(null);
   const id = String(att.attachment_id || "");
+
+  // The placeholder -> image swap also shifts the layout; anchor after it paints.
+  useEffect(() => {
+    if (!url) return;
+    requestAnimationFrame(() => anchorScrollIfNearBottom(linkRef.current));
+  }, [url]);
 
   useEffect(() => {
     let objectUrl: string | null = null;
@@ -48,8 +63,8 @@ function ImageAttachment({ att }: { att: AttachmentRow }) {
   if (!url) return <span className="msg-attach-img msg-attach-loading" aria-hidden="true" />;
   return (
     <>
-      <button type="button" className="msg-attach-img-link" aria-label={t("viewImage")} onClick={() => setLightbox(true)}>
-        <img className="msg-attach-img" src={url} alt={String(att.filename || "")} loading="lazy" decoding="async" />
+      <button ref={linkRef} type="button" className="msg-attach-img-link" aria-label={t("viewImage")} onClick={() => setLightbox(true)}>
+        <img className="msg-attach-img" src={url} alt={String(att.filename || "")} loading="lazy" decoding="async" onLoad={(e) => anchorScrollIfNearBottom(e.currentTarget)} />
       </button>
       {lightbox && <ImageLightbox url={url} filename={String(att.filename || "")} onClose={() => setLightbox(false)} />}
     </>
