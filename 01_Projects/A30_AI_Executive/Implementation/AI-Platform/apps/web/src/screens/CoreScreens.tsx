@@ -528,11 +528,11 @@ export function TasksScreen({
       )}
       {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navTasks")}>
-        <form onSubmit={guardedSubmit("core:handlePlan:3", handlePlan)} style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+        <form onSubmit={guardedSubmit("core:handlePlan:3", handlePlan)} className="task-form" style={{ display: "flex", gap: 8, marginBottom: 10 }}>
           <input className="input" aria-label={t("promptPlaceholder")} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={t("promptPlaceholder")} disabled={!projectId} />
           <Button type="submit" disabled={!projectId || !prompt.trim()}>{t("planAndRun")}</Button>
         </form>
-        <form onSubmit={guardedSubmit("core:handleManualCreate:4", handleManualCreate)} style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        <form onSubmit={guardedSubmit("core:handleManualCreate:4", handleManualCreate)} className="task-form" style={{ display: "flex", gap: 8, marginBottom: 16 }}>
           <input className="input" aria-label={t("manualTaskPlaceholder")} value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} placeholder={t("manualTaskPlaceholder")} disabled={!projectId} />
           <Button variant="secondary" type="submit" disabled={!projectId || !manualTitle.trim()}>{t("create")}</Button>
         </form>
