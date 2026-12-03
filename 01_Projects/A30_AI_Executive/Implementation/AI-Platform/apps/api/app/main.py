@@ -3151,6 +3151,7 @@ def post_message(
     body: MessageCreateRequest,
     ctx: TenantContext = Depends(require_perm("conversation:write")),
 ):
+    conversation_id = require_uuid(conversation_id, "conversation_id")
     reply_payload: dict[str, Any] = {"reply_status": "unavailable"}
     start_buffer()
     with db_session(tenant_id=ctx.tenant_id) as conn:
