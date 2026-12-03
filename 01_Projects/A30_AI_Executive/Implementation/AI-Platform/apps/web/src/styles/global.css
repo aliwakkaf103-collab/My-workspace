@@ -1861,3 +1861,24 @@ form[data-busy] button[type="submit"] {
   color: var(--accent, var(--text));
   font-weight: 700;
 }
+
+/* In-conversation search row. */
+.conv-chat-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.conv-chat-search .input {
+  flex: 1;
+  min-width: 0;
+}
+.conv-chat-search-count {
+  font-size: 12px;
+  color: var(--muted, var(--text));
+  white-space: nowrap;
+}
+.icon-btn-on {
+  background: var(--accent-soft, var(--surface));
+  border-color: var(--accent, var(--border-strong));
+}
