@@ -104,7 +104,9 @@ def send_weekly_digest(*, recipient: str | None = None) -> dict[str, Any]:
     from app.db import db_session
     from app.services.transactional_mail import _send_with_channels, build_plain_message
 
-    to = (recipient or os.getenv("A30_DIGEST_TO") or os.getenv("A30_MAIL_FROM") or "aliwakkaf103@gmail.com").strip()
+    to = (recipient or os.getenv("A30_DIGEST_TO") or os.getenv("A30_MAIL_FROM") or "").strip()
+    if not to:
+        return {**build_weekly_digest(), "recipient": "", "channel": "none", "error": "no recipient: set A30_DIGEST_TO or A30_MAIL_FROM"}
     digest = build_weekly_digest()
     channel = "none"
     error: str | None = None

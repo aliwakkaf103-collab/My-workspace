@@ -3,14 +3,14 @@
     "subject": "Owner identity",
     "memory_type": "profile",
     "category": "fact",
-    "content": "The owner is Ali Wakkaf, 22 years old, from Damascus, Syria. Birthday: May 16, 2004.",
+    "content": "The owner is <NAME>, <AGE> years old, from <CITY, COUNTRY>. Birthday: <DATE>.",
     "confidence": 1.0
   },
   {
     "subject": "Owner language and channel style",
     "memory_type": "profile",
     "category": "preference",
-    "content": "Ali speaks Arabic in the Syrian dialect and is voice-first. Answer him in Syrian Arabic, short, warm and direct, unless he asks for another language or more detail.",
+    "content": "<OWNER> speaks <LANGUAGE/DIALECT> and is voice-first. Answer him in Syrian Arabic, short, warm and direct, unless he asks for another language or more detail.",
     "confidence": 1.0
   },
   {
