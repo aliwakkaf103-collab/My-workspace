@@ -28,3 +28,8 @@ def test_transcript_includes_attachment_filenames():
     assert "messages.flatMap" in tsx
     assert "a.filename" in tsx
     assert "📎" in tsx
+
+
+def test_transcript_lines_include_bubble_time():
+    tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
+    assert "[${bubbleTime(m.created_at, lang)}]" in tsx
