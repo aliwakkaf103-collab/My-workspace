@@ -60,7 +60,7 @@ Eleven finish-line items, each with a yes/no check: Implementation/AI-Platform/d
 
 ## Where things live
 
-- Repo: github.com/aliwakkaf103-collab/My-workspace (private). Code root: 01_Projects/A30_AI_Executive/Implementation/AI-Platform. Doc index: Implementation/AI-Platform/docs/INDEX.md.
+- Repo: github.com/aliwakkaf103-collab/My-workspace (public since 2026-12-04 by owner decision). Code root: 01_Projects/A30_AI_Executive/Implementation/AI-Platform. Doc index: Implementation/AI-Platform/docs/INDEX.md.
 - Render free: static site, Docker API service (API + in-container worker), old Postgres. Auto-deploy from main.
 - Roles used in the work so far: one lead agent (only merger to main), builder agents on branches, verify agents that live-probe. Ali's chat messages override every document.
 - Guardrails: free tier only, A30_LOCKDOWN stays false, no model tasks or TTS bursts in prod, no cleanup of existing data, no merge to main without Ali's OK, never claim untested success.

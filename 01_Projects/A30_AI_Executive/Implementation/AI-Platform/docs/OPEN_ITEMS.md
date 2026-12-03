@@ -18,6 +18,9 @@ Single list of open work, newest first by priority. Owner column: Lead = merging
 | 7 | GitHub Actions failing since 2026-11-30; pick one free CI route | Ali + Lead | One green run of the chosen route on main |
 | 8 | Voice TTS: one single live call once Google quota recovers | Lead | HTTP 200 with audio |
 
+## Post-v1
+- Google sign-in inside the Android wrapper: today the flow opens the system browser and the session lands there, not in the app, so the button is hidden in the app's WebView (v1 decision 2026-12-04, `fix-web-google-btn-android`). Proper fix: custom-tab + deep-link back into the app, wiring the unused `WebPolicy.isExternalAuth`.
+
 ## Needs Ali
 - Review `docs/AR_REVIEW.md` (594 Arabic strings). Questions: "$" vs "دولار", chart bar direction in Arabic, Levantine wording.
 - ADR-0002 decision: backfill of existing users' tiers (nothing changes until decided).

@@ -12,6 +12,7 @@ For a new AI or person. Read in this order, then jump by need.
 |---|---|
 | Know what is live-tested vs not | `AI_STATE.md`, `docs/MATRIX_wave34.md` |
 | Know what is left to finish | `docs/OPEN_ITEMS.md`, `docs/FINISH_LINE.md` (11 yes/no checks) |
+| Verify v1 is complete | `docs/V1_ACCEPTANCE.md` (every v1 feature, exact live check, status) |
 | See the plan for waves 5 to 8 | `docs/ops_plan.md` (100 ops, S/W/P ids, specs) |
 | Run, test, deploy, probe | `docs/RUNBOOK_QUICKSTART.md`, then `docs/OPERATOR_RUNBOOK.md` (Arabic, daily operation) |
 | Deploy to a fresh host | `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` (Docker/self-host path; the live site runs on Render free) |
