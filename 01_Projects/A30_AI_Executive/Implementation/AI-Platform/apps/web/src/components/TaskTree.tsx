@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { apiFetch, friendlyError } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
+import { whenVisible } from "./polling";
+import type { TranslationKey } from "../i18n/translations";
 
 // Ops 8/9 view: children of a plan with cap and budget rollup. Strings are local (AR/EN) to keep
 // translations.ts untouched; the Arabic is plain MSA and needs Ali's wording review.
@@ -8,6 +10,11 @@ const STR = {
   en: { title: "Child tasks", none: "No child tasks", slots: "Slots left", budget: "Budget", allocated: "Allocated", spent: "Spent", loading: "Loading…", review: "Review", reviewing: "Reviewing…", score: "Score", pass: "Pass", fail: "Fail", retried: "Retry queued", failedFinal: "Review failed", heuristic: "Heuristic", cancelPlan: "Cancel plan", approve: "Approve plan", reject: "Reject plan", awaiting: "Awaiting approval before it can run", failed: "Action failed" },
   ar: { title: "المهام الفرعية", none: "لا توجد مهام فرعية", slots: "الخانات المتبقية", budget: "الميزانية", allocated: "المخصص", spent: "المصروف", loading: "جارٍ التحميل…", review: "مراجعة", reviewing: "جارٍ المراجعة…", score: "الدرجة", pass: "ناجح", fail: "راسب", retried: "تمت جدولة إعادة المحاولة", failedFinal: "فشلت المراجعة", heuristic: "تقدير آلي", cancelPlan: "إلغاء الخطة", approve: "الموافقة على الخطة", reject: "رفض الخطة", awaiting: "بانتظار الموافقة قبل التشغيل", failed: "فشل الإجراء" },
 } as const;
+
+const STATUS_KEYS: Record<string, TranslationKey> = {
+  queued: "statusQueued", pending: "statusPending", running: "statusRunning", completed: "statusCompleted",
+  failed: "statusFailed", cancelled: "statusCancelled", expired: "statusExpired",
+};
 
 const TERMINAL = ["completed", "failed", "cancelled", "expired"];
 
@@ -33,8 +40,8 @@ export function ReviewBadge({ review, lang }: { review: ReviewData; lang: "ar" |
 
 type Act = "cancel-plan" | "approve-plan" | "reject-plan";
 
-export function TaskTreeView({ data, lang, reviews = {}, reviewBusy = null, onReview, onAction, busy }: {
-  data: TreeData; lang: "ar" | "en"; reviews?: Record<string, ReviewData>; reviewBusy?: string | null; onReview?: (id: string) => void;
+export function TaskTreeView({ data, lang, reviews = {}, reviewBusy = null, onReview, onAction, busy, statusLabel }: {
+  data: TreeData; statusLabel?: (status: string) => string; lang: "ar" | "en"; reviews?: Record<string, ReviewData>; reviewBusy?: string | null; onReview?: (id: string) => void;
   onAction?: (a: Act) => void; busy?: boolean;
 }) {
   const s = STR[lang];
@@ -53,7 +60,7 @@ export function TaskTreeView({ data, lang, reviews = {}, reviewBusy = null, onRe
           <ul>
             {data.children.map((c) => (
               <li key={c.id} dir="auto">
-                {c.title} · {c.status} · {usd(c.budget_max_usd)}
+                {c.title} · {statusLabel ? statusLabel(c.status) : c.status} · {usd(c.budget_max_usd)}
                 <div className="review-row">
                   {reviews[c.id] ? <ReviewBadge review={reviews[c.id]} lang={lang} /> : null}
                   {onReview && REVIEWABLE.includes(c.status) && reviews[c.id]?.final_state !== "review_failed" ? (
@@ -82,7 +89,7 @@ export function TaskTreeView({ data, lang, reviews = {}, reviewBusy = null, onRe
 }
 
 export function TaskTree({ taskId }: { taskId: string }) {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const [data, setData] = useState<TreeData | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [reviews, setReviews] = useState<Record<string, ReviewData>>({});
@@ -101,6 +108,13 @@ export function TaskTree({ taskId }: { taskId: string }) {
     apiFetch<TreeData>(`/tasks/${taskId}/tree`).then((d) => live && setData(d)).catch((e) => live && setErr(friendlyError(e)));
     return () => { live = false; };
   }, [taskId, rev]);
+  // Children change state while the plan runs: refresh the tree every 4s until all are terminal.
+  const hasLive = !!data && data.children.some((c) => !TERMINAL.includes(c.status));
+  useEffect(() => {
+    if (!hasLive) return;
+    const timer = setInterval(whenVisible(() => setRev((n) => n + 1)), 4000);
+    return () => clearInterval(timer);
+  }, [hasLive]);
   const act = (a: Act) => {
     setBusy(true);
     setErr(null);
@@ -119,7 +133,7 @@ export function TaskTree({ taskId }: { taskId: string }) {
   return (
     <>
       {err && <p role="alert" className="muted-text">{err}</p>}
-      <TaskTreeView data={data} lang={lang === "ar" ? "ar" : "en"} reviews={reviews} reviewBusy={reviewBusy} onReview={onReview} onAction={act} busy={busy} />
+      <TaskTreeView data={data} lang={lang === "ar" ? "ar" : "en"} reviews={reviews} reviewBusy={reviewBusy} onReview={onReview} onAction={act} busy={busy} statusLabel={(st) => (STATUS_KEYS[st] ? t(STATUS_KEYS[st]) : st)} />
     </>
   );
 }
