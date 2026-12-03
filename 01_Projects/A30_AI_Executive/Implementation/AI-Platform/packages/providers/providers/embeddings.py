@@ -70,14 +70,18 @@ class OpenAIEmbeddingProvider:
         self.dimensions = dimensions
 
     def embed_text(self, text: str) -> EmbeddingResult:
-        with httpx.Client(timeout=20.0) as client:
-            resp = client.post(
-                "https://api.openai.com/v1/embeddings",
-                headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
-                json={"model": self.model_name, "input": text, "dimensions": self.dimensions},
-            )
-            _raise_for_status(resp, "OpenAI")
-            payload = resp.json()
+        try:
+            with httpx.Client(timeout=20.0) as client:
+                resp = client.post(
+                    "https://api.openai.com/v1/embeddings",
+                    headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+                    json={"model": self.model_name, "input": text, "dimensions": self.dimensions},
+                )
+        except httpx.HTTPError as exc:
+            # Same contract as the Gemini adapter: callers see EmbeddingProviderError, never URLs/httpx internals.
+            raise EmbeddingProviderError(f"OpenAI embeddings request failed ({type(exc).__name__})") from None
+        _raise_for_status(resp, "OpenAI")
+        payload = resp.json()
         vec = [float(x) for x in payload["data"][0]["embedding"]]
         tokens = int(payload.get("usage", {}).get("total_tokens", 0))
         return EmbeddingResult(vector=vec, model=self.model_name, dimensions=len(vec), tokens_used=tokens)
