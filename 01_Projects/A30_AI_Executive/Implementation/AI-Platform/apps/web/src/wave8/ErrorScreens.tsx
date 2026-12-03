@@ -1,5 +1,5 @@
 import React from "react";
-import { TRANSLATIONS, TranslationKey } from "../i18n/translations";
+import { ERROR_SCREEN_COPY } from "./errorScreenCopy";
 
 type Lang = "ar" | "en";
 
@@ -12,8 +12,8 @@ export function savedLang(): Lang {
   }
 }
 
-function tr(lang: Lang, key: TranslationKey): string {
-  return TRANSLATIONS[lang][key];
+function tr(lang: Lang, key: keyof typeof ERROR_SCREEN_COPY.ar): string {
+  return ERROR_SCREEN_COPY[lang][key];
 }
 
 function Frame({ lang, testId, title, body, children }: { lang: Lang; testId: string; title: string; body: string; children: React.ReactNode }) {

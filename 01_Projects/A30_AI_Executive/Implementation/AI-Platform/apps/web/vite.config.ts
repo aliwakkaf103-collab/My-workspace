@@ -1,9 +1,11 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { i18nSplit } from "./vite-i18n-split";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), i18nSplit()],
   test: {
+    setupFiles: ["./src/test-setup.ts"],
     // Playwright specs live in tests/e2e and run via `npm run test:e2e`, not vitest.
     exclude: ["**/node_modules/**", "**/dist/**", "tests/e2e/**"],
   },
