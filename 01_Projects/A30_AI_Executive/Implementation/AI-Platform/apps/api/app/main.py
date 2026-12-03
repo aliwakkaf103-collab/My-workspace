@@ -154,6 +154,9 @@ from app.services.google_signin import (
 from providers.oauth import OAUTH_PROVIDERS, generate_pkce_pair, get_oauth_adapter
 from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest_security_event
 from app.skill_versions import register as register_skill_versions, snapshot_skill
+from app.notification_prefs import register_notification_prefs
+from app.contacts_tags import register_contact_tags
+from app.documents_tags import register_document_tags
 from worker.skill_foundry import coded_errors
 from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
 from providers.tool_gateway import ProductionToolGateway
@@ -4711,6 +4714,9 @@ def list_skill_runs(request: Request, skill_id: str, ctx: TenantContext = Depend
 
 
 register_skill_versions(app)
+register_notification_prefs(app)
+register_contact_tags(app)
+register_document_tags(app)
 
 
 @app.get("/api/v1/integrations/providers", summary="List supported OAuth 2.0 providers and allowed scopes", tags=["Integrations"])

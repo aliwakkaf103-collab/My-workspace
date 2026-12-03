@@ -385,6 +385,15 @@ CREATE TABLE IF NOT EXISTS contacts (
 );
 CREATE INDEX IF NOT EXISTS idx_contacts_user ON contacts(user_id);
 
+CREATE TABLE IF NOT EXISTS contact_tags (
+    contact_id TEXT NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    tag TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (contact_id, tag)
+);
+CREATE INDEX IF NOT EXISTS idx_contact_tags_user_tag ON contact_tags(user_id, tag);
+
 CREATE TABLE IF NOT EXISTS chat_attachments (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL,
@@ -414,6 +423,15 @@ CREATE TABLE IF NOT EXISTS documents (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS document_tags (
+    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    tag TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (document_id, tag)
+);
+CREATE INDEX IF NOT EXISTS idx_document_tags_tenant_tag ON document_tags(tenant_id, tag);
 
 CREATE TABLE IF NOT EXISTS document_chunks (
     id TEXT PRIMARY KEY,
@@ -557,6 +575,15 @@ CREATE TABLE IF NOT EXISTS notifications (
     payload TEXT NOT NULL DEFAULT '{}',
     read_at TEXT,
     created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS notification_prefs (
+    tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    notification_type TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, user_id, notification_type)
 );
 
 CREATE TABLE IF NOT EXISTS usage_records (

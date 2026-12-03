@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/I18nContext";
 import { TRANSLATIONS } from "../i18n/translations";
-import { DeviceCommandList, COMMAND_STATUS_KEYS } from "./DeviceCommandsPanel";
+import { DeviceCommandList, COMMAND_STATUS_KEYS, pickDeviceId, selectableDevices, deviceSetKey } from "./DeviceCommandsPanel";
 
 const commands = [
   { id: "c1", kind: "messages.send", status: "pending_approval", created_at: new Date().toISOString() },
@@ -38,5 +38,32 @@ describe("DeviceCommandList", () => {
     expect(html).toContain(TRANSLATIONS.ar.cmdStatusQueued);
     expect(html).toContain(TRANSLATIONS.ar.cmdStatusDone);
     expect(render([])).toContain(TRANSLATIONS.ar.deviceCommandEmpty);
+  });
+});
+
+describe("device picker", () => {
+  const devs = [
+    { id: "d1", device_name: "Old phone", status: "revoked" },
+    { id: "d2", device_name: "Pixel", status: "active" },
+    { id: "d3", device_name: "Tablet", status: "enrolled" },
+  ];
+  it("filters revoked devices out of the dropdown", () => {
+    expect(selectableDevices(devs).map((d) => d.id)).toEqual(["d2", "d3"]);
+  });
+  it("keeps a still-valid selection and replaces a revoked or missing one", () => {
+    const usable = selectableDevices(devs);
+    expect(pickDeviceId("d3", usable)).toBe("d3");
+    expect(pickDeviceId("d1", usable)).toBe("d2");
+    expect(pickDeviceId("", usable)).toBe("d2");
+    expect(pickDeviceId("d1", [])).toBe("");
+  });
+});
+
+describe("device list auto refresh", () => {
+  it("key changes when a device is enrolled or revoked, not otherwise", () => {
+    const a = [{ id: "d1", status: "active" }];
+    expect(deviceSetKey(a)).toBe(deviceSetKey([{ id: "d1", status: "active" }]));
+    expect(deviceSetKey([...a, { id: "d2", status: "active" }])).not.toBe(deviceSetKey(a));
+    expect(deviceSetKey([{ id: "d1", status: "revoked" }])).not.toBe(deviceSetKey(a));
   });
 });
