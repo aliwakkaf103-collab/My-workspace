@@ -193,6 +193,17 @@ export function bubbleTime(iso: unknown, lang: string): string {
   return raw.replace(/\d/g, (ch) => "٠١٢٣٤٥٦٧٨٩"[Number(ch)]);
 }
 
+// Full date + time shown when a bubble's timestamp is tapped.
+export function bubbleFullTime(iso: unknown, lang: string): string {
+  const d = new Date(String(iso || ""));
+  if (!Number.isFinite(d.getTime())) return "";
+  const date = d.toLocaleDateString(lang === "ar" ? "ar" : "en", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const time = bubbleTime(iso, lang);
+  const raw = `${date}${lang === "ar" ? "، " : ", "}${time}`;
+  // Keep Arabic digits deterministic across environments (Node ICU varies).
+  return lang === "ar" ? raw.replace(/\d/g, (ch) => "٠١٢٣٤٥٦٧٨٩"[Number(ch)]) : raw;
+}
+
 // Local calendar-day key used to decide where dividers go.
 function dayKey(iso: unknown): string {
   const d = new Date(String(iso || ""));
@@ -259,6 +270,7 @@ export function ConversationsScreen({
   const [msgMenuFor, setMsgMenuFor] = useState<string | null>(null);
   const [transcriptCopied, setTranscriptCopied] = useState(false);
   const [expandedMsgs, setExpandedMsgs] = useState<Set<string>>(new Set());
+  const [fullTimeMsgs, setFullTimeMsgs] = useState<Set<string>>(new Set());
   const [failedSend, setFailedSend] = useState<{ text: string; attachments: Record<string, unknown>[] } | null>(null);
   const longPressRef = useRef<number | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
@@ -570,6 +582,15 @@ export function ConversationsScreen({
 
   // Long bubbles collapse to a few lines with a show more/less toggle.
   const LONG_MSG_CHARS = 600;
+
+  function toggleFullTime(id: string) {
+    setFullTimeMsgs((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   function toggleMsgExpanded(id: string) {
     setExpandedMsgs((prev) => {
@@ -891,7 +912,15 @@ export function ConversationsScreen({
                       <MessageAttachments attachments={atts} />
                       {!mine && <TtsPlayButton text={String(m.content)} autoplay={voiceAutoplayId === String(m.id)} />}
                       {sources.length > 0 && <MessageSources sources={sources} />}
-                      <span className="msg-time">{bubbleTime(m.created_at, lang)}</span>
+                      <button
+                        type="button"
+                        className="msg-time msg-time-btn"
+                        title={t("toggleFullTime")}
+                        aria-label={t("toggleFullTime")}
+                        onClick={() => toggleFullTime(String(m.id))}
+                      >
+                        {fullTimeMsgs.has(String(m.id)) ? bubbleFullTime(m.created_at, lang) : bubbleTime(m.created_at, lang)}
+                      </button>
                       <MessageActions text={String(m.content)} open={msgMenuFor === String(m.id)} onOpenChange={(v) => setMsgMenuFor(v ? String(m.id) : null)} />
                     </div>
                   </React.Fragment>
