@@ -53,9 +53,11 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   // Pull server-persisted prefs on mount and right after login (a30:auth).
   useEffect(() => {
     let cancelled = false;
-    async function load() {
+    async function load(force = false) {
       // W12: skip the preferences call (and its 401) when no session can exist.
-      if (!hasSessionHint()) return;
+      // a30:auth passes force=true: auth was just confirmed, so the hint check
+      // would only exclude cookie-only sessions on cross-origin deployments.
+      if (!force && !hasSessionHint()) return;
       const prefs = await fetchServerPrefs();
       if (cancelled || !prefs) return;
       if (prefs.pref_lang === "ar" || prefs.pref_lang === "en") setLangState(prefs.pref_lang);
@@ -66,7 +68,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     }
     void load();
     const onAuth = (e: Event) => {
-      if ((e as CustomEvent<boolean>).detail) void load();
+      if ((e as CustomEvent<boolean>).detail) void load(true);
     };
     window.addEventListener("a30:auth", onAuth);
     return () => {

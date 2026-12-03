@@ -65,6 +65,26 @@ tokens):
   shared auth hotspot; the middleware keys off the Set-Cookie headers those functions
   already emit, so no auth logic changes.
 
+## Cross-origin deployment (Render): the hint cookie is invisible
+
+On Render the web app (`ai-platform-0f4e.onrender.com`) and the API
+(`a30-ai-platform-api.onrender.com`) are different origins, and JavaScript can
+never read another origin's cookies — so `hasSessionHint()` there works through
+the stored Bearer tokens, which every login response supplies. That covers every
+browser that has logged in on that device. The hint cookie still earns its keep
+on same-origin deployments (dev proxy, or any future single-origin setup).
+
+The one gap is a cookie-only session with cleared localStorage (site data wiped
+for the web origin, fresh profile): no readable hint, no tokens, but valid
+HttpOnly session cookies on the API origin. `GET /api/v1/auth/session-state`
+(new module `apps/api/app/session_state_api.py`) closes it: an always-200 probe
+that verifies the access or refresh cookie by signature and expiry and never
+401s, so it costs no console noise. The boot sends it only when no hint exists,
+then proceeds to `/me` on true (restoring the old auto-login behavior) or the
+login screen on false. It lives under `/api/v1/auth/` so the `Path=/api/v1/auth`
+refresh cookie is sent, needs no DB, and rotates nothing; `/me` stays
+authoritative.
+
 ## Edge cases
 
 | Case | Behavior |
