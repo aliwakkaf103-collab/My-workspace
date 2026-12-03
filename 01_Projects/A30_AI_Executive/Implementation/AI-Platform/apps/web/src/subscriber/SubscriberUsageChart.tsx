@@ -109,8 +109,8 @@ export function SubscriberUsageChart() {
           <tbody>
             {byModel.map(([model, cost]) => (
               <tr key={model}>
-                <td>{model}</td>
-                <td>${cost.toFixed(4)}</td>
+                <td data-label={t("subUsageColModel")}>{model}</td>
+                <td data-label={t("subUsageColCost")}>${cost.toFixed(4)}</td>
               </tr>
             ))}
           </tbody>

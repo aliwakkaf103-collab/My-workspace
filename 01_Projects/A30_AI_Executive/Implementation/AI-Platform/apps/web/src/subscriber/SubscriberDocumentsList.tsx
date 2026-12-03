@@ -111,13 +111,13 @@ export function SubscriberDocumentsList() {
           <tbody>
             {docs.map((doc) => (
               <tr key={String(doc.id)}>
-                <td dir="auto">{String(doc.filename || "")}</td>
-                <td dir="ltr">{String(doc.mime_type || "")}</td>
-                <td>{fmtSize(doc.size_bytes)}</td>
-                <td>
+                <td data-label={t("subDocsColName")} dir="auto">{String(doc.filename || "")}</td>
+                <td data-label={t("subDocsColType")} dir="ltr">{String(doc.mime_type || "")}</td>
+                <td data-label={t("subDocsColSize")}>{fmtSize(doc.size_bytes)}</td>
+                <td data-label={t("subDocsColStatus")}>
                   <Badge tone={statusTone(String(doc.status || ""))}>{statusLabel(t, doc.status || "")}</Badge>
                 </td>
-                <td dir="ltr">{formatDateTime(doc.created_at, lang)}</td>
+                <td data-label={t("subDocsColUploaded")} dir="ltr">{formatDateTime(doc.created_at, lang)}</td>
                 <td data-label={t("subDocsColTags")}>
                   {editingId === String(doc.id) ? (
                     <TagEditor idPrefix={`doc-${String(doc.id)}`} initial={(doc.tags as string[] | undefined) || []} onSave={(tags) => saveTags(String(doc.id), tags)} onCancel={() => setEditingId(null)} />
