@@ -151,7 +151,7 @@ class TestInviteTier(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("m0032", ROOT_DIR / "migrations/versions/0032_invite_tier.py")
         m = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(m)
-        self.assertEqual((m.revision, m.down_revision), ("0032_invite_tier", "0030_plan_gate"))
+        self.assertEqual((m.revision, m.down_revision), ("0032_invite_tier", "0031_task_templates"))
         from unittest.mock import patch
 
         with patch.object(m.op, "execute") as ex:

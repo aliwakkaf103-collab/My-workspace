@@ -7,14 +7,14 @@ every existing row. invite_codes has no RLS today (see 0014); this migration
 does not change that.
 
 Revision ID: 0032_invite_tier
-Revises: 0030_plan_gate
+Revises: 0031_task_templates
 """
 from __future__ import annotations
 
 from alembic import op
 
 revision = "0032_invite_tier"
-down_revision = "0030_plan_gate"
+down_revision = "0031_task_templates"
 branch_labels = None
 depends_on = None
 
