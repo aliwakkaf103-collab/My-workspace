@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch, friendlyError } from "../api/client";
 import { Button } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
@@ -17,9 +17,24 @@ export function MemoryBulkDecideBar({ candidates, onDone, onError }: { candidate
   const [busy, setBusy] = useState(false);
   const ids = useMemo(() => candidates.map((c) => String(c.id)), [candidates]);
   const [results, setResults] = useState<{ id: string; label: string; ok: boolean }[]>([]);
+  const selectAllRef = useRef<HTMLInputElement>(null);
+
+  // Selection must not outlive the rows it names: after a reload or filter
+  // change, drop ids that are no longer candidates so the count and the
+  // select-all checkbox describe what is actually on screen.
+  useEffect(() => {
+    setSelected((cur) => cur.filter((id) => ids.includes(id)));
+  }, [ids]);
+
+  const validCount = selected.filter((id) => ids.includes(id)).length;
+  const allSelected = ids.length > 0 && validCount === ids.length;
+
+  // Tri-state: a partial selection shows the standard indeterminate mark.
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = validCount > 0 && !allSelected;
+  }, [validCount, allSelected]);
 
   if (ids.length === 0) return null;
-  const allSelected = selected.length === ids.length;
 
   async function decide(decision: "active" | "rejected") {
     setBusy(true);
@@ -41,10 +56,10 @@ export function MemoryBulkDecideBar({ candidates, onDone, onError }: { candidate
     <div style={{ marginBottom: 10 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }}>
         <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <input type="checkbox" aria-label={t("approvalSelectAll")} checked={allSelected} disabled={busy} onChange={(e) => setSelected(e.target.checked ? ids : [])} />
+          <input ref={selectAllRef} type="checkbox" aria-label={t("approvalSelectAll")} checked={allSelected} disabled={busy} onChange={(e) => setSelected(e.target.checked ? ids : [])} />
           {t("approvalSelectAll")}
         </label>
-        <span className="muted-text" aria-live="polite">{t("approvalSelectedCount")} {selected.length}</span>
+        <span className="muted-text" aria-live="polite">{t("approvalSelectedCount")} {validCount}</span>
         <Button className="btn btn-primary btn-mini" disabled={busy || selected.length === 0} onClick={() => void decide("active")}>{t("approvalBulkApprove")}</Button>
         <Button variant="danger" className="btn btn-mini" disabled={busy || selected.length === 0} onClick={() => void decide("rejected")}>{t("approvalBulkReject")}</Button>
       </div>
