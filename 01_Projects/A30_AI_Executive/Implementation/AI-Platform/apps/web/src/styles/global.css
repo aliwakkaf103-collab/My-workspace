@@ -1807,3 +1807,19 @@ form[data-busy] button[type="submit"] {
 .msg-time-btn:hover {
   text-decoration: underline;
 }
+
+/* Unread badge on conversation rows */
+.conv-unread {
+  flex-shrink: 0;
+  align-self: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 6px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
