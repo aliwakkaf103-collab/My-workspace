@@ -8,7 +8,7 @@ const page = await login(context);
 
 for (const n of [1, 2]) {
   const res = await page.request.post(`${base()}/api/v1/memory/items`, { data: { content: `qa-probe-bulk-${Date.now()}-${n}` } });
-  if (res.status() !== 201) { skip(`could not seed a memory item via POST /api/v1/memory/items (HTTP ${res.status()})`); await browser.close(); done(); }
+  if (![200, 201].includes(res.status())) { skip(`could not seed a memory item via POST /api/v1/memory/items (HTTP ${res.status()})`); await browser.close(); done(); }
 }
 check(true, "seeded 2 memory items via the API");
 
