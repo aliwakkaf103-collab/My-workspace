@@ -22,6 +22,7 @@ const SEVERITIES = ["low", "medium", "high", "critical"] as const;
 export function RulesEditorPanel() {
   const { t } = useI18n();
   const [rules, setRules] = useState<DetectionRule[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [ruleKey, setRuleKey] = useState("");
   const [name, setName] = useState("");
   const [severity, setSeverity] = useState<(typeof SEVERITIES)[number]>("medium");
@@ -36,6 +37,8 @@ export function RulesEditorPanel() {
       setRules(res.items || []);
     } catch (err) {
       setError(friendlyError(err));
+    } finally {
+      setLoaded(true);
     }
   }, [t]);
 
@@ -82,6 +85,7 @@ export function RulesEditorPanel() {
         {t("rulesEditor")} ({rules.length})
       </h3>
       {error ? <p role="alert">{error}</p> : null}
+      {!error && loaded && rules.length === 0 ? <p>{t("rulesEmpty")}</p> : null}
       <div className="table-wrap">
       <table>
         <thead>
