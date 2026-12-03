@@ -2407,6 +2407,40 @@ body:has(.login-card) .pwa-install-banner {
   }
 }
 
+/* W30: admin tables (.table-wrap > table without .data-table) switch to a
+   card layout on narrow screens, mirroring the .data-table rule at 768px so
+   the admin/security panels are usable at 390px. Cells read their label from
+   the data-label attribute (added with this wave). Additive; W09 stays last. */
+@media (max-width: 768px) {
+  .table-wrap > table:not(.data-table) {
+    display: block;
+  }
+  .table-wrap > table:not(.data-table) thead {
+    display: none;
+  }
+  .table-wrap > table:not(.data-table) tbody,
+  .table-wrap > table:not(.data-table) tr {
+    display: block;
+  }
+  .table-wrap > table:not(.data-table) tr {
+    margin-bottom: 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 8px;
+  }
+  .table-wrap > table:not(.data-table) td {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px dashed var(--border-subtle);
+  }
+  .table-wrap > table:not(.data-table) td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
