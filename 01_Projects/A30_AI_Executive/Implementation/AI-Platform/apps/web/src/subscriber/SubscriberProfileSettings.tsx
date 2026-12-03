@@ -4,6 +4,7 @@ import { Badge, Button, Card } from "../components/ui";
 import { formatDate } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { Lang } from "../i18n/translations";
+import { PersonaToneSlider } from "./PersonaToneSlider";
 
 interface MeResponse {
   user?: {
@@ -93,6 +94,7 @@ export function SubscriberProfileSettings() {
           ))}
         </div>
       </div>
+      <PersonaToneSlider />
     </Card>
   );
 }
