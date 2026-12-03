@@ -111,6 +111,25 @@ class RedisTaskQueue:
             log_event("redis.dlq_failed", tenant_id=tenant_id, task_id=task_id, error=str(exc))
             return False
 
+    def list_dlq(self, *, tenant_id: str, limit: int = 100) -> list[dict[str, Any]] | None:
+        """S33: newest-first DLQ entries for one tenant. None when Redis is unavailable."""
+        client = self._get_client()
+        if client is None:
+            return None
+        try:
+            dlq_key = f"ai:dlq:{tenant_id}:tasks"
+            raw = client.lrange(dlq_key, -max(1, min(limit, 500)), -1)
+            items: list[dict[str, Any]] = []
+            for entry in reversed(raw):
+                try:
+                    items.append(json.loads(entry))
+                except ValueError:
+                    items.append({"task_id": None, "reason": "unparseable_entry"})
+            return items
+        except Exception as exc:
+            log_event("redis.dlq_read_failed", tenant_id=tenant_id, error=str(exc))
+            return None
+
     def publish_event(self, *, tenant_id: str, event_type: str, payload_json: str) -> bool:
         client = self._get_client()
         if client is None:

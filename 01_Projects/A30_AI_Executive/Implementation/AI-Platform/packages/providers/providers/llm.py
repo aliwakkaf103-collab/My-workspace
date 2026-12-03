@@ -87,7 +87,7 @@ def _post_with_retry(
             # A depleted OpenAI balance cannot be fixed by retrying; fail fast
             # with the provider's actionable message and avoid wasting requests.
             if error_code in {"insufficient_quota", "credit_balance_exhausted"}:
-                raise RuntimeError(f"LLM provider quota exhausted: {error_message}") from exc
+                raise LLMQuotaExhausted("LLM provider quota exhausted") from exc
 
             if response.status_code in {429, 500, 502, 503, 504} and attempt < max_retries:
                 retry_after = response.headers.get("Retry-After", "")
@@ -105,6 +105,16 @@ def _post_with_retry(
                 time.sleep(min(max(delay, 0.5), 90.0))
                 continue
             detail = error_message[:1200].replace("\n", " ")
+            if response.status_code == 429:
+                # Every retry came back rate-limited: the provider is out of
+                # capacity for us right now. Surface as quota exhaustion so the
+                # API answers 503 + Retry-After instead of a bare 500.
+                retry_after_hdr = response.headers.get("Retry-After", "")
+                try:
+                    retry_seconds: float | None = float(retry_after_hdr)
+                except (TypeError, ValueError):
+                    retry_seconds = None
+                raise LLMQuotaExhausted("LLM provider rate limit persisted after retries", retry_after_seconds=retry_seconds) from exc
             raise RuntimeError(
                 f"LLM provider HTTP {response.status_code} after retries: {detail}"
             ) from exc
@@ -328,3 +338,15 @@ class MockLLMProvider:
 
     def stream(self, *, messages: list[LLMMessage], model: str = "mock-v1", timeout_seconds: float = 30.0) -> Iterator[str]:
         yield self.generate(messages=messages, model=model).content
+
+
+class LLMQuotaExhausted(RuntimeError):
+    """S34: the LLM provider cannot serve us (balance empty or sustained 429).
+
+    Carries no provider text: the API layer maps it to a user-safe 503 with
+    Retry-After, so provider internals never leak into a response body.
+    """
+
+    def __init__(self, message: str = "LLM provider quota exhausted", *, retry_after_seconds: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after_seconds = retry_after_seconds
