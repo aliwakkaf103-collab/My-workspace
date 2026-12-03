@@ -5,16 +5,20 @@ import { useI18n } from "../i18n/I18nContext";
 // Ops 8/9 view: children of a plan with cap and budget rollup. Strings are local (AR/EN) to keep
 // translations.ts untouched; the Arabic is plain MSA and needs Ali's wording review.
 const STR = {
-  en: { title: "Child tasks", none: "No child tasks", slots: "Slots left", budget: "Budget", allocated: "Allocated", spent: "Spent", loading: "Loading…" },
-  ar: { title: "المهام الفرعية", none: "لا توجد مهام فرعية", slots: "الخانات المتبقية", budget: "الميزانية", allocated: "المخصص", spent: "المصروف", loading: "جارٍ التحميل…" },
+  en: { title: "Child tasks", none: "No child tasks", slots: "Slots left", budget: "Budget", allocated: "Allocated", spent: "Spent", loading: "Loading…", cancelPlan: "Cancel plan", approve: "Approve plan", reject: "Reject plan", awaiting: "Awaiting approval before it can run", failed: "Action failed" },
+  ar: { title: "المهام الفرعية", none: "لا توجد مهام فرعية", slots: "الخانات المتبقية", budget: "الميزانية", allocated: "المخصص", spent: "المصروف", loading: "جارٍ التحميل…", cancelPlan: "إلغاء الخطة", approve: "الموافقة على الخطة", reject: "رفض الخطة", awaiting: "بانتظار الموافقة قبل التشغيل", failed: "فشل الإجراء" },
 } as const;
 
+const TERMINAL = ["completed", "failed", "cancelled", "expired"];
+
 export type TreeData = {
+  parent?: { id: string; status: string };
   children: { id: string; title: string; status: string; budget_max_usd: number; cost_usd: number }[];
   rollup: { child_count: number; child_cap: number; slots_left: number; budget_usd: number; allocated_usd: number; spent_usd: number };
 };
 
-export function TaskTreeView({ data, lang }: { data: TreeData; lang: "ar" | "en" }) {
+type Act = "cancel-plan" | "approve-plan" | "reject-plan";
+export function TaskTreeView({ data, lang, onAction, busy }: { data: TreeData; lang: "ar" | "en"; onAction?: (a: Act) => void; busy?: boolean }) {
   const s = STR[lang];
   const r = data.rollup;
   const usd = (n: number) => `$${Number(n).toFixed(2)}`;
@@ -33,6 +37,16 @@ export function TaskTreeView({ data, lang }: { data: TreeData; lang: "ar" | "en"
               <li key={c.id} dir="auto">{c.title} · {c.status} · {usd(c.budget_max_usd)}</li>
             ))}
           </ul>
+          {data.parent?.status === "pending_approval" && <p role="status" className="muted-text">{s.awaiting}</p>}
+          {onAction && data.parent?.status === "pending_approval" && (
+            <>
+              <button type="button" className="btn btn-primary btn-mini" disabled={busy} onClick={() => onAction("approve-plan")}>{s.approve}</button>{" "}
+              <button type="button" className="btn btn-secondary btn-mini" disabled={busy} onClick={() => onAction("reject-plan")}>{s.reject}</button>{" "}
+            </>
+          )}
+          {onAction && data.children.some((c) => !TERMINAL.includes(c.status)) && (
+            <button type="button" className="btn btn-secondary btn-mini" disabled={busy} onClick={() => onAction("cancel-plan")}>{s.cancelPlan}</button>
+          )}
         </>
       )}
     </section>
@@ -43,14 +57,32 @@ export function TaskTree({ taskId }: { taskId: string }) {
   const { lang } = useI18n();
   const [data, setData] = useState<TreeData | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [rev, setRev] = useState(0);
   useEffect(() => {
     let live = true;
     apiFetch<TreeData>(`/tasks/${taskId}/tree`).then((d) => live && setData(d)).catch((e) => live && setErr(friendlyError(e)));
     return () => { live = false; };
-  }, [taskId]);
-  if (err) return <p role="alert" className="muted-text">{err}</p>;
+  }, [taskId, rev]);
+  const act = (a: Act) => {
+    setBusy(true);
+    setErr(null);
+    apiFetch(
+      a === "cancel-plan" ? `/tasks/${taskId}/cancel-plan` : a === "approve-plan" ? `/tasks/${taskId}/approve-plan` : `/tasks/${taskId}/reject-plan`,
+      { method: "POST", body: JSON.stringify({}) },
+    )
+      .then(() => setRev((n) => n + 1))
+      .catch((e) => setErr(friendlyError(e)))
+      .finally(() => setBusy(false));
+  };
+  if (err && !data) return <p role="alert" className="muted-text">{err}</p>;
   if (!data) return <p className="muted-text">{STR[lang === "ar" ? "ar" : "en"].loading}</p>;
   // a child's own tree resolves to its parent: only show for tasks that own children
   if (data.children.length === 0) return null;
-  return <TaskTreeView data={data} lang={lang === "ar" ? "ar" : "en"} />;
+  return (
+    <>
+      {err && <p role="alert" className="muted-text">{err}</p>}
+      <TaskTreeView data={data} lang={lang === "ar" ? "ar" : "en"} onAction={act} busy={busy} />
+    </>
+  );
 }

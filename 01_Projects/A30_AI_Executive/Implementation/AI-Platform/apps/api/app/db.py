@@ -483,6 +483,20 @@ CREATE TABLE IF NOT EXISTS skill_versions (
     UNIQUE (skill_id, version_no)
 );
 
+CREATE TABLE IF NOT EXISTS plan_gates (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    parent_task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    state TEXT NOT NULL DEFAULT 'pending',
+    requested_by TEXT NOT NULL REFERENCES users(id),
+    decided_by TEXT REFERENCES users(id),
+    decided_at TEXT,
+    reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (parent_task_id)
+);
+
 CREATE TABLE IF NOT EXISTS oauth_states (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL REFERENCES tenants(id),
