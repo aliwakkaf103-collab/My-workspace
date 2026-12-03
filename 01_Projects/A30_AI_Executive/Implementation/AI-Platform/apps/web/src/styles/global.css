@@ -2221,6 +2221,26 @@ body[data-drawer-open] .pwa-install-banner {
   padding: 4px 0;
 }
 
+/* Polish: topbar fits 390px exactly (was 392), checkboxes/radios reach 24px, chat metadata buttons get a taller hit area. */
+@media (max-width: 480px) {
+  .topbar {
+    padding-inline: 6px;
+    gap: 3px;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 24px;
+    height: 24px;
+  }
+  .msg-time-btn,
+  .msg-sources-toggle {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
