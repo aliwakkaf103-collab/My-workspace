@@ -132,6 +132,14 @@ class ProjectUpdateRequest(BaseModel):
     description: str | None = Field(default=None, max_length=5000)
     status: str | None = Field(default=None, pattern=r"^(active|archived)$")
 
+    @model_validator(mode="after")
+    def _at_least_one_field(self):
+        # An empty PATCH would otherwise return 200, bump updated_at and write a
+        # misleading "<resource>.updated" audit event without changing anything.
+        if all(getattr(self, f) is None for f in type(self).model_fields):
+            raise ValueError("at least one field must be provided")
+        return self
+
 
 class ProjectResponse(BaseModel):
     id: str
@@ -219,6 +227,14 @@ class ContactUpdateRequest(BaseModel):
     email: str | None = Field(default=None, max_length=320)
     phone: str | None = Field(default=None, max_length=40)
     notes: str | None = Field(default=None, max_length=2000)
+
+    @model_validator(mode="after")
+    def _at_least_one_field(self):
+        # An empty PATCH would otherwise return 200, bump updated_at and write a
+        # misleading "<resource>.updated" audit event without changing anything.
+        if all(getattr(self, f) is None for f in type(self).model_fields):
+            raise ValueError("at least one field must be provided")
+        return self
 
 
 class TaskCancelRequest(BaseModel):
@@ -316,6 +332,14 @@ class MemoryItemUpdateRequest(BaseModel):
     category: str | None = Field(default=None, pattern=r"^(preference|fact|project_context|instruction|reference)$")
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     resolve_conflict: bool = False
+
+    @model_validator(mode="after")
+    def _at_least_one_change(self):
+        if not self.resolve_conflict and all(
+            getattr(self, f) is None for f in ("content", "category", "confidence")
+        ):
+            raise ValueError("at least one field must be provided")
+        return self
 
 
 class DocumentUploadRequest(BaseModel):
