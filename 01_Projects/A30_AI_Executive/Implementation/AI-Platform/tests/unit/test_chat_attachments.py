@@ -122,6 +122,26 @@ class TestChatAttachments(unittest.TestCase):
         big = c.post("/api/v1/chat/attachments", json={"filename": "x.png", "mime_type": "image/png", "data_base64": "A" * (6 * 1024 * 1024)}, headers=self.headers)
         self.assertEqual(big.status_code, 413)
 
+    def test_rejects_unknown_attachment_refs(self) -> None:
+        # Found by functional probing: a message referencing a nonexistent
+        # attachment id was stored, leaving a dangling ref that renders as a
+        # broken image/chip. post_message now validates references first.
+        c = self.client
+        conv_id = self._new_conversation()
+        ghost_img = {"type": "image", "attachment_id": "does-not-exist", "filename": "x.png", "mime_type": "image/png"}
+        r = c.post(f"/api/v1/conversations/{conv_id}/messages", json={"content": "hi", "attachments": [ghost_img]}, headers=self.headers)
+        self.assertEqual(r.status_code, 400, r.text)
+        self.assertEqual(r.json()["error"]["code"], "VALIDATION_ERROR")
+        ghost_doc = {"type": "document", "document_id": "does-not-exist", "filename": "x.txt"}
+        r2 = c.post(f"/api/v1/conversations/{conv_id}/messages", json={"content": "hi", "attachments": [ghost_doc]}, headers=self.headers)
+        self.assertEqual(r2.status_code, 400, r2.text)
+        # and the dangling ref was not stored
+        msgs = c.get(f"/api/v1/conversations/{conv_id}/messages", headers=self.headers)
+        self.assertEqual(msgs.status_code, 200)
+        items = msgs.json()["data"]
+        items = items.get("items", items) if isinstance(items, dict) else items
+        self.assertFalse(any(m.get("attachments") for m in items if isinstance(m, dict) and m.get("sender_type") == "user"))
+
 
 if __name__ == "__main__":
     unittest.main()
