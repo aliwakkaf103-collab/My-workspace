@@ -130,9 +130,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
       } else if (mode === "register") {
         const normalizedSlug = toWorkspaceSlug(tenantSlug || tenantName);
         if (normalizedSlug.length < 2) {
-          setError(lang === "ar"
-            ? "معرّف مساحة العمل يجب أن يحتوي على حرفين إنجليزيين صغيرين على الأقل أو أرقام، ويمكن استخدام الشرطة (-)."
-            : "Workspace slug must contain at least two lowercase English letters or numbers; hyphens are allowed.");
+          setError(t("authSlugInvalid"));
           return;
         }
         await apiFetch("/auth/register", {
