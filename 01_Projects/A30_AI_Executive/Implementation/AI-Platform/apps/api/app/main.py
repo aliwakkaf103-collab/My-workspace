@@ -269,7 +269,28 @@ async def embedding_error_handler(request: Request, exc: EmbeddingProviderError)
 
 
 @app.exception_handler(Exception)
-async def unhandled_error_handler(request: Request, _: Exception):
+async def unhandled_error_handler(request: Request, exc: Exception):
+    # Previously swallowed silently: a 500 left no trace in the logs at all.
+    # Structured line with request id, route, exception class, redacted message
+    # and the innermost frame; never the request body or headers.
+    try:
+        import traceback
+
+        from app.log_redaction import redact_text
+
+        tb = traceback.extract_tb(exc.__traceback__)
+        where = f"{Path(tb[-1].filename).name}:{tb[-1].lineno} in {tb[-1].name}" if tb else None
+        log_event(
+            "http.unhandled_exception",
+            request_id=getattr(request.state, "request_id", None),
+            method=request.method,
+            path=request.url.path,
+            error_type=type(exc).__name__,
+            error=redact_text(str(exc))[:500],
+            where=where,
+        )
+    except Exception:  # pragma: no cover - logging must never mask the 500 response
+        pass
     return error_response(request, status_code=500, code="INTERNAL_ERROR", message="An unexpected error occurred")
 
 
