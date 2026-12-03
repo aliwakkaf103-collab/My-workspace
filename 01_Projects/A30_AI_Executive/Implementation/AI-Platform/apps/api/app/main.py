@@ -3357,11 +3357,16 @@ def auto_curate_memory(request: Request, ctx: TenantContext = Depends(require_pe
     """Sweep every queued candidate through automatic curation: clear facts go
     active, duplicates/noise are rejected, and only genuine conflicts or
     sensitive/low-confidence items stay in the review queue."""
+    batch_cap = 50
     with db_session(tenant_id=ctx.tenant_id) as conn:
         rows = conn.execute(
-            "SELECT id FROM memory_items WHERE tenant_id = ? AND status = 'candidate' ORDER BY created_at ASC",
-            (ctx.tenant_id,),
+            # Oldest-touched first: the review path bumps updated_at, so kept items
+            # rotate to the back and a capped batch cannot starve the tail.
+            "SELECT id FROM memory_items WHERE tenant_id = ? AND status = 'candidate' ORDER BY updated_at ASC LIMIT ?",
+            (ctx.tenant_id, batch_cap + 1),
         ).fetchall()
+        has_more = len(rows) > batch_cap
+        rows = rows[:batch_cap]
         summary = {"promoted": 0, "rejected": 0, "kept": 0}
         details: list[dict[str, Any]] = []
         for row in rows:
@@ -3371,7 +3376,7 @@ def auto_curate_memory(request: Request, ctx: TenantContext = Depends(require_pe
             key = {"promote": "promoted", "reject": "rejected"}.get(outcome["decision"], "kept")
             summary[key] += 1
             details.append({"id": str(row["id"]), **outcome})
-    return ok_response(request, {"processed": len(rows), **summary, "items": details})
+    return ok_response(request, {"processed": len(rows), **summary, "items": details, "has_more": has_more})
 
 
 @app.post("/api/v1/memory/items/{item_id}/approve", summary="Approve or reject memory item", tags=["Memory"])
