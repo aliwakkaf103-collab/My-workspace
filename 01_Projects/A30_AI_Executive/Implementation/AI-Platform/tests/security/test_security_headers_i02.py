@@ -25,12 +25,6 @@ from app.main import app  # noqa: E402
 
 from policies.security_headers import review_headers  # noqa: E402
 
-# FINDING (I02): the API currently sends none of these headers. They are recorded here so the
-# gap is visible and tracked; when a header is added (middleware in main.py, a shared file),
-# remove it from this list and the test keeps guarding it.
-API_KNOWN_MISSING = {"x-content-type-options", "x-frame-options", "referrer-policy", "content-security-policy"}
-
-
 class TestReviewFunction(unittest.TestCase):
     def test_good_headers(self):
         good = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
@@ -51,11 +45,25 @@ class TestReviewFunction(unittest.TestCase):
 
 
 class TestApiHeaders(unittest.TestCase):
-    def test_api_header_gap_matches_known_list(self):
-        resp = TestClient(app).get("/api/v1/health/live")
-        result = review_headers(resp.headers, is_https=False)
-        self.assertEqual(set(result["missing"]) | set(result["weak"]), API_KNOWN_MISSING,
-                         "API headers changed: update API_KNOWN_MISSING (shrink it when you add a header)")
+    """S10: probe test. Same check a live prober runs against the deployed API."""
+
+    PATHS = ["/api/v1/health/live", "/api/v1/does-not-exist", "/api/v1/auth/login"]
+
+    def test_api_sends_all_required_headers(self):
+        client = TestClient(app)
+        for path in self.PATHS:
+            resp = client.get(path)
+            self.assertEqual(review_headers(resp.headers, is_https=True), {"missing": [], "weak": []}, path)
+
+    def test_headers_on_error_and_post(self):
+        resp = TestClient(app).post("/api/v1/auth/login", json={})
+        self.assertEqual(resp.headers.get("x-content-type-options"), "nosniff")
+        self.assertEqual(resp.headers.get("x-frame-options"), "DENY")
+
+    def test_docs_page_has_no_strict_csp(self):
+        resp = TestClient(app).get("/api/v1/docs")
+        self.assertEqual(resp.headers.get("x-content-type-options"), "nosniff")
+        self.assertNotIn("content-security-policy", resp.headers)
 
 
 if __name__ == "__main__":

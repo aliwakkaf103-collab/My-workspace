@@ -115,6 +115,7 @@ from contracts import (
     TaskCreateRequest,
 )
 from app.observability import extract_trace_id, log_event, metrics
+from app.security_headers_mw import SecurityHeadersMiddleware
 from app.rate_limit import (
     api_rate_limiter,
     auth_rate_limiter,
@@ -330,6 +331,10 @@ async def rate_limit_and_trace_middleware(request: Request, call_next):
 # ============================================================
 # Health Checks (Unauthenticated)
 # ============================================================
+# S10: added after the @app.middleware stack so it is outermost and covers short-circuit responses (429, maintenance).
+app.add_middleware(SecurityHeadersMiddleware)
+
+
 @app.get("/api/v1/analytics/config", summary="Public browser analytics configuration", tags=["Analytics"])
 def public_analytics_config(request: Request):
     # The PostHog project token is a public ingestion key intended for browser SDKs.
