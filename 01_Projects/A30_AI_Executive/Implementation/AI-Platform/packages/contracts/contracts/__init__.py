@@ -308,7 +308,9 @@ class DocumentUploadRequest(BaseModel):
 
 class VoiceTranscribeRequest(BaseModel):
     mime_type: str = Field(min_length=1, max_length=128)
-    audio_base64: str = Field(min_length=1)
+    # Pre-decode cap: ~24 MB of raw audio (several minutes) is far beyond a
+    # voice note; without it an arbitrary body is decoded and sent upstream.
+    audio_base64: str = Field(min_length=1, max_length=32_000_000)
 
 
 class ChatAttachmentUploadRequest(BaseModel):
