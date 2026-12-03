@@ -218,8 +218,13 @@ function DashboardApp() {
     const root = document.documentElement;
     const prev = root.style.overflow;
     root.style.overflow = "hidden";
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDrawerOpen(false);
+      if (event.key === "Escape") {
+        setDrawerOpen(false);
+        // Return focus to whatever opened the drawer (hamburger or tab-bar button).
+        window.setTimeout(() => opener?.focus(), 0);
+      }
     };
     const onResize = () => {
       if (window.innerWidth > 768) setDrawerOpen(false);
