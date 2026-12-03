@@ -56,7 +56,7 @@ export function SubscriberDocumentsList() {
         </Button>
       }
     >
-      {error && <p className="text-danger">{error}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
       {docs.length === 0 && !loading && <span>{t("subDocsEmpty")}</span>}
       {docs.length > 0 && (
         <table className="data-table">
