@@ -87,7 +87,7 @@ export function PwaInstallPrompt() {
         gap: 10,
       }}
     >
-      <img src="/icons/icon-192.png" alt="" width={36} height={36} style={{ borderRadius: 8 }} />
+      <img src="/icons/icon-192.png" alt="" decoding="async" width={36} height={36} style={{ borderRadius: 8 }} />
       <div style={{ flex: 1, fontSize: 14 }}>{t("pwaInstallTitle")}</div>
       <Button variant="primary" onClick={() => void install()}>
         {t("pwaInstallButton")}
