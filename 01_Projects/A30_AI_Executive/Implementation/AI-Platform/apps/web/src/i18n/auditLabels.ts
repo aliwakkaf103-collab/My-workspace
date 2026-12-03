@@ -11,6 +11,18 @@ const ACTIONS: Record<string, Pair> = {
   "auth.registered": { ar: "تسجيل حساب جديد", en: "Account registered" },
   "auth.session.created": { ar: "تسجيل دخول", en: "Signed in" },
   "auth.session.refreshed": { ar: "تجديد الجلسة", en: "Session refreshed" },
+  "memory.auto_reject": { ar: "رفض ذاكرة تلقائياً", en: "Memory auto-rejected" },
+  "memory.auto_promote": { ar: "اعتماد ذاكرة تلقائياً", en: "Memory auto-approved" },
+  "memory.auto_review": { ar: "ذاكرة بانتظار المراجعة", en: "Memory sent to review" },
+  "budget.daily_exceeded": { ar: "تجاوز الميزانية اليومية", en: "Daily budget exceeded" },
+  "budget.monthly_exceeded": { ar: "تجاوز الميزانية الشهرية", en: "Monthly budget exceeded" },
+  "budget.threshold_alert": { ar: "تنبيه حد الميزانية", en: "Budget threshold alert" },
+  "conversation.autotitled": { ar: "عنوان تلقائي لمحادثة", en: "Conversation auto-titled" },
+  "integrations.google_callback.exchange_failed": { ar: "فشل ربط حساب Google", en: "Google connection failed" },
+  "task.chat_delivery_failed": { ar: "فشل تسليم نتيجة المهمة للمحادثة", en: "Task result delivery to chat failed" },
+  "task.lock_reclaimed": { ar: "استعادة قفل مهمة", en: "Task lock reclaimed" },
+  "task.notification_failed": { ar: "فشل إشعار مهمة", en: "Task notification failed" },
+  "task.result_delivered_to_chat": { ar: "تسليم نتيجة المهمة للمحادثة", en: "Task result delivered to chat" },
   "budget.updated": { ar: "تحديث الميزانية", en: "Budget updated" },
   "conversation.deleted": { ar: "حذف محادثة", en: "Conversation deleted" },
   "device.enrolled": { ar: "تسجيل جهاز", en: "Device enrolled" },
@@ -112,4 +124,17 @@ export function toolNameLabel(lang: string, raw: unknown): string {
 export function toolDescLabel(lang: string, name: unknown, raw: unknown): string {
   const p = TOOLS[String(name ?? "")];
   return p ? (lang === "ar" ? p.desc.ar : p.desc.en) : String(raw ?? "");
+}
+
+const OUTCOMES: Record<string, Pair> = {
+  success: { ar: "نجاح", en: "Success" },
+  failure: { ar: "فشل", en: "Failure" },
+  failed: { ar: "فشل", en: "Failure" },
+  denied: { ar: "مرفوض", en: "Denied" },
+};
+
+export function auditOutcomeLabel(lang: string, raw: unknown): string {
+  const v = String(raw ?? "");
+  const p = OUTCOMES[v.toLowerCase()];
+  return p ? (lang === "ar" ? p.ar : p.en) : v;
 }
