@@ -905,6 +905,10 @@ export const TRANSLATIONS = {
     personaToneLabel: "نبرة المساعد",
     personaToneHint: "اسحب لضبط نبرة ردود المساعد. ما بتغيّر شخصية المساعد نفسها.",
     uploadingFile: "عم يتم رفع {name}",
+    // --- Wave 8: subscriber table sort/pager (AR placeholder for review). ---
+    tablePrev: "السابق",
+    tableNext: "التالي",
+    tablePageOf: "صفحة {page} من {pages}",
   },
   en: {
     appTitle: "A30 AI Executive — Command Center",
@@ -1810,6 +1814,10 @@ export const TRANSLATIONS = {
     personaToneLabel: "Assistant tone",
     personaToneHint: "Adjust how the assistant's replies sound. Does not change the persona itself.",
     uploadingFile: "Uploading {name}",
+    // --- Wave 8: subscriber table sort/pager ---
+    tablePrev: "Previous",
+    tableNext: "Next",
+    tablePageOf: "Page {page} of {pages}",
   },
 } as const;
 
