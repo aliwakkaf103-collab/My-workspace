@@ -246,7 +246,11 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       <Card>
         <SectionHeader title={t("socAssetsTitle")} />
         <form onSubmit={guardedSubmit("soc:handleRegisterAsset:1", handleRegisterAsset)} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
+<<<<<<< HEAD
           <select aria-label={t("socAssetTypeLabel")} value={assetType} onChange={(e) => setAssetType(e.target.value)} className="input">
+=======
+          <select aria-label={t("socAssetType")} value={assetType} onChange={(e) => setAssetType(e.target.value)} className="input">
+>>>>>>> origin/b4/soc-form-accessible-names
             <option value="domain">domain</option>
             <option value="ip_cidr">ip_cidr</option>
             <option value="service">service</option>
@@ -285,13 +289,21 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
         <Card>
           <SectionHeader title={t("socEventsTitle")} />
           <form onSubmit={guardedSubmit("soc:handleIngestEvent:2", handleIngestEvent)} style={{ display: "grid", gap: 8, marginBottom: 12 }}>
+<<<<<<< HEAD
             <select className="input" aria-label={t("socEventAssetLabel")} value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>
+=======
+            <select className="input" aria-label={t("socSelectAsset")} value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>
+>>>>>>> origin/b4/soc-form-accessible-names
               <option value="">{t("socSelectAsset")}</option>
               {activeAssets.map((a) => (
                 <option key={String(a.id)} value={String(a.id)}>{String(a.display_name)}</option>
               ))}
             </select>
+<<<<<<< HEAD
             <input className="input" aria-label={t("socEventTypeLabel")} value={eventType} onChange={(e) => setEventType(e.target.value)} placeholder={t("socEventTypeLabel")} dir="ltr" required />
+=======
+            <input className="input" aria-label={t("socEventType")} value={eventType} onChange={(e) => setEventType(e.target.value)} placeholder="event_type" required />
+>>>>>>> origin/b4/soc-form-accessible-names
             <input className="input" aria-label={t("socEventSummary")} value={eventSummary} onChange={(e) => setEventSummary(e.target.value)} placeholder={t("socEventSummary")} required />
             <Button type="submit">{t("socIngestEvent")}</Button>
           </form>
@@ -312,7 +324,11 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
         <Card>
           <SectionHeader title={t("socRulesTitle")} />
           <form onSubmit={guardedSubmit("soc:handleCreateRule:3", handleCreateRule)} style={{ display: "grid", gap: 8, marginBottom: 12 }}>
+<<<<<<< HEAD
             <input className="input" aria-label={t("socRuleKeyLabel")} dir="ltr" value={ruleKey} onChange={(e) => setRuleKey(e.target.value)} placeholder={t("socRuleKeyLabel")} required />
+=======
+            <input className="input" aria-label={t("socRuleKey")} value={ruleKey} onChange={(e) => setRuleKey(e.target.value)} placeholder="rule_key" required />
+>>>>>>> origin/b4/soc-form-accessible-names
             <input className="input" aria-label={t("socRuleName")} value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder={t("socRuleName")} required />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
               <select className="input" aria-label={t("socRuleSeverityLabel")} value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)}>
@@ -321,8 +337,13 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
                 <option value="high">{socLabel("high")}</option>
                 <option value="critical">{socLabel("critical")}</option>
               </select>
+<<<<<<< HEAD
               <input className="input" aria-label={t("socTacticLabel")} value={mitreTactic} onChange={(e) => setMitreTactic(e.target.value)} placeholder={t("socTacticLabel")} />
               <input className="input" aria-label={t("socTechniqueLabel")} value={mitreTechnique} onChange={(e) => setMitreTechnique(e.target.value)} placeholder={t("socTechniqueLabel")} />
+=======
+              <input className="input" aria-label={t("socMitreTactic")} value={mitreTactic} onChange={(e) => setMitreTactic(e.target.value)} placeholder="Tactic" />
+              <input className="input" aria-label={t("socMitreTechnique")} value={mitreTechnique} onChange={(e) => setMitreTechnique(e.target.value)} placeholder="Technique" />
+>>>>>>> origin/b4/soc-form-accessible-names
             </div>
             <Button type="submit">{t("socCreateRule")}</Button>
           </form>
@@ -341,12 +362,20 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       <Card>
         <SectionHeader title={t("socIncidentsTitle")} />
         <form onSubmit={guardedSubmit("soc:handleCorrelateIncident:4", handleCorrelateIncident)} style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+<<<<<<< HEAD
           <input className="input" aria-label={t("socIncidentTitleLabel")} value={incidentTitle} onChange={(e) => setIncidentTitle(e.target.value)} placeholder={t("socIncidentTitlePlaceholder")} style={{ flex: 1 }} />
+=======
+          <input className="input" aria-label={t("socIncidentTitlePlaceholder")} value={incidentTitle} onChange={(e) => setIncidentTitle(e.target.value)} placeholder={t("socIncidentTitlePlaceholder")} style={{ flex: 1 }} />
+>>>>>>> origin/b4/soc-form-accessible-names
           <Button type="submit">{t("socRunCorrelation")}</Button>
         </form>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
+<<<<<<< HEAD
           <select className="input" aria-label={t("socResponseActionLabel")} value={responseAction} onChange={(e) => setResponseAction(e.target.value)}>
+=======
+          <select className="input" aria-label={t("socResponseAction")} value={responseAction} onChange={(e) => setResponseAction(e.target.value)}>
+>>>>>>> origin/b4/soc-form-accessible-names
             <option value="revoke_session">revoke_session</option>
             <option value="block_ip">block_ip</option>
             <option value="rotate_credential">rotate_credential</option>
