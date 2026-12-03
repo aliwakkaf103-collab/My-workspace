@@ -480,7 +480,10 @@ export function ConversationsScreen({
         : uploadDocumentAttachment(projectId, file).then((r) => ({ document_id: r.document_id }));
       upload
         .then((ids) => updatePending(localId, { ...ids, status: "ready" }))
-        .catch(() => updatePending(localId, { status: "error" }));
+        .catch((err) => {
+          updatePending(localId, { status: "error" });
+          setError(err instanceof Error && err.message === "image_too_large" ? t("attachmentTooLarge") : friendlyError(err));
+        });
     }
   }
 

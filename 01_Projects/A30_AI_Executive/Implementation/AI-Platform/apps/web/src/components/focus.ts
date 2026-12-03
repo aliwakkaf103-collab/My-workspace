@@ -44,7 +44,11 @@ export function useFocusTrap(active: boolean, getRoot: () => HTMLElement | null,
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      if (opener && document.contains(opener)) opener.focus();
+      // The opener can vanish while the dialog is open (e.g. a menu item that
+      // closed its own menu). Fall back to the main region instead of letting
+      // focus restart from the top of the page.
+      if (opener && opener !== document.body && document.contains(opener)) opener.focus();
+      else document.getElementById("main-content")?.focus();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
