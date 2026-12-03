@@ -1,0 +1,47 @@
+# Live UI probes (headless browser)
+
+Playwright probes for the web features that unit/render tests cannot prove
+against the live app. They run against the QA environment ONLY, perform no
+destructive actions (the upload probe cleans up the document it creates; the
+draft probe clears the draft it writes), and save screenshots under
+`tools/probes/out/` as proof.
+
+## Setup
+
+    cd apps/web && npm install && npx playwright install chromium
+
+Playwright is already a devDependency of apps/web; the probes reuse that
+install via NODE_PATH (no separate package.json).
+
+## Run
+
+    export QA_BASE_URL=https://qa.example.com   # QA frontend, never production
+    export QA_EMAIL=qa-user@example.test        # QA tenant account
+    export QA_PASSWORD='...'
+
+    cd apps/web
+    node ../../tools/probes/w29-language-sync.mjs
+    # or all of them:
+    for p in ../../tools/probes/*.mjs; do [ "${p##*/}" = lib.mjs ] || node "$p" || exit 1; done
+
+Each probe prints PASS/SKIP/FAIL lines and exits non-zero on FAIL. SKIP means
+the feature's controls were not found on the page (selectors may need a tweak
+after UI changes) - treat repeated SKIP as a signal, not success.
+Screenshots: tools/probes/out/<probe>-<n>.png.
+
+HEADFUL=1 opens a visible browser for debugging.
+
+## Coverage map
+
+| probe | feature |
+| --- | --- |
+| w29-language-sync.mjs | language pref syncs to server and a fresh session (W29) |
+| w28-upload-progress.mjs | upload progress bar + cancel (W28) |
+| w30-admin-cards-390px.mjs | admin cards usable at 390px, no horizontal scroll (W30) |
+| subscriber-table-sort-pager.mjs | subscriber table sort toggles, pager advances |
+| w27-bulk-bar.mjs | memory bulk bar appears on multi-select, cancel restores (W27) |
+| quick-capture.mjs | quick capture opens, accepts text, cancels cleanly (P29) |
+| command-palette.mjs | Ctrl+K opens palette, query filters, Esc closes (P30) |
+| offline-indicator.mjs | offline banner appears when network drops |
+| draft-autosave.mjs | composer draft survives reload, then is cleared |
+| print.mjs | print button invokes window.print, print stylesheet applies (W33) |
