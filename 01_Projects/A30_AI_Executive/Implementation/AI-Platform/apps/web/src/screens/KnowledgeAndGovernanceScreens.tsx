@@ -490,6 +490,7 @@ export function BudgetsUsageScreen({
 }
 
 import { IntegrationsPanel } from "../integrations/IntegrationsPanel";
+import { SkillFoundryPanel } from "../foundry/SkillFoundryPanel";
 
 export function AuditAndAdminScreens({
   mode,
@@ -700,6 +701,7 @@ export function AuditAndAdminScreens({
               )}
             </div>
           ))}
+          <SkillFoundryPanel skills={skills} onReload={onReload} />
         </Card>
       </div>
     );
