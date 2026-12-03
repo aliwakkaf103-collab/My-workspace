@@ -44,9 +44,17 @@ async function fetchConfig(path: string): Promise<AnalyticsConfig | null> {
   }
 }
 
-function installPostHog(projectToken: string, host: string): void {
+let stubInstalled = false;
+
+// Installs the standard PostHog queue stub (window.posthog as an array with
+// queuing methods) WITHOUT loading array.js. Events, identifies and resets
+// captured before init land in the queue and are replayed by array.js once
+// init injects the real library, so early-boot events are not lost.
+export function ensurePostHogStub(): PostHogQueue | null {
+  if (typeof window === "undefined") return null;
   const globalWindow = window as Window & { posthog?: PostHogQueue };
-  if (globalWindow.posthog?.__loaded) return;
+  if (globalWindow.posthog?.__loaded) return globalWindow.posthog ?? null;
+  if (stubInstalled && globalWindow.posthog) return globalWindow.posthog;
 
   const queue = globalWindow.posthog || ([] as unknown as PostHogQueue);
   globalWindow.posthog = queue;
@@ -78,6 +86,13 @@ function installPostHog(projectToken: string, host: string): void {
   }
 
   queue.__SV = 1;
+  stubInstalled = true;
+  return queue;
+}
+
+function installPostHog(projectToken: string, host: string): void {
+  const queue = ensurePostHogStub();
+  if (!queue || queue.__loaded) return;
   queue.init(projectToken, { api_host: host, defaults: "2026-08-30" });
 }
 
@@ -111,13 +126,14 @@ export async function initializePostHog(): Promise<void> {
 }
 
 export function identifyUser(distinctId: string): void {
-  if (distinctId) window.posthog?.identify(distinctId);
+  if (!distinctId) return;
+  ensurePostHogStub()?.identify(distinctId);
 }
 
 export function resetAnalytics(): void {
-  window.posthog?.reset();
+  ensurePostHogStub()?.reset();
 }
 
 export function captureEvent(event: string, properties: Record<string, unknown> = {}): void {
-  window.posthog?.capture(event, properties);
+  ensurePostHogStub()?.capture(event, properties);
 }
