@@ -305,7 +305,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
                 <Badge tone={String(ev.severity) === "critical" || String(ev.severity) === "high" ? "danger" : "neutral"}>{socLabel(String(ev.severity))}</Badge>
               </div>
               <div dir="auto">{String(ev.raw_summary)}</div>
-              <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)" }} dir="ltr">
                 MITRE: {String(ev.mitre_tactic || "-")} / {String(ev.mitre_technique || "-")}
               </div>
             </div>
