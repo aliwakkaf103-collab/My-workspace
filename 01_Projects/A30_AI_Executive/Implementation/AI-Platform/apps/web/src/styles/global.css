@@ -1005,8 +1005,12 @@ a {
 }
 
 .msg-flash {
-  box-shadow: var(--focus-ring);
-  border-color: var(--accent);
+  animation: msg-flash-ring 2.4s ease-out forwards;
+}
+@keyframes msg-flash-ring {
+  0% { box-shadow: var(--focus-ring); border-color: var(--accent); }
+  70% { box-shadow: var(--focus-ring); border-color: var(--accent); }
+  100% { box-shadow: none; border-color: var(--border); }
 }
 
 .conv-composer {
