@@ -778,6 +778,21 @@ def run_retention_sweep_safely() -> dict | None:
         if isinstance(exc, (KeyboardInterrupt, SystemExit)):
             raise
         log_event("worker.conversation_retention_failed", error_type=type(exc).__name__)
+BUDGET_WARN_INTERVAL_SECONDS = float(os.getenv("A30_BUDGET_WARN_INTERVAL_SECONDS", "3600"))
+
+
+def run_budget_warnings_safely() -> dict | None:
+    """P19 in the worker loop (free tier, no Render cron). Never raises."""
+    try:
+        from app.services.budget_warnings import run_budget_warnings
+
+        stats = run_budget_warnings()
+        log_event("worker.budget_warnings", **{k: int(v) for k, v in (stats or {}).items()})
+        return stats
+    except BaseException as exc:  # noqa: BLE001 - must never take down the loop
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        log_event("worker.budget_warnings_failed", error_type=type(exc).__name__)
         return None
 
 
@@ -811,6 +826,7 @@ def run_forever() -> None:
     last_gmail_maintenance = 0.0
     delay = settings.worker_poll_interval
     last_retention_sweep = 0.0
+    last_budget_warn = 0.0
     while True:
         had_work = False
         if time.monotonic() - last_gmail_maintenance >= GMAIL_MAINTENANCE_INTERVAL_SECONDS or last_gmail_maintenance == 0.0:
@@ -819,6 +835,9 @@ def run_forever() -> None:
         if time.monotonic() - last_retention_sweep >= RETENTION_SWEEP_INTERVAL_SECONDS or last_retention_sweep == 0.0:
             last_retention_sweep = time.monotonic()
             run_retention_sweep_safely()
+        if time.monotonic() - last_budget_warn >= BUDGET_WARN_INTERVAL_SECONDS or last_budget_warn == 0.0:
+            last_budget_warn = time.monotonic()
+            run_budget_warnings_safely()
         stamp = getattr(q, "record_worker_heartbeat", None)  # tolerate stub queues
         if callable(stamp):
             stamp()
