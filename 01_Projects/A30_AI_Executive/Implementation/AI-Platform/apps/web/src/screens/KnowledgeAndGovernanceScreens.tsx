@@ -493,6 +493,7 @@ export function BudgetsUsageScreen({
 import { IntegrationsPanel } from "../integrations/IntegrationsPanel";
 import { DevicePairingControls, usePairingStatus } from "../devices/DevicePairing";
 import { DeviceCommandsPanel } from "./DeviceCommandsPanel";
+import { SkillFoundryPanel as SkillVersionsPanel } from "../foundry/SkillFoundryPanel";
 
 export function AuditAndAdminScreens({
   mode,
@@ -707,6 +708,7 @@ export function AuditAndAdminScreens({
             </div>
           ))}
           <SkillFoundryPanel />
+          <SkillVersionsPanel skills={skills} onReload={onReload} />
         </Card>
       </div>
     );
