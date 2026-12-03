@@ -18,9 +18,9 @@ from contracts import TaskCreateRequest  # noqa: E402
 class TestTaskListBounds(unittest.TestCase):
     def test_dependencies_and_type_bounded(self) -> None:
         base = {"project_id": "p", "title": "t"}
-        TaskCreateRequest(**base, dependencies=["d"] * 50, task_type="t" * 64)
+        TaskCreateRequest(**base, dependencies=["11111111-2222-3333-4444-555555555555"] * 50, task_type="t" * 64)
         with self.assertRaises(ValidationError):
-            TaskCreateRequest(**base, dependencies=["d"] * 51)
+            TaskCreateRequest(**base, dependencies=["11111111-2222-3333-4444-555555555555"] * 51)
         with self.assertRaises(ValidationError):
             TaskCreateRequest(**base, task_type="t" * 65)
         with self.assertRaises(ValidationError):
