@@ -117,6 +117,7 @@ from contracts import (
 from app.observability import extract_trace_id, log_event, metrics
 from app.security_headers_mw import SecurityHeadersMiddleware
 from app.body_size_mw import BodySizeLimitMiddleware
+from app.route_limits import check_route_limit
 from app.rate_limit import (
     api_rate_limiter,
     auth_rate_limiter,
@@ -348,6 +349,14 @@ async def rate_limit_and_trace_middleware(request: Request, call_next):
             metrics.inc("api_rate_limited_total")
             resp = error_response(request, status_code=429, code="RATE_LIMITED", message="Rate limit exceeded")
             resp.headers["Retry-After"] = str(retry_after)
+            return resp
+
+    if settings.app_env in ("staging", "production"):
+        route_ok, route_retry, route_name = check_route_limit(request.method, request.url.path, client_ip)
+        if not route_ok:
+            metrics.inc("route_rate_limited_total")
+            resp = error_response(request, status_code=429, code="RATE_LIMITED", message="Too many requests for this action", details={"route": route_name})
+            resp.headers["Retry-After"] = str(route_retry)
             return resp
 
     response = await call_next(request)
