@@ -833,8 +833,13 @@ class DBConnection:
         self._closed = True
         pool, self._pool = self._pool, None
         if pool is not None:
-            # putconn rolls back any open transaction (dropping SET LOCAL role/GUCs)
-            # and discards broken connections, so nothing leaks between users.
+            # commit() re-applies SET LOCAL role/GUCs, which opens a new transaction, so the
+            # connection is INTRANS here. Roll it back ourselves (dropping the role/GUCs)
+            # so the pool sees an idle connection instead of logging a warning per request.
+            try:
+                self._conn.rollback()
+            except Exception:  # pragma: no cover - the pool discards a broken connection
+                pass
             pool.putconn(self._conn)
             return
         self._conn.close()
