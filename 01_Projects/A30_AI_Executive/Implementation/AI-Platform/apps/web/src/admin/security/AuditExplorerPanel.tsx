@@ -96,17 +96,17 @@ export function AuditExplorerPanel() {
         <tbody>
           {items.map((e) => (
             <tr key={e.id}>
-              <td dir={lang === "ar" ? "rtl" : "ltr"}>{formatDateTime(e.occurred_at, lang)}</td>
-              <td>
+              <td data-label={t("auditWhen")} dir={lang === "ar" ? "rtl" : "ltr"}>{formatDateTime(e.occurred_at, lang)}</td>
+              <td data-label={t("auditAction")}>
                 <Badge>{auditActionLabel(lang, e.action)}</Badge>
               </td>
-              <td>
+              <td data-label={t("auditResource")}>
                 <span title={String(e.resource_id)} dir="auto">{auditResourceLabel(lang, e.resource_type)} <bdi dir="ltr">{shortId(e.resource_id)}</bdi></span>
               </td>
-              <td>
+              <td data-label={t("auditActor")}>
                 <span title={String(e.actor_id)} dir="auto">{auditResourceLabel(lang, e.actor_type)} <bdi dir="ltr">{shortId(e.actor_id)}</bdi></span>
               </td>
-              <td>
+              <td data-label={t("auditOutcome")}>
                 <Badge>{auditOutcomeLabel(lang, e.outcome)}</Badge>
               </td>
             </tr>

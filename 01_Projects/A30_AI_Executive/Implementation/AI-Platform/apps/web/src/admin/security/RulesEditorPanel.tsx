@@ -101,16 +101,16 @@ export function RulesEditorPanel() {
         <tbody>
           {rules.map((r) => (
             <tr key={r.id}>
-              <td dir="ltr">{r.rule_key}</td>
-              <td dir="auto">{r.name}</td>
-              <td>v{r.version}</td>
-              <td>
+              <td data-label={t("ruleKey")} dir="ltr">{r.rule_key}</td>
+              <td data-label={t("integrationName")} dir="auto">{r.name}</td>
+              <td data-label={t("ruleVersion")}>v{r.version}</td>
+              <td data-label={t("ruleSeverity")}>
                 <Badge>{SOC_LABEL_KEYS[r.severity] ? t(SOC_LABEL_KEYS[r.severity]) : r.severity}</Badge>
               </td>
-              <td>
+              <td data-label={t("ruleMitre")}>
                 {r.mitre_tactic} {r.mitre_technique}
               </td>
-              <td>{r.enabled ? t("ruleEnabled") : t("ruleDisabled")}</td>
+              <td data-label={t("emailLogStatus")}>{r.enabled ? t("ruleEnabled") : t("ruleDisabled")}</td>
             </tr>
           ))}
         </tbody>

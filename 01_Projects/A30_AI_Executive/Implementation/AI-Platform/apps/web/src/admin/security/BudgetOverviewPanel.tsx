@@ -112,10 +112,10 @@ export function BudgetOverviewPanel() {
         <tbody>
           {byAgent.map(([agent, slot]) => (
             <tr key={agent}>
-              <td>{agent}</td>
-              <td>{slot.runs}</td>
-              <td>{slot.tokens}</td>
-              <td>{slot.cost.toFixed(6)}</td>
+              <td data-label={t("budgetAgent")}>{agent}</td>
+              <td data-label={t("budgetRuns")}>{slot.runs}</td>
+              <td data-label={t("budgetTokens")}>{slot.tokens}</td>
+              <td data-label={t("budgetCost")}>{slot.cost.toFixed(6)}</td>
             </tr>
           ))}
         </tbody>

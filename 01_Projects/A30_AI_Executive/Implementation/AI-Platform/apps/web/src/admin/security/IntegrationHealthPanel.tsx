@@ -97,12 +97,12 @@ export function IntegrationHealthPanel() {
         <tbody>
           {integrations.map((i) => (
             <tr key={i.id}>
-              <td>
+              <td data-label={t("emailLogKind")}>
                 <Badge>{i.provider}</Badge>
               </td>
-              <td dir="auto">{i.name}</td>
-              <td>{i.status}</td>
-              <td>{formatDateTime(i.updated_at, lang)}</td>
+              <td data-label={t("integrationName")} dir="auto">{i.name}</td>
+              <td data-label={t("emailLogStatus")}>{i.status}</td>
+              <td data-label={t("integrationUpdated")}>{formatDateTime(i.updated_at, lang)}</td>
             </tr>
           ))}
         </tbody>

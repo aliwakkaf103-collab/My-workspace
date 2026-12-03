@@ -53,8 +53,8 @@ export function RateLimitPanel() {
         <tbody>
           {rateLimitCounters.map(([name, value]) => (
             <tr key={name}>
-              <td>{name}</td>
-              <td>{value}</td>
+              <td data-label={t("rateLimitCounter")}>{name}</td>
+              <td data-label={t("rateLimitHits")}>{value}</td>
             </tr>
           ))}
         </tbody>
