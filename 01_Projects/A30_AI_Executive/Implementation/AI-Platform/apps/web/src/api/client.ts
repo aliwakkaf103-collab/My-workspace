@@ -105,6 +105,11 @@ const AR_BY_STATUS: Record<number, string> = {
   503: "الخدمة مو متاحة هلق، جرّب بعد شوي.",
   504: "الخادم تأخر بالرد، أعد المحاولة.",
 };
+const EN_BY_CODE: Record<string, string> = {
+  // Server messages for these codes are operator detail (provider names, HTTP
+  // codes, quota metrics), not user copy - swap in a friendly retryable line.
+  UPSTREAM_ERROR: "An external service is unavailable right now. Please retry.",
+};
 const EN_BY_STATUS: Record<number, string> = {
   502: "The server is waking up, retry in a moment.",
   503: "Service unavailable right now, try again shortly.",
@@ -147,7 +152,10 @@ export function friendlyError(err: unknown): string {
 
 function localizeApiMessage(code: string, msg: string, status = 0): string {
   const lang = currentLang();
-  if (lang === "en") return status && EN_BY_STATUS[status] && msg === "Request failed" ? EN_BY_STATUS[status] : msg;
+  if (lang === "en") {
+    if (status && EN_BY_STATUS[status] && msg === "Request failed") return EN_BY_STATUS[status];
+    return EN_BY_CODE[code] || msg;
+  }
   // Known message, then known code, then an Arabic message from the server
   // itself, then the HTTP status. Raw English never reaches an Arabic UI.
   if (msg === "Request failed" && AR_BY_STATUS[status]) return AR_BY_STATUS[status];

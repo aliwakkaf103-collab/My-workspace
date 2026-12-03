@@ -30,8 +30,7 @@ export function MemoryScreen({
     setFilter("");
   }, [projectId]);
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
+  async function saveMemory() {
     if (!projectId || !subject.trim() || !content.trim()) return;
     setError(null);
     try {
@@ -49,9 +48,15 @@ export function MemoryScreen({
     }
   }
 
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    await saveMemory();
+  }
+
   return (
     <div style={{ display: "grid", gap: 12 }}>
-      {error && <StateBanner tone="error" message={error} />}
+      {/* Failure keeps the draft, so the banner's retry re-sends exactly what the user typed. */}
+      {error && <StateBanner tone="error" message={error} onRetry={() => void saveMemory()} retryLabel={t("retry")} />}
       {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navMemory")}>
       <form onSubmit={guardedSubmit("kg:handleSave:1", handleSave)} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
@@ -129,17 +134,20 @@ export function KnowledgeScreen({
   const [results, setResults] = useState<Record<string, unknown>[]>([]);
   const [deleteDocId, setDeleteDocId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The file behind a failed upload, so the error banner's retry can resend it
+  // without making the user pick the same file again.
+  const [failedUpload, setFailedUpload] = useState<File | null>(null);
 
   useEffect(() => {
     setResults([]);
     setQuery("");
     setDeleteDocId(null);
     setError(null);
+    setFailedUpload(null);
   }, [projectId]);
 
-  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file || !projectId) return;
+  async function uploadFile(file: File) {
+    if (!projectId) return;
     setError(null);
     try {
       const buf = await file.arrayBuffer();
@@ -156,10 +164,18 @@ export function KnowledgeScreen({
           content_base64: b64,
         }),
       });
+      setFailedUpload(null);
       await onReload();
     } catch (err) {
+      setFailedUpload(file);
       setError(friendlyError(err));
     }
+  }
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !projectId) return;
+    await uploadFile(file);
   }
 
   async function handleSearch(e: React.FormEvent) {
@@ -176,7 +192,7 @@ export function KnowledgeScreen({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {error && <StateBanner tone="error" message={error} />}
+      {error && <StateBanner tone="error" message={error} onRetry={failedUpload ? () => void uploadFile(failedUpload) : undefined} retryLabel={failedUpload ? t("retry") : undefined} />}
       {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navKnowledge")}>
         <div style={{ marginBottom: 14 }}>
