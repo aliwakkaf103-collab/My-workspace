@@ -696,7 +696,7 @@ export function ConversationsScreen({
     const you = t("senderYou");
     const a30 = t("senderA30");
     const lines = messages.flatMap((m) => {
-      const out = [`${m.sender_type === "user" ? you : a30}: ${String(m.content)}`];
+      const out = [`[${bubbleTime(m.created_at, lang)}] ${m.sender_type === "user" ? you : a30}: ${String(m.content)}`];
       const atts = Array.isArray(m.attachments) ? (m.attachments as Record<string, unknown>[]) : [];
       for (const a of atts) {
         const name = String(a.filename || "").trim();
