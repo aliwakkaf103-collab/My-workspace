@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 from uuid import uuid4
 
@@ -11,8 +12,30 @@ from fastapi.responses import JSONResponse
 SCHEMA_VERSION = "1.0"
 
 
+REQUEST_ID_MAX_LEN = 128
+_REQUEST_ID_SAFE = re.compile(r"^[A-Za-z0-9._:+-]+$")
+
+
+def sanitize_request_id(value: str | None) -> str | None:
+    """Return the client-supplied request id if it is safe to echo, else None.
+
+    X-Request-ID is attacker-controlled text that gets echoed into response
+    headers and written into structured logs; only accept a bounded,
+    printable, whitespace-free token.
+    """
+    if not value or len(value) > REQUEST_ID_MAX_LEN:
+        return None
+    if not _REQUEST_ID_SAFE.match(value):
+        return None
+    return value
+
+
 def get_request_id(request: Request) -> str:
-    return getattr(request.state, "request_id", None) or request.headers.get("X-Request-ID") or str(uuid4())
+    return (
+        getattr(request.state, "request_id", None)
+        or sanitize_request_id(request.headers.get("X-Request-ID"))
+        or str(uuid4())
+    )
 
 
 def ok_response(request: Request, data: Any, *, status_code: int = 200) -> JSONResponse:
