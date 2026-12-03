@@ -23,6 +23,13 @@ const STATUS_KEYS: Record<string, TranslationKey> = {
   rejected: "approvalStatusRejected",
   revoked: "socStatusRevoked",
   candidate: "memoryPendingApproval",
+  superseded: "statusSuperseded",
+  awaiting_approval: "statusAwaitingApproval",
+  disabled: "statusDisabled",
+  published: "statusPublished",
+  executed: "statusExecuted",
+  archived: "statusArchived",
+  draft: "statusDraft",
 };
 
 export function statusLabel(t: (key: TranslationKey) => string, raw: unknown): string {
