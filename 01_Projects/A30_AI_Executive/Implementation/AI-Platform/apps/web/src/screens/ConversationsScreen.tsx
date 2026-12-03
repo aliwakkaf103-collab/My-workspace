@@ -275,6 +275,8 @@ export function ConversationsScreen({
   const [fullTimeMsgs, setFullTimeMsgs] = useState<Set<string>>(new Set());
   const [failedSend, setFailedSend] = useState<{ text: string; attachments: Record<string, unknown>[] } | null>(null);
   const [draftsVersion, setDraftsVersion] = useState(0);
+  const [chatSearchOpen, setChatSearchOpen] = useState(false);
+  const [chatQuery, setChatQuery] = useState("");
   const longPressRef = useRef<number | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [newBelow, setNewBelow] = useState(false);
@@ -683,6 +685,12 @@ export function ConversationsScreen({
     });
   }
 
+  // In-conversation search filters the loaded bubbles client-side.
+  const chatQueryTrim = chatQuery.trim();
+  const visibleMessages = chatQueryTrim
+    ? messages.filter((m) => String(m.content).toLowerCase().includes(chatQueryTrim.toLowerCase()))
+    : messages;
+
   // The whole conversation as plain text: title, then "sender: content" lines.
   function buildTranscriptText(): string {
     const you = t("senderYou");
@@ -980,9 +988,47 @@ export function ConversationsScreen({
                     ⬇
                   </button>
                 )}
+                {selectedId && messages.length > 0 && (
+                  <button
+                    type="button"
+                    className={`icon-btn ${chatSearchOpen ? "icon-btn-on" : ""}`}
+                    aria-label={t("searchInConv")}
+                    title={t("searchInConv")}
+                    aria-pressed={chatSearchOpen}
+                    onClick={() => {
+                      setChatSearchOpen((v) => {
+                        if (v) setChatQuery("");
+                        return !v;
+                      });
+                    }}
+                  >
+                    🔍
+                  </button>
+                )}
               </>
             )}
           </div>
+          {chatSearchOpen && (
+            <div className="conv-chat-search">
+              <input
+                type="search"
+                className="input"
+                dir="auto"
+                autoFocus
+                value={chatQuery}
+                onChange={(e) => setChatQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setChatQuery("");
+                    setChatSearchOpen(false);
+                  }
+                }}
+                placeholder={t("searchInConv")}
+                aria-label={t("searchInConv")}
+              />
+              {chatQueryTrim && <span className="conv-chat-search-count">{visibleMessages.length}</span>}
+            </div>
+          )}
           <div className="conv-messages" ref={messagesRef} onScroll={handleMessagesScroll}>
             {messagesError ? (
               <div className="conv-load-fail" role="alert">
@@ -995,12 +1041,12 @@ export function ConversationsScreen({
                 <p>{t("startChatHint")}</p>
               </div>
             ) : (
-              messages.map((m, i) => {
+              visibleMessages.map((m, i) => {
                 const mine = m.sender_type === "user";
                 const atts = Array.isArray(m.attachments) ? (m.attachments as Row[]) : [];
                 const sources = atts.filter((a) => a && a.type === "grounding_source");
                 const thisDay = dayKey(m.created_at);
-                const prevDay = i > 0 ? dayKey(messages[i - 1].created_at) : null;
+                const prevDay = i > 0 ? dayKey(visibleMessages[i - 1].created_at) : null;
                 const showDivider = thisDay !== "" && thisDay !== prevDay;
                 const showUnreadDivider = unreadDividerId !== null && String(m.id) === unreadDividerId;
                 return (
