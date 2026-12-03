@@ -49,6 +49,17 @@ class RedisTaskQueue:
         except Exception:
             return False
 
+    def record_worker_heartbeat(self) -> bool:
+        """S29: stamp liveness for the API readiness probe. Best effort, never raises."""
+        client = self._get_client()
+        if client is None:
+            return False
+        try:
+            client.set("ai:worker:heartbeat", str(time.time()), ex=3600)
+            return True
+        except Exception:
+            return False
+
     def enqueue_task(self, *, tenant_id: str, task_id: str, priority: int = 3) -> bool:
         client = self._get_client()
         if client is None:

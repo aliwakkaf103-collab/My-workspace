@@ -782,6 +782,9 @@ def run_forever() -> None:
         if time.monotonic() - last_gmail_maintenance >= GMAIL_MAINTENANCE_INTERVAL_SECONDS or last_gmail_maintenance == 0.0:
             last_gmail_maintenance = time.monotonic()
             run_gmail_maintenance_safely()
+        stamp = getattr(q, "record_worker_heartbeat", None)  # tolerate stub queues
+        if callable(stamp):
+            stamp()
         try:
             processed = process_pending_tasks(queue=q)
             dispatched = dispatch_outbox_events(queue=q, require_broker=settings.is_production)
