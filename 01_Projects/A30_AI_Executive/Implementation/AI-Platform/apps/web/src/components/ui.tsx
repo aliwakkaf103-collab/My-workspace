@@ -1,4 +1,5 @@
 import React from "react";
+import { useFocusTrap } from "./focus";
 
 export function Button({
   variant = "primary",
@@ -114,12 +115,16 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const cardRef = React.useRef<HTMLDivElement>(null);
+  // Escape cancels, Tab stays inside the dialog, focus starts on the safe
+  // (cancel) button and returns to the opener afterwards.
+  useFocusTrap(open, () => cardRef.current, onCancel, "button");
   if (!open) return null;
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-      <div className="modal-card">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <div className="modal-card" ref={cardRef}>
         <h3 id="confirm-title" style={{ marginTop: 0 }}>{title}</h3>
-        <p style={{ color: "var(--text-secondary)" }}>{message}</p>
+        <p id="confirm-message" style={{ color: "var(--text-secondary)" }}>{message}</p>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
           <Button variant="secondary" onClick={onCancel}>{cancelLabel}</Button>
           <Button variant="danger" onClick={onConfirm}>{confirmLabel}</Button>
