@@ -340,7 +340,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       <Card>
         <SectionHeader title={t("socIncidentsTitle")} />
         <form onSubmit={guardedSubmit("soc:handleCorrelateIncident:4", handleCorrelateIncident)} style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-          <input className="input" aria-label={t("socIncidentTitleLabel")} value={incidentTitle} onChange={(e) => setIncidentTitle(e.target.value)} placeholder={t("socIncidentTitlePlaceholder")} style={{ flex: 1 }} />
+          <input className="input" required aria-label={t("socIncidentTitleLabel")} value={incidentTitle} onChange={(e) => setIncidentTitle(e.target.value)} placeholder={t("socIncidentTitlePlaceholder")} style={{ flex: 1 }} />
           <Button type="submit">{t("socRunCorrelation")}</Button>
         </form>
 
