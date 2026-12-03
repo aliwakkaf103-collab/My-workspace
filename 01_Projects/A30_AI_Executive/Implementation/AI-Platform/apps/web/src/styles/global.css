@@ -1608,8 +1608,10 @@ form[data-busy] button[type="submit"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  /* 24px glyph footprint, 44px touch target; the bubble's padding absorbs it. */
+  width: 44px;
+  height: 44px;
+  margin: -10px;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -1639,8 +1641,9 @@ form[data-busy] button[type="submit"] {
 }
 .msg-actions-menu {
   position: absolute;
-  top: 28px;
-  inset-inline-end: 0;
+  /* Below the grown 44px trigger (was 28px under the old 24px one). */
+  top: 38px;
+  inset-inline-end: -10px;
   z-index: 20;
   min-width: 140px;
   display: flex;
