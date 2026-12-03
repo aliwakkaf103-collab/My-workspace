@@ -44,8 +44,8 @@ export async function login(context, email = EMAIL, password = PASSWORD) {
   await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
   await page.fill("#auth-email", email);
   await page.fill("#auth-password", password);
-  await page.getByRole("button", { name: /sign in|log in|تسجيل/i }).first().click();
-  await page.waitForFunction(() => !!localStorage.getItem("a30_access_token") || !!localStorage.getItem("access_token"), { timeout: 20000 }).catch(() => {});
+  await page.getByRole("button", { name: /^\s*(sign in|log in|دخول)\s*$/i }).first().click();
+  await page.waitForSelector("#auth-email", { state: "detached", timeout: 30000 });
   await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
   return page;
 }
