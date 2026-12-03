@@ -21,7 +21,7 @@ def test_composer_is_auto_growing_textarea_not_input():
 
 def test_enter_sends_shift_enter_newline():
     screen = (WEB / "screens" / "ConversationsScreen.tsx").read_text()
-    assert 'e.key === "Enter" && !e.shiftKey' in screen
+    assert 'isPlainEnterSubmit(e)' in screen
     assert "preventDefault" in screen
     assert "requestSubmit" in screen
 
