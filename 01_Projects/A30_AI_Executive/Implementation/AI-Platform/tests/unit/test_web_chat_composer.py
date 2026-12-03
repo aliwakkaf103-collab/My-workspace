@@ -21,7 +21,10 @@ def test_composer_is_auto_growing_textarea_not_input():
 
 def test_enter_sends_shift_enter_newline():
     screen = (WEB / "screens" / "ConversationsScreen.tsx").read_text()
-    assert 'e.key === "Enter" && !e.shiftKey' in screen
+    # b6/composer-ime-enter: the plain-Enter check moved into the shared IME-safe helper.
+    assert "isPlainEnterSubmit(e)" in screen
+    helper = (WEB / "components" / "keys.ts").read_text()
+    assert 'e.key !== "Enter" || e.shiftKey' in helper
     assert "preventDefault" in screen
     assert "requestSubmit" in screen
 
