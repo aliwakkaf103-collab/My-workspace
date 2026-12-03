@@ -1289,6 +1289,9 @@ export function ConversationsScreen({
                   return;
                 }
                 if (e.key !== "Escape") return;
+                // A row menu owns this Escape: its document handler closes it, and
+                // the query must survive (React's onKeyDown fires before it).
+                if (menuId !== null) return;
                 if (query) setQuery("");
                 else searchInputRef.current?.blur();
               }}
