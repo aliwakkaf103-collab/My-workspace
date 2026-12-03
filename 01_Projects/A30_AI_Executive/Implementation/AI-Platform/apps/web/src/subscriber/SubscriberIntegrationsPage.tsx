@@ -3,6 +3,7 @@ import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card, ConfirmDialog } from "../components/ui";
 import { statusLabel } from "../i18n/statusLabel";
 import { useI18n } from "../i18n/I18nContext";
+import { Pager, SortableTh, useTableControls } from "./tableControls";
 
 /**
  * C05: subscriber's own integrations page. Lists tenant-scoped connections
@@ -59,6 +60,13 @@ export function SubscriberIntegrationsPage() {
     return "neutral";
   };
 
+  const tc = useTableControls<Record<string, unknown>>(items, {
+    provider: (x) => String(x.provider || ""),
+    name: (x) => String(x.name || ""),
+    scopes: (x) => String(x.scopes || ""),
+    status: (x) => String(x.status || ""),
+  });
+
   return (
     <Card
       actions={
@@ -74,15 +82,15 @@ export function SubscriberIntegrationsPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th scope="col">{t("subIntegrationsColProvider")}</th>
-              <th scope="col">{t("subIntegrationsColName")}</th>
-              <th scope="col">{t("subIntegrationsColScopes")}</th>
-              <th scope="col">{t("subIntegrationsColStatus")}</th>
+              <SortableTh label={t("subIntegrationsColProvider")} col="provider" controls={tc} />
+              <SortableTh label={t("subIntegrationsColName")} col="name" controls={tc} />
+              <SortableTh label={t("subIntegrationsColScopes")} col="scopes" controls={tc} />
+              <SortableTh label={t("subIntegrationsColStatus")} col="status" controls={tc} />
               <th scope="col">{t("subIntegrationsColActions")}</th>
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => {
+            {tc.pageItems.map((item) => {
               const id = String(item.id);
               return (
                 <tr key={id}>
@@ -105,6 +113,7 @@ export function SubscriberIntegrationsPage() {
           </tbody>
         </table>
       )}
+      <Pager controls={tc} />
       <ConfirmDialog
         open={confirmRevokeId !== null}
         title={t("confirmSensitiveTitle")}

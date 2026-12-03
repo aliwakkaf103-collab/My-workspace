@@ -4,6 +4,7 @@ import { Badge, Button, Card, EmptyState, SkeletonList } from "../components/ui"
 import { statusLabel } from "../i18n/statusLabel";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
+import { Pager, SortableTh, useTableControls } from "./tableControls";
 import { TagChips, TagEditor } from "./tags";
 
 /** Build the document filter URL: text (filename or tag) and exact tag combine with AND on the server. */
@@ -76,6 +77,14 @@ export function SubscriberDocumentsList() {
     return "neutral";
   };
 
+  const tc = useTableControls<Record<string, unknown>>(docs, {
+    filename: (x) => String(x.filename || ""),
+    mime_type: (x) => String(x.mime_type || ""),
+    size_bytes: (x) => Number(x.size_bytes ?? 0),
+    status: (x) => String(x.status || ""),
+    created_at: (x) => String(x.created_at || ""),
+  });
+
   return (
     <Card
       actions={
@@ -100,16 +109,16 @@ export function SubscriberDocumentsList() {
         <table className="data-table">
           <thead>
             <tr>
-              <th scope="col">{t("subDocsColName")}</th>
-              <th scope="col">{t("subDocsColType")}</th>
-              <th scope="col">{t("subDocsColSize")}</th>
-              <th scope="col">{t("subDocsColStatus")}</th>
-              <th scope="col">{t("subDocsColUploaded")}</th>
+              <SortableTh label={t("subDocsColName")} col="filename" controls={tc} />
+              <SortableTh label={t("subDocsColType")} col="mime_type" controls={tc} />
+              <SortableTh label={t("subDocsColSize")} col="size_bytes" controls={tc} />
+              <SortableTh label={t("subDocsColStatus")} col="status" controls={tc} />
+              <SortableTh label={t("subDocsColUploaded")} col="created_at" controls={tc} />
               <th scope="col">{t("subDocsColTags")}</th>
             </tr>
           </thead>
           <tbody>
-            {docs.map((doc) => (
+            {tc.pageItems.map((doc) => (
               <tr key={String(doc.id)}>
                 <td data-label={t("subDocsColName")} dir="auto">{String(doc.filename || "")}</td>
                 <td data-label={t("subDocsColType")} dir="ltr">{String(doc.mime_type || "")}</td>
@@ -133,6 +142,7 @@ export function SubscriberDocumentsList() {
           </tbody>
         </table>
       )}
+      <Pager controls={tc} />
     </Card>
   );
 }
