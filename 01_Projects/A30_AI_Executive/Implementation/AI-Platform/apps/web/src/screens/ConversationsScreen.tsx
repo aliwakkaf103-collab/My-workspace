@@ -264,6 +264,7 @@ export function ConversationsScreen({
   const messagesRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const listScrollRef = useRef<{ el: HTMLElement | null; top: number } | null>(null);
 
   const startDraft = useCallback(() => {
     swapDraft("");
@@ -382,6 +383,42 @@ export function ConversationsScreen({
     } catch { /* matchMedia unavailable */ }
   }
 
+  // Remember where the conversation list was scrolled to so coming back from a
+  // chat lands in the same place. The scroller is the nearest scrollable
+  // ancestor of the list, or the window.
+  function saveListScroll() {
+    let el: HTMLElement | null = listRef.current;
+    while (el) {
+      const st = getComputedStyle(el);
+      if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollHeight > el.clientHeight) {
+        listScrollRef.current = { el, top: el.scrollTop };
+        return;
+      }
+      el = el.parentElement;
+    }
+    listScrollRef.current = { el: null, top: window.scrollY };
+  }
+
+  useEffect(() => {
+    if (view !== "list") return undefined;
+    const saved = listScrollRef.current;
+    if (!saved || saved.top <= 0) return undefined;
+    // The immersive-chat layout may still be applied on the first frame after
+    // going back, which clamps the scroll to 0; retry a few frames until it sticks.
+    let cancelled = false;
+    let attempts = 0;
+    const apply = () => {
+      if (cancelled) return;
+      if (saved.el && document.contains(saved.el)) saved.el.scrollTop = saved.top;
+      else if (!saved.el) window.scrollTo(0, saved.top);
+      const now = saved.el ? saved.el.scrollTop : window.scrollY;
+      attempts += 1;
+      if (Math.abs(now - saved.top) > 4 && attempts < 8) requestAnimationFrame(apply);
+    };
+    const frame = requestAnimationFrame(apply);
+    return () => { cancelled = true; cancelAnimationFrame(frame); };
+  }, [view]);
+
   // Long-press (touch) or right-click (desktop) opens a list row's ⋯ menu.
   function rowLongPressProps(id: string) {
     return {
@@ -406,6 +443,7 @@ export function ConversationsScreen({
     // Opening a conversation always lands on the latest message (unless a
     // search match targets a specific one); only later arrivals keep place.
     if (!targetMessageId) forceScrollRef.current = true;
+    saveListScroll();
     swapDraft(id);
     setSelectedId(id);
     setRenameTarget(null);
