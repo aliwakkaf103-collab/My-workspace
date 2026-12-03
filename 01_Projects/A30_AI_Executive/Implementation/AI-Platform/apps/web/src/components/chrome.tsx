@@ -3,6 +3,7 @@ import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { Button } from "./ui";
 import { useFocusTrap } from "./focus";
+import { localizeDigits } from "../screens/CoreScreens";
 import * as I from "./icons";
 
 export type ScreenId =
@@ -215,7 +216,7 @@ export function Topbar({
   onAccount: () => void;
   onLogout: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <header className="topbar">
       <div className="topbar-side">
@@ -243,16 +244,21 @@ export function Topbar({
         <button
           type="button"
           className="icon-btn bell-btn"
-          aria-label={unreadCount > 0 ? t("notifBellUnread").replace("{n}", String(unreadCount)) : t("navNotifications")}
+          aria-label={unreadCount > 0 ? t("notifBellUnread").replace("{n}", localizeDigits(unreadCount, lang)) : t("navNotifications")}
           onClick={onBell}
         >
           <I.IconBell width={18} height={18} />
-          {unreadCount > 0 && <span className="bell-badge" aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+          {unreadCount > 0 && <span className="bell-badge" aria-hidden="true">{bellBadgeText(unreadCount, lang)}</span>}
         </button>
         <UserMenu displayName={displayName} email={email} onAccount={onAccount} onLogout={onLogout} />
       </div>
     </header>
   );
+}
+
+// Unread badge text: capped at 99+, digits follow the UI language.
+export function bellBadgeText(count: number, lang: string): string {
+  return count > 99 ? `${localizeDigits(99, lang)}+` : localizeDigits(count, lang);
 }
 
 export type RecentChat = { id: string; title: string };
