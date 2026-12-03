@@ -173,8 +173,11 @@ export function KnowledgeScreen({
   }
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file || !projectId) return;
+    // Reset so picking the same file again (after a failure or a delete) fires onChange.
+    input.value = "";
     await uploadFile(file);
   }
 
