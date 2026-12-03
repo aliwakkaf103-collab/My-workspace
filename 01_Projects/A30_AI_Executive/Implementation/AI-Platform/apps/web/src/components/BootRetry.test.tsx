@@ -19,7 +19,8 @@ describe("BootRetry", () => {
   });
   it("App shows it only for a network error with a saved session", () => {
     const src = appSource;
-    expect(src).toContain('err.code === "NETWORK_ERROR" && hasSessionHint()');
+    expect(src).toContain('err.code === "NETWORK_ERROR"');
+    expect(src).toContain("hasSessionHint()) setBootFailed(true)");
     expect(src).toContain("<BootRetry");
   });
 });
