@@ -112,11 +112,16 @@ function MessageActions({
     const onDown = (event: MouseEvent | TouchEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) onOpenChange(false);
     };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onOpenChange(false);
+    };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("touchstart", onDown);
+    document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("touchstart", onDown);
+      document.removeEventListener("keydown", onKey);
     };
   }, [open]);
 
@@ -699,7 +704,7 @@ export function ConversationsScreen({
             </button>
             {renameTarget && renameTarget.id === selectedId ? (
               <form onSubmit={guardedSubmit("conv:submitRename:1", submitRename)} className="conv-rename-form">
-                <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id: selectedId, value: e.target.value })} aria-label={t("renameConv")} />
+                <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id: selectedId, value: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") setRenameTarget(null); }} aria-label={t("renameConv")} />
                 <Button type="submit" className="btn btn-primary btn-mini" disabled={!renameTarget.value.trim()}>{t("save")}</Button>
                 <Button type="button" variant="secondary" className="btn btn-secondary btn-mini" onClick={() => setRenameTarget(null)}>{t("cancel")}</Button>
               </form>
@@ -862,7 +867,7 @@ export function ConversationsScreen({
                 <div key={id} className={`conv-row${selectedId === id ? " conv-row-active" : ""}`} {...rowLongPressProps(id)}>
                   {renaming ? (
                     <form onSubmit={guardedSubmit("conv:submitRename:3", submitRename)} className="conv-rename-form conv-rename-row">
-                      <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id, value: e.target.value })} aria-label={t("renameConv")} />
+                      <input className="input" dir="auto" autoFocus maxLength={200} value={renameTarget.value} onChange={(e) => setRenameTarget({ id, value: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") setRenameTarget(null); }} aria-label={t("renameConv")} />
                       <Button type="submit" className="btn btn-primary btn-mini" disabled={!renameTarget.value.trim()}>{t("save")}</Button>
                       <button type="button" className="icon-btn" aria-label={t("cancel")} onClick={() => setRenameTarget(null)}><IconClose /></button>
                     </form>
