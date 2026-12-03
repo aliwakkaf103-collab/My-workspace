@@ -270,6 +270,8 @@ export function KnowledgeScreen({
 }
 
 export const RISK_KEYS: Record<string, TranslationKey> = { low: "riskLow", medium: "riskMedium", high: "riskHigh" };
+// Audit outcomes arrive in English from the backend; localize the known ones.
+const AUDIT_OUTCOME_KEYS: Record<string, TranslationKey> = { success: "outcomeSuccess", failure: "outcomeFailure", failed: "outcomeFailure", denied: "outcomeDenied" };
 const APPROVAL_STATUS_KEYS: Record<string, TranslationKey> = { pending: "approvalStatusPending", approved: "approvalStatusApproved", rejected: "approvalStatusRejected" };
 const SKILL_STATUS_KEYS: Record<string, TranslationKey> = { approved: "skillStatusApproved", pending: "skillStatusPending", rejected: "skillStatusRejected", draft: "skillStatusDraft" };
 
@@ -507,7 +509,7 @@ export function AuditAndAdminScreens({
                 <tr key={String(a.id)}>
                   <td data-label={t("auditColAction")} dir="auto">{String(a.action)}</td>
                   <td data-label={t("auditColResource")} dir="auto">{String(a.resource_type)}</td>
-                  <td data-label={t("auditColOutcome")}><Badge>{String(a.outcome)}</Badge></td>
+                  <td data-label={t("auditColOutcome")}><Badge>{AUDIT_OUTCOME_KEYS[String(a.outcome)] ? t(AUDIT_OUTCOME_KEYS[String(a.outcome)]) : String(a.outcome)}</Badge></td>
                   <td data-label={t("auditColTime")} dir="ltr">{String(a.occurred_at)}</td>
                 </tr>
               ))}
