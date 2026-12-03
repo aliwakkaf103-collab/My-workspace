@@ -48,7 +48,7 @@ class TestAccessTier(unittest.TestCase):
             d = re.search(r'^down_revision = "([^"]+)"', t, re.M)
             if d:
                 downs.add(d.group(1))
-        self.assertEqual(revs - downs, {"0025_skill_versions"})  # single head after the F1a renumber
+        self.assertEqual(revs - downs, {"0026_task_reviews"})  # single head after the op 10 reviewer step
 
     def test_migration_promotes_only_allowlisted_owner(self):
         m = _load()

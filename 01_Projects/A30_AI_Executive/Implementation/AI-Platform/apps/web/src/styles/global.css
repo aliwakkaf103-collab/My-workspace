@@ -2138,6 +2138,18 @@ input[type="search"] {
   }
 }
 
+/* Op 10: reviewer step score badge on child task rows. */
+.review-badge {
+  display: inline-block;
+  margin-inline: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid currentColor;
+}
+.review-pass { color: #1b6e3c; }
+.review-fail { color: #a32020; }
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
