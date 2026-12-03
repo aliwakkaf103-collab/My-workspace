@@ -49,6 +49,7 @@ export function EmailLogPanel() {
       </header>
       {error ? <p role="alert">{error}</p> : null}
       {!error && !items.length && !loading ? <p>{t("emailLogEmpty")}</p> : null}
+      <div className="table-wrap">
       <table>
         <thead>
           <tr>
@@ -77,6 +78,7 @@ export function EmailLogPanel() {
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }
