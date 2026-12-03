@@ -124,12 +124,12 @@ class LogoutRequest(BaseModel):
 class ProjectCreateRequest(BaseModel):
     key: str = Field(min_length=2, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
     name: str = Field(min_length=1, max_length=200)
-    description: str = ""
+    description: str = Field(default="", max_length=5000)
 
 
 class ProjectUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=5000)
     status: str | None = Field(default=None, pattern=r"^(active|archived)$")
 
 
