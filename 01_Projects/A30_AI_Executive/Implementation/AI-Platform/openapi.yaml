@@ -7780,6 +7780,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{task_id}/review:
+    post:
+      tags:
+      - Tasks
+      summary: Review a child task's result (score, verdict, one bounded retry)
+      operationId: review_task_api_v1_tasks__task_id__review_post
+      parameters:
+      - required: true
+        schema:
+          title: Task Id
+          type: string
+        name: task_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{task_id}/reviews:
+    get:
+      tags:
+      - Tasks
+      summary: Review history of a child task
+      operationId: list_task_reviews_api_v1_tasks__task_id__reviews_get
+      parameters:
+      - required: true
+        schema:
+          title: Task Id
+          type: string
+        name: task_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/tools:
     get:
       tags:
