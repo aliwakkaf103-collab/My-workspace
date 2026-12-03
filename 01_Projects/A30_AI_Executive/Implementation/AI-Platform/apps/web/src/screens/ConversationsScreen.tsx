@@ -14,6 +14,7 @@ import { readDraft, writeDraft, removeDraft } from "../drafts";
 import { AttachButton } from "../attachments/AttachButton";
 import { AttachmentChips } from "../attachments/AttachmentChips";
 import { MessageAttachments } from "../attachments/MessageAttachments";
+import { scrollBehavior } from "../motion";
 import {
   buildMessageAttachments,
   classifyFile,
@@ -813,7 +814,7 @@ export function ConversationsScreen({
   function scrollToLatest() {
     const box = messagesRef.current;
     if (!box) return;
-    box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
+    box.scrollTo({ top: box.scrollHeight, behavior: scrollBehavior() });
     setNewBelow(false);
   }
 
