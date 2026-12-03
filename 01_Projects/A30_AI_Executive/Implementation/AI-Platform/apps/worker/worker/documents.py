@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from app.db import db_session
 from app.helpers import utc_now
-from providers.embeddings import EmbeddingProvider, get_embedding_provider
+from providers.embeddings import EmbeddingProvider, get_embedding_provider, scrub_secrets
 
 MAX_FILE_BYTES = 20 * 1024 * 1024  # 20 MB
 MAX_TEXT_CHARS = 2_000_000
@@ -264,6 +264,6 @@ def process_document_bytes(
         with db_session(tenant_id=tenant_id) as conn:
             conn.execute(
                 "UPDATE documents SET status = 'failed', error_detail = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-                (json.dumps({"error": str(exc)}, ensure_ascii=False), utc_now(), document_id, tenant_id),
+                (json.dumps({"error": scrub_secrets(str(exc))}, ensure_ascii=False), utc_now(), document_id, tenant_id),
             )
         raise

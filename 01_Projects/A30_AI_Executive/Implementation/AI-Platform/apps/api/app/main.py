@@ -148,7 +148,7 @@ from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableErro
 from providers.tool_gateway import ProductionToolGateway
 from worker.agents import AGENT_CATALOG
 from app.services.planner import build_execution_plan
-from providers.embeddings import cosine_similarity, get_embedding_provider
+from providers.embeddings import EmbeddingProviderError, cosine_similarity, get_embedding_provider
 from providers.llm import LLMMessage
 from providers.router import ModelRouter
 from worker.documents import DocumentSecurityError, process_document_bytes, validate_uploaded_bytes
@@ -256,6 +256,13 @@ async def http_error_handler(request: Request, exc: StarletteHTTPException):
         code=code_map.get(exc.status_code, "HTTP_ERROR"),
         message=str(exc.detail) if isinstance(exc.detail, str) else "Request error",
     )
+
+
+@app.exception_handler(EmbeddingProviderError)
+async def embedding_error_handler(request: Request, exc: EmbeddingProviderError):
+    # A failed embedding call is an upstream problem, not an internal bug: say so, without
+    # leaking URLs, keys or provider bodies (the message is already scrubbed at the source).
+    return error_response(request, status_code=502, code="UPSTREAM_ERROR", message=f"Embedding service error: {exc}")
 
 
 @app.exception_handler(Exception)
