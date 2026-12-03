@@ -389,6 +389,7 @@ class PlanExecuteRequest(BaseModel):
     autonomy_level: int = Field(default=2, ge=1, le=5)
     auto_create_task: bool = True
     create_subtasks: bool = False  # op 7: one child task per plan step, linked to the parent
+    require_approval: bool = False  # op 11: park the plan in pending_approval until approve-plan
     budget_max_usd: float = Field(default=5.0, gt=0, le=10_000)
 
 

@@ -7257,6 +7257,106 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{parent_id}/cancel-plan:
+    post:
+      tags:
+      - Tasks
+      summary: Cancel every non-terminal child of a plan
+      operationId: cancel_plan__api_v1_tasks__parent_id__cancel_plan_post
+      parameters:
+      - required: true
+        schema:
+          title: Parent Id
+          type: string
+        name: parent_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{parent_id}/approve-plan:
+    post:
+      tags:
+      - Tasks
+      summary: Approve a plan so its first child can run
+      operationId: approve_plan__api_v1_tasks__parent_id__approve_plan_post
+      parameters:
+      - required: true
+        schema:
+          title: Parent Id
+          type: string
+        name: parent_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{parent_id}/reject-plan:
+    post:
+      tags:
+      - Tasks
+      summary: Reject a plan awaiting approval (cancels it)
+      operationId: reject_plan__api_v1_tasks__parent_id__reject_plan_post
+      parameters:
+      - required: true
+        schema:
+          title: Parent Id
+          type: string
+        name: parent_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{task_id}/run:
+    post:
+      tags:
+      - Tasks
+      summary: Start a pending task now (gate-aware)
+      operationId: run_task__api_v1_tasks__task_id__run_post
+      parameters:
+      - required: true
+        schema:
+          title: Task Id
+          type: string
+        name: task_id
+        in: path
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/tools:
     get:
       tags:
@@ -8134,6 +8234,10 @@ components:
           default: true
         create_subtasks:
           title: Create Subtasks
+          type: boolean
+          default: false
+        require_approval:
+          title: Require Approval
           type: boolean
           default: false
         budget_max_usd:

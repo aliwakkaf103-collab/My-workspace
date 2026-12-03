@@ -105,6 +105,7 @@ def _claim_task_ids(conn: DBConnection, tenant_id: str, worker_id: str, *, lease
               AND status IN ('pending', 'queued', 'running', 'retrying')
               AND (locked_by IS NULL OR lock_expires_at < ?)
               AND (next_retry_at IS NULL OR next_retry_at <= ?)
+              AND NOT EXISTS (SELECT 1 FROM tasks gp WHERE gp.id = tasks.parent_task_id AND gp.status = 'pending_approval')
             ORDER BY priority ASC, created_at ASC
             FOR UPDATE SKIP LOCKED
             LIMIT ?
@@ -128,6 +129,7 @@ def _claim_task_ids(conn: DBConnection, tenant_id: str, worker_id: str, *, lease
           AND status IN ('pending', 'queued', 'running', 'retrying')
           AND (locked_by IS NULL OR lock_expires_at < ?)
           AND (next_retry_at IS NULL OR next_retry_at <= ?)
+          AND NOT EXISTS (SELECT 1 FROM tasks gp WHERE gp.id = tasks.parent_task_id AND gp.status = 'pending_approval')
         ORDER BY priority ASC, created_at ASC
         LIMIT ?
         """,
@@ -209,7 +211,7 @@ def process_pending_tasks(
 
             with db_session(tenant_id=tenant_id) as conn:
                 # 1. Unblock tasks whose dependencies are all completed
-                blocked_tasks = conn.execute("SELECT id, tenant_id FROM tasks WHERE tenant_id = ? AND status = 'blocked'", (tenant_id,)).fetchall()
+                blocked_tasks = conn.execute("SELECT id, tenant_id FROM tasks WHERE tenant_id = ? AND status = 'blocked' AND NOT EXISTS (SELECT 1 FROM tasks gp WHERE gp.id = tasks.parent_task_id AND gp.status = 'pending_approval')", (tenant_id,)).fetchall()
                 for bt in blocked_tasks:
                     incomplete = conn.execute(
                         """
