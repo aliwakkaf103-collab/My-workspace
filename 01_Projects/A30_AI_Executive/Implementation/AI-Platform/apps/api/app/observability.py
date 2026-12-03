@@ -33,7 +33,9 @@ def extract_trace_id(traceparent: str | None) -> str:
     """Extract W3C traceparent trace_id or generate a 32-hex trace_id."""
     if traceparent:
         parts = traceparent.strip().split("-")
-        if len(parts) == 4 and len(parts[1]) == 32:
+        # Must be exactly 32 lowercase hex chars per W3C; anything else is
+        # attacker-controlled text we would echo into the X-Trace-Id header.
+        if len(parts) == 4 and len(parts[1]) == 32 and all(c in "0123456789abcdef" for c in parts[1]):
             return parts[1]
     return uuid4().hex
 
