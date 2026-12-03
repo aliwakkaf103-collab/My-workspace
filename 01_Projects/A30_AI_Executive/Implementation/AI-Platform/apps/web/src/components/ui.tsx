@@ -31,7 +31,7 @@ export function Button({
       }
     : undefined;
   return (
-    <button className={`btn btn-${variant}`} {...rest} disabled={disabled || pending} aria-busy={pending || undefined} onClick={handleClick}>
+    <button type="button" className={`btn btn-${variant}`} {...rest} disabled={disabled || pending} aria-busy={pending || undefined} onClick={handleClick}>
       {children}
     </button>
   );
