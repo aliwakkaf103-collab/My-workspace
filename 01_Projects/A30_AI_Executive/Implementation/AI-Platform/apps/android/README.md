@@ -29,3 +29,5 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 1. أنشئ مشروع Firebase وأضف تطبيق Android بالمعرّف `com.a30.executive`.
 2. ضع ملف `google-services.json` داخل `apps/android/app/`.
 3. فعّل ملحق `com.google.gms.google-services` في `app/build.gradle.kts` عند النشر.
+
+<!-- CI note: repo is public, Actions minutes are free; re-run the Android build. -->
