@@ -287,7 +287,7 @@ async def rate_limit_and_trace_middleware(request: Request, call_next):
             resp = error_response(request, status_code=429, code="RATE_LIMITED", message="Too many authentication attempts")
             resp.headers["Retry-After"] = str(retry_after)
             return resp
-    elif settings.app_env in ("staging", "production") and not request.url.path.startswith(("/livez", "/readyz", "/api/v1/health")):
+    elif settings.app_env in ("staging", "production") and not request.url.path.startswith(("/livez", "/readyz", "/api/v1/livez", "/api/v1/readyz", "/api/v1/health")):
         allowed, retry_after = api_rate_limiter.allow(f"api:{client_ip}")
         if not allowed:
             metrics.inc("api_rate_limited_total")
