@@ -49,6 +49,9 @@ def _row(subject: str, content: str, embedding: list[float], status_note: str = 
         "content": content,
         "confidence": 0.9,
         "embedding": embedding,
+        "expires_at": None,
+        "pinned": 0,
+        "updated_at": "2026-01-01T00:00:00Z",
     }
 
 
