@@ -1127,7 +1127,13 @@ export function ConversationsScreen({
                 );
               })
             )}
-            {failedSend && (
+            {sending && (
+            <div className="msg msg-agent msg-typing" role="status" aria-label={t("typingDots")}>
+              <span className="msg-who">{t("senderA30")}</span>
+              <span className="typing-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+            </div>
+          )}
+          {failedSend && (
               <div className="msg msg-mine msg-failed" {...bubbleLongPressProps("local-failed")}>
                 <span className="msg-who">{t("senderYou")} · {t("sendFailed")}</span>
                 <span dir="auto" className="msg-text">{failedSend.text}</span>
