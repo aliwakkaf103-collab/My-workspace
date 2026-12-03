@@ -228,7 +228,11 @@ export function ConversationsScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
   const [messages, setMessages] = useState<Row[]>([]);
-  const [content, setContent] = useState("");
+  const [content, setContent] = useState(() => {
+    try { return localStorage.getItem("a30_conv_draft_new") || ""; } catch { return ""; }
+  });
+  const contentRef = useRef("");
+  const draftConvRef = useRef<string>("new");
   const [sending, setSending] = useState(false);
   const [pendingAtts, setPendingAtts] = useState<PendingAttachment[]>([]);
   const [voiceAutoplayId, setVoiceAutoplayId] = useState<string | null>(null);
@@ -256,12 +260,13 @@ export function ConversationsScreen({
   const listRef = useRef<HTMLDivElement | null>(null);
 
   const startDraft = useCallback(() => {
+    swapDraft("");
     setSelectedId("");
     setMessages([]);
-    setContent("");
     setError(null);
     setRenameTarget(null);
     setHighlightId(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Entering via the conversations tab (or sidebar) = fresh empty chat; via history = the list.
@@ -337,6 +342,32 @@ export function ConversationsScreen({
     return all;
   }
 
+  // Per-conversation composer drafts: saved on switch, restored on return, cleared on send.
+  useEffect(() => {
+    contentRef.current = content;
+  }, [content]);
+
+  // Synchronous swap so the previous conversation's draft never renders a single
+  // frame inside the newly opened one. Call before every setSelectedId.
+  function swapDraft(nextId: string) {
+    const prev = draftConvRef.current;
+    const next = nextId || "new";
+    if (prev === next) return;
+    try {
+      const draft = contentRef.current;
+      if (draft.trim()) localStorage.setItem(`a30_conv_draft_${prev}`, draft);
+      else localStorage.removeItem(`a30_conv_draft_${prev}`);
+      setContent(localStorage.getItem(`a30_conv_draft_${next}`) || "");
+    } catch { /* storage unavailable: drafts simply don't persist */ }
+    draftConvRef.current = next;
+  }
+
+  function clearDraft(...ids: (string | null)[]) {
+    try {
+      ids.forEach((id) => localStorage.removeItem(`a30_conv_draft_${id || "new"}`));
+    } catch { /* storage unavailable */ }
+  }
+
   // Long-press (touch) or right-click (desktop) opens a list row's ⋯ menu.
   function rowLongPressProps(id: string) {
     return {
@@ -361,6 +392,7 @@ export function ConversationsScreen({
     // Opening a conversation always lands on the latest message (unless a
     // search match targets a specific one); only later arrivals keep place.
     if (!targetMessageId) forceScrollRef.current = true;
+    swapDraft(id);
     setSelectedId(id);
     setRenameTarget(null);
     setHighlightId(targetMessageId);
@@ -509,6 +541,7 @@ export function ConversationsScreen({
       const ok = await postMessage(body, attachments, sentViaVoice);
       if (ok) {
         setContent("");
+        clearDraft(selectedId, "new");
         setFailedSend(null);
         pendingAtts.forEach((p) => { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl); });
         setPendingAtts([]);
@@ -529,6 +562,7 @@ export function ConversationsScreen({
         // Create-on-first-message: no empty dead conversations pile up. No title -> the AI names it.
         const created = await apiFetch<{ id: string }>("/conversations", { method: "POST", body: JSON.stringify({ project_id: projectId }) });
         id = created.id;
+        draftConvRef.current = id;
         setSelectedId(id);
       }
       setHighlightId(null);
@@ -557,7 +591,10 @@ export function ConversationsScreen({
       if (ok) {
         setFailedSend(null);
         // The composer still holds the failed draft: clear it only if untouched.
-        if (content.trim() === failedSend.text.trim()) setContent("");
+        if (content.trim() === failedSend.text.trim()) {
+          setContent("");
+          clearDraft(selectedId);
+        }
       }
     } finally {
       setSending(false);
