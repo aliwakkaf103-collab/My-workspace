@@ -331,11 +331,18 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
 >>>>>>> origin/b4/soc-form-accessible-names
             <input className="input" aria-label={t("socRuleName")} value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder={t("socRuleName")} required />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
+<<<<<<< HEAD
               <select className="input" aria-label={t("socRuleSeverityLabel")} value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)}>
                 <option value="low">{socLabel("low")}</option>
                 <option value="medium">{socLabel("medium")}</option>
                 <option value="high">{socLabel("high")}</option>
                 <option value="critical">{socLabel("critical")}</option>
+=======
+              <select className="input" aria-label={t("socRuleSeverity")} value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)}>
+                {["low", "medium", "high", "critical"].map((sev) => (
+                  <option key={sev} value={sev}>{socLabel(sev)}</option>
+                ))}
+>>>>>>> origin/b4/soc-severity-options-i18n
               </select>
 <<<<<<< HEAD
               <input className="input" aria-label={t("socTacticLabel")} value={mitreTactic} onChange={(e) => setMitreTactic(e.target.value)} placeholder={t("socTacticLabel")} />
