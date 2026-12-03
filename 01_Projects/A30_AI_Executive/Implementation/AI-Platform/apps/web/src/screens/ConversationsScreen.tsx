@@ -1317,6 +1317,7 @@ export function ConversationsScreen({
                     <span className="conv-title-line" dir="auto">{h.title}</span>
                     <span className="conv-snippet" dir="auto"><Highlighted text={h.snippet} marks={h.marks} /></span>
                   </span>
+                  {hitConv && <span className="conv-time">{relativeTime(hitConv.last_message_at || hitConv.created_at, t, lang)}</span>}
                   {hitDraft && <span className="conv-draft-chip">{t("draftBadge")}</span>}
                   {hitConv && Number(hitConv.unread_count || 0) > 0 && selectedId !== h.conversation_id && (
                     <span className="conv-unread" role="status" aria-label={`${localizeDigits(Number(hitConv.unread_count), lang)} ${t("unreadLabel")}`}>{Number(hitConv.unread_count) > 9 ? `${localizeDigits(9, lang)}+` : localizeDigits(Number(hitConv.unread_count), lang)}</span>
