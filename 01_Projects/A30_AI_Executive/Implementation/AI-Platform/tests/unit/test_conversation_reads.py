@@ -53,6 +53,22 @@ class TestConversationReads(unittest.TestCase):
         login = cls.client.post("/api/v1/auth/session", json={"email": f"{slug}@example.test", "password": "Strong-Chat-Password-2026!"})
         assert login.status_code == 200, login.text
         cls.headers = {"Authorization": f"Bearer {login.json()['data']['access_token']}"}
+        # A second, unrelated tenant for isolation checks.
+        slug_b = "conv-reads-b"
+        reg_b = cls.client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": f"{slug_b}@example.test",
+                "password": "Strong-Chat-Password-2026!",
+                "display_name": "Other",
+                "tenant_name": "Other WS",
+                "tenant_slug": slug_b,
+            },
+        )
+        assert reg_b.status_code == 201, reg_b.text
+        login_b = cls.client.post("/api/v1/auth/session", json={"email": f"{slug_b}@example.test", "password": "Strong-Chat-Password-2026!"})
+        assert login_b.status_code == 200, login_b.text
+        cls.headers_b = {"Authorization": f"Bearer {login_b.json()['data']['access_token']}"}
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -103,6 +119,33 @@ class TestConversationReads(unittest.TestCase):
         self.assertEqual(c.post("/api/v1/conversations/nope/read", headers=self.headers).status_code, 404)
         self.assertEqual(c.delete(f"/api/v1/conversations/{conv_id}", headers=self.headers).status_code, 200)
         self.assertTrue(me)
+
+    def test_other_tenant_cannot_mark_read_or_create_marker(self) -> None:
+        from app.db import db_session
+
+        c = self.client
+        conv_id = self._new_conversation()
+        c.post(f"/api/v1/conversations/{conv_id}/messages", json={"content": "hi"}, headers=self.headers)
+        before = self._list(conv_id)["unread_count"]
+        self.assertGreaterEqual(before, 1)
+        with db_session() as conn:
+            marker_before = dict(conn.execute("SELECT * FROM conversation_reads WHERE conversation_id = ?", (conv_id,)).fetchone())
+
+        # tenant B hits tenant A's conversation id: 404, same as an unknown id (no existence leak)
+        r = c.post(f"/api/v1/conversations/{conv_id}/read", headers=self.headers_b)
+        self.assertEqual(r.status_code, 404, r.text)
+        unknown = c.post("/api/v1/conversations/does-not-exist/read", headers=self.headers_b)
+        self.assertEqual(unknown.status_code, 404)
+        self.assertEqual(r.json()["error"]["code"], unknown.json()["error"]["code"])
+
+        with db_session() as conn:
+            rows = [dict(x) for x in conn.execute("SELECT * FROM conversation_reads WHERE conversation_id = ?", (conv_id,)).fetchall()]
+        self.assertEqual(rows, [marker_before])  # no marker for B, A's marker untouched
+        self.assertEqual(self._list(conv_id)["unread_count"], before)  # A's badge unaffected
+
+        # B never sees A's conversation in its own list
+        items_b = c.get("/api/v1/conversations", headers=self.headers_b).json()["data"]["items"]
+        self.assertNotIn(conv_id, [i["id"] for i in items_b])
 
 
 if __name__ == "__main__":
