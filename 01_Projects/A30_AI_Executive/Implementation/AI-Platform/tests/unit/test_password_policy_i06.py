@@ -11,7 +11,7 @@ for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", 
     p = str(ROOT_DIR / pkg)
     if p not in sys.path:
         sys.path.insert(0, p)
-from policies.password_policy import check_password  # noqa: E402
+from policies.password_policy import check_password, check_signup_password  # noqa: E402
 
 
 class TestPolicy(unittest.TestCase):
@@ -41,6 +41,13 @@ class TestPolicy(unittest.TestCase):
     def test_empty_and_none_safe(self):
         self.assertIn("too_short", check_password(""))
         self.assertIn("too_short", check_password(None))
+
+    def test_signup_rules_common_and_email(self):
+        self.assertEqual(check_signup_password("Password123", email="a@b.co"), ["common_password"])
+        self.assertIn("contains_identity", check_signup_password("xx-ali.wakkaf@example.com-9Z", email="Ali.Wakkaf@example.com"))
+        self.assertIn("contains_identity", check_signup_password("Wakkaf-Strong9!x", email="wakkaf@example.com"))
+        self.assertEqual(check_signup_password("Tg7#kLm9!qZ2", email="ali.wakkaf@example.com"), [])
+        self.assertEqual(check_signup_password("short", email="a@b.co"), [])  # length stays with the contract
 
 
 if __name__ == "__main__":
