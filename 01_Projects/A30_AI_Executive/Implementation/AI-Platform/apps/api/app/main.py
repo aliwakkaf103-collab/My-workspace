@@ -35,7 +35,7 @@ from app.config import settings, validate_security_config
 from app.email import is_email_configured, send_password_reset_email  # noqa: F401  (import names kept patchable for tests)
 from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
 from app.db import close_pools, db_session, init_db
-from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
+from app.deps import ApiError, get_current_context, require_perm, require_tier, verify_csrf_if_cookie_auth
 from app.envelope import build_openapi_schema, error_response, get_request_id, ok_response, sanitize_request_id
 from app.lockdown import allowed_emails, email_allowed, lockdown_enabled
 from app.helpers import (
@@ -1431,7 +1431,7 @@ def _require_owner_allowlist(conn: Any, user_id: str) -> None:
 
 
 @app.post("/api/v1/admin/invites", status_code=201, summary="Create an invite code (owner only)", tags=["Admin"])
-def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContext = Depends(get_current_context)):
+def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContext = Depends(require_tier("super_admin"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
         _require_owner_allowlist(conn, ctx.user_id)
         raw_code = secrets.token_urlsafe(8)
@@ -1464,7 +1464,7 @@ def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContex
 
 
 @app.get("/api/v1/admin/invites", summary="List invite codes (owner only)", tags=["Admin"])
-def list_invites(request: Request, ctx: TenantContext = Depends(get_current_context)):
+def list_invites(request: Request, ctx: TenantContext = Depends(require_tier("super_admin"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
         _require_owner_allowlist(conn, ctx.user_id)
         rows = conn.execute(
@@ -1484,7 +1484,7 @@ def revoke_invite(request: Request, invite_id: str, ctx: TenantContext = Depends
 
 
 @app.get("/api/v1/admin/accounts", summary="List registered accounts (lockdown allowlist only)", tags=["Admin"])
-def list_accounts(request: Request, ctx: TenantContext = Depends(get_current_context)):
+def list_accounts(request: Request, ctx: TenantContext = Depends(require_tier("super_admin"))):
     """Temporary audit endpoint: enumerates registered accounts so the owner can
     see exactly who exists on the platform. Reachable only by accounts on the
     lockdown allowlist — checked directly, not via the lockdown switch, so it
@@ -1516,7 +1516,7 @@ def list_accounts(request: Request, ctx: TenantContext = Depends(get_current_con
 
 
 @app.get("/api/v1/admin/health", summary="Platform health snapshot (lockdown allowlist only)", tags=["Admin"])
-def admin_health(request: Request, ctx: TenantContext = Depends(get_current_context)):
+def admin_health(request: Request, ctx: TenantContext = Depends(require_tier("super_admin"))):
     """Owner-only live health snapshot: task throughput, outbox backlog, account
     and message activity, worker liveness, and the running git commit. Same
     allowlist gate as /admin/accounts so it stays owner-only after lockdown is
@@ -1569,7 +1569,7 @@ def admin_health(request: Request, ctx: TenantContext = Depends(get_current_cont
 
 
 @app.get("/api/v1/admin/email-log", summary="Recent transactional email deliveries (lockdown allowlist only)", tags=["Admin"])
-def admin_email_log(request: Request, ctx: TenantContext = Depends(get_current_context)):
+def admin_email_log(request: Request, ctx: TenantContext = Depends(require_tier("super_admin"))):
     """Owner-only log of transactional email attempts (channel, status, error)."""
     with db_session() as conn:
         conn.set_user_context(ctx.user_id)
@@ -1634,7 +1634,7 @@ def admin_delete_account(request: Request, user_id: str, ctx: TenantContext = De
 
 
 @app.post("/api/v1/admin/gmail/send", summary="Send an email via the owner's Gmail connection (lockdown allowlist only)", tags=["Admin"])
-def admin_gmail_send(request: Request, body: GmailSendRequest, ctx: TenantContext = Depends(get_current_context)):
+def admin_gmail_send(request: Request, body: GmailSendRequest, ctx: TenantContext = Depends(require_tier("super_admin"))):
     """Owner-only Gmail send through the verified tenant connection. Every
     attempt (sent/failed) is recorded in mail_deliveries. Used for the
     owner-approved sends; nothing sends without an explicit call."""
