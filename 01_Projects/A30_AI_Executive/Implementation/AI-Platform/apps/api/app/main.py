@@ -4755,6 +4755,8 @@ def delete_document(
             raise ApiError(404, "NOT_FOUND", "Document not found")
 
         conn.execute("DELETE FROM document_chunks WHERE tenant_id = ? AND document_id = ?", (ctx.tenant_id, document_id))
+        # S24: tags also derive from the document; leave no orphans behind.
+        conn.execute("DELETE FROM document_tags WHERE tenant_id = ? AND document_id = ?", (ctx.tenant_id, document_id))
         conn.execute(
             "UPDATE documents SET status = 'deleted', progress_pct = 0, updated_at = ? WHERE id = ? AND tenant_id = ?",
             (utc_now(), document_id, ctx.tenant_id),
