@@ -9178,6 +9178,41 @@ paths:
           description: Summary sent through the available mail channel
         '404':
           description: Conversation not found
+  /api/v1/memory/import:
+    post:
+      tags:
+      - Memory
+      summary: Import memory items from Markdown (bounded, noise-filtered)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      security:
+      - HTTPBearer: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema: {}
+        '413':
+          description: Too large
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
 components:
   schemas:
     AgentDefinitionApproveRequest:
