@@ -9,9 +9,10 @@ def test_documents_list_exists_and_fetches_documents():
     panel = (WEB / "subscriber" / "SubscriberDocumentsList.tsx").read_text()
     assert "/documents" in panel
     assert "apiFetch" in panel
-    # Read-only panel: registering/uploading documents belongs to other lanes.
-    for verb in ('method: "POST"', 'method: "PUT"', 'method: "PATCH"', 'method: "DELETE"'):
+    # Registering/uploading/deleting documents belongs to other lanes. The only write here is P22 tagging (PUT /documents/{id}/tags).
+    for verb in ('method: "POST"', 'method: "PATCH"', 'method: "DELETE"'):
         assert verb not in panel, verb
+    assert panel.count('method: "PUT"') == 1 and "/tags" in panel
 
 
 def test_lane_c_registry_mounts_documents_list():
