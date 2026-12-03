@@ -3,6 +3,73 @@ import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
+import { TranslationKey } from "../i18n/translations";
+
+export type NotifPref = { type: string; enabled: boolean };
+
+export const NOTIF_TYPE_LABEL_KEYS: Record<string, TranslationKey> = {
+  task: "notifPrefsTypeTask",
+  gmail_token_maintenance: "notifPrefsTypeGmail",
+};
+
+/** P04: on/off toggle per notification type (GET/PUT /notifications/preferences). */
+export function NotificationPrefsPanel({ initial }: { initial?: NotifPref[] } = {}) {
+  const { t } = useI18n();
+  const [prefs, setPrefs] = useState<NotifPref[] | null>(initial ?? null);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initial) return;
+    let alive = true;
+    apiFetch<{ items: NotifPref[] }>("/notifications/preferences")
+      .then((r) => alive && setPrefs(r.items || []))
+      .catch((err) => alive && setError(friendlyError(err)));
+    return () => {
+      alive = false;
+    };
+  }, [initial]);
+
+  const toggle = async (type: string, enabled: boolean) => {
+    setBusy(type);
+    setError(null);
+    setSaved(false);
+    const before = prefs;
+    setPrefs((cur) => (cur || []).map((p) => (p.type === type ? { ...p, enabled } : p)));
+    try {
+      const r = await apiFetch<{ items: NotifPref[] }>("/notifications/preferences", { method: "PUT", body: JSON.stringify({ preferences: { [type]: enabled } }) });
+      setPrefs(r.items || []);
+      setSaved(true);
+    } catch (err) {
+      setPrefs(before);
+      setError(friendlyError(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section aria-label={t("notifPrefsTitle")} data-testid="notif-prefs" style={{ marginBottom: 12 }}>
+      <strong>{t("notifPrefsTitle")}</strong>
+      <p className="muted-text" style={{ margin: "4px 0 8px" }}>{t("notifPrefsHint")}</p>
+      {error && <p className="text-danger" role="alert">{error}</p>}
+      {prefs === null && !error && <span>{t("notifPrefsLoading")}</span>}
+      {(prefs || []).map((p) => {
+        const key = NOTIF_TYPE_LABEL_KEYS[p.type];
+        const label = key ? t(key) : p.type;
+        return (
+          <label key={p.type} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44 }}>
+            <input type="checkbox" checked={p.enabled} disabled={busy === p.type} onChange={(e) => void toggle(p.type, e.target.checked)} />
+            <span dir="auto">{label}</span>
+          </label>
+        );
+      })}
+      <span role="status" className="sr-only">{saved ? t("notifPrefsSaved") : ""}</span>
+      {saved && <p className="muted-text" aria-hidden="true">{t("notifPrefsSaved")}</p>}
+    </section>
+  );
+}
 
 /**
  * C06: subscriber's own notifications center. Lists user-scoped notifications
@@ -58,6 +125,7 @@ export function SubscriberNotificationsCenter() {
         </div>
       }
     >
+      <NotificationPrefsPanel />
       {error && <p className="text-danger" role="alert">{error}</p>}
       {items.length === 0 && !loading && <span>{t("subNotificationsEmpty")}</span>}
       {items.length > 0 && (
