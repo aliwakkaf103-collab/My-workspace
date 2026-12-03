@@ -1029,7 +1029,7 @@ export function ConversationsScreen({
               {chatQueryTrim && <span className="conv-chat-search-count">{visibleMessages.length}</span>}
             </div>
           )}
-          <div className="conv-messages" ref={messagesRef} onScroll={handleMessagesScroll}>
+          <div className="conv-messages" ref={messagesRef} onScroll={handleMessagesScroll} role="log" aria-live="polite" aria-label={t("messageLog")}>
             {messagesError ? (
               <div className="conv-load-fail" role="alert">
                 <p>{t("loadMessagesFailed")}</p>
