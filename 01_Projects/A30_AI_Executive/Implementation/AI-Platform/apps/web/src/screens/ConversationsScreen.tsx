@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { isPlainEnterSubmit } from "../components/keys";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, ConfirmDialog, StateBanner } from "../components/ui";
@@ -1244,7 +1245,7 @@ export function ConversationsScreen({
               }}
               onKeyDown={(e) => {
                 // Enter sends; Shift+Enter inserts a newline.
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (isPlainEnterSubmit(e)) {
                   e.preventDefault();
                   e.currentTarget.form?.requestSubmit();
                 }
@@ -1285,6 +1286,7 @@ export function ConversationsScreen({
                   return;
                 }
                 if (e.key === "Enter") {
+                  if (!isPlainEnterSubmit(e)) return;
                   const target = (hits || [])[activeHit] ?? (hits || [])[0];
                   if (target) {
                     e.preventDefault();
