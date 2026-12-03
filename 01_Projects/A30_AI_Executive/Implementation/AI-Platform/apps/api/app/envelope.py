@@ -49,6 +49,32 @@ def ok_response(request: Request, data: Any, *, status_code: int = 200) -> JSONR
     return JSONResponse(status_code=status_code, content=payload)
 
 
+# S28: last line of defence. No 4xx/5xx body may carry a stack trace, SQL text, a file path or an exception class name.
+_LEAK_PATTERNS = (
+    re.compile(r"Traceback \(most recent call last\)"),
+    re.compile(r"File \"[^\"]+\", line \d+"),
+    re.compile(r"\b(SELECT\s.+\sFROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|CREATE\s+TABLE|ALTER\s+TABLE|DROP\s+TABLE)\b", re.I | re.S),
+    re.compile(r"(?:^|[\s'\"(=])(?:/(?:[\w.-]+/)+[\w.-]+|[A-Za-z]:\\[\w .\\-]+)"),
+    re.compile(r"\b[A-Za-z_][\w.]*(?:Error|Exception|Exit)\b"),
+    re.compile(r"\b(?:psycopg|sqlite3|sqlalchemy|asyncpg)\b", re.I),
+)
+SAFE_ERROR_MESSAGE = "Request could not be completed"
+
+
+def _leaks(text: str) -> bool:
+    return any(p.search(text) for p in _LEAK_PATTERNS)
+
+
+def scrub_error_text(value: Any, *, fallback: str = SAFE_ERROR_MESSAGE) -> Any:
+    if isinstance(value, str):
+        return fallback if _leaks(value) else value
+    if isinstance(value, dict):
+        return {k: scrub_error_text(v, fallback="[redacted]") for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [scrub_error_text(v, fallback="[redacted]") for v in value]
+    return value
+
+
 def error_response(
     request: Request,
     *,
@@ -60,8 +86,8 @@ def error_response(
     payload = {
         "error": {
             "code": code,
-            "message": message,
-            "details": jsonable_encoder(details if details is not None else {}),
+            "message": scrub_error_text(message),
+            "details": scrub_error_text(jsonable_encoder(details if details is not None else {})),
         },
         "meta": {
             "request_id": get_request_id(request),
