@@ -18,3 +18,4 @@
 ## Known limitations
 
 - **Skill timeout is not a hard kill (as of 2026-12):** a skill execution thread that exceeds its timeout returns a timeout result, but the thread keeps running as a daemon. A side-effecting tool step can still complete after the caller saw the timeout. Treat timeouts as best-effort cancellation; design skill steps to be idempotent.
+- **Free adapter is read-only (as of 2026-12):** because deadlines do not reach gateway calls and a timed-out thread keeps running, the `gateway_mediated` adapter refuses any skill whose steps (or allowed tools, when no steps are declared) include a tool the gateway does not mark `side_effect=False`. This is a software restriction, not hard isolation and not guaranteed cancellation.

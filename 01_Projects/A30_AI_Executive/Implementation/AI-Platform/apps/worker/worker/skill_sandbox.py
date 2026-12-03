@@ -314,6 +314,18 @@ class SkillSandboxRunner:
                 if step_url and (urlparse(step_url).hostname or "") not in egress_allowlist:
                     raise SkillSandboxViolation("Network egress denied (not in egress_allowlist)")
 
+        if free_adapter:
+            # Deadlines are not propagated into gateway calls and a timed-out thread keeps running,
+            # so a side-effect tool could still complete after the caller saw a timeout. Until that
+            # is fixed the free adapter only runs tools the gateway marks side_effect=False.
+            known = {str(t.get("name")): t.get("side_effect") for t in self.tool_gateway.list_tools()}
+            wanted = {str(st.get("tool", "")) for st in steps_cfg} or set(allowed_tools)
+            blocked = sorted(n for n in wanted if known.get(n) is not False)
+            if blocked:
+                raise SkillSandboxViolation(
+                    "Free gateway_mediated adapter allows only read-only tools; not allowed: " + ", ".join(blocked)
+                )
+
         def _run() -> tuple[bool, list[dict[str, Any]], str | None]:
             with tempfile.TemporaryDirectory(prefix=f"a30_sbx_{tenant_id[:8]}_") as tmp_dir:
                 steps = list(steps_cfg)
