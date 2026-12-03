@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from uuid import uuid4
 
+from app.envelope import SCHEMA_VERSION
+
 MIB = 1024 * 1024
 DEFAULT_MAX_BODY_BYTES = 1 * MIB  # ordinary JSON routes
 # Upload routes carry base64 payloads; caps sit just above the per-route payload limits enforced in the handlers.
@@ -75,7 +77,7 @@ class BodySizeLimitMiddleware:
                     "message": f"Request body exceeds the {limit // 1024} KiB limit for this route",
                     "details": {"max_bytes": limit},
                 },
-                "meta": {"request_id": rid},
+                "meta": {"request_id": rid, "schema_version": SCHEMA_VERSION},
             }
         ).encode()
         await send(
