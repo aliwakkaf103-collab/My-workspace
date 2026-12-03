@@ -1917,6 +1917,8 @@ def list_agent_definitions(
     limit: int = Query(default=25, ge=1, le=100),
     ctx: TenantContext = Depends(require_perm("agent:read")),
 ):
+    if project_id:
+        project_id = require_uuid(project_id, "project_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         query = "SELECT * FROM agent_definitions WHERE tenant_id = ?"
         params: list[Any] = [ctx.tenant_id]
@@ -2180,6 +2182,8 @@ def list_agent_instances(
     limit: int = Query(default=25, ge=1, le=100),
     ctx: TenantContext = Depends(require_perm("agent:read")),
 ):
+    if project_id:
+        project_id = require_uuid(project_id, "project_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         query = "SELECT * FROM agent_instances WHERE tenant_id = ?"
         params: list[Any] = [ctx.tenant_id]
@@ -2327,6 +2331,8 @@ def list_tasks(
     limit: int = Query(default=25, ge=1, le=100),
     ctx: TenantContext = Depends(require_perm("task:read")),
 ):
+    if project_id:
+        project_id = require_uuid(project_id, "project_id")
     op = "<" if sort_order == "desc" else ">"
     order = "DESC" if sort_order == "desc" else "ASC"
     with db_session(tenant_id=ctx.tenant_id) as conn:
@@ -2457,6 +2463,8 @@ def list_conversations(
     limit: int = Query(default=25, ge=1, le=100),
     ctx: TenantContext = Depends(require_perm("conversation:read")),
 ):
+    if project_id:
+        project_id = require_uuid(project_id, "project_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         # Chat UX: order by recent activity (updated_at is bumped on every new
         # message and rename), not by creation time - an old conversation with a
@@ -2532,6 +2540,8 @@ def search_conversations_endpoint(
     ai: bool = True,
     ctx: TenantContext = Depends(require_perm("conversation:read")),
 ):
+    if project_id:
+        project_id = require_uuid(project_id, "project_id")
     start_buffer()
     with db_session(tenant_id=ctx.tenant_id) as conn:
         result = search_conversations(
@@ -4339,6 +4349,10 @@ def search_knowledge(
     limit: int = Query(default=20, ge=1, le=100),
     ctx: TenantContext = Depends(require_perm("memory:read")),
 ):
+    if project_id:
+        project_id = require_uuid(project_id, "project_id")
+    if document_id:
+        document_id = require_uuid(document_id, "document_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         items = hybrid_knowledge_search(
             conn,
@@ -4982,6 +4996,8 @@ def revoke_soc_asset(request: Request, asset_id: str, ctx: TenantContext = Depen
 
 @app.get("/api/v1/soc/events", summary="List normalized security events", tags=["SOC"])
 def list_soc_events(request: Request, asset_id: str | None = None, ctx: TenantContext = Depends(require_perm("soc:read"))):
+    if asset_id:
+        asset_id = require_uuid(asset_id, "asset_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         sql = "SELECT * FROM security_events WHERE tenant_id = ?"
         params: list[Any] = [ctx.tenant_id]
