@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
+import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 
 /**
@@ -8,7 +9,7 @@ import { useI18n } from "../i18n/I18nContext";
  * the API) and summarizes by status with a recent-activity table.
  */
 export function SubscriberTasksPanel() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [tasks, setTasks] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +90,7 @@ export function SubscriberTasksPanel() {
                 <td>
                   <Badge tone={statusTone(String(task.status || ""))}>{String(task.status || "")}</Badge>
                 </td>
-                <td>{String(task.created_at || "").slice(0, 19).replace("T", " ")}</td>
+                <td>{formatDateTime(task.created_at, lang)}</td>
               </tr>
             ))}
           </tbody>
