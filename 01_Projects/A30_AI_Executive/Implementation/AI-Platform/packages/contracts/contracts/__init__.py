@@ -331,7 +331,8 @@ class SkillUpdateRequest(BaseModel):
 
 class SkillExecuteRequest(BaseModel):
     inputs: dict[str, Any] = Field(default_factory=dict)
-    approval_valid: bool = False
+    # No approval_valid here on purpose: approval must come from a real
+    # approval_requests row (as the worker does), never from the caller's say-so.
 
 
 class OAuthConnectRequest(BaseModel):
