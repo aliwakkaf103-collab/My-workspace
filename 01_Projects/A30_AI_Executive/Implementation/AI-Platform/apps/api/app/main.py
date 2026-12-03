@@ -3452,7 +3452,7 @@ def transcribe_voice(
     import base64 as _b64
 
     from app.services.voice import record_voice_usage, transcribe_voice_note
-    from providers.voice import VoiceError
+    from providers.voice import VoiceError, VoiceUnavailable
 
     try:
         raw = _b64.b64decode(body.audio_base64, validate=True)
@@ -3461,6 +3461,8 @@ def transcribe_voice(
     with _voice_slot():
         try:
             call = transcribe_voice_note(audio_bytes=raw, mime_type=body.mime_type)
+        except VoiceUnavailable as exc:
+            raise ApiError(502, "UPSTREAM_UNAVAILABLE", str(exc))
         except VoiceError as exc:
             raise ApiError(400, "VALIDATION_ERROR", str(exc))
     with db_session(tenant_id=ctx.tenant_id) as conn:
@@ -3491,11 +3493,13 @@ def speak_reply(
     from fastapi import Response
 
     from app.services.voice import record_voice_usage, speak_text
-    from providers.voice import VoiceError
+    from providers.voice import VoiceError, VoiceUnavailable
 
     with _voice_slot():
         try:
             call = speak_text(text=body.text, voice=body.voice)
+        except VoiceUnavailable as exc:
+            raise ApiError(502, "UPSTREAM_UNAVAILABLE", str(exc))
         except VoiceError as exc:
             raise ApiError(400, "VALIDATION_ERROR", str(exc))
     with db_session(tenant_id=ctx.tenant_id) as conn:

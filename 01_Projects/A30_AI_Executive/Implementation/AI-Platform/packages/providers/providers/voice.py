@@ -88,13 +88,27 @@ def ensure_wav(raw: bytes) -> bytes:
     return _wav_header(len(raw)) + raw
 
 
+class VoiceUnavailable(VoiceError):
+    """The voice provider timed out or failed; callers map this to 502, not a hang."""
+
+
+def _voice_post(url, **kw):
+    """Bounded provider call: short timeout, one retry, any provider failure becomes VoiceUnavailable."""
+    try:
+        return _post_with_retry(url, **kw)
+    except VoiceError:
+        raise
+    except Exception as exc:  # httpx timeouts, HTTP errors, quota
+        raise VoiceUnavailable(f"voice provider unavailable ({type(exc).__name__})") from exc
+
+
 def transcribe_audio(
     *,
     api_key: str,
     audio_bytes: bytes,
     mime_type: str,
     model: str | None = None,
-    timeout_seconds: float = 90.0,
+    timeout_seconds: float = float(os.getenv("VOICE_TIMEOUT_SECONDS", "20")),
 ) -> VoiceCall:
     """Transcribe a voice note with the chat model (audio input is free tier)."""
     if not api_key:
@@ -120,11 +134,12 @@ def transcribe_audio(
             }
         ]
     }
-    data = _post_with_retry(
+    data = _voice_post(
         f"{GEMINI_BASE_URL}/models/{model}:generateContent",
         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
         json_body=body,
         timeout_seconds=timeout_seconds,
+        max_retries=1,
     )
     cand = (data.get("candidates") or [{}])[0]
     parts = cand.get("content", {}).get("parts", [])
@@ -172,7 +187,7 @@ def synthesize_speech(
     model: str | None = None,
     voice: str | None = None,
     style: str | None = None,
-    timeout_seconds: float = 90.0,
+    timeout_seconds: float = float(os.getenv("VOICE_TIMEOUT_SECONDS", "20")),
 ) -> VoiceCall:
     """Text-to-speech via the Gemini Interactions API. Returns WAV bytes."""
     if not api_key:
@@ -191,11 +206,12 @@ def synthesize_speech(
         "input": [{"type": "user_input", "content": [{"type": "text", "text": text, "annotations": annotations}]}],
         "generation_config": {"speech_config": [{"voice": voice}]},
     }
-    data = _post_with_retry(
+    data = _voice_post(
         f"{GEMINI_BASE_URL}/interactions",
         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
         json_body=body,
         timeout_seconds=timeout_seconds,
+        max_retries=1,
     )
     wav = ensure_wav(_extract_audio(data))
     # Interactions usage shape is not documented; estimate honestly (25 audio tokens/sec, PCM 48k bytes/sec).

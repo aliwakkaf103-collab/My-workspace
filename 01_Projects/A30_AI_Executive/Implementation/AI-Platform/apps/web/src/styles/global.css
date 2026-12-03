@@ -2353,11 +2353,9 @@ body:has(.login-card) .pwa-install-banner {
   display: none;
 }
 @media (max-width: 480px) {
+  /* Not sticky on phones: a pinned opaque pill hides bubble text and the audio button. */
   .msg-day {
-    pointer-events: none;
-  }
-  .msg-day-label {
-    opacity: 0.92;
+    position: static;
   }
 }
 

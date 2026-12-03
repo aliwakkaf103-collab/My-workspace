@@ -240,6 +240,9 @@ function DashboardApp() {
 
   // Tab/PWA title follows the screen, so history and the app switcher say where you are.
   useEffect(() => {
+    window.dispatchEvent(new CustomEvent("a30:auth", { detail: authenticated }));
+  }, [authenticated]);
+  useEffect(() => {
     document.title = documentTitleFor(authenticated, screen, t);
   }, [authenticated, screen, t]);
 
