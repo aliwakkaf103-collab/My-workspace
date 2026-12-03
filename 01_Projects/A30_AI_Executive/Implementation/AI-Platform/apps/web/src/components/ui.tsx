@@ -85,11 +85,15 @@ export function StateBanner({
   message,
   onRetry,
   retryLabel,
+  onDismiss,
+  dismissLabel,
 }: {
   tone: "error" | "success" | "info";
   message: string;
   onRetry?: () => void;
   retryLabel?: string;
+  onDismiss?: () => void;
+  dismissLabel?: string;
 }) {
   const colors = {
     error: "var(--tint-danger)",
@@ -112,11 +116,25 @@ export function StateBanner({
       }}
     >
       <span>{message}</span>
-      {onRetry && (
-        <Button variant="secondary" onClick={onRetry}>
-          {retryLabel || "Retry"}
-        </Button>
-      )}
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+        {onRetry && (
+          <Button variant="secondary" onClick={onRetry}>
+            {retryLabel || "Retry"}
+          </Button>
+        )}
+        {onDismiss && (
+          <button
+            type="button"
+            className="banner-dismiss"
+            aria-label={dismissLabel || "Dismiss"}
+            title={dismissLabel || "Dismiss"}
+            onClick={onDismiss}
+            style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: 16, lineHeight: 1, padding: "6px 8px", color: "inherit" }}
+          >
+            ×
+          </button>
+        )}
+      </span>
     </div>
   );
 }
