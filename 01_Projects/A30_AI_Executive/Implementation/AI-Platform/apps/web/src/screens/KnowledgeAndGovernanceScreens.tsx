@@ -269,6 +269,9 @@ export function KnowledgeScreen({
   );
 }
 
+const RISK_KEYS: Record<string, TranslationKey> = { low: "riskLow", medium: "riskMedium", high: "riskHigh" };
+const APPROVAL_STATUS_KEYS: Record<string, TranslationKey> = { pending: "approvalStatusPending", approved: "approvalStatusApproved", rejected: "approvalStatusRejected" };
+
 export function ToolsAndApprovalsScreen({
   tools,
   approvals,
@@ -287,9 +290,9 @@ export function ToolsAndApprovalsScreen({
       {decisionError && <StateBanner tone="error" message={decisionError} />}
       <Card title={t("kpiApprovals")}>
         {approvals.length === 0 ? <p className="muted-text">{t("noPendingApprovals")}</p> : approvals.map((a) => (
-          <div key={String(a.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
+          <div key={String(a.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
             <div>
-              <strong dir="auto">{String(a.action_type)}</strong> <Badge tone="warning">{String(a.risk_level)}</Badge> <Badge>{String(a.status)}</Badge>
+              <strong dir="auto">{String(a.action_type)}</strong> <Badge tone="warning">{RISK_KEYS[String(a.risk_level)] ? t(RISK_KEYS[String(a.risk_level)]) : String(a.risk_level)}</Badge> <Badge>{APPROVAL_STATUS_KEYS[String(a.status)] ? t(APPROVAL_STATUS_KEYS[String(a.status)]) : String(a.status)}</Badge>
             </div>
             {a.status === "pending" && (
               <div style={{ display: "flex", gap: 8 }}>
@@ -305,7 +308,7 @@ export function ToolsAndApprovalsScreen({
           {tools.map((tl) => (
             <div key={String(tl.name)} style={{ background: "var(--bg-elevated)", padding: 12, borderRadius: 8 }}>
               <strong dir="auto">{String(tl.name)}</strong>{" "}
-              <Badge tone={tl.side_effect ? "danger" : "success"}>{tl.side_effect ? "side-effect" : "read-only"}</Badge>
+              <Badge tone={tl.side_effect ? "danger" : "success"}>{tl.side_effect ? t("toolSideEffect") : t("toolReadOnly")}</Badge>
               <p style={{ fontSize: 13, color: "var(--text-secondary)" }} dir="auto">{String(tl.description)}</p>
             </div>
           ))}
