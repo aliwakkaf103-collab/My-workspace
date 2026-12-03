@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { apiFetch, ApiClientError, storeAuthTokens, type AuthTokenSet } from "../api/client";
 import { Button, Card, StateBanner } from "../components/ui";
+import { SkipLink } from "../components/SkipLink";
 import { useI18n } from "../i18n/I18nContext";
 
 type AuthMode = "login" | "register" | "reset";
@@ -196,7 +197,8 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
   }
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+    <main id="main-content" tabIndex={-1} className="main-content" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <SkipLink />
       <div style={{ width: "100%", maxWidth: 440 }}>
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
           <Button variant="secondary" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
@@ -301,6 +303,6 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
           </div>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }
