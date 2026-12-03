@@ -83,6 +83,7 @@ class TaskStatus(str, Enum):
     CANCELLED = "cancelled"
     EXPIRED = "expired"
     BLOCKED = "blocked"
+    PENDING_APPROVAL = "pending_approval"  # plan parent awaiting the first-run approval gate
 
 
 ALLOWED_TASK_TRANSITIONS: dict[TaskStatus, set[TaskStatus]] = {
@@ -94,6 +95,7 @@ ALLOWED_TASK_TRANSITIONS: dict[TaskStatus, set[TaskStatus]] = {
     TaskStatus.RUNNING: {TaskStatus.AWAITING_APPROVAL, TaskStatus.VERIFYING, TaskStatus.RETRYING, TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED},
     TaskStatus.RETRYING: {TaskStatus.RUNNING, TaskStatus.FAILED, TaskStatus.CANCELLED},
     TaskStatus.VERIFYING: {TaskStatus.COMPLETED, TaskStatus.RETRYING, TaskStatus.FAILED},
+    TaskStatus.PENDING_APPROVAL: {TaskStatus.BLOCKED, TaskStatus.CANCELLED},
     TaskStatus.COMPLETED: set(),
     TaskStatus.FAILED: {TaskStatus.QUEUED},
     TaskStatus.CANCELLED: set(),
