@@ -56,7 +56,7 @@ class WebLoginTest {
             waitForElement(Locator.CSS_SELECTOR, "[data-testid='user-menu']", timeoutMs = 90_000)
             onWebView()
                 .withElement(findElement(Locator.ID, "main-content"))
-                .check(webMatches(getText(), notNullValue()))
+                .check(webMatches(getText(), notNullValue(String::class.java)))
         }
     }
 
@@ -67,7 +67,7 @@ class WebLoginTest {
             try {
                 onWebView()
                     .withElement(findElement(locator, value))
-                    .check(webMatches(getText(), notNullValue()))
+                    .check(webMatches(getText(), notNullValue(String::class.java)))
                 return
             } catch (t: Throwable) {
                 // Element absent or WebView still loading; retry until the deadline.
