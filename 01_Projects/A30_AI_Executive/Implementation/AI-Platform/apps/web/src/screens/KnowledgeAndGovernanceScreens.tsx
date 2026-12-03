@@ -442,7 +442,7 @@ export function BudgetsUsageScreen({
           </label>
           <label style={{ flex: "1 1 160px" }}>
             <span>{t("monthlyLimit")}</span>
-            <input className="input" dir="ltr" type="number" inputMode="decimal" min={0} max={1000000} step="1" required value={monthly} onChange={(e) => setMonthly(e.target.value)} />
+            <input className="input" dir="ltr" type="number" inputMode="decimal" min={0} max={1000000} step="0.1" required value={monthly} onChange={(e) => setMonthly(e.target.value)} />
           </label>
           <div style={{ alignSelf: "flex-end" }}><Button type="submit">{t("save")}</Button></div>
         </form>
