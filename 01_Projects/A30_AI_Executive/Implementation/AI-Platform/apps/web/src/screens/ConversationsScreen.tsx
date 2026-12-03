@@ -256,6 +256,7 @@ export function ConversationsScreen({
   const [searching, setSearching] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [msgMenuFor, setMsgMenuFor] = useState<string | null>(null);
+  const [transcriptCopied, setTranscriptCopied] = useState(false);
   const [failedSend, setFailedSend] = useState<{ text: string; attachments: Record<string, unknown>[] } | null>(null);
   const longPressRef = useRef<number | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
@@ -565,6 +566,20 @@ export function ConversationsScreen({
     if (files.length && projectId && !sending) addAttachmentFiles(files);
   }
 
+  // Copy the whole conversation as plain text: title, then "sender: content" lines.
+  async function copyTranscript() {
+    const you = t("senderYou");
+    const a30 = t("senderA30");
+    const lines = messages.map((m) => `${m.sender_type === "user" ? you : a30}: ${String(m.content)}`);
+    const text = [String(currentTitle || ""), ...lines].filter(Boolean).join("\n\n");
+    if (!text.trim()) return;
+    const ok = await copyToClipboard(text);
+    if (ok) {
+      setTranscriptCopied(true);
+      setTimeout(() => setTranscriptCopied(false), 1200);
+    }
+  }
+
   function scrollToLatest() {
     const box = messagesRef.current;
     if (!box) return;
@@ -807,6 +822,11 @@ export function ConversationsScreen({
                 {selectedId && (
                   <button type="button" className="icon-btn" aria-label={t("renameConv")} title={t("renameConv")} onClick={() => setRenameTarget({ id: selectedId, value: String(current?.title || "") })}>
                     ✎
+                  </button>
+                )}
+                {selectedId && messages.length > 0 && (
+                  <button type="button" className="icon-btn" aria-label={t("copyTranscript")} title={t("copyTranscript")} onClick={() => void copyTranscript()}>
+                    {transcriptCopied ? t("copiedMsg") : "⧉"}
                   </button>
                 )}
               </>
