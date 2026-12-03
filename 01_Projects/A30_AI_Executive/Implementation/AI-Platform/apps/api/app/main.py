@@ -274,13 +274,22 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error_handler(request: Request, exc: StarletteHTTPException):
-    code_map = {401: "UNAUTHENTICATED", 403: "POLICY_DENIED", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 409: "CONFLICT"}
-    return error_response(
+    # S28: every status a route or Starlette can raise maps to a stable machine code, never the generic HTTP_ERROR for common cases.
+    code_map = {
+        400: "BAD_REQUEST", 401: "UNAUTHENTICATED", 403: "POLICY_DENIED", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED",
+        408: "REQUEST_TIMEOUT", 409: "CONFLICT", 410: "GONE", 413: "REQUEST_TOO_LARGE", 415: "UNSUPPORTED_MEDIA_TYPE",
+        422: "VALIDATION_ERROR", 429: "RATE_LIMITED", 500: "INTERNAL_ERROR", 502: "UPSTREAM_ERROR",
+        503: "SERVICE_UNAVAILABLE", 504: "UPSTREAM_TIMEOUT",
+    }
+    resp = error_response(
         request,
         status_code=exc.status_code,
         code=code_map.get(exc.status_code, "HTTP_ERROR"),
         message=str(exc.detail) if isinstance(exc.detail, str) else "Request error",
     )
+    for k, v in (getattr(exc, "headers", None) or {}).items():  # keep Retry-After / WWW-Authenticate set by the raiser
+        resp.headers[k] = v
+    return resp
 
 
 @app.exception_handler(EmbeddingProviderError)
