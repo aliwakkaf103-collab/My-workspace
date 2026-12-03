@@ -1993,3 +1993,25 @@ input[type="search"]::-webkit-search-cancel-button {
 .conv-hit-active {
   background: var(--accent-soft, #eef2ff);
 }
+
+/* Elapsed recording time next to the mic stop icon. */
+.voice-mic-timer {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: 6px;
+  color: var(--danger, #c0392b);
+}
+
+/* Visually hidden, screen-reader announced (standard visually-hidden pattern). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
