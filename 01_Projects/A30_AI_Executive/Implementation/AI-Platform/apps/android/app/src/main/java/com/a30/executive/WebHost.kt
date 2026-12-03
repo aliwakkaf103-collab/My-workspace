@@ -85,6 +85,9 @@ object WebHost {
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     fun configure(web: WebView, cb: WebHostCallbacks, bridge: DownloadBridge) {
+        // espresso-web (the instrumented login test) drives the page through the
+        // debug bridge; enable it only where a developer can already inspect.
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         val s = web.settings
         s.javaScriptEnabled = true
         s.domStorageEnabled = true
