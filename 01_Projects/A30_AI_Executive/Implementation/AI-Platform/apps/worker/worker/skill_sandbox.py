@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -53,6 +54,35 @@ class SkillSandboxViolation(PermissionError):
 
 class SkillSandboxUnavailableError(RuntimeError):
     """Raised in staging/production when no verified OS/MicroVM isolation runtime (gVisor/Firecracker) is available."""
+
+
+ADAPTER_ENV = "SKILL_EXEC_ADAPTER"
+ADAPTER_ACK_ENV = "SKILL_EXEC_ACK_WEAKER_ISOLATION"
+ADAPTER_GATEWAY_MEDIATED = "gateway_mediated"
+GATEWAY_MEDIATED_RUNTIME = "gateway-mediated-free"
+MAX_STEPS_HARD_CAP = 10
+MAX_PAYLOAD_BYTES = 16 * 1024
+MAX_INPUT_BYTES = 64 * 1024
+MAX_OUTPUT_BYTES = 256 * 1024
+
+
+def selected_free_adapter() -> str | None:
+    """Return the opt-in free adapter name, or None when not enabled.
+
+    Fail closed: an unknown value raises instead of silently enabling anything,
+    and in production/staging the operator must also acknowledge in
+    SKILL_EXEC_ACK_WEAKER_ISOLATION=1 that this is weaker than gVisor/Firecracker.
+    """
+    raw = os.getenv(ADAPTER_ENV, "").strip().lower()
+    if not raw or raw in {"none", "off", "disabled"}:
+        return None
+    if raw != ADAPTER_GATEWAY_MEDIATED:
+        raise SkillSandboxUnavailableError(f"Unknown {ADAPTER_ENV} value; skill execution stays disabled.")
+    if os.getenv("APP_ENV", "development").lower() in {"production", "staging"} and os.getenv(ADAPTER_ACK_ENV, "") != "1":
+        raise SkillSandboxUnavailableError(
+            f"{ADAPTER_ENV}={ADAPTER_GATEWAY_MEDIATED} requires {ADAPTER_ACK_ENV}=1 in staging/production; skill execution stays disabled."
+        )
+    return raw
 
 
 def detect_isolation_backend() -> str:
@@ -162,6 +192,13 @@ class SandboxExecutionResult:
     error: str | None = None
 
 
+def _free_adapter_ready() -> bool:
+    try:
+        return selected_free_adapter() is not None
+    except SkillSandboxUnavailableError:
+        return False
+
+
 class SkillSandboxRunner:
     """
     Hardened Skill Sandbox Runner (P7.1):
@@ -180,7 +217,8 @@ class SkillSandboxRunner:
             "errors": errors,
             "isolation_backend": backend,
             "runtime_available": backend in {"gvisor", "firecracker"},
-            "execution_adapter_ready": False,
+            "execution_adapter_ready": _free_adapter_ready(),
+            "free_adapter": "gateway_mediated" if _free_adapter_ready() else None,
             "production_ready": False,
             "isolation_profile": {
                 "rootless": True,
@@ -205,7 +243,8 @@ class SkillSandboxRunner:
         app_env = os.getenv("APP_ENV", "development").lower()
         backend = detect_isolation_backend()
 
-        if app_env in {"production", "staging"}:
+        free_adapter = selected_free_adapter()
+        if free_adapter is None and app_env in {"production", "staging"}:
             if backend != "gvisor":
                 raise SkillSandboxUnavailableError(
                     f"Untrusted skill execution is blocked because the detected '{backend}' backend has no verified execution adapter."
@@ -225,6 +264,8 @@ class SkillSandboxRunner:
             )
 
         serialized_in = json.dumps(inputs, ensure_ascii=False)
+        if free_adapter and len(serialized_in.encode("utf-8")) > MAX_INPUT_BYTES:
+            raise SkillSandboxViolation("Skill inputs exceed the size limit")
         for bad_path in HOST_FORBIDDEN_PATHS:
             if bad_path in serialized_in:
                 raise SkillSandboxViolation(f"Host filesystem path '{bad_path}' is forbidden in sandbox")
@@ -240,42 +281,88 @@ class SkillSandboxRunner:
         allowed_tools = set(manifest.get("allowed_tools", []))
         budget_max = float(manifest.get("budget_limits", {}).get("max_cost_usd", 0.5))
 
-        with tempfile.TemporaryDirectory(prefix=f"a30_sbx_{tenant_id[:8]}_") as tmp_dir:
-            steps = exec_policy.get("steps", [])
-            if not steps:
-                steps = [{"tool": next(iter(allowed_tools), "knowledge_search"), "payload": {"query": str(inputs.get("query", manifest["name"]))}}]
+        timeout_s = float(manifest.get("timeout", 30))
+        deadline = t0 + timeout_s
+        runtime_label = GATEWAY_MEDIATED_RUNTIME if free_adapter else f"{backend}-mediated"
+        steps_cfg = exec_policy.get("steps", [])
+        if free_adapter:
+            if not isinstance(steps_cfg, list) or len(steps_cfg) > MAX_STEPS_HARD_CAP:
+                raise SkillSandboxViolation(f"Skill declares more than {MAX_STEPS_HARD_CAP} steps")
+            for step in steps_cfg:
+                if not isinstance(step, dict):
+                    raise SkillSandboxViolation("Each step must be an object")
+                step_blob = json.dumps(step, ensure_ascii=False, default=str)
+                if len(step_blob.encode("utf-8")) > MAX_PAYLOAD_BYTES:
+                    raise SkillSandboxViolation("Step payload exceeds the size limit")
+                for bad_path in HOST_FORBIDDEN_PATHS:
+                    if bad_path in step_blob:
+                        raise SkillSandboxViolation(f"Host filesystem path '{bad_path}' is forbidden in sandbox")
+                step_url = str((step.get("payload") or {}).get("target_url", "")) if isinstance(step.get("payload"), dict) else ""
+                if step_url and (urlparse(step_url).hostname or "") not in egress_allowlist:
+                    raise SkillSandboxViolation("Network egress denied (not in egress_allowlist)")
 
-            step_outputs: list[dict[str, Any]] = []
-            for step in steps:
-                tool_name = str(step.get("tool", ""))
-                payload = dict(step.get("payload", {}))
-                if not payload and "query" in inputs:
-                    payload = {"query": str(inputs["query"])}
-
-                outcome = self.tool_gateway.execute(
-                    tool_name,
-                    payload,
-                    tenant_id=tenant_id,
-                    allowed_tools=allowed_tools,
-                    autonomy_level=AutonomyLevel.L3_LIMITED,
-                    remaining_budget_usd=budget_max,
-                    approval_valid=approval_valid,
-                )
-                if not outcome.ok:
-                    return SandboxExecutionResult(
-                        ok=False,
-                        output={"completed_steps": step_outputs},
-                        duration_ms=int((time.monotonic() - t0) * 1000),
-                        sandbox_runtime=f"{backend}-mediated",
-                        error=outcome.error,
+        def _run() -> tuple[bool, list[dict[str, Any]], str | None]:
+            with tempfile.TemporaryDirectory(prefix=f"a30_sbx_{tenant_id[:8]}_") as tmp_dir:
+                steps = list(steps_cfg)
+                if not steps:
+                    steps = [{"tool": next(iter(allowed_tools), "knowledge_search"), "payload": {"query": str(inputs.get("query", manifest["name"]))}}]
+                outs: list[dict[str, Any]] = []
+                for step in steps:
+                    if time.monotonic() > deadline:
+                        return False, outs, "Skill execution timed out"
+                    tool_name = str(step.get("tool", ""))
+                    payload = dict(step.get("payload", {}))
+                    if not payload and "query" in inputs:
+                        payload = {"query": str(inputs["query"])}
+                    outcome = self.tool_gateway.execute(
+                        tool_name,
+                        payload,
+                        tenant_id=tenant_id,
+                        allowed_tools=allowed_tools,
+                        autonomy_level=AutonomyLevel.L3_LIMITED,
+                        remaining_budget_usd=budget_max,
+                        approval_valid=approval_valid,
                     )
-                step_outputs.append({"tool": tool_name, "output": outcome.output})
+                    if not outcome.ok:
+                        return False, outs, outcome.error
+                    outs.append({"tool": tool_name, "output": outcome.output})
+                    if free_adapter and len(json.dumps(outs, default=str).encode("utf-8")) > MAX_OUTPUT_BYTES:
+                        return False, outs[:-1], "Skill output exceeded the size limit"
+                (Path(tmp_dir) / "run.json").write_text(json.dumps({"steps": len(outs)}), encoding="utf-8")
+                return True, outs, None
 
-            (Path(tmp_dir) / "run.json").write_text(json.dumps({"steps": len(step_outputs)}), encoding="utf-8")
+        if free_adapter:
+            box: dict[str, Any] = {}
+
+            def _target() -> None:
+                try:
+                    box["r"] = _run()
+                except BaseException as exc:  # noqa: BLE001 - never leak internals
+                    box["e"] = type(exc).__name__
+
+            th = threading.Thread(target=_target, name="a30-skill-exec", daemon=True)
+            th.start()
+            th.join(timeout=max(0.05, deadline - time.monotonic()))
+            if th.is_alive():
+                ok, step_outputs, err = False, [], "Skill execution timed out"
+            elif "e" in box:
+                ok, step_outputs, err = False, [], "Skill execution failed"
+            else:
+                ok, step_outputs, err = box["r"]
+        else:
+            ok, step_outputs, err = _run()
+        if not ok:
+            return SandboxExecutionResult(
+                ok=False,
+                output={"completed_steps": step_outputs},
+                duration_ms=int((time.monotonic() - t0) * 1000),
+                sandbox_runtime=runtime_label,
+                error=err,
+            )
 
         return SandboxExecutionResult(
             ok=True,
-            output={"results": step_outputs, "sandbox_cleaned": True, "isolation_backend": backend},
+            output={"results": step_outputs, "sandbox_cleaned": True, "isolation_backend": backend, "execution_adapter": free_adapter},
             duration_ms=int((time.monotonic() - t0) * 1000),
-            sandbox_runtime=f"{backend}-mediated",
+            sandbox_runtime=runtime_label,
         )
