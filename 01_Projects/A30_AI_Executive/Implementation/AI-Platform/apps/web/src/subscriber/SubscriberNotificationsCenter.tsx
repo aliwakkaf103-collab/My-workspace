@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
+import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 
 /**
@@ -8,7 +9,7 @@ import { useI18n } from "../i18n/I18nContext";
  * and marks individual ones read via POST /notifications/{id}/read.
  */
 export function SubscriberNotificationsCenter() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
   const [markingId, setMarkingId] = useState<string | null>(null);
@@ -81,7 +82,7 @@ export function SubscriberNotificationsCenter() {
                   <div style={{ fontWeight: isRead ? 400 : 600 }}>{String(n.title || "")}</div>
                   {Boolean(n.body) && <div style={{ fontSize: 13 }}>{String(n.body)}</div>}
                   <div style={{ fontSize: 12 }} className="text-muted">
-                    {String(n.notification_type || "")} · {String(n.created_at || "").slice(0, 19).replace("T", " ")}
+                    {String(n.notification_type || "")} · {formatDateTime(n.created_at, lang)}
                   </div>
                 </div>
                 {!isRead && (
