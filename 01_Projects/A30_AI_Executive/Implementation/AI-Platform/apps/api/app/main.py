@@ -3652,6 +3652,8 @@ def create_skill(request: Request, body: SkillCreateRequest, ctx: TenantContext 
     skill_id = str(uuid4())
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
+        if conn.execute("SELECT 1 FROM skills WHERE tenant_id = ? AND name = ? AND version = ?", (ctx.tenant_id, body.name, body.version)).fetchone():
+            raise ApiError(409, "CONFLICT", "Skill name and version already exist")
         conn.execute(
             """
             INSERT INTO skills (id, tenant_id, name, version, description, manifest, checksum, risk_level, approval_status, created_by, created_at, updated_at)
