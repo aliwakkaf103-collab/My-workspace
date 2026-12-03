@@ -14,6 +14,8 @@ const SUB_AGENT_STATE_KEYS: Record<string, TranslationKey> = {
   failed: "subAgentStateFailed", error: "subAgentStateError",
   stopped: "subAgentStateStopped", paused: "subAgentStatePaused",
   created: "subAgentStateCreated", starting: "subAgentStateStarting",
+const SUB_AUTONOMY_KEYS: Record<string, TranslationKey> = {
+  "1": "subAutonomyL1", "2": "subAutonomyL2", "3": "subAutonomyL3", "4": "subAutonomyL4", "5": "subAutonomyL5",
 };
 
 export function SubscriberAgentsList() {
@@ -89,7 +91,7 @@ export function SubscriberAgentsList() {
                 <td>
                   <Badge tone={stateTone(String(item.state || ""))}>{SUB_AGENT_STATE_KEYS[String(item.state || "")] ? t(SUB_AGENT_STATE_KEYS[String(item.state || "")]) : String(item.state || "")}</Badge>
                 </td>
-                <td>{String(item.autonomy_level ?? "")}</td>
+                <td>{SUB_AUTONOMY_KEYS[String(item.autonomy_level ?? "")] ? t(SUB_AUTONOMY_KEYS[String(item.autonomy_level ?? "")]) : String(item.autonomy_level ?? "")}</td>
 <td dir="ltr">{item.last_heartbeat_at ? formatDateTime(item.last_heartbeat_at, lang) : t("subAgentsNoHeartbeat")}</td>
               </tr>
             ))}
