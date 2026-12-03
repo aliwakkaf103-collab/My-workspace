@@ -332,7 +332,9 @@ def health_ready(request: Request):
         with db_session() as conn:
             conn.execute("SELECT 1").fetchone()
         return ok_response(request, {"status": "ready"})
-    except Exception:
+    except Exception as exc:
+        # Class name only: connection errors can embed the DSN.
+        logger.warning("readiness check failed: %s", type(exc).__name__)
         return error_response(request, status_code=503, code="SERVICE_UNAVAILABLE", message="Database is not ready")
 
 
