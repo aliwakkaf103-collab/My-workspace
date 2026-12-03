@@ -66,8 +66,8 @@ export function SubscriberIntegrationsPage() {
         </Button>
       }
     >
-      {error && <p className="text-danger">{error}</p>}
-      {notice && <p className="text-success">{notice}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
+      {notice && <p className="text-success" role="status">{notice}</p>}
       {items.length === 0 && !loading && <span>{t("subIntegrationsEmpty")}</span>}
       {items.length > 0 && (
         <table className="data-table">
