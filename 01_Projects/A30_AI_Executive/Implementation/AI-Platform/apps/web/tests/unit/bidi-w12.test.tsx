@@ -20,7 +20,7 @@ describe("W12 mixed-direction text", () => {
   it.each([
     ["admin/security/EmailLogPanel.tsx", '<bdi dir="ltr">{m.recipient}</bdi>'],
     ["attachments/MessageAttachments.tsx", '<bdi dir="auto">{name}</bdi>'],
-    ["subscriber/SubscriberDocumentsList.tsx", '<td dir="ltr">{String(doc.mime_type'],
+    ["subscriber/SubscriberDocumentsList.tsx", '<td data-label={t("subDocsColType")} dir="ltr">{String(doc.mime_type'],
     ["admin/security/RulesEditorPanel.tsx", '<td data-label={t("ruleKey")} dir="ltr">{r.rule_key}</td>'],
     ["screens/ConversationsScreen.tsx", "wrapBidi("],
   ])("%s isolates its identifiers", (file, needle) => {
