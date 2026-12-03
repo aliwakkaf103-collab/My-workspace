@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hmac
+from dataclasses import dataclass
 from typing import Any
 from uuid import uuid4
 
@@ -135,3 +136,29 @@ def require_tier(minimum: str):
         return ctx
 
     return _checker
+
+
+@dataclass(frozen=True)
+class OwnScope:
+    """S14: the caller's own-data scope. Use it to filter subscriber-owned rows by user_id."""
+
+    user_id: str
+    tenant_id: str
+
+    def where(self, column: str = "user_id") -> tuple[str, tuple[str, ...]]:
+        """SQL fragment (starts with ' AND ') and params restricting rows to the caller."""
+        if not column.replace("_", "").replace(".", "").isalnum():
+            raise ValueError("unsafe column name")
+        return f" AND {column} = ?", (self.user_id,)
+
+
+def require_subscriber_scope(ctx: TenantContext = Depends(get_current_context)) -> OwnScope:
+    """S14: subscriber tier or higher, returning an OwnScope so queries stay own-data only.
+
+    Not wired onto existing routes yet: every account is chat_user until the
+    ADR-0002 backfill is decided, so enforcing it would block current users.
+    """
+    if _TIER_RANK.get(ctx.access_tier, 0) < _TIER_RANK["subscriber"]:
+        raise ApiError(403, "POLICY_DENIED", "Subscriber access required")
+    return OwnScope(user_id=ctx.user_id, tenant_id=ctx.tenant_id)
+
