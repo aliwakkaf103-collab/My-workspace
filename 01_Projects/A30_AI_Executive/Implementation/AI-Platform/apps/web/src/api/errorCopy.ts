@@ -38,6 +38,11 @@ export const ERROR_COPY_BY_CODE: Record<string, ErrorCopy> = {
   CHILD_CAP_REACHED: { ar: "تم بلوغ الحد الأقصى للمهام الفرعية.", en: "The sub-task limit has been reached." },
   COMMAND_NOT_ALLOWED: { ar: "هذا الأمر غير مسموح به.", en: "This command is not allowed." },
   CSRF_FAILED: { ar: "تعذّر التحقق من الطلب، حدّث الصفحة وأعد المحاولة.", en: "The request could not be verified. Refresh and retry." },
+  // Added with the W14 sweep; AR wording is a placeholder for Ali's review.
+  UPSTREAM_UNAVAILABLE: { ar: "الخدمة الخارجية مو متاحة هلق، جرّب بعد شوي.", en: "An external service is unavailable right now. Try again shortly." },
+  PLAN_BUDGET_EXCEEDED: { ar: "ميزانية المهام الفرعية بتتخطى ميزانية الخطة.", en: "The sub-task budgets would exceed the plan budget." },
+  TENANT_BUDGET_EXCEEDED: { ar: "وصلت للحد المسموح من الميزانية.", en: "The workspace budget limit has been reached." },
+  QUOTA_EXCEEDED: { ar: "وصلت للحد المسموح، جرّب لاحقاً.", en: "A usage limit has been reached. Try again later." },
   NETWORK_ERROR: { ar: "تعذّر الاتصال بالخادم. تأكد من الإنترنت وأعد المحاولة.", en: "Unable to reach the server. Check your connection and retry." },
 };
 
