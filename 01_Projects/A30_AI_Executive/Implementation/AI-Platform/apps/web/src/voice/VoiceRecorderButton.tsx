@@ -149,7 +149,7 @@ export function VoiceRecorderButton({
       {phase === "transcribing" ? <span className="voice-spinner" aria-hidden>…</span> : phase === "recording" ? <IconStop width={18} height={18} /> : <IconMic width={18} height={18} />}
       {phase === "recording" && (
         <span className="voice-mic-timer" dir="ltr" aria-hidden>
-          {`${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`.replace(/\d/g, (d) => (lang === "ar" ? "٠١٢٣٤٥٦٧٨٩"[Number(d)] : d))}
+          {`${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`}
         </span>
       )}
       {busy && <span className="sr-only">{phase === "recording" ? t("voiceStop") : t("voiceTranscribing")}</span>}

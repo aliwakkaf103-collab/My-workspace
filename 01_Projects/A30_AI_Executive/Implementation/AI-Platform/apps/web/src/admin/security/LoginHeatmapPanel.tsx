@@ -60,7 +60,7 @@ export function LoginHeatmapPanel() {
   );
 
   const dayNames = useMemo(() => {
-    const fmt = new Intl.DateTimeFormat(lang === "ar" ? "ar" : "en", { weekday: "short" });
+    const fmt = new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn" : "en", { weekday: "short" });
     // 2024-01-01 was a Monday
     return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2024, 0, 1 + i)));
   }, [lang]);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { auditActionLabel, auditResourceLabel, toolNameLabel, toolDescLabel } from "../i18n/auditLabels";
 import { ATTACH_ACCEPT, precheckFile, resolveDocMime, uploadDocumentAttachment } from "../attachments/attachmentsApi";
 import { ApiClientError, apiFetch, ApiList, friendlyError } from "../api/client";
@@ -163,6 +163,7 @@ export function KnowledgeScreen({
   onReload: () => Promise<void>;
 }) {
   const { t } = useI18n();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Record<string, unknown>[]>([]);
   const [deleteDocId, setDeleteDocId] = useState<string | null>(null);
@@ -245,7 +246,9 @@ export function KnowledgeScreen({
       <Card title={t("navKnowledge")}>
         <div style={{ marginBottom: 14 }}>
           <label style={{ display: "block", marginBottom: 6 }}>{t("uploadDocTitle")}</label>
-          <input type="file" aria-label={t("uploadDocTitle")} accept={ATTACH_ACCEPT} onChange={handleFileUpload} disabled={!projectId} />
+          <input ref={fileInputRef} className="sr-only" tabIndex={-1} type="file" aria-label={t("uploadDocTitle")} accept={ATTACH_ACCEPT} onChange={handleFileUpload} disabled={!projectId} />
+          <Button type="button" variant="secondary" disabled={!projectId} onClick={() => fileInputRef.current?.click()}>{t("chooseFileBtn")}</Button>
+          <p className="muted-text small" dir="auto" style={{ marginTop: 6 }}>{t("uploadDocFormats")}</p>
         </div>
         <form onSubmit={guardedSubmit("kg:handleSearch:2", handleSearch)} style={{ display: "flex", gap: 8, marginBottom: 14 }}>
           <input className="input" aria-label={t("search")} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} disabled={!projectId} />
@@ -542,7 +545,7 @@ export function AuditAndAdminScreens({
                   <td data-label={t("auditColAction")} dir="auto">{auditActionLabel(lang, a.action)}</td>
                   <td data-label={t("auditColResource")} dir="auto">{auditResourceLabel(lang, a.resource_type)}</td>
                   <td data-label={t("auditColOutcome")}><Badge>{AUDIT_OUTCOME_KEYS[String(a.outcome)] ? t(AUDIT_OUTCOME_KEYS[String(a.outcome)]) : String(a.outcome)}</Badge></td>
-                  <td data-label={t("auditColTime")} dir="ltr">{formatDateTime(a.occurred_at, lang)}</td>
+                  <td data-label={t("auditColTime")} dir={lang === "ar" ? "rtl" : "ltr"}>{formatDateTime(a.occurred_at, lang)}</td>
                 </tr>
               ))}
             </tbody>

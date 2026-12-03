@@ -7,5 +7,5 @@ def test_knowledge_inputs_have_accessible_names():
     """The file picker had only a sibling <label> (no association) and the
     search box relied on its placeholder."""
     s = (SRC / "screens/KnowledgeAndGovernanceScreens.tsx").read_text()
-    assert '<input type="file" aria-label={t("uploadDocTitle")}' in s
+    assert 'type="file" aria-label={t("uploadDocTitle")}' in s
     assert 'aria-label={t("search")} value={query}' in s

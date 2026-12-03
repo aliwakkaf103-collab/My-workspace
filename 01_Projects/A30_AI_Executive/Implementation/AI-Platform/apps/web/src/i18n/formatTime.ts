@@ -10,11 +10,11 @@ function toDate(iso: unknown): Date | null {
 export function formatDateTime(iso: unknown, lang: Lang): string {
   const d = toDate(iso);
   if (!d) return String(iso ?? "");
-  return d.toLocaleString(lang === "ar" ? "ar" : "en", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString(lang === "ar" ? "ar-u-nu-latn" : "en", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 export function formatDate(iso: unknown, lang: Lang): string {
   const d = toDate(iso);
   if (!d) return String(iso ?? "");
-  return d.toLocaleDateString(lang === "ar" ? "ar" : "en", { year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString(lang === "ar" ? "ar-u-nu-latn" : "en", { year: "numeric", month: "short", day: "numeric" });
 }

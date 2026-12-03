@@ -19,8 +19,8 @@ describe("agentDisplayName", () => {
 
 describe("localizeNumberText", () => {
   it("converts digits and the decimal point in Arabic", () => {
-    expect(localizeNumberText("0.50", "ar")).toBe("٠٫٥٠");
-    expect(localizeNumberText(12, "ar")).toBe("١٢");
+    expect(localizeNumberText("0.50", "ar")).toBe("0.50");
+    expect(localizeNumberText(12, "ar")).toBe("12");
   });
   it("leaves English untouched and tolerates null", () => {
     expect(localizeNumberText("0.50", "en")).toBe("0.50");

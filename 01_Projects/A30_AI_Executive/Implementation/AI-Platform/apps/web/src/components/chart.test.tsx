@@ -11,7 +11,7 @@ describe("MiniBarChart accessibility", () => {
     expect(html).toContain('aria-label="Failed: 1"');
   });
   it("uses the localized value formatter in the accessible name", () => {
-    const html = renderToStaticMarkup(<MiniBarChart items={[{ label: "منجزة", value: 12 }]} formatValue={() => "١٢"} />);
-    expect(html).toContain('aria-label="منجزة: ١٢"');
+    const html = renderToStaticMarkup(<MiniBarChart items={[{ label: "منجزة", value: 12 }]} formatValue={() => "12"} />);
+    expect(html).toContain('aria-label="منجزة: 12"');
   });
 });

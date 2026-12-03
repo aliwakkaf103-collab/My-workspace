@@ -20,10 +20,10 @@ describe("relativeTime (Arabic plurals + Eastern digits)", () => {
     expect(relativeTime(minutesAgo(0), t, "ar")).toBe("هلّق");
     expect(relativeTime(minutesAgo(1), t, "ar")).toBe("منذ دقيقة");
     expect(relativeTime(minutesAgo(2), t, "ar")).toBe("منذ دقيقتين");
-    expect(relativeTime(minutesAgo(5), t, "ar")).toBe("منذ ٥ دقايق");
-    expect(relativeTime(minutesAgo(10), t, "ar")).toBe("منذ ١٠ دقايق");
-    expect(relativeTime(minutesAgo(11), t, "ar")).toBe("منذ ١١ دقيقة");
-    expect(relativeTime(minutesAgo(45), t, "ar")).toBe("منذ ٤٥ دقيقة");
+    expect(relativeTime(minutesAgo(5), t, "ar")).toBe("منذ 5 دقايق");
+    expect(relativeTime(minutesAgo(10), t, "ar")).toBe("منذ 10 دقايق");
+    expect(relativeTime(minutesAgo(11), t, "ar")).toBe("منذ 11 دقيقة");
+    expect(relativeTime(minutesAgo(45), t, "ar")).toBe("منذ 45 دقيقة");
   });
   it("renders hour forms in Arabic", () => {
     vi.useFakeTimers();
@@ -31,8 +31,8 @@ describe("relativeTime (Arabic plurals + Eastern digits)", () => {
     const t = tFor("ar");
     expect(relativeTime(minutesAgo(60), t, "ar")).toBe("منذ ساعة");
     expect(relativeTime(minutesAgo(120), t, "ar")).toBe("منذ ساعتين");
-    expect(relativeTime(minutesAgo(180), t, "ar")).toBe("منذ ٣ ساعات");
-    expect(relativeTime(minutesAgo(60 * 13), t, "ar")).toBe("منذ ١٣ ساعة");
+    expect(relativeTime(minutesAgo(180), t, "ar")).toBe("منذ 3 ساعات");
+    expect(relativeTime(minutesAgo(60 * 13), t, "ar")).toBe("منذ 13 ساعة");
   });
   it("uses Western digits and English words in English", () => {
     vi.useFakeTimers();

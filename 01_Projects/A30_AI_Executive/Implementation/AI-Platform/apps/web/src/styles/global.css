@@ -2091,3 +2091,12 @@ input[type="search"]::-webkit-search-cancel-button {
 .sidebar .nav-item {
   height: auto;
 }
+
+/* Long placeholders end in an ellipsis instead of being cut off mid-word. */
+.input::placeholder,
+.select::placeholder,
+input::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

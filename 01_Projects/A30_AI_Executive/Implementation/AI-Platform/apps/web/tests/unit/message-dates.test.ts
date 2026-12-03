@@ -30,8 +30,8 @@ describe("dayLabel", () => {
 
 describe("bubbleTime", () => {
   it("formats HH:MM in both locales and rejects invalid input", () => {
-    expect(bubbleTime("2026-12-03T09:05:00", "ar")).toBe("٠٩:٠٥");
-    expect(bubbleTime("2026-12-03T23:47:00", "ar")).toBe("٢٣:٤٧");
+    expect(bubbleTime("2026-12-03T09:05:00", "ar")).toBe("09:05");
+    expect(bubbleTime("2026-12-03T23:47:00", "ar")).toBe("23:47");
     expect(bubbleTime("2026-12-03T09:05:00", "en")).toBe("09:05");
     expect(bubbleTime("junk", "ar")).toBe("");
   });
