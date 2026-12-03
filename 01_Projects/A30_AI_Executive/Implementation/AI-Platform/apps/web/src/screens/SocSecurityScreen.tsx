@@ -18,6 +18,9 @@ export const SOC_LABEL_KEYS: Record<string, TranslationKey> = {
   active: "socStatusActive", revoked: "socStatusRevoked", open: "socStatusOpen", investigating: "socStatusInvestigating",
   contained: "socStatusContained", closed: "socStatusClosed",
   detected: "socStatusDetected", triaged: "socStatusTriaged", resolved: "socStatusResolved",
+  revoke_session: "socActionRevokeSession", block_ip: "socActionBlockIp",
+  rotate_credential: "socActionRotateCredential", isolate_workload: "socActionIsolateWorkload",
+  notify_soc: "socActionNotifySoc",
 };
 
 export function SocSecurityScreen({ assets, events, rules, incidents, onReload }: SocSecurityScreenProps) {
@@ -346,11 +349,9 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
           <select className="input" aria-label={t("socResponseActionLabel")} value={responseAction} onChange={(e) => setResponseAction(e.target.value)}>
-            <option value="revoke_session">revoke_session</option>
-            <option value="block_ip">block_ip</option>
-            <option value="rotate_credential">rotate_credential</option>
-            <option value="isolate_workload">isolate_workload</option>
-            <option value="notify_soc">notify_soc</option>
+            {["revoke_session", "block_ip", "rotate_credential", "isolate_workload", "notify_soc"].map((v) => (
+              <option key={v} value={v}>{socLabel(v)}</option>
+            ))}
           </select>
           <input className="input" aria-label={t("socResponseTarget")} value={responseTarget} onChange={(e) => setResponseTarget(e.target.value)} placeholder={t("socResponseTarget")} />
           <input className="input" aria-label={t("socResponseReason")} value={responseReason} onChange={(e) => setResponseReason(e.target.value)} placeholder={t("socResponseReason")} />
