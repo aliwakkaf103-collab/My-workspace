@@ -315,11 +315,10 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
             <input className="input" value={ruleKey} onChange={(e) => setRuleKey(e.target.value)} placeholder="rule_key" required />
             <input className="input" value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder={t("socRuleName")} required />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
-              <select className="input" value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)}>
-                <option value="low">low</option>
-                <option value="medium">medium</option>
-                <option value="high">high</option>
-                <option value="critical">critical</option>
+              <select className="input" aria-label={t("socRuleSeverity")} value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)}>
+                {["low", "medium", "high", "critical"].map((sev) => (
+                  <option key={sev} value={sev}>{socLabel(sev)}</option>
+                ))}
               </select>
               <input className="input" value={mitreTactic} onChange={(e) => setMitreTactic(e.target.value)} placeholder="Tactic" />
               <input className="input" value={mitreTechnique} onChange={(e) => setMitreTechnique(e.target.value)} placeholder="Technique" />
