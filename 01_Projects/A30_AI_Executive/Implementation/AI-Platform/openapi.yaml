@@ -1942,6 +1942,27 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/v1/conversations/{conversation_id}/read:
+    post:
+      tags:
+      - Conversations
+      summary: Mark a conversation read for the current user
+      description: Upserts the per-user read marker. GET /api/v1/conversations items carry unread_count (agent messages newer than the marker; 0 when no marker exists).
+      operationId: mark_conversation_read_api_v1_conversations__conversation_id__read_post
+      parameters:
+      - required: true
+        schema:
+          title: Conversation Id
+          type: string
+        name: conversation_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+        '404':
+          description: Conversation not found
+      security:
+      - HTTPBearer: []
   /api/v1/conversations/{conversation_id}/messages:
     get:
       tags:
