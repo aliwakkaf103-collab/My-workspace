@@ -60,12 +60,35 @@ class TestBudgetWarning(unittest.TestCase):
         if os.path.exists(TEST_DB_FILE.name):
             os.remove(TEST_DB_FILE.name)
 
-    def _spend(self, tid: str, amount: float) -> None:
+    def _spend(self, tid: str, amount: float, *, created_at: str = "2026-12-02T00:00:00Z") -> None:
         with db_session(tenant_id=tid) as conn:
             conn.execute(
                 "INSERT INTO usage_records (id, tenant_id, user_id, provider, model, tokens_in, tokens_out, cost_usd, is_actual, created_at) "
                 "VALUES (?, ?, ?, 'test', 'test-model', 1, 1, ?, 1, ?)",
-                (f"ur-{tid}-{amount}", tid, f"u-p19-{tid.split('-', 2)[2]}", amount, "2026-12-02T00:00:00Z"),
+                (f"ur-{tid}-{amount}-{created_at[:10]}", tid, f"u-p19-{tid.split('-', 2)[2]}", amount, created_at),
+            )
+
+    def _add_member(self, tid: str, suffix: str) -> str:
+        uid = f"u-p19-{suffix}"
+        with db_session() as conn:
+            now = utc_now()
+            conn.execute(
+                "INSERT INTO users (id, email, password_hash, display_name, status, created_at, updated_at) VALUES (?, ?, 'x', 'P19', 'active', ?, ?)",
+                (uid, f"p19-{suffix}@example.test", now, now),
+            )
+            conn.execute(
+                "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, created_at) VALUES (?, ?, ?, 'member', ?)",
+                (f"m-p19-{suffix}", tid, uid, now),
+            )
+        return uid
+
+    def _warning_count(self, tid: str) -> int:
+        with db_session(tenant_id=tid) as conn:
+            return int(
+                conn.execute(
+                    "SELECT COUNT(*) AS n FROM notifications WHERE tenant_id = ? AND notification_type = 'budget_warning'",
+                    (tid,),
+                ).fetchone()["n"]
             )
 
     def test_under_threshold_no_notification(self) -> None:
@@ -97,6 +120,68 @@ class TestBudgetWarning(unittest.TestCase):
         stats = run_budget_warnings(now=NOW)
         self.assertGreaterEqual(stats["tenants"], 1)
         self.assertGreaterEqual(stats["over_threshold"], 1)
+
+    def test_threshold_boundary_exact_pct_warns(self) -> None:
+        tid = self._make_tenant("edge")
+        self._spend(tid, 80.0)  # exactly 80% of 100
+        with db_session(tenant_id=tid) as conn:
+            report = check_tenant_budget(conn, tid, now=NOW)
+        self.assertEqual(report["warned"], 1)
+        self.assertAlmostEqual(report["pct"], 80.0)
+
+    def test_reset_on_new_period(self) -> None:
+        tid = self._make_tenant("reset")
+        self._spend(tid, 85.0, created_at="2026-12-02T00:00:00Z")
+        with db_session(tenant_id=tid) as conn:
+            report = check_tenant_budget(conn, tid, now=NOW)
+        self.assertEqual(report["warned"], 1)
+        # New month: December spend no longer counts toward the percentage.
+        jan = datetime(2027, 1, 15, 12, 0, tzinfo=timezone.utc)
+        with db_session(tenant_id=tid) as conn:
+            quiet = check_tenant_budget(conn, tid, now=jan)
+        self.assertEqual(quiet["warned"], 0)
+        self.assertAlmostEqual(quiet["pct"], 0.0)
+        # Crossing again in January warns again for the new period.
+        self._spend(tid, 90.0, created_at="2027-01-10T00:00:00Z")
+        with db_session(tenant_id=tid) as conn:
+            report2 = check_tenant_budget(conn, tid, now=jan)
+        self.assertEqual(report2["warned"], 1)
+        self.assertEqual(self._warning_count(tid), 2)
+
+    def test_custom_warn_threshold_pct(self) -> None:
+        tid = self._make_tenant("custom", warn_pct=50)
+        self._spend(tid, 60.0)  # 60% >= custom 50%
+        with db_session(tenant_id=tid) as conn:
+            report = check_tenant_budget(conn, tid, now=NOW)
+        self.assertEqual(report["warned"], 1)
+        self.assertEqual(report["warn_pct"], 50)
+
+    def test_no_budget_row_skips(self) -> None:
+        tid = "t-p19-nolimit"
+        with db_session() as conn:
+            now = utc_now()
+            conn.execute("INSERT INTO tenants (id, name, slug, status, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?)", (tid, "nolimit", "nolimit", now, now))
+        with db_session(tenant_id=tid) as conn:
+            report = check_tenant_budget(conn, tid, now=NOW)
+        self.assertEqual(report.get("skipped"), "no_limit")
+
+    def test_multi_member_fanout_one_each(self) -> None:
+        tid = self._make_tenant("multi")
+        second = self._add_member(tid, "multi2")
+        self._spend(tid, 85.0)
+        with db_session(tenant_id=tid) as conn:
+            report = check_tenant_budget(conn, tid, now=NOW)
+            self.assertEqual(report["warned"], 2)
+            # Repeat run: no duplicates for either member.
+            report2 = check_tenant_budget(conn, tid, now=NOW)
+            self.assertEqual(report2["warned"], 0)
+            rows = conn.execute(
+                "SELECT user_id, COUNT(*) AS n FROM notifications WHERE tenant_id = ? AND notification_type = 'budget_warning' GROUP BY user_id",
+                (tid,),
+            ).fetchall()
+        self.assertEqual(sorted(str(r["user_id"]) for r in rows), sorted([f"u-p19-multi", second]))
+        for r in rows:
+            self.assertEqual(int(r["n"]), 1)
 
 
 if __name__ == "__main__":
