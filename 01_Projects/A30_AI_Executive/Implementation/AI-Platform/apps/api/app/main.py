@@ -3621,6 +3621,8 @@ def create_document(request: Request, body: DocumentCreateRequest, ctx: TenantCo
     doc_id = str(uuid4())
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
+        if body.project_id and not conn.execute("SELECT 1 FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone():
+            raise ApiError(404, "NOT_FOUND", "Project not found")
         conn.execute(
             """
             INSERT INTO documents (id, tenant_id, project_id, owner_id, filename, storage_key, mime_type, size_bytes, checksum, status, created_at, updated_at)
