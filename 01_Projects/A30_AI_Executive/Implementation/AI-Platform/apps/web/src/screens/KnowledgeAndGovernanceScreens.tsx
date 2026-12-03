@@ -60,7 +60,7 @@ export function MemoryScreen({
       {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
       <Card title={t("navMemory")}>
       <form onSubmit={guardedSubmit("kg:handleSave:1", handleSave)} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-        <input className="input" style={{ flex: "1 1 160px" }} value={subject} disabled={!projectId} onChange={(e) => setSubject(e.target.value)} placeholder={t("memorySubjectPlaceholder")} />
+        <input className="input" aria-label={t("memorySubjectPlaceholder")} style={{ flex: "1 1 160px" }} value={subject} disabled={!projectId} onChange={(e) => setSubject(e.target.value)} placeholder={t("memorySubjectPlaceholder")} />
         <select className="select" style={{ flex: "0 0 150px" }} value={category} disabled={!projectId} onChange={(e) => setCategory(e.target.value)}>
           <option value="fact">{t("memoryCatFact")}</option>
           <option value="preference">{t("memoryCatPreference")}</option>
@@ -68,11 +68,11 @@ export function MemoryScreen({
           <option value="instruction">{t("memoryCatInstruction")}</option>
           <option value="reference">{t("memoryCatReference")}</option>
         </select>
-        <input className="input" style={{ flex: "2 1 240px" }} value={content} disabled={!projectId} onChange={(e) => setContent(e.target.value)} placeholder={t("memoryContentPlaceholder")} />
+        <input className="input" aria-label={t("memoryContentPlaceholder")} style={{ flex: "2 1 240px" }} value={content} disabled={!projectId} onChange={(e) => setContent(e.target.value)} placeholder={t("memoryContentPlaceholder")} />
         <Button type="submit" disabled={!projectId}>{t("save")}</Button>
       </form>
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10, flexWrap: "wrap" }}>
-        <input className="input" style={{ flex: "1 1 200px" }} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("memorySearchPlaceholder")} />
+        <input className="input" aria-label={t("memorySearchPlaceholder")} style={{ flex: "1 1 200px" }} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("memorySearchPlaceholder")} />
         <Badge>{memories.filter((m) => m.status === "candidate").length} {t("memoryCandidatesCount")}</Badge>
         <Badge>{memories.filter((m) => m.status !== "candidate").length} {t("memoryActiveCount")}</Badge>
       </div>
@@ -80,8 +80,8 @@ export function MemoryScreen({
         .filter((m) => { const f = filter.trim().toLowerCase(); return !f || String(m.subject).toLowerCase().includes(f) || String(m.content).toLowerCase().includes(f); })
         .sort((a, b) => (a.status === "candidate" ? 0 : 1) - (b.status === "candidate" ? 0 : 1))
         .map((m) => (
-        <div key={String(m.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
-          <div>
+        <div key={String(m.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
+          <div style={{ flex: "1 1 200px", minWidth: 0, overflowWrap: "anywhere" }}>
             <strong dir="auto">{String(m.subject)}</strong>{" "}
             <Badge>{String(m.category || m.memory_type)}</Badge>{" "}
             <Badge>{m.status === "candidate" ? t("memoryPendingApproval") : t("memoryActiveLabel")}</Badge>
@@ -89,7 +89,7 @@ export function MemoryScreen({
             {(() => { const prov = m.provenance as Record<string, unknown> | undefined; const cur = prov?.auto_curation as Record<string, unknown> | undefined; return cur ? <span title={cur.reason ? `${t("memoryCurationReason")}: ${String(cur.reason)}` : undefined}><Badge>{t("memoryAutoCurated")}: {String(cur.decision)}</Badge></span> : null; })()}
             <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{String(m.content)}</div>
           </div>
-          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {m.status === "candidate" && (
               <>
                 <Button onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "active" }) }); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{t("approve")}</Button>
