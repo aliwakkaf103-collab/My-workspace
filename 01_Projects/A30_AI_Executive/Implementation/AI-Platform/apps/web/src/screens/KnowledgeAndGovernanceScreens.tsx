@@ -379,7 +379,7 @@ export function BudgetsUsageScreen({
         </form>
         <div className="table-wrap" hidden={usage.length === 0}>
           <table className="data-table">
-            <thead><tr><th>{t("usagePurpose")}</th><th>Model</th><th>Tokens In/Out</th><th>Cost (USD)</th></tr></thead>
+            <thead><tr><th>{t("usagePurpose")}</th><th>{t("usageColModel")}</th><th>{t("usageColTokens")}</th><th>{t("usageColCost")}</th></tr></thead>
             <tbody>
               {usage.map((u) => (
                 <tr key={String(u.id)}>
@@ -387,9 +387,9 @@ export function BudgetsUsageScreen({
                     <strong>{purposeLabel(String(u.purpose || "task_run"))}</strong>
                     {String(u.purpose || "task_run") === "task_run" && u.agent_key ? <span className="usage-sub"> · {String(u.agent_key)}</span> : null}
                   </td>
-                  <td data-label="Model"><bdi dir="ltr">{String(u.provider)} / {String(u.model)}</bdi></td>
-                  <td data-label="Tokens"><bdi dir="ltr">{String(u.tokens_in)} / {String(u.tokens_out)}</bdi></td>
-                  <td data-label="Cost"><bdi dir="ltr">${String(u.cost_usd)}</bdi></td>
+                  <td data-label={t("usageColModel")}><bdi dir="ltr">{String(u.provider)} / {String(u.model)}</bdi></td>
+                  <td data-label={t("usageColTokens")}><bdi dir="ltr">{String(u.tokens_in)} / {String(u.tokens_out)}</bdi></td>
+                  <td data-label={t("usageColCost")}><bdi dir="ltr">${String(u.cost_usd)}</bdi></td>
                 </tr>
               ))}
             </tbody>
