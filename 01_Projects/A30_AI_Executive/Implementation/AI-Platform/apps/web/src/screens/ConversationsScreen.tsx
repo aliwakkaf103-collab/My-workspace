@@ -268,6 +268,7 @@ export function ConversationsScreen({
   const [searching, setSearching] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [unreadDividerId, setUnreadDividerId] = useState<string | null>(null);
+  const unreadJumpDoneRef = useRef(false);
   const [msgMenuFor, setMsgMenuFor] = useState<string | null>(null);
   const [transcriptCopied, setTranscriptCopied] = useState(false);
   const [expandedMsgs, setExpandedMsgs] = useState<Set<string>>(new Set());
@@ -483,6 +484,7 @@ export function ConversationsScreen({
       setMessages(loaded);
       // Mark where the unread run starts (only when it begins inside the loaded window).
       setUnreadDividerId(unread > 0 && unread < loaded.length ? String(loaded[loaded.length - unread].id) : null);
+      unreadJumpDoneRef.current = false;
       setMessagesError(false);
       focusComposer();
       void markRead(id, unread > 0);
@@ -555,6 +557,25 @@ export function ConversationsScreen({
       box.scrollTop = 0; // match is beyond the loaded window: land on the conversation top
       return;
     }
+    if (unreadDividerId && !unreadJumpDoneRef.current) {
+      const el = box.querySelector(".conv-unread-divider");
+      if (el) {
+        // Land on the unread divider instead of the latest message, once per open.
+        // Same first-frame clamp as the search jump: retry across frames.
+        unreadJumpDoneRef.current = true;
+        forceScrollRef.current = false;
+        let frames = 0;
+        const jump = () => {
+          (el as HTMLElement).scrollIntoView({ block: "start" });
+          const r = (el as HTMLElement).getBoundingClientRect();
+          const b = box.getBoundingClientRect();
+          frames += 1;
+          if (Math.abs(r.top - b.top) > 24 && frames < 8) requestAnimationFrame(jump);
+        };
+        requestAnimationFrame(jump);
+        return;
+      }
+    }
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
     if (forceScrollRef.current || nearBottom) {
       box.scrollTop = box.scrollHeight;
@@ -563,7 +584,7 @@ export function ConversationsScreen({
       setNewBelow(true);
     }
     forceScrollRef.current = false;
-  }, [messages, highlightId, view]);
+  }, [messages, highlightId, unreadDividerId, view]);
 
   function handleMessagesScroll() {
     const box = messagesRef.current;
