@@ -149,9 +149,19 @@ class AgentDefinitionCreateRequest(BaseModel):
     key: str = Field(min_length=2, max_length=64)
     name: str = Field(min_length=1, max_length=200)
     profile: dict[str, Any] = Field(default_factory=dict)
-    capabilities: list[str] = Field(default_factory=list)
+    capabilities: list[str] = Field(default_factory=list, max_length=50)
     policies: dict[str, Any] = Field(default_factory=dict)
     max_autonomy_level: int = Field(default=2, ge=1, le=5)
+
+    @field_validator("profile", "policies")
+    @classmethod
+    def _dict_size_bounded(cls, v: dict[str, Any]) -> dict[str, Any]:
+        # Stored verbatim as JSON on the definition row; keep each under 64 KB.
+        import json as _json
+
+        if len(_json.dumps(v, ensure_ascii=False, default=str)) > 65536:
+            raise ValueError("payload too large (max 64 KB serialized)")
+        return v
 
 
 class AgentDefinitionApproveRequest(BaseModel):
