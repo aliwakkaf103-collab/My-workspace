@@ -151,6 +151,8 @@ from app.services.google_signin import (
 )
 from providers.oauth import OAUTH_PROVIDERS, generate_pkce_pair, get_oauth_adapter
 from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest_security_event
+from app.skill_versions import register as register_skill_versions, snapshot_skill
+from worker.skill_foundry import coded_errors
 from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
 from providers.tool_gateway import ProductionToolGateway
 from worker.agents import AGENT_CATALOG
@@ -3888,7 +3890,7 @@ def create_skill(request: Request, body: SkillCreateRequest, ctx: TenantContext 
     if body.manifest:
         errs = validate_skill_manifest(body.manifest)
         if errs:
-            raise ApiError(400, "VALIDATION_ERROR", "; ".join(errs))
+            raise ApiError(400, "VALIDATION_ERROR", "; ".join(errs), {"errors": coded_errors(errs)})
     skill_id = str(uuid4())
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
@@ -4427,7 +4429,7 @@ def update_skill(
     if body.manifest is not None:
         errs = validate_skill_manifest(body.manifest)
         if errs:
-            raise ApiError(400, "VALIDATION_ERROR", "; ".join(errs))
+            raise ApiError(400, "VALIDATION_ERROR", "; ".join(errs), {"errors": coded_errors(errs)})
 
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
@@ -4517,7 +4519,7 @@ def test_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(req
             (new_status, json.dumps(report, ensure_ascii=False), utc_now(), skill_id, ctx.tenant_id),
         )
     if not report["passed"]:
-        raise ApiError(400, "VALIDATION_ERROR", "; ".join(report["errors"]))
+        raise ApiError(400, "VALIDATION_ERROR", "; ".join(report["errors"]), {"errors": coded_errors(report["errors"])})
     return ok_response(request, {"id": skill_id, "approval_status": new_status, "report": report})
 
 
@@ -4531,6 +4533,7 @@ def publish_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(
             raise ApiError(404, "NOT_FOUND", "Skill not found")
         if row["approval_status"] not in {"tested", "approved"}:
             raise ApiError(409, "CONFLICT", "Skill must pass sandbox testing before publishing")
+        version_no = snapshot_skill(conn, tenant_id=ctx.tenant_id, user_id=ctx.user_id, row=row, note="publish")
         conn.execute(
             "UPDATE skills SET approval_status = 'published', approved_by = ?, approved_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
             (ctx.user_id, now, now, skill_id, ctx.tenant_id),
@@ -4544,8 +4547,9 @@ def publish_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(
             resource_type="skill",
             resource_id=skill_id,
             outcome="success",
+            metadata={"version_no": version_no},
         )
-    return ok_response(request, {"id": skill_id, "approval_status": "published", "approved_at": now})
+    return ok_response(request, {"id": skill_id, "approval_status": "published", "approved_at": now, "version_no": version_no})
 
 
 @app.post("/api/v1/skills/{skill_id}/execute", summary="Execute published skill inside isolated sandbox", tags=["Skills"])
@@ -4629,6 +4633,9 @@ def list_skill_runs(request: Request, skill_id: str, ctx: TenantContext = Depend
             ).fetchall()
         ]
     return ok_response(request, {"items": rows})
+
+
+register_skill_versions(app)
 
 
 @app.get("/api/v1/integrations/providers", summary="List supported OAuth 2.0 providers and allowed scopes", tags=["Integrations"])
