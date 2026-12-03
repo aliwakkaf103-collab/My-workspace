@@ -2336,6 +2336,18 @@ body[data-drawer-open] .pwa-install-banner {
   margin-top: 8px;
 }
 
+/* W17: offline / unsent indicator above the composer (additive; W09 below stays last). */
+.queue-indicator {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.queue-offline { background: var(--tint-danger); }
+.queue-online { background: var(--tint-info); }
+
 /* Polish 3: task tree gets the full row width instead of a narrow column. */
 .task-tree {
   display: block;

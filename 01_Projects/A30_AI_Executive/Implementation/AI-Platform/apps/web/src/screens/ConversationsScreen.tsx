@@ -5,6 +5,8 @@ import { findMarks } from "./searchMarks";
 import { apiFetch, apiFetchBlob, ApiClientError, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { FailedSendActions } from "./FailedSendActions";
+import { OfflineQueue } from "../components/OfflineQueue";
+import { useOnline } from "../pwa/useOnline";
 import { scrollTopAfterPrepend, scrolledUpMoreThanScreen, type ScrollSnapshot } from "./chatScroll";
 import { Badge, Button, ConfirmDialog, EmptyState, SkeletonList, StateBanner } from "../components/ui";
 import { IconCaret, IconChat, IconClose } from "../components/icons";
@@ -344,6 +346,7 @@ export function ConversationsScreen({
   const [expandedMsgs, setExpandedMsgs] = useState<Set<string>>(new Set());
   const [fullTimeMsgs, setFullTimeMsgs] = useState<Set<string>>(new Set());
   const [failedSend, setFailedSend] = useState<{ text: string; attachments: Record<string, unknown>[] } | null>(null);
+  const online = useOnline();
   const [draftsVersion, setDraftsVersion] = useState(0);
   const [chatSearchOpen, setChatSearchOpen] = useState(false);
   const [chatQuery, setChatQuery] = useState("");
@@ -1310,6 +1313,7 @@ export function ConversationsScreen({
               {newBelow ? t("newMessagesBelow") : t("scrollToLatest")} ↓
             </button>
           )}
+          <OfflineQueue online={online} waiting={failedSend ? 1 : 0} />
           <AttachmentChips items={pendingAtts} onRemove={removePending} onRetry={retryPending} />
           <form onSubmit={guardedSubmit("conv:handleSend:2", handleSend)} className="conv-composer">
             <AttachButton disabled={!projectId || sending} onFiles={addAttachmentFiles} />
