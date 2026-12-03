@@ -8684,6 +8684,11 @@ paths:
       tags:
       - Contacts
       summary: Import contacts from CSV text (bounded)
+  /api/v1/memory/import:
+    post:
+      tags:
+      - Memory
+      summary: Import memory items from Markdown (bounded, noise-filtered)
       requestBody:
         required: true
         content:
@@ -9112,6 +9117,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+              required:
+              - markdown
+              properties:
+                markdown:
+                  type: string
+                  maxLength: 10000
+      responses:
+        '201':
+          description: Candidate memory items created (pending approval)
+        '422':
+          description: Invalid payload
 components:
   schemas:
     AgentDefinitionApproveRequest:
