@@ -9,6 +9,10 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
+import android.util.Log
+import android.webkit.ConsoleMessage
+import android.webkit.SslErrorHandler
+import android.net.http.SslError
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -96,9 +100,16 @@ object WebHost {
         cm.setAcceptThirdPartyCookies(web, true)
         web.addJavascriptInterface(bridge, BRIDGE)
         web.setDownloadListener { url, ua, cd, mime, _ -> cb.download(url, ua, cd, mime) }
+        runCatching { Log.w("A30Web", "webview=" + WebView.getCurrentWebViewPackage()?.let { it.packageName + " " + it.versionName } + " sdk=" + Build.VERSION.SDK_INT) }
         web.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                if (newProgress % 10 == 0) Log.w("A30Web", "progress=$newProgress")
                 cb.onLoading(newProgress < 100, newProgress)
+            }
+
+            override fun onConsoleMessage(m: ConsoleMessage?): Boolean {
+                Log.w("A30Web", "console " + m?.messageLevel() + " " + m?.sourceId()?.takeLast(40) + ":" + m?.lineNumber() + " " + m?.message()?.take(200))
+                return super.onConsoleMessage(m)
             }
 
             override fun onShowFileChooser(w: WebView?, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean =
@@ -119,18 +130,30 @@ object WebHost {
                 cb.onLoading(true, 0)
             }
 
+            override fun onPageCommitVisible(view: WebView?, url: String?) {
+                Log.w("A30Web", "commitVisible url=$url")
+            }
+
+            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                Log.w("A30Web", "ssl error " + error?.primaryError + " " + error?.url)
+                handler?.cancel()
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
+                Log.w("A30Web", "pageFinished url=$url title=" + view?.title + " progress=" + view?.progress)
                 CookieManager.getInstance().flush()
                 cb.onLoading(false, 100)
             }
 
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                Log.w("A30Web", "recvError main=" + request?.isForMainFrame + " " + request?.url?.toString()?.takeLast(80) + " " + error?.errorCode + " " + error?.description)
                 if (request?.isForMainFrame == true) {
                     cb.onError("${error?.description ?: "Network error"} (${error?.errorCode ?: 0})")
                 }
             }
 
             override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?) {
+                Log.w("A30Web", "http " + errorResponse?.statusCode + " " + request?.url?.toString()?.takeLast(80))
                 if (request?.isForMainFrame == true && (errorResponse?.statusCode ?: 0) >= 500) {
                     cb.onError("Server error (HTTP ${errorResponse?.statusCode})")
                 }
