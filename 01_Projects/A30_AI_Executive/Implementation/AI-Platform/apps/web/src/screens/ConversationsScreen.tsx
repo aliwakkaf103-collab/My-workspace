@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { isEscapeDismiss, isPlainEnterSubmit } from "../components/keys";
+import { findMarks } from "./searchMarks";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, ConfirmDialog, StateBanner } from "../components/ui";
@@ -33,20 +34,6 @@ type SearchHit = {
   message_id: string | null;
   title_match: boolean;
 };
-
-// All case-insensitive occurrences of query in text, as [start, end) pairs for Highlighted.
-function findMarks(text: string, query: string): number[][] {
-  if (!query) return [];
-  const marks: number[][] = [];
-  const hay = text.toLowerCase();
-  const needle = query.toLowerCase();
-  let idx = hay.indexOf(needle);
-  while (idx !== -1 && marks.length < 100) {
-    marks.push([idx, idx + needle.length]);
-    idx = hay.indexOf(needle, idx + needle.length);
-  }
-  return marks;
-}
 
 // Auto-link bare http(s) URLs in bubble text; trailing punctuation stays outside the link.
 const URL_RE = /https?:\/\/[^\s<>()«»"']+/g;
