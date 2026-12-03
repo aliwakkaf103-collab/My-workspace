@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { apiFetch, friendlyError } from "../api/client";
 import { Badge, Button } from "../components/ui";
+import { statusLabel } from "../i18n/statusLabel";
 import { useI18n } from "../i18n/I18nContext";
 
 /**
@@ -51,7 +52,7 @@ export function IntegrationsPanel({
           <div key={id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: 8, gap: 8 }}>
             <span>
               <Badge>{String(i.provider)}</Badge> {String(i.name)}
-              {i.status ? <Badge>{String(i.status)}</Badge> : null}
+              {i.status ? <Badge>{statusLabel(t, i.status)}</Badge> : null}
             </span>
             <span style={{ display: "flex", gap: 6 }}>
               <Button variant="secondary" disabled={busyId === id} onClick={() => void act(id, "revoke")}>
