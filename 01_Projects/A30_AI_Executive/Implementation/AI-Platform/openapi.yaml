@@ -2097,6 +2097,131 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
       security:
       - HTTPBearer: []
+  /api/v1/device-commands/allowlist:
+    get:
+      tags:
+      - Devices
+      summary: List allowlisted device command kinds
+      operationId: list_command_allowlist_api_v1_device_commands_allowlist_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: x-correlation-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Correlation-Id
+      - name: x-trace-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Trace-Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/device-commands/{command_id}/decision:
+    post:
+      tags:
+      - Devices
+      summary: Approve or reject an approval-gated command
+      description: 'Op 14: the explicit web-UI approval. Approving moves the command to ''queued''
+
+        with a fresh pickup timeout so the device can fetch it; rejecting closes it.'
+      operationId: decide_command_api_v1_device_commands__command_id__decision_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: command_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Command Id
+      - name: x-correlation-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Correlation-Id
+      - name: x-trace-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Trace-Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommandDecisionRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Internal Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/devices:
     get:
       tags:
@@ -6768,6 +6893,12 @@ components:
           additionalProperties: true
           type: object
           title: Payload
+        timeout_seconds:
+          default: 120
+          maximum: 3600
+          minimum: 10
+          title: Timeout Seconds
+          type: integer
       type: object
       required:
       - kind
@@ -6786,6 +6917,22 @@ components:
       required:
       - status
       title: CommandResultRequest
+    CommandDecisionRequest:
+      properties:
+        decision:
+          type: string
+          pattern: ^(approved|rejected)$
+          title: Decision
+        reason:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Reason
+      type: object
+      required:
+      - decision
+      - reason
+      title: CommandDecisionRequest
     DeviceEnrollRequest:
       title: DeviceEnrollRequest
       required:
