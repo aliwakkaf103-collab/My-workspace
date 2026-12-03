@@ -88,12 +88,12 @@ export function SubscriberAgentsList() {
           <tbody>
             {items.map((item) => (
               <tr key={String(item.id)}>
-                <td dir="ltr" style={{ fontFamily: "monospace", fontSize: 12 }}>{String(item.id || "").slice(0, 8)}</td>
-                <td>
+                <td data-label={t("subAgentsColId")} dir="ltr" style={{ fontFamily: "monospace", fontSize: 12 }}>{String(item.id || "").slice(0, 8)}</td>
+                <td data-label={t("subAgentsColState")}>
                   <Badge tone={stateTone(String(item.state || ""))}>{SUB_AGENT_STATE_KEYS[String(item.state || "")] ? t(SUB_AGENT_STATE_KEYS[String(item.state || "")]) : String(item.state || "")}</Badge>
                 </td>
-                <td>{SUB_AUTONOMY_KEYS[String(item.autonomy_level ?? "")] ? t(SUB_AUTONOMY_KEYS[String(item.autonomy_level ?? "")]) : String(item.autonomy_level ?? "")}</td>
-<td dir="ltr">{item.last_heartbeat_at ? formatDateTime(item.last_heartbeat_at, lang) : t("subAgentsNoHeartbeat")}</td>
+                <td data-label={t("subAgentsColAutonomy")}>{SUB_AUTONOMY_KEYS[String(item.autonomy_level ?? "")] ? t(SUB_AUTONOMY_KEYS[String(item.autonomy_level ?? "")]) : String(item.autonomy_level ?? "")}</td>
+<td data-label={t("subAgentsColHeartbeat")} dir="ltr">{item.last_heartbeat_at ? formatDateTime(item.last_heartbeat_at, lang) : t("subAgentsNoHeartbeat")}</td>
               </tr>
             ))}
           </tbody>

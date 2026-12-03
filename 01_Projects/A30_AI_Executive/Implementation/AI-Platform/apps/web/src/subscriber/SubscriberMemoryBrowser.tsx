@@ -96,15 +96,15 @@ export function SubscriberMemoryBrowser() {
           <tbody>
             {items.map((item) => (
               <tr key={String(item.id)}>
-                <td dir="auto">{String(item.subject || "")}</td>
-                <td>{String(item.memory_type || "")}</td>
-                <td style={{ maxWidth: 360, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <td data-label={t("subMemoryColSubject")} dir="auto">{String(item.subject || "")}</td>
+                <td data-label={t("subMemoryColType")}>{String(item.memory_type || "")}</td>
+                <td data-label={t("subMemoryColContent")} style={{ maxWidth: 360, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {String(item.content || "")}
                 </td>
-                <td>
+                <td data-label={t("subMemoryColStatus")}>
                   <Badge tone={String(item.status) === "active" ? "success" : "neutral"}>{statusLabel(t, item.status || "")}</Badge>
                 </td>
-                <td>{typeof item.confidence === "number" ? item.confidence.toFixed(2) : String(item.confidence ?? "")}</td>
+                <td data-label={t("subMemoryColConfidence")}>{typeof item.confidence === "number" ? item.confidence.toFixed(2) : String(item.confidence ?? "")}</td>
               </tr>
             ))}
           </tbody>
