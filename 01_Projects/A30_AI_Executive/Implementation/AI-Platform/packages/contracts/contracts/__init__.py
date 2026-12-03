@@ -227,7 +227,7 @@ class TaskCreateRequest(BaseModel):
         except ValueError:
             raise ValueError("deadline_at must be an ISO 8601 timestamp")
         return v
-    budget_max_usd: float = Field(default=5.0, gt=0)
+    budget_max_usd: float = Field(default=5.0, gt=0, le=10_000)
 
     @field_validator("dependencies")
     @classmethod
@@ -388,7 +388,7 @@ class PlanExecuteRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=4000)
     autonomy_level: int = Field(default=2, ge=1, le=5)
     auto_create_task: bool = True
-    budget_max_usd: float = Field(default=5.0, gt=0)
+    budget_max_usd: float = Field(default=5.0, gt=0, le=10_000)
 
 
 class MemoryItemUpdateRequest(BaseModel):
