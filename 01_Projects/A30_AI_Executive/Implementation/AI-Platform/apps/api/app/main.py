@@ -1601,8 +1601,10 @@ def update_contact(request: Request, contact_id: str, body: ContactUpdateRequest
         email = _clean_contact_email(body.email) if body.email is not None else row["email"]
         phone = body.phone if body.phone is not None else row["phone"]
         notes = body.notes if body.notes is not None else row["notes"]
-        conn.execute("UPDATE contacts SET name = ?, email = ?, phone = ?, notes = ?, updated_at = ? WHERE id = ?", (name, email, phone, notes, utc_now(), contact_id))
-    return ok_response(request, {"id": contact_id, "name": name, "email": email, "phone": phone, "notes": notes})
+        now = utc_now()
+        conn.execute("UPDATE contacts SET name = ?, email = ?, phone = ?, notes = ?, updated_at = ? WHERE id = ?", (name, email, phone, notes, now, contact_id))
+        created_at = str(row["created_at"])
+    return ok_response(request, {"id": contact_id, "name": name, "email": email, "phone": phone, "notes": notes, "created_at": created_at, "updated_at": now})
 
 
 @app.delete("/api/v1/contacts/{contact_id}", summary="Delete a contact", tags=["Contacts"])
