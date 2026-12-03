@@ -3301,9 +3301,9 @@ def post_message(
 @app.get("/api/v1/memory/search", summary="Search memory items", tags=["Memory"])
 def search_memory(
     request: Request,
-    subject: str | None = None,
-    query: str | None = None,
-    types: str | None = None,
+    subject: str | None = Query(default=None, max_length=200),
+    query: str | None = Query(default=None, max_length=500),
+    types: str | None = Query(default=None, max_length=200),
     limit: int = Query(default=25, ge=1, le=100),
     ctx: TenantContext = Depends(require_perm("memory:read")),
 ):
