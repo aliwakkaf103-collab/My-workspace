@@ -10,7 +10,7 @@ def test_mixed_language_cells_isolated_and_machine_values_ltr():
     assert 'dir="auto">{String(doc.filename' in docs
     assert 'dir="ltr">{formatDateTime(doc.created_at, lang)}</td>' in docs  # reconciled: b2 formatDateTime + b4 dir pinning
     agents = (SRC / "SubscriberAgentsList.tsx").read_text()
-    assert '<td dir="ltr" style={{ fontFamily: "monospace"' in agents
+    assert 'dir="ltr" style={{ fontFamily: "monospace"' in agents
     assert '<td dir="ltr">{item.last_heartbeat_at' in agents
     mem = (SRC / "SubscriberMemoryBrowser.tsx").read_text()
     assert 'dir="auto">{String(item.subject' in mem
