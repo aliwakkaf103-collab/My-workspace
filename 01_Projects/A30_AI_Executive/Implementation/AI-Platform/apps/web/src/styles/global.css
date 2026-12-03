@@ -1537,3 +1537,73 @@ form[data-busy] button[type="submit"] {
   border-color: var(--accent, #1d4ed8);
   color: #fff;
 }
+
+/* Message actions: copy / retry-failed menu on bubbles */
+.msg {
+  position: relative;
+}
+.msg-actions-wrap {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+}
+.msg-actions-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.msg:hover .msg-actions-btn,
+.msg:focus-within .msg-actions-btn,
+.msg-actions-btn[aria-expanded="true"] {
+  opacity: 0.75;
+}
+@media (pointer: coarse) {
+  .msg-actions-btn {
+    opacity: 0.45;
+  }
+}
+.msg-actions-menu {
+  position: absolute;
+  top: 28px;
+  inset-inline-end: 0;
+  z-index: 20;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, #d8dbe2);
+  background: var(--card, #fff);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+}
+.msg-actions-menu [role="menuitem"] {
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+.msg-actions-menu [role="menuitem"]:hover {
+  background: var(--tint, #eef2ff);
+}
+.msg-actions-menu [role="menuitem"].danger {
+  color: var(--danger, #c0392b);
+}
+.msg-failed {
+  border-color: var(--danger, #c0392b);
+  opacity: 0.8;
+}
