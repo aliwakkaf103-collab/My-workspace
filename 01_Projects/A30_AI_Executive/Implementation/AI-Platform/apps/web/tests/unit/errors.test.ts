@@ -48,3 +48,42 @@ describe("error copy", () => {
     expect(friendlyError(new ApiClientError("A", "نص", 400))).toBe("نص");
   });
 });
+
+describe("embedding-quota 502 (UPSTREAM_ERROR)", () => {
+  function stubLang(lang: "ar" | "en") {
+    const store = new Map(Object.entries({ ai_pref_lang: lang }));
+    vi.stubGlobal("document", { cookie: "" });
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+        setItem: (k: string, v: string) => void store.set(k, String(v)),
+        removeItem: (k: string) => void store.delete(k),
+        clear: () => store.clear(),
+      },
+    });
+  }
+  const QUOTA_BODY = JSON.stringify({
+    error: {
+      code: "UPSTREAM_ERROR",
+      message: "Embedding service error: Gemini embeddings request failed (HTTP 429): Quota exceeded for metric: embed_requests_per_model_per_day",
+    },
+  });
+
+  it("shows friendly retryable Arabic, never the provider detail", async () => {
+    stubLang("ar");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(QUOTA_BODY, { status: 502 })));
+    const err = await apiFetch("/memory/items", { method: "POST" }).catch((e) => e);
+    expect(err.code).toBe("UPSTREAM_ERROR");
+    expect(err.message).toMatch(AR);
+    expect(err.message).not.toMatch(/Embedding|Gemini|Quota|429/);
+  });
+
+  it("shows friendly English instead of the raw provider blob", async () => {
+    stubLang("en");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(QUOTA_BODY, { status: 502 })));
+    const err = await apiFetch("/memory/items", { method: "POST" }).catch((e) => e);
+    expect(err.code).toBe("UPSTREAM_ERROR");
+    expect(err.message).not.toMatch(/Embedding|Gemini|Quota|429/);
+    expect(err.message.length).toBeGreaterThan(0);
+  });
+});
