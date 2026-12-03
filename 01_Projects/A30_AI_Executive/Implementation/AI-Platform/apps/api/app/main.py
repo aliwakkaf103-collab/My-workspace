@@ -165,6 +165,7 @@ from app.services.agent_presets import PresetCloneRequest, list_presets, preset_
 from app.services.plan_subtasks import create_subtasks_from_plan
 from app.services.planner import build_execution_plan
 from app.services.task_tree import register_task_tree_routes
+from app.services.task_review import register_task_review_routes
 from providers.embeddings import EmbeddingProviderError, cosine_similarity, get_embedding_provider
 from providers.llm import LLMMessage
 from providers.router import ModelRouter
@@ -201,6 +202,7 @@ app = FastAPI(
 )
 app.openapi = lambda: build_openapi_schema(app)  # type: ignore[method-assign]
 register_task_tree_routes(app)
+register_task_review_routes(app)
 register_skill_foundry(app)
 
 if posthog_client is not None and PosthogASGIMiddleware is not None:
