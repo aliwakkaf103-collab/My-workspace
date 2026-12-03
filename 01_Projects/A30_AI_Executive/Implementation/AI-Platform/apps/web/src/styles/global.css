@@ -2212,6 +2212,14 @@ body[data-drawer-open] .pwa-install-banner {
 }
 .review-pass { color: #1b6e3c; }
 .review-fail { color: #a32020; }
+/* Foundry from chat: make-this-a-skill row under the chat header */
+.conv-skill-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
 
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */

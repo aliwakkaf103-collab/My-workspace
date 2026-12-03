@@ -15,6 +15,7 @@ import { AttachButton } from "../attachments/AttachButton";
 import { AttachmentChips } from "../attachments/AttachmentChips";
 import { MessageAttachments } from "../attachments/MessageAttachments";
 import { scrollBehavior } from "../motion";
+import { FromChatDraft, setPendingDraft } from "../foundry/pendingDraft";
 import {
   buildMessageAttachments,
   classifyFile,
@@ -258,6 +259,7 @@ export function ConversationsScreen({
   openRequest,
   onActiveChat,
   onNewChatRequest,
+  onMakeSkill,
 }: {
   projectId: string;
   conversations: Row[];
@@ -268,6 +270,7 @@ export function ConversationsScreen({
   openRequest?: { id: string; key: number } | null;
   onActiveChat?: (id: string) => void;
   onNewChatRequest?: () => void;
+  onMakeSkill?: () => void;
 }) {
   const { t, lang } = useI18n();
   const [view, setView] = useState<"chat" | "list">(startView);
@@ -294,6 +297,21 @@ export function ConversationsScreen({
   const [voiceAutoplayId, setVoiceAutoplayId] = useState<string | null>(null);
   const voiceDraftRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const [skillBusy, setSkillBusy] = useState(false);
+  async function makeSkill() {
+    if (!selectedId || skillBusy) return;
+    setSkillBusy(true);
+    setError(null);
+    try {
+      const d = await apiFetch<FromChatDraft>("/skills/from-conversation", { method: "POST", body: JSON.stringify({ conversation_id: selectedId }) });
+      setPendingDraft(d);
+      onMakeSkill?.();
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setSkillBusy(false);
+    }
+  }
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
   const rowPressRef = useRef<number | null>(null);
@@ -1117,6 +1135,13 @@ export function ConversationsScreen({
               </>
             )}
           </div>
+          {selectedId && messages.length > 0 && onMakeSkill && (
+            <div className="conv-skill-row">
+              <Button type="button" variant="secondary" className="btn btn-secondary btn-mini" disabled={skillBusy} onClick={() => void makeSkill()}>
+                {skillBusy ? t("makeSkillBusy") : t("makeSkill")}
+              </Button>
+            </div>
+          )}
           {chatSearchOpen && (
             <div className="conv-chat-search">
               <input
