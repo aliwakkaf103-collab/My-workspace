@@ -21,6 +21,7 @@ import { qaItems, qaMode } from "./qaPreview";
 import { SCREEN_TITLE_KEY, documentTitleFor } from "./screenTitle";
 import { purgeDrafts, setDraftScope } from "./drafts";
 import { SW_UPDATE_EVENT } from "./pwa/registerServiceWorker";
+import { Wave8Extras, Wave8Global, Wave8Top } from "./wave8/Wave8";
 
 // Old builds stored drafts under unscoped keys shared by every account on this
 // browser. Drop them once at startup and never adopt them into any account.
@@ -403,6 +404,7 @@ function DashboardApp() {
             subtitle={screen === "dashboard" ? dashboardSubtitle : undefined}
             extraActions={screen === "dashboard" ? <Button onClick={() => setScreen("tasks")}>+ {t("newTask")}</Button> : undefined}
           />
+          <Wave8Top screen={screen} userId={String(meUser.id || "")} onSelect={selectScreen} />
           {screen === "dashboard" && (
             <DashboardScreen
               projects={projects}
@@ -467,8 +469,10 @@ function DashboardApp() {
               onReload={loadAll}
             />
           )}
+          <Wave8Extras screen={screen} projectId={activeProjectId} documents={activeDocuments} onReload={loadAll} />
         </main>
       </div>
+      <Wave8Global screen={screen} projectId={activeProjectId} onSelect={selectScreen} onNewChat={startNewChat} onSaved={loadAll} />
       <BottomTabBar screen={screen} onSelect={selectScreen} onOpenDrawer={() => setDrawerOpen(true)} />
     </div>
   );

@@ -537,3 +537,9 @@ class IncidentResponseProposeRequest(BaseModel):
     action_type: str = Field(pattern=r"^(preserve_evidence|revoke_sessions|disable_account|isolate_device|rotate_secret)$")
     target_ref: str = Field(min_length=1, max_length=255)
     reason: str = Field(min_length=3, max_length=500)
+
+
+# ---- Wave 8 contracts (P21) ----
+class ContactsImportRequest(BaseModel):
+    csv_text: str = Field(min_length=1, max_length=200000)
+    dry_run: bool = False
