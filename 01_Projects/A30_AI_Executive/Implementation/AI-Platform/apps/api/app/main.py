@@ -1560,9 +1560,10 @@ def list_contacts(request: Request, q: str | None = None, ctx: TenantContext = D
     with db_session() as conn:
         conn.set_user_context(ctx.user_id)
         if q:
-            like = "%" + q.strip().lower() + "%"
+            escaped = q.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            like = "%" + escaped + "%"
             rows = conn.execute(
-                "SELECT * FROM contacts WHERE user_id = ? AND (lower(name) LIKE ? OR lower(coalesce(email,'')) LIKE ?) ORDER BY lower(name)",
+                "SELECT * FROM contacts WHERE user_id = ? AND (lower(name) LIKE ? ESCAPE '\\' OR lower(coalesce(email,'')) LIKE ? ESCAPE '\\') ORDER BY lower(name)",
                 (ctx.user_id, like, like),
             ).fetchall()
         else:
