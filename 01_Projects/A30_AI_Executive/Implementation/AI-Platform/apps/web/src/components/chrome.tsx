@@ -3,6 +3,7 @@ import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { Button } from "./ui";
 import { useFocusTrap } from "./focus";
+import { ShortcutHelp } from "./ShortcutHelp";
 import { localizeDigits } from "../screens/CoreScreens";
 import * as I from "./icons";
 
@@ -253,6 +254,7 @@ export function Topbar({
         </select>
       </div>
       <div className="topbar-side">
+        <ShortcutHelp />
         <button type="button" className="icon-btn refresh-btn" aria-label={t("refresh")} title={t("refresh")} onClick={onRefresh}>
           <I.IconRefresh width={18} height={18} />
         </button>
