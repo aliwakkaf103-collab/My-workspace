@@ -147,7 +147,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
             ...(emailCode.trim() ? { email_code: emailCode.trim() } : {}),
           }),
         });
-        setSuccess(t("authLoginTitle"));
+        setSuccess(t("authRegisterDone"));
         setMode("login");
       } else if (resetToken) {
         if (resetPassword !== confirmResetPassword) {
