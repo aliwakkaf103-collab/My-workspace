@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, friendlyError } from "../../api/client";
 import { Badge, Button } from "../../components/ui";
+import { formatDateTime } from "../../i18n/formatTime";
 import { useI18n } from "../../i18n/I18nContext";
 
 interface AuditEvent {
@@ -16,7 +17,7 @@ interface AuditEvent {
 
 /** B02: audit-event explorer with action/resource filters + cursor paging. */
 export function AuditExplorerPanel() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [items, setItems] = useState<AuditEvent[]>([]);
   const [action, setAction] = useState("");
   const [resourceType, setResourceType] = useState("");
@@ -92,7 +93,7 @@ export function AuditExplorerPanel() {
         <tbody>
           {items.map((e) => (
             <tr key={e.id}>
-              <td>{e.occurred_at}</td>
+              <td>{formatDateTime(e.occurred_at, lang)}</td>
               <td>
                 <Badge>{e.action}</Badge>
               </td>
