@@ -1717,6 +1717,13 @@ form[data-busy] button[type="submit"] {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+
+  /* Jump-target flash: animation is crushed above, so keep a longer static ring. */
+  .msg-flash {
+    animation: none !important;
+    box-shadow: var(--focus-ring);
+    border-color: var(--accent);
+  }
 }
 
 /* Message-load failure state */
