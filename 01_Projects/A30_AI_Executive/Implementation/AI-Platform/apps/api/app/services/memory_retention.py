@@ -1,4 +1,4 @@
-"""E04 Memory retention policy job.
+"""E04 Memory retention policy job. NOTE (2026-12 audit): no production caller yet; row handling here is not PG-type-safe (datetimes/UUIDs flow out raw) - normalize before wiring up.
 
 Items with a past ``expires_at`` are retired (status ``superseded``) and, per
 policy, unreviewed candidates older than ``candidate_ttl_days`` are rejected.

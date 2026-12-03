@@ -1,4 +1,5 @@
 """F09 Agent cost attribution: spend per agent key (and per task) from usage_records."""
+#NOTE (2026-12 audit): no production caller yet; row handling here is not PG-type-safe (datetimes/UUIDs flow out raw) - normalize before wiring up.
 
 from __future__ import annotations
 
