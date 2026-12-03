@@ -137,3 +137,4 @@ class TenantContext:
     role: Role
     correlation_id: str
     trace_id: str
+    access_tier: str = "chat_user"

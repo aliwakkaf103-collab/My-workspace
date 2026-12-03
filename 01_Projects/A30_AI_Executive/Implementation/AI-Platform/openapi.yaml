@@ -9107,6 +9107,13 @@ components:
         note:
           title: Note
           type: string
+        access_tier:
+          title: Access Tier
+          enum:
+          - chat_user
+          - subscriber
+          type: string
+          default: chat_user
     GoogleTicketRequest:
       title: GoogleTicketRequest
       required:

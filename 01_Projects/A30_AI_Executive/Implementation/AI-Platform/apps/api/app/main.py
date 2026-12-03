@@ -35,9 +35,10 @@ from app.config import settings, validate_security_config
 from app.email import is_email_configured, send_password_reset_email  # noqa: F401  (import names kept patchable for tests)
 from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
 from app.db import close_pools, db_session, init_db
-from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
+from app.deps import ApiError, get_current_context, require_perm, require_tier, verify_csrf_if_cookie_auth
 from app.envelope import build_openapi_schema, error_response, get_request_id, ok_response, sanitize_request_id
 from app.lockdown import allowed_emails, email_allowed, lockdown_enabled
+from app.tiers import set_access_tier
 from app.helpers import (
     json_param,
     dump_model,
@@ -630,6 +631,16 @@ def register_account(request: Request, background_tasks: BackgroundTasks, body: 
             resource_id=user_id,
             outcome="success",
         )
+        if invite_row:
+            # S17: accepting an invite sets the invite's tier (NULL reads as the lowest tier).
+            set_access_tier(
+                conn,
+                tenant_id=tenant_id,
+                actor_user_id=str(invite_row["created_by"] or user_id),
+                target_user_id=user_id,
+                new_tier=str(invite_row["access_tier"] or "chat_user"),
+                source="invite_accept",
+            )
         record_audit_event(
             conn,
             tenant_id=tenant_id,
@@ -966,6 +977,12 @@ def google_signin_callback(request: Request, body: GoogleSignInCallbackRequest):
         return _issue_session(request, conn, dict(user), tenant_slug=None, device_id=body.device_id, auth_method="google")
 
 
+def _session_tier(conn: Any, user_id: str) -> str:
+    """Current access_tier from the DB (S12). The DB is the source of truth; the token claim is informational."""
+    row = conn.execute("SELECT access_tier FROM users WHERE id = ?", (user_id,)).fetchone()
+    return str((row["access_tier"] if row else None) or "chat_user")
+
+
 def _issue_session(
     request: Request,
     conn: Any,
@@ -1008,7 +1025,9 @@ def _issue_session(
     role = str(membership["role"])
     conn.set_tenant_context(tenant_id)
 
-    access_token = create_access_token({"sub": user_id, "tenant_id": tenant_id, "role": role, "ver": int(user["token_version"] or 0)})
+    access_token = create_access_token(
+        {"sub": user_id, "tenant_id": tenant_id, "role": role, "ver": int(user["token_version"] or 0), "tier": _session_tier(conn, user_id)}
+    )
     raw_refresh = generate_refresh_token(user_id=user_id, tenant_id=tenant_id, ttl_seconds=settings.refresh_token_ttl_seconds)
     csrf_token = generate_csrf_token()
     now = utc_now()
@@ -1142,7 +1161,7 @@ def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(de
 
         membership = conn.execute(
             """
-            SELECT tm.role, u.status AS user_status, t.status AS tenant_status, u.token_version AS token_version
+            SELECT tm.role, u.status AS user_status, t.status AS tenant_status, u.token_version AS token_version, u.access_tier AS access_tier
             FROM tenant_memberships tm
             JOIN users u ON u.id = tm.user_id
             JOIN tenants t ON t.id = tm.tenant_id
@@ -1164,7 +1183,13 @@ def refresh_session(request: Request, body: RefreshTokenRequest | None = Body(de
         # the claim defaults to 0 and every refreshed session dies with 401 as
         # soon as a password reset bumps token_version.
         new_access = create_access_token(
-            {"sub": user_id, "tenant_id": tenant_id, "role": role, "ver": int(membership["token_version"] or 0)}
+            {
+                "sub": user_id,
+                "tenant_id": tenant_id,
+                "role": role,
+                "ver": int(membership["token_version"] or 0),
+                "tier": str(membership["access_tier"] or "chat_user"),
+            }
         )
         new_csrf = generate_csrf_token()
         refresh_exp = utc_after(hours=max(1, settings.refresh_token_ttl_seconds // 3600))
@@ -1416,7 +1441,7 @@ def get_me(request: Request, ctx: TenantContext = Depends(get_current_context)):
     with db_session() as conn:
         conn.set_user_context(ctx.user_id)
         user = conn.execute(
-            "SELECT id, email, display_name, mfa_enabled, status, created_at FROM users WHERE id = ?",
+            "SELECT id, email, display_name, mfa_enabled, status, created_at, access_tier FROM users WHERE id = ?",
             (ctx.user_id,),
         ).fetchone()
         memberships = conn.execute(
@@ -1432,6 +1457,7 @@ def get_me(request: Request, ctx: TenantContext = Depends(get_current_context)):
         request,
         {
             "user": dict(user) if user else None,
+            "access_tier": ctx.access_tier,
             "active_tenant_id": ctx.tenant_id,
             "memberships": [dict(m) for m in memberships],
         },
@@ -1447,7 +1473,7 @@ def _require_owner_allowlist(conn: Any, user_id: str) -> None:
 
 
 @app.post("/api/v1/admin/invites", status_code=201, summary="Create an invite code (owner only)", tags=["Admin"])
-def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContext = Depends(get_current_context)):
+def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContext = Depends(require_tier("super_admin"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
         _require_owner_allowlist(conn, ctx.user_id)
         raw_code = secrets.token_urlsafe(8)
@@ -1457,8 +1483,8 @@ def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContex
         if body.expires_in_hours:
             expires_at = (datetime.now(timezone.utc) + timedelta(hours=body.expires_in_hours)).isoformat().replace("+00:00", "Z")
         conn.execute(
-            "INSERT INTO invite_codes (id, code_hash, note, max_uses, uses, expires_at, revoked_at, created_by, created_at) VALUES (?, ?, ?, ?, 0, ?, NULL, ?, ?)",
-            (invite_id, hash_token(raw_code), body.note, body.max_uses, expires_at, ctx.user_id, now),
+            "INSERT INTO invite_codes (id, code_hash, note, max_uses, uses, expires_at, revoked_at, created_by, created_at, access_tier) VALUES (?, ?, ?, ?, 0, ?, NULL, ?, ?, ?)",
+            (invite_id, hash_token(raw_code), body.note, body.max_uses, expires_at, ctx.user_id, now, body.access_tier),
         )
         record_audit_event(
             conn,
@@ -1474,17 +1500,17 @@ def create_invite(request: Request, body: InviteCreateRequest, ctx: TenantContex
         )
     return ok_response(
         request,
-        {"id": invite_id, "code": raw_code, "max_uses": body.max_uses, "expires_at": expires_at, "note": body.note, "created_at": now},
+        {"id": invite_id, "code": raw_code, "max_uses": body.max_uses, "expires_at": expires_at, "note": body.note, "created_at": now, "access_tier": body.access_tier},
         status_code=201,
     )
 
 
 @app.get("/api/v1/admin/invites", summary="List invite codes (owner only)", tags=["Admin"])
-def list_invites(request: Request, ctx: TenantContext = Depends(get_current_context)):
+def list_invites(request: Request, ctx: TenantContext = Depends(require_tier("super_admin"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
         _require_owner_allowlist(conn, ctx.user_id)
         rows = conn.execute(
-            "SELECT id, note, max_uses, uses, expires_at, revoked_at, created_at FROM invite_codes ORDER BY created_at DESC LIMIT 100"
+            "SELECT id, note, max_uses, uses, expires_at, revoked_at, created_at, access_tier FROM invite_codes ORDER BY created_at DESC LIMIT 100"
         ).fetchall()
     return ok_response(request, {"items": [dict(r) for r in rows], "next_cursor": None})
 
@@ -1500,7 +1526,7 @@ def revoke_invite(request: Request, invite_id: str, ctx: TenantContext = Depends
 
 
 @app.get("/api/v1/admin/accounts", summary="List registered accounts (lockdown allowlist only)", tags=["Admin"])
-def list_accounts(request: Request, ctx: TenantContext = Depends(get_current_context)):
+def list_accounts(request: Request, ctx: TenantContext = Depends(require_tier("super_admin"))):
     """Temporary audit endpoint: enumerates registered accounts so the owner can
     see exactly who exists on the platform. Reachable only by accounts on the
     lockdown allowlist — checked directly, not via the lockdown switch, so it
@@ -1532,7 +1558,7 @@ def list_accounts(request: Request, ctx: TenantContext = Depends(get_current_con
 
 
 @app.get("/api/v1/admin/health", summary="Platform health snapshot (lockdown allowlist only)", tags=["Admin"])
-def admin_health(request: Request, ctx: TenantContext = Depends(get_current_context)):
+def admin_health(request: Request, ctx: TenantContext = Depends(require_tier("super_admin"))):
     """Owner-only live health snapshot: task throughput, outbox backlog, account
     and message activity, worker liveness, and the running git commit. Same
     allowlist gate as /admin/accounts so it stays owner-only after lockdown is
@@ -1585,7 +1611,7 @@ def admin_health(request: Request, ctx: TenantContext = Depends(get_current_cont
 
 
 @app.get("/api/v1/admin/email-log", summary="Recent transactional email deliveries (lockdown allowlist only)", tags=["Admin"])
-def admin_email_log(request: Request, ctx: TenantContext = Depends(get_current_context)):
+def admin_email_log(request: Request, ctx: TenantContext = Depends(require_tier("super_admin"))):
     """Owner-only log of transactional email attempts (channel, status, error)."""
     with db_session() as conn:
         conn.set_user_context(ctx.user_id)
@@ -1650,7 +1676,7 @@ def admin_delete_account(request: Request, user_id: str, ctx: TenantContext = De
 
 
 @app.post("/api/v1/admin/gmail/send", summary="Send an email via the owner's Gmail connection (lockdown allowlist only)", tags=["Admin"])
-def admin_gmail_send(request: Request, body: GmailSendRequest, ctx: TenantContext = Depends(get_current_context)):
+def admin_gmail_send(request: Request, body: GmailSendRequest, ctx: TenantContext = Depends(require_tier("super_admin"))):
     """Owner-only Gmail send through the verified tenant connection. Every
     attempt (sent/failed) is recorded in mail_deliveries. Used for the
     owner-approved sends; nothing sends without an explicit call."""
