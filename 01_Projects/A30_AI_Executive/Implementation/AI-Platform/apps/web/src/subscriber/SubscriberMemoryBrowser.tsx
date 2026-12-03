@@ -45,6 +45,7 @@ export function SubscriberMemoryBrowser() {
       >
         <input
           type="search"
+          aria-label={t("subMemorySearchPlaceholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("subMemorySearchPlaceholder")}
