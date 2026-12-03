@@ -31,8 +31,13 @@ describe("P30 command palette", () => {
   it("Ctrl/Cmd+K opens it, except where chat search owns that key; Ctrl+Shift+K works everywhere", () => {
     expect(isPaletteKey({ key: "k", ctrlKey: true }, "tasks")).toBe(true);
     expect(isPaletteKey({ key: "K", metaKey: true }, "dashboard")).toBe(true);
-    expect(isPaletteKey({ key: "k", ctrlKey: true }, "conversations")).toBe(false);
-    expect(isPaletteKey({ key: "k", ctrlKey: true }, "history")).toBe(false);
+    // Ctrl+K opens the palette on every screen unless a chat search box has focus.
+    expect(isPaletteKey({ key: "k", ctrlKey: true }, "conversations")).toBe(true);
+    expect(isPaletteKey({ key: "k", ctrlKey: true }, "history")).toBe(true);
+    const chatSearch = document.createElement("input");
+    chatSearch.setAttribute("data-chat-search", "true");
+    expect(isPaletteKey({ key: "k", ctrlKey: true, target: chatSearch }, "conversations")).toBe(false);
+    expect(isPaletteKey({ key: "k", ctrlKey: true, shiftKey: true, target: chatSearch }, "conversations")).toBe(true);
     expect(isPaletteKey({ key: "k", ctrlKey: true, shiftKey: true }, "conversations")).toBe(true);
     expect(isPaletteKey({ key: "k" }, "tasks")).toBe(false);
     expect(isPaletteKey({ key: "k", ctrlKey: true, altKey: true }, "tasks")).toBe(false);
