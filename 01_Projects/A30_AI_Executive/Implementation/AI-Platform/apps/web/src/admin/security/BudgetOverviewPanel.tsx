@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { apiFetch } from "../../api/client";
+import { apiFetch, friendlyError } from "../../api/client";
 import { Button } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nContext";
 
@@ -47,7 +47,7 @@ export function BudgetOverviewPanel() {
       setBudget(b);
       setUsage(u.items || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }

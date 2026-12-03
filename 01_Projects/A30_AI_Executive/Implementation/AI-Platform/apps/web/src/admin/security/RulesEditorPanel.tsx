@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "../../api/client";
+import { apiFetch, friendlyError } from "../../api/client";
 import { Badge, Button } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nContext";
 
@@ -34,7 +34,7 @@ export function RulesEditorPanel() {
       const res = await apiFetch<{ items: DetectionRule[] }>("/soc/rules");
       setRules(res.items || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     }
   }, [t]);
 
@@ -69,7 +69,7 @@ export function RulesEditorPanel() {
       setCondition("{}");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "../api/client";
+import { apiFetch, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 import { Lang } from "../i18n/translations";
@@ -33,7 +33,7 @@ export function SubscriberProfileSettings() {
       const res = await apiFetch<MeResponse>("/me");
       setMe(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }

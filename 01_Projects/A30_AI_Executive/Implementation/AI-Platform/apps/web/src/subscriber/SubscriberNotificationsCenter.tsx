@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { apiFetch, ApiList } from "../api/client";
+import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -21,7 +21,7 @@ export function SubscriberNotificationsCenter() {
       const res = await apiFetch<ApiList>("/notifications");
       setItems(res.items || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
@@ -38,7 +38,7 @@ export function SubscriberNotificationsCenter() {
       await apiFetch(`/notifications/${encodeURIComponent(id)}/read`, { method: "POST" });
       setItems((prev) => prev.map((n) => (String(n.id) === id ? { ...n, read_at: new Date().toISOString() } : n)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(friendlyError(err));
     } finally {
       setMarkingId(null);
     }

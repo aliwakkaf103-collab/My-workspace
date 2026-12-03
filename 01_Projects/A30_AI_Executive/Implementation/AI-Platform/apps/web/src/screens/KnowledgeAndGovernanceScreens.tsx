@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { apiFetch, ApiList } from "../api/client";
+import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
@@ -44,7 +44,7 @@ export function MemoryScreen({
       setContent("");
       await onReload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     }
   }
 
@@ -86,8 +86,8 @@ export function MemoryScreen({
           <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
             {m.status === "candidate" && (
               <>
-                <Button onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "active" }) }); await onReload(); } catch (err) { setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR")); } }}>{t("approve")}</Button>
-                <Button variant="secondary" onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "rejected" }) }); await onReload(); } catch (err) { setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR")); } }}>{t("reject")}</Button>
+                <Button onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "active" }) }); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{t("approve")}</Button>
+                <Button variant="secondary" onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "rejected" }) }); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{t("reject")}</Button>
               </>
             )}
             <Button variant="danger" onClick={() => setDeleteId(String(m.id))}>{t("delete")}</Button>
@@ -157,7 +157,7 @@ export function KnowledgeScreen({
       });
       await onReload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errVALIDATION_ERROR"));
+      setError(friendlyError(err));
     }
   }
 
@@ -169,7 +169,7 @@ export function KnowledgeScreen({
       const res = await apiFetch<ApiList>(`/knowledge/search?query=${encodeURIComponent(query)}&project_id=${encodeURIComponent(projectId)}`);
       setResults(res.items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     }
   }
 
@@ -395,6 +395,7 @@ export function AuditAndAdminScreens({
   const [inviteMaxUses, setInviteMaxUses] = useState(1);
   const [freshCode, setFreshCode] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (mode !== "admin") return;
@@ -429,6 +430,7 @@ export function AuditAndAdminScreens({
   if (mode === "notifications") {
     return (
       <Card title={t("navNotifications")}>
+        {actionError && <StateBanner tone="error" message={actionError} />}
         {notifications.length === 0 ? <p className="muted-text">{t("emptyNotifications")}</p> : notifications.map((n) => (
           <div key={String(n.id)} className={`notif-row${n.read_at ? "" : " notif-unread"}`}>
             <div className="notif-text">
@@ -443,7 +445,7 @@ export function AuditAndAdminScreens({
               })()}
             </div>
             {!n.read_at && (
-              <Button variant="secondary" onClick={async () => { await apiFetch(`/notifications/${n.id}/read`, { method: "POST" }); await onReload(); }}>
+              <Button variant="secondary" onClick={async () => { setActionError(null); try { await apiFetch(`/notifications/${n.id}/read`, { method: "POST" }); await onReload(); } catch (err) { setActionError(friendlyError(err)); } }}>
                 {t("markRead")}
               </Button>
             )}
@@ -456,17 +458,23 @@ export function AuditAndAdminScreens({
   if (mode === "admin") {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        {actionError && <StateBanner tone="error" message={actionError} />}
         <Card title={t("enrollDevice")}>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               if (!deviceName.trim()) return;
-              await apiFetch("/devices/enroll", {
-                method: "POST",
-                body: JSON.stringify({ platform: "android", device_name: deviceName.trim(), model: deviceModel, os_version: "11" }),
-              });
-              setDeviceName("");
-              await onReload();
+              setActionError(null);
+              try {
+                await apiFetch("/devices/enroll", {
+                  method: "POST",
+                  body: JSON.stringify({ platform: "android", device_name: deviceName.trim(), model: deviceModel, os_version: "11" }),
+                });
+                setDeviceName("");
+                await onReload();
+              } catch (err) {
+                setActionError(friendlyError(err));
+              }
             }}
             style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
           >
@@ -502,7 +510,7 @@ export function AuditAndAdminScreens({
                 const list = await apiFetch<{ items: Record<string, unknown>[] }>("/admin/invites");
                 setInvites(list.items);
               } catch (err) {
-                setInviteError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+                setInviteError(friendlyError(err));
               }
             }}
             style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
@@ -520,7 +528,7 @@ export function AuditAndAdminScreens({
                 <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="ltr">{String(inv.created_at)}</div>
               </div>
               {!inv.revoked_at && (
-                <Button variant="danger" onClick={async () => { setInviteError(null); try { await apiFetch(`/admin/invites/${inv.id}/revoke`, { method: "POST" }); const list = await apiFetch<{ items: Record<string, unknown>[] }>("/admin/invites"); setInvites(list.items); } catch (err) { setInviteError(err instanceof Error ? err.message : t("errINTERNAL_ERROR")); } }}>{t("inviteRevoke")}</Button>
+                <Button variant="danger" onClick={async () => { setInviteError(null); try { await apiFetch(`/admin/invites/${inv.id}/revoke`, { method: "POST" }); const list = await apiFetch<{ items: Record<string, unknown>[] }>("/admin/invites"); setInvites(list.items); } catch (err) { setInviteError(friendlyError(err)); } }}>{t("inviteRevoke")}</Button>
               )}
             </div>
           ))}
@@ -531,7 +539,7 @@ export function AuditAndAdminScreens({
             <div key={String(s.id)} style={{ display: "flex", justifyContent: "space-between", padding: 8 }}>
               <span dir="auto">{String(s.name)} v{String(s.version)} — <Badge>{String(s.approval_status)}</Badge></span>
               {s.approval_status !== "approved" && (
-                <Button variant="secondary" onClick={async () => { await apiFetch(`/skills/${s.id}/activate`, { method: "POST" }); await onReload(); }}>
+                <Button variant="secondary" onClick={async () => { setActionError(null); try { await apiFetch(`/skills/${s.id}/activate`, { method: "POST" }); await onReload(); } catch (err) { setActionError(friendlyError(err)); } }}>
                   {t("activateSkill")}
                 </Button>
               )}

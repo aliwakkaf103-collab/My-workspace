@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { apiFetch } from "../api/client";
+import { apiFetch, friendlyError } from "../api/client";
 import { Badge, Button, Card, ConfirmDialog, SectionHeader, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -65,7 +65,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       setStatusMsg(t("socAssetRegistered"));
       await onReload();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setErrorMsg(friendlyError(err));
     }
   }
 
@@ -78,7 +78,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       setStatusMsg(t("socAssetRevoked"));
       await onReload();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setErrorMsg(friendlyError(err));
     }
   }
 
@@ -105,7 +105,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       setStatusMsg(t("socEventIngested"));
       await onReload();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setErrorMsg(friendlyError(err));
     }
   }
 
@@ -130,7 +130,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       setStatusMsg(t("socRuleCreated"));
       await onReload();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setErrorMsg(friendlyError(err));
     }
   }
 
@@ -155,7 +155,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       setStatusMsg(t("socIncidentCorrelated"));
       await onReload();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setErrorMsg(friendlyError(err));
     }
   }
 
@@ -175,7 +175,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       setStatusMsg(t("socResponseProposed"));
       await onReload();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setErrorMsg(friendlyError(err));
     }
   }
 
@@ -188,7 +188,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       setStatusMsg(t("socResponseExecuted"));
       await onReload();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setErrorMsg(friendlyError(err));
     }
   }
 
@@ -201,7 +201,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       });
       await onReload();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setErrorMsg(friendlyError(err));
     }
   }
 

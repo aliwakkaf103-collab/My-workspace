@@ -80,17 +80,78 @@ const AR_BY_CODE: Record<string, string> = {
   NOT_FOUND: "العنصر المطلوب غير موجود.",
   POLICY_DENIED: "هذا الإجراء غير مسموح لحسابك.",
   UPSTREAM_ERROR: "تعذّر الاتصال بخدمة خارجية، أعد المحاولة.",
+  VALIDATION_ERROR: "في قيمة غير صحيحة بالمدخلات، راجعها وأعد المحاولة.",
+  SERVICE_UNAVAILABLE: "الخدمة مو متاحة هلق، جرّب بعد شوي.",
+  MAINTENANCE_MODE: "المنصة بالصيانة هلق، جرّب بعد شوي.",
+  ACCESS_LOCKED: "الوصول مقفل مؤقتاً.",
+  REGISTRATION_CLOSED: "التسجيل مغلق مؤقتاً.",
+  INVALID_RESET_TOKEN: "رابط إعادة التعيين غير صالح أو منتهي، اطلب رابط جديد.",
+  EMAIL_VERIFICATION_REQUIRED: "لازم تأكّد بريدك الإلكتروني أولاً.",
+  PAYLOAD_TOO_LARGE: "الملف أو الطلب كبير كتير، صغّره وجرّب مرة تانية.",
+  CSRF_FAILED: "تعذّر التحقق من الطلب، حدّث الصفحة وأعد المحاولة.",
+  NETWORK_ERROR: "تعذّر الاتصال بالخادم. تأكد من الإنترنت وأعد المحاولة.",
 };
+const AR_BY_STATUS: Record<number, string> = {
+  400: "الطلب غير صحيح، راجع المدخلات وأعد المحاولة.",
+  401: "انتهت الجلسة، سجّل الدخول من جديد.",
+  403: "هذا الإجراء غير مسموح لحسابك.",
+  404: "العنصر المطلوب غير موجود.",
+  409: "في تعارض مع بيانات موجودة، حدّث الصفحة وأعد المحاولة.",
+  413: "الطلب كبير كتير، صغّره وجرّب مرة تانية.",
+  422: "في قيمة غير صحيحة بالمدخلات، راجعها وأعد المحاولة.",
+  429: "محاولات كتيرة، انتظر شوي وأعد المحاولة.",
+  500: "صار خطأ بالخادم، أعد المحاولة بعد شوي.",
+  502: "الخادم عم يصحى، أعد المحاولة بعد لحظات.",
+  503: "الخدمة مو متاحة هلق، جرّب بعد شوي.",
+  504: "الخادم تأخر بالرد، أعد المحاولة.",
+};
+const EN_BY_STATUS: Record<number, string> = {
+  502: "The server is waking up, retry in a moment.",
+  503: "Service unavailable right now, try again shortly.",
+  504: "The server took too long to answer, retry.",
+};
+const HAS_ARABIC = /[\u0600-\u06FF]/;
+const NETWORK_MESSAGE = { ar: "تعذّر الاتصال بالخادم. تأكد من الإنترنت وأعد المحاولة.", en: "Unable to reach the server. Check your connection and retry." };
 
-function localizeApiMessage(code: string, msg: string): string {
-  let lang = "ar";
+function currentLang(): "ar" | "en" {
   try {
-    lang = window.localStorage.getItem("ai_pref_lang") === "en" ? "en" : "ar";
+    return window.localStorage.getItem("ai_pref_lang") === "en" ? "en" : "ar";
   } catch {
-    /* default ar */
+    return "ar";
   }
-  if (lang === "en") return msg;
-  return AR_MESSAGES[msg] || AR_BY_CODE[code] || msg;
+}
+
+/** Error thrown when fetch itself fails (offline, DNS, CORS, aborted). */
+function networkError(): ApiClientError {
+  return new ApiClientError("NETWORK_ERROR", NETWORK_MESSAGE[currentLang()], 0);
+}
+
+/**
+ * Turn any thrown value into text that is safe to show: API errors keep their
+ * localized message, everything else (TypeError, DOMException, JSON parse
+ * errors) becomes a generic localized message instead of raw English.
+ */
+export function friendlyError(err: unknown): string {
+  const lang = currentLang();
+  if (err instanceof ApiClientError) return err.message;
+  const name = (err as { name?: string } | null)?.name;
+  if (name === "NotAllowedError" || name === "SecurityError") {
+    return lang === "ar" ? "ما في صلاحية للميكروفون. فعّلها من إعدادات المتصفح وجرّب مرة تانية." : "Microphone permission was denied. Allow it in browser settings and try again.";
+  }
+  if (name === "NotFoundError") {
+    return lang === "ar" ? "ما لقيت ميكروفون على هالجهاز." : "No microphone was found on this device.";
+  }
+  if (err instanceof TypeError) return NETWORK_MESSAGE[lang];
+  return lang === "ar" ? "صار خطأ غير متوقع، أعد المحاولة." : "An unexpected error occurred, please retry.";
+}
+
+function localizeApiMessage(code: string, msg: string, status = 0): string {
+  const lang = currentLang();
+  if (lang === "en") return status && EN_BY_STATUS[status] && msg === "Request failed" ? EN_BY_STATUS[status] : msg;
+  // Known message, then known code, then an Arabic message from the server
+  // itself, then the HTTP status. Raw English never reaches an Arabic UI.
+  if (msg === "Request failed" && AR_BY_STATUS[status]) return AR_BY_STATUS[status];
+  return AR_MESSAGES[msg] || AR_BY_CODE[code] || (HAS_ARABIC.test(msg) ? msg : "") || AR_BY_STATUS[status] || AR_MESSAGES["Request failed"];
 }
 
 export class ApiClientError extends Error {
@@ -161,13 +222,22 @@ async function tryRefreshSession(): Promise<boolean> {
   return refreshInFlight;
 }
 
+async function safeFetch(input: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch (err) {
+    if ((err as { name?: string } | null)?.name === "AbortError") throw err;
+    throw networkError();
+  }
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit, allowRetry = true): Promise<T> {
   const method = (init?.method || "GET").toUpperCase();
   const isMutating = !["GET", "HEAD", "OPTIONS"].includes(method);
   const csrf = isMutating ? getCookie("ai_csrf_token") : "";
   const accessToken = getStoredAccessToken();
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await safeFetch(`${API_BASE}${path}`, {
     ...init,
     credentials: "include",
     headers: {
@@ -186,17 +256,21 @@ export async function apiFetch<T>(path: string, init?: RequestInit, allowRetry =
     }
   }
 
-  const payload = (await res.json()) as {
-    data?: T;
-    error?: { code?: string; message?: string };
-    message?: string;
-  };
+  type Payload = { data?: T; error?: { code?: string; message?: string }; message?: string };
+  let payload = null as Payload | null;
+  try {
+    payload = (await res.json()) as Payload;
+  } catch {
+    // Non-JSON body (a proxy 502 page while the free-tier API wakes up).
+    if (res.ok) throw new ApiClientError("INTERNAL_ERROR", localizeApiMessage("INTERNAL_ERROR", "Request failed", 500), 500);
+  }
 
   if (!res.ok) {
     const code = payload?.error?.code || "INTERNAL_ERROR";
     const msg = payload?.error?.message || payload?.message || "Request failed";
-    throw new ApiClientError(code, localizeApiMessage(code, msg), res.status);
+    throw new ApiClientError(code, localizeApiMessage(code, msg, res.status), res.status);
   }
+  if (!payload) throw new ApiClientError("INTERNAL_ERROR", localizeApiMessage("INTERNAL_ERROR", "Request failed", 500), 500);
 
   return (payload.data !== undefined ? payload.data : (payload as unknown as T));
 }
@@ -212,7 +286,7 @@ export async function apiFetchBlob(path: string, init?: RequestInit, allowRetry 
   const csrf = isMutating ? getCookie("ai_csrf_token") : "";
   const accessToken = getStoredAccessToken();
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await safeFetch(`${API_BASE}${path}`, {
     ...init,
     credentials: "include",
     headers: {
@@ -241,7 +315,7 @@ export async function apiFetchBlob(path: string, init?: RequestInit, allowRetry 
     } catch {
       // Non-JSON error body; keep defaults.
     }
-    throw new ApiClientError(code, localizeApiMessage(code, msg), res.status);
+    throw new ApiClientError(code, localizeApiMessage(code, msg, res.status), res.status);
   }
 
   return res.blob();

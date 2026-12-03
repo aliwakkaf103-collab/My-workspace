@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "../../api/client";
+import { apiFetch, friendlyError } from "../../api/client";
 import { Button } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nContext";
 
@@ -17,7 +17,7 @@ export function RateLimitPanel() {
       const res = await apiFetch<{ counters: Record<string, number> }>("/metrics");
       setCounters(res.counters || {});
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("errINTERNAL_ERROR"));
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }

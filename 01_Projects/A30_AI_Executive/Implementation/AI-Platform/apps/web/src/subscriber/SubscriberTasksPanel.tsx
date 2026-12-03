@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { apiFetch, ApiList } from "../api/client";
+import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -20,7 +20,7 @@ export function SubscriberTasksPanel() {
       const res = await apiFetch<ApiList>("/tasks?limit=100");
       setTasks(res.items || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
