@@ -95,6 +95,7 @@ def correlate_incident(
     title: str,
 ) -> dict[str, Any]:
     assert_asset_authorized(conn, tenant_id=tenant_id, asset_id=asset_id)
+    # Newest 50 (an incident must reflect current activity, not the oldest events), shown oldest-first.
     events = [
         dict(r)
         for r in conn.execute(
@@ -102,11 +103,12 @@ def correlate_incident(
             SELECT id, event_type, severity, mitre_tactic, mitre_technique, raw_summary, occurred_at
             FROM security_events
             WHERE tenant_id = ? AND asset_id = ?
-            ORDER BY occurred_at ASC LIMIT 50
+            ORDER BY occurred_at DESC LIMIT 50
             """,
             (tenant_id, asset_id),
         ).fetchall()
     ]
+    events.reverse()
     if not events:
         raise ValueError("No verified security events found to build an evidence-backed incident")
 
