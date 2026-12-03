@@ -1221,6 +1221,14 @@ export function ConversationsScreen({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  const first = (hits || [])[0];
+                  if (first) {
+                    e.preventDefault();
+                    void openConversation(first.conversation_id, first.message_id);
+                  }
+                  return;
+                }
                 if (e.key !== "Escape") return;
                 if (query) setQuery("");
                 else searchInputRef.current?.blur();
