@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { auditActionLabel, auditResourceLabel, toolNameLabel, toolDescLabel } from "../i18n/auditLabels";
 import { ATTACH_ACCEPT, precheckFile, resolveDocMime, uploadDocumentAttachment } from "../attachments/attachmentsApi";
-import { apiFetch, ApiList, friendlyError } from "../api/client";
+import { ApiClientError, apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/ui";
 import { formatDateTime } from "../i18n/formatTime";
@@ -515,6 +515,7 @@ export function AuditAndAdminScreens({
   const [inviteMaxUses, setInviteMaxUses] = useState(1);
   const [freshCode, setFreshCode] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteForbidden, setInviteForbidden] = useState(false);
   const [revokeInviteId, setRevokeInviteId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -522,7 +523,11 @@ export function AuditAndAdminScreens({
     if (mode !== "admin") return;
     apiFetch<{ items: Record<string, unknown>[] }>("/admin/invites")
       .then((r) => setInvites(r.items))
-      .catch((err) => { setInvites([]); setInviteError(friendlyError(err)); });
+      .catch((err) => {
+        setInvites([]);
+        if (err instanceof ApiClientError && err.status === 403) setInviteForbidden(true);
+        else setInviteError(friendlyError(err));
+      });
   }, [mode]);
 
   if (mode === "audit") {
@@ -614,6 +619,7 @@ export function AuditAndAdminScreens({
           ))}
         </Card>
         <Card title={t("inviteCodesTitle")}>
+          {inviteForbidden && <p className="muted-text" role="status">{t("inviteOwnerOnly")}</p>}
           {inviteError && <StateBanner tone="error" message={inviteError} />}
           {freshCode && (
             <StateBanner tone="info" message={`${t("inviteCodeShownOnce")}: ${freshCode}`} />
@@ -621,7 +627,7 @@ export function AuditAndAdminScreens({
           {freshCode && (
             <StateBanner tone="info" message={`${t("inviteShareLink")}: ${window.location.origin}/?invite=${encodeURIComponent(freshCode)}`} />
           )}
-          <form
+          {!inviteForbidden && <form
             onSubmit={guardedSubmit("kg:invite-create", async (e) => {
               e.preventDefault();
               setInviteError(null);
@@ -643,8 +649,8 @@ export function AuditAndAdminScreens({
             <input className="input" aria-label={t("inviteNotePlaceholder")} style={{ flex: "1 1 180px" }} value={inviteNote} onChange={(e) => setInviteNote(e.target.value)} placeholder={t("inviteNotePlaceholder")} />
             <input className="input" aria-label={t("inviteMaxUses")} style={{ flex: "0 0 110px" }} type="number" min={1} max={100} value={inviteMaxUses} onChange={(e) => setInviteMaxUses(Math.min(100, Math.max(1, Number(e.target.value) || 1)))} placeholder={t("inviteMaxUses")} />
             <Button type="submit">{t("create")}</Button>
-          </form>
-          {invites.length === 0 ? <p className="muted-text">{t("emptyInvites")}</p> : invites.map((inv) => (
+          </form>}
+          {inviteForbidden ? null : invites.length === 0 ? <p className="muted-text">{t("emptyInvites")}</p> : invites.map((inv) => (
             <div key={String(inv.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
               <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                 <strong dir="auto">{String(inv.note || "-")}</strong>{" "}
