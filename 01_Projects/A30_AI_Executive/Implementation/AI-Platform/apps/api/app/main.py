@@ -3802,11 +3802,14 @@ def mark_notification_read(request: Request, notification_id: str, ctx: TenantCo
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute(
-            "SELECT id FROM notifications WHERE id = ? AND tenant_id = ? AND user_id = ?",
+            "SELECT id, read_at FROM notifications WHERE id = ? AND tenant_id = ? AND user_id = ?",
             (notification_id, ctx.tenant_id, ctx.user_id),
         ).fetchone()
         if not row:
             raise ApiError(404, "NOT_FOUND", "Notification not found")
+        if row["read_at"]:
+            # Already read: keep the original timestamp so repeat calls are idempotent.
+            return ok_response(request, {"id": notification_id, "read_at": str(row["read_at"])})
         conn.execute("UPDATE notifications SET read_at = ? WHERE id = ? AND tenant_id = ?", (now, notification_id, ctx.tenant_id))
     return ok_response(request, {"id": notification_id, "read_at": now})
 
