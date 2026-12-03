@@ -65,15 +65,15 @@ export function EmailLogPanel() {
           {items.map((m) => (
             <tr key={m.id}>
               <td>{formatDateTime(m.created_at, lang)}</td>
-              <td>{m.recipient}</td>
+              <td><bdi dir="ltr">{m.recipient}</bdi></td>
               <td>
                 <Badge>{m.kind}</Badge>
               </td>
-              <td>{m.channel}</td>
+              <td dir="ltr">{m.channel}</td>
               <td>
                 <Badge>{statusLabel(t, m.status)}</Badge>
               </td>
-              <td>{m.error || ""}</td>
+              <td dir="auto">{m.error || ""}</td>
             </tr>
           ))}
         </tbody>

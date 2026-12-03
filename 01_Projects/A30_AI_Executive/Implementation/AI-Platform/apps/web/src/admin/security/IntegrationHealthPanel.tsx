@@ -100,7 +100,7 @@ export function IntegrationHealthPanel() {
               <td>
                 <Badge>{i.provider}</Badge>
               </td>
-              <td>{i.name}</td>
+              <td dir="auto">{i.name}</td>
               <td>{i.status}</td>
               <td>{formatDateTime(i.updated_at, lang)}</td>
             </tr>
