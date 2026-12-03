@@ -17,6 +17,7 @@ import { MessageAttachments } from "../attachments/MessageAttachments";
 import {
   buildMessageAttachments,
   classifyFile,
+  resolveDocMime,
   MAX_IMAGE_BYTES,
   MAX_IMAGES_PER_MESSAGE,
   nextLocalId,
@@ -841,7 +842,7 @@ export function ConversationsScreen({
         localId,
         kind,
         filename: file.name,
-        mime_type: file.type || "application/octet-stream",
+        mime_type: (kind === "document" ? resolveDocMime(file) : null) || file.type || "application/octet-stream",
         size_bytes: file.size,
         status: "uploading",
         previewUrl: kind === "image" ? URL.createObjectURL(file) : undefined,
