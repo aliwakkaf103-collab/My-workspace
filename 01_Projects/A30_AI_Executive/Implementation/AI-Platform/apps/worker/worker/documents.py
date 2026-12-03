@@ -45,6 +45,26 @@ class DocumentSecurityError(ValueError):
     pass
 
 
+MAX_FILENAME_CHARS = 255
+
+
+def sanitize_upload_filename(filename: str, *, fallback: str = "document") -> str:
+    """Normalize a client-supplied upload filename before it is stored or
+    embedded in a storage key.
+
+    Mirrors the chat-attachment rule in main.py (strip, basename over both
+    separator styles, fallback, 255-char cap) and additionally drops ASCII
+    control characters, so a stored name is safe to persist, render and use
+    in ``tenants/<id>/documents/<id>/<filename>``. Unicode letters (e.g.
+    Arabic filenames) are preserved.
+    """
+    name = filename.strip().replace("\\", "/").split("/")[-1]
+    name = "".join(ch for ch in name if ch >= " " and ch != "\x7f")
+    if name in ("", ".", ".."):
+        name = fallback
+    return name[:MAX_FILENAME_CHARS]
+
+
 @dataclass
 class ExtractedSegment:
     text: str
