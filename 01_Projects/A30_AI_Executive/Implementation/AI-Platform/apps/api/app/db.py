@@ -314,6 +314,14 @@ CREATE TABLE IF NOT EXISTS devices (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS conversation_reads (
+    tenant_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    conversation_id TEXT NOT NULL,
+    last_read_at TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, user_id, conversation_id)
+);
+
 CREATE TABLE IF NOT EXISTS chat_attachments (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL,
