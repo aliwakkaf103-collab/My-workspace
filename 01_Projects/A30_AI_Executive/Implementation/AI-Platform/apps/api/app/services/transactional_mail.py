@@ -219,7 +219,12 @@ def _retry_delays() -> list[float]:
     A30_MAIL_RETRY_BASE_DELAY (default 1.0s, doubling per retry).
     """
     attempts = max(1, _env_int("A30_MAIL_RETRY_ATTEMPTS", 3))
-    base = float(os.getenv("A30_MAIL_RETRY_BASE_DELAY", "1.0") or 1.0)
+    try:
+        base = float(os.getenv("A30_MAIL_RETRY_BASE_DELAY", "1.0") or 1.0)
+    except ValueError:
+        base = 1.0  # a malformed env value must not break sign-in / reset mail
+    if not (0.0 <= base < float("inf")):  # also rejects nan/inf/negative
+        base = 1.0
     return [base * (2 ** i) for i in range(attempts - 1)]
 
 
