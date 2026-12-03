@@ -206,7 +206,7 @@ class TaskCreateRequest(BaseModel):
         return v
     deadline_at: str | None = None
     dependencies: list[str] = Field(default_factory=list)
-    budget_max_usd: float = Field(default=5.0, gt=0)
+    budget_max_usd: float = Field(default=5.0, gt=0, le=10_000)
 
 
 class GmailSendRequest(BaseModel):
@@ -238,7 +238,7 @@ class ContactUpdateRequest(BaseModel):
 
 
 class TaskCancelRequest(BaseModel):
-    reason: str = "cancelled_by_user"
+    reason: str = Field(default="cancelled_by_user", max_length=500)
 
 
 class ConversationCreateRequest(BaseModel):
@@ -276,7 +276,7 @@ class MemoryApproveRequest(BaseModel):
 
 class ApprovalDecisionRequest(BaseModel):
     decision: str = Field(pattern=r"^(approved|rejected)$")
-    reason: str = Field(min_length=1)
+    reason: str = Field(min_length=1, max_length=2000)
 
 
 class DeviceEnrollRequest(BaseModel):
@@ -324,7 +324,7 @@ class PlanExecuteRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=4000)
     autonomy_level: int = Field(default=2, ge=1, le=5)
     auto_create_task: bool = True
-    budget_max_usd: float = Field(default=5.0, gt=0)
+    budget_max_usd: float = Field(default=5.0, gt=0, le=10_000)
 
 
 class MemoryItemUpdateRequest(BaseModel):
