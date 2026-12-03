@@ -1286,9 +1286,9 @@ export function ConversationsScreen({
                   return;
                 }
                 if (e.key === "Enter") {
-                  if (!isPlainEnterSubmit(e)) return;
                   const target = (hits || [])[activeHit] ?? (hits || [])[0];
                   if (target) {
+                    if (!isPlainEnterSubmit(e)) return;
                     e.preventDefault();
                     void openConversation(target.conversation_id, target.message_id);
                   }
