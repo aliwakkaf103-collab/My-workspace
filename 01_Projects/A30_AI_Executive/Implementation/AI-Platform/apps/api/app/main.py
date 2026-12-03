@@ -3321,6 +3321,15 @@ def approve_memory_item(
         if not item:
             raise ApiError(404, "NOT_FOUND", "Memory item not found")
 
+        if body.supersedes_id:
+            if body.supersedes_id == item_id:
+                raise ApiError(400, "VALIDATION_ERROR", "A memory item cannot supersede itself")
+            target = conn.execute(
+                "SELECT id FROM memory_items WHERE id = ? AND tenant_id = ?", (body.supersedes_id, ctx.tenant_id)
+            ).fetchone()
+            if not target:
+                raise ApiError(404, "NOT_FOUND", "Superseded memory item not found")
+
         now = utc_now()
         conn.execute(
             """
