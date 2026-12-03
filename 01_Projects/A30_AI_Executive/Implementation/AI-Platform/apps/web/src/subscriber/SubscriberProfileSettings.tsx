@@ -64,7 +64,7 @@ export function SubscriberProfileSettings() {
             </Badge>
           </div>
           <div className="text-muted" style={{ fontSize: 13 }}>
-            {user.email} · {t("subProfileJoined")} {formatDate(user.created_at, lang)}
+            <bdi dir="ltr">{user.email}</bdi> · {t("subProfileJoined")} {formatDate(user.created_at, lang)}
           </div>
           {me?.memberships && me.memberships.length > 0 && (
             <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap" }}>
