@@ -2792,9 +2792,16 @@ def _coerce_embedding(raw: Any) -> list[float]:
 
 
 def _load_active_memory_items(conn: Any, tenant_id: str) -> list[dict[str, Any]]:
+    # Bounded: this runs on every candidate and carries embeddings. Curation
+    # compares against the most recently updated active memories only.
+    try:
+        limit = max(1, min(5000, int(os.getenv("MEMORY_CURATION_ACTIVE_LIMIT", "500"))))
+    except ValueError:
+        limit = 500
     rows = conn.execute(
-        "SELECT id, subject, category, content, embedding FROM memory_items WHERE tenant_id = ? AND status = 'active'",
-        (tenant_id,),
+        "SELECT id, subject, category, content, embedding FROM memory_items "
+        "WHERE tenant_id = ? AND status = 'active' ORDER BY updated_at DESC LIMIT ?",
+        (tenant_id, limit),
     ).fetchall()
     return [dict(r) for r in rows]
 
