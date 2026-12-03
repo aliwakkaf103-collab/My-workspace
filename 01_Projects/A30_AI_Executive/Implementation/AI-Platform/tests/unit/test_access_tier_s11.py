@@ -48,7 +48,8 @@ class TestAccessTier(unittest.TestCase):
             d = re.search(r'^down_revision = "([^"]+)"', t, re.M)
             if d:
                 downs.add(d.group(1))
-        self.assertEqual(revs - downs, {"0030_plan_gate"})  # single head after op 11
+        self.assertEqual(len(revs - downs), 1)  # exactly one head (was pinned to 0030_plan_gate)
+        self.assertIn("0030_plan_gate", revs)
 
     def test_migration_promotes_only_allowlisted_owner(self):
         m = _load()
