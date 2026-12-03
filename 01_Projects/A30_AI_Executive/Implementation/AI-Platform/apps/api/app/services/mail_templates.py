@@ -31,6 +31,18 @@ class MailTemplate:
     renderer: Callable[..., tuple[str, str]]
 
 
+FSI, PDI = "\u2068", "\u2069"  # first-strong isolate, pop directional isolate
+
+
+def _iso(text: str) -> str:
+    """Isolate a run so its own first strong letter sets its direction (P02 pattern).
+
+    User-controlled values (names, tenant names) are wrapped so mixed
+    Arabic/English lines keep their word order in mail clients.
+    """
+    return f"{FSI}{text}{PDI}" if text.strip() else text
+
+
 def _display_name(ctx: dict[str, Any]) -> str:
     return (str(ctx.get("display_name") or "")).strip() or "there"
 
@@ -46,7 +58,7 @@ def _render_login_code(ctx: dict[str, Any]) -> tuple[str, str]:
         subject = "Your A30 sign-in code"
         what = "sign-in"
     body = (
-        f"Hello {name},\n\n"
+        f"Hello {_iso(name)},\n\n"
         f"Your A30 AI Executive {what} code is: {code}\n\n"
         "It expires in 10 minutes and can only be used once. "
         "If you did not request it, you can ignore this email.\n"
@@ -59,7 +71,7 @@ def _render_password_reset(ctx: dict[str, Any]) -> tuple[str, str]:
     reset_url = str(ctx["reset_url"])
     subject = "Reset your A30 AI Executive password"
     body = (
-        f"Hello {name},\n\n"
+        f"Hello {_iso(name)},\n\n"
         "We received a request to reset your A30 AI Executive password. "
         "Use the secure link below within 30 minutes. It can only be used once.\n\n"
         f"{reset_url}\n\n"
@@ -74,12 +86,12 @@ def _render_welcome(ctx: dict[str, Any]) -> tuple[str, str]:
     tenant = (str(ctx.get("tenant_name") or "")).strip()
     subject = "مرحباً بك في A30 AI Executive"
     lines = [
-        f"مرحباً {name}،",
+        f"مرحباً {_iso(name)}،",
         "",
         "تم إنشاء حسابك في A30 AI Executive بنجاح.",
     ]
     if tenant:
-        lines.append(f"مساحة العمل الخاصة بك: {tenant}")
+        lines.append(f"مساحة العمل الخاصة بك: {_iso(tenant)}")
     lines += [
         "",
         "يمكنك الآن تسجيل الدخول والبدء باستخدام مساعدك التنفيذي.",
