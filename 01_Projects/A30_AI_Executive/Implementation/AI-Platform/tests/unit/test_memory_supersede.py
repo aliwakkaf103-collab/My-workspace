@@ -71,7 +71,7 @@ class TestMemorySupersede(unittest.TestCase):
         item = self._item("ghost-target")
         r = self.client.post(
             f"/api/v1/memory/items/{item}/approve",
-            json={"decision": "active", "supersedes_id": "does-not-exist"},
+            json={"decision": "active", "supersedes_id": "00000000-0000-0000-0000-000000000000"},  # valid-UUID-but-unknown id: malformed ids are now 400 (b3/uuid-body-params)
             headers=self.headers,
         )
         self.assertEqual(r.status_code, 404, r.text)
