@@ -77,12 +77,12 @@ export function SubscriberAgentsList() {
           <tbody>
             {items.map((item) => (
               <tr key={String(item.id)}>
-                <td style={{ fontFamily: "monospace", fontSize: 12 }}>{String(item.id || "").slice(0, 8)}</td>
+                <td dir="ltr" style={{ fontFamily: "monospace", fontSize: 12 }}>{String(item.id || "").slice(0, 8)}</td>
                 <td>
                   <Badge tone={stateTone(String(item.state || ""))}>{String(item.state || "")}</Badge>
                 </td>
                 <td>{String(item.autonomy_level ?? "")}</td>
-                <td>{item.last_heartbeat_at ? formatDateTime(item.last_heartbeat_at, lang) : t("subAgentsNoHeartbeat")}</td>
+<td dir="ltr">{item.last_heartbeat_at ? formatDateTime(item.last_heartbeat_at, lang) : t("subAgentsNoHeartbeat")}</td>
               </tr>
             ))}
           </tbody>
