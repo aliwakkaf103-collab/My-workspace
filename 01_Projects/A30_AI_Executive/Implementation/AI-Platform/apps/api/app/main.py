@@ -3575,9 +3575,9 @@ def decide_approval(
 # Devices, Documents, Skills, Integrations, Usage, Notifications
 # ============================================================
 @app.get("/api/v1/devices", summary="List enrolled devices", tags=["Devices"])
-def list_devices(request: Request, ctx: TenantContext = Depends(require_perm("device:read"))):
+def list_devices(request: Request, limit: int = Query(default=100, ge=1, le=200), ctx: TenantContext = Depends(require_perm("device:read"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        rows = [dict(r) for r in conn.execute("SELECT * FROM devices WHERE tenant_id = ? ORDER BY created_at DESC", (ctx.tenant_id,)).fetchall()]
+        rows = [dict(r) for r in conn.execute("SELECT * FROM devices WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?", (ctx.tenant_id, limit)).fetchall()]
     return ok_response(request, {"items": rows, "next_cursor": None})
 
 
