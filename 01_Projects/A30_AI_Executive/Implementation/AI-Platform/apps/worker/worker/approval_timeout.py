@@ -1,4 +1,5 @@
 """F07 Approval timeout handling: expire pending approvals past ``expires_at`` and release the waiting task."""
+#NOTE (2026-12 audit): no production caller yet; row handling here is not PG-type-safe (datetimes/UUIDs flow out raw) - normalize before wiring up.
 
 from __future__ import annotations
 
