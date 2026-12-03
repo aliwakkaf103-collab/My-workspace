@@ -182,7 +182,7 @@ export function MiniBarChart({ items, formatValue }: { items: { label: string; v
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       {items.map((item) => (
-        <div key={item.label} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div key={item.label} role="img" aria-label={`${item.label}: ${formatValue ? formatValue(item.value) : item.value}`} style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ width: 110, fontSize: 13, color: "var(--text-secondary)" }} dir="auto">{item.label}</span>
           <div style={{ flex: 1, height: 12, background: "var(--bg-elevated)", borderRadius: 6, overflow: "hidden" }}>
             <div style={{ width: `${Math.round((item.value / maxVal) * 100)}%`, height: "100%", background: "var(--accent-primary)" }} />
