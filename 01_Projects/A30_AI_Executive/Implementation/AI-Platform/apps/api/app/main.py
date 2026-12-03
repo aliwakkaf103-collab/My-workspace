@@ -4232,6 +4232,9 @@ def update_skill(
         desc = body.description if body.description is not None else row["description"]
         manifest_val = json.dumps(body.manifest, ensure_ascii=False) if body.manifest is not None else json_param(row["manifest"])
         status = body.approval_status if body.approval_status is not None else row["approval_status"]
+        if body.manifest is not None and status in ("tested", "approved", "published"):
+            # An edited manifest was never tested or approved: send it back through review.
+            status = "draft"
         conn.execute(
             "UPDATE skills SET description = ?, manifest = ?, changelog = ?, approval_status = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
             (desc, manifest_val, body.changelog, status, now, skill_id, ctx.tenant_id),
