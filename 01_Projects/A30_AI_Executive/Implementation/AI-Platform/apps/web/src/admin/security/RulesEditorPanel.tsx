@@ -86,12 +86,12 @@ export function RulesEditorPanel() {
       <table>
         <thead>
           <tr>
-            <th>{t("ruleKey")}</th>
-            <th>{t("integrationName")}</th>
-            <th>{t("ruleVersion")}</th>
-            <th>{t("ruleSeverity")}</th>
-            <th>{t("ruleMitre")}</th>
-            <th>{t("emailLogStatus")}</th>
+            <th scope="col">{t("ruleKey")}</th>
+            <th scope="col">{t("integrationName")}</th>
+            <th scope="col">{t("ruleVersion")}</th>
+            <th scope="col">{t("ruleSeverity")}</th>
+            <th scope="col">{t("ruleMitre")}</th>
+            <th scope="col">{t("emailLogStatus")}</th>
           </tr>
         </thead>
         <tbody>

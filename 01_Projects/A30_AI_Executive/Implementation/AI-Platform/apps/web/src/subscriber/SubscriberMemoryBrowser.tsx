@@ -61,11 +61,11 @@ export function SubscriberMemoryBrowser() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>{t("subMemoryColSubject")}</th>
-              <th>{t("subMemoryColType")}</th>
-              <th>{t("subMemoryColContent")}</th>
-              <th>{t("subMemoryColStatus")}</th>
-              <th>{t("subMemoryColConfidence")}</th>
+              <th scope="col">{t("subMemoryColSubject")}</th>
+              <th scope="col">{t("subMemoryColType")}</th>
+              <th scope="col">{t("subMemoryColContent")}</th>
+              <th scope="col">{t("subMemoryColStatus")}</th>
+              <th scope="col">{t("subMemoryColConfidence")}</th>
             </tr>
           </thead>
           <tbody>

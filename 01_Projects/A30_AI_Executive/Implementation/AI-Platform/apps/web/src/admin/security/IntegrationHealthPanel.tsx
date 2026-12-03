@@ -87,10 +87,10 @@ export function IntegrationHealthPanel() {
       <table>
         <thead>
           <tr>
-            <th>{t("emailLogKind")}</th>
-            <th>{t("integrationName")}</th>
-            <th>{t("emailLogStatus")}</th>
-            <th>{t("integrationUpdated")}</th>
+            <th scope="col">{t("emailLogKind")}</th>
+            <th scope="col">{t("integrationName")}</th>
+            <th scope="col">{t("emailLogStatus")}</th>
+            <th scope="col">{t("integrationUpdated")}</th>
           </tr>
         </thead>
         <tbody>

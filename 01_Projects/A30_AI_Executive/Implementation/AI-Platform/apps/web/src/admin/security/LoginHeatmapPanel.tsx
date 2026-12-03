@@ -75,9 +75,9 @@ export function LoginHeatmapPanel() {
       <table aria-label={t("loginHeatmapGrid")}>
         <thead>
           <tr>
-            <th />
+            <th scope="col" />
             {Array.from({ length: HOURS }, (_, h) => (
-              <th key={h} style={{ fontSize: 9 }}>
+              <th scope="col" key={h} style={{ fontSize: 9 }}>
                 {h}
               </th>
             ))}
@@ -86,7 +86,7 @@ export function LoginHeatmapPanel() {
         <tbody>
           {grid.map((row, weekday) => (
             <tr key={weekday}>
-              <th>{dayNames[weekday]}</th>
+              <th scope="col">{dayNames[weekday]}</th>
               {row.map((cell, hour) => {
                 const total = cell.success + cell.failed;
                 const intensity = total / maxCount;

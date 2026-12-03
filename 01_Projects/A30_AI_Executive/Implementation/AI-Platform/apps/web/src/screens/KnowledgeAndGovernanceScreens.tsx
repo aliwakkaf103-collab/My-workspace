@@ -449,7 +449,7 @@ export function BudgetsUsageScreen({
         </form>
         <div className="table-wrap" hidden={usage.length === 0}>
           <table className="data-table">
-            <thead><tr><th>{t("usagePurpose")}</th><th>{t("usageColModel")}</th><th>{t("usageColTokens")}</th><th>{t("usageColCost")}</th></tr></thead>
+            <thead><tr><th scope="col">{t("usagePurpose")}</th><th scope="col">{t("usageColModel")}</th><th scope="col">{t("usageColTokens")}</th><th scope="col">{t("usageColCost")}</th></tr></thead>
             <tbody>
               {usage.map((u) => (
                 <tr key={String(u.id)}>
@@ -514,7 +514,7 @@ export function AuditAndAdminScreens({
       <Card title={t("navAudit")}>
         <div className="table-wrap" hidden={audits.length === 0}>
           <table className="data-table">
-            <thead><tr><th>{t("auditColAction")}</th><th>{t("auditColResource")}</th><th>{t("auditColOutcome")}</th><th>{t("auditColTime")}</th></tr></thead>
+            <thead><tr><th scope="col">{t("auditColAction")}</th><th scope="col">{t("auditColResource")}</th><th scope="col">{t("auditColOutcome")}</th><th scope="col">{t("auditColTime")}</th></tr></thead>
             <tbody>
               {audits.map((a) => (
                 <tr key={String(a.id)}>
