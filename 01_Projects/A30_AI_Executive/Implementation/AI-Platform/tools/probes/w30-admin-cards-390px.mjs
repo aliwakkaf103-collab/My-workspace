@@ -5,7 +5,7 @@ const browser = await launch();
 const { context } = await newContext(browser, { viewport: { width: 390, height: 844 } });
 const page = await login(context);
 
-if (!(await gotoScreen(page, /devices|integrations|الأجهزة|admin/i))) { skip("admin nav button not found (QA account may lack admin access)"); await shot(page, "no-nav"); await browser.close(); done(); }
+if (!(await gotoScreen(page, /devices|integrations|الأجهزة|admin/i))) { skip("NOT testable without admin: admin nav button not found (QA account may lack admin access)"); await shot(page, "no-nav"); await browser.close(); done(); }
 
 const scrollW = await page.evaluate(() => document.scrollingElement.scrollWidth);
 check(scrollW <= 391, `no horizontal scroll at 390px (scrollWidth=${scrollW})`);
