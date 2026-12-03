@@ -83,6 +83,7 @@ export function IntegrationHealthPanel() {
           <small>{t("integrationNoAlerts")}</small>
         </p>
       )}
+      <div className="table-wrap">
       <table>
         <thead>
           <tr>
@@ -105,6 +106,7 @@ export function IntegrationHealthPanel() {
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }
