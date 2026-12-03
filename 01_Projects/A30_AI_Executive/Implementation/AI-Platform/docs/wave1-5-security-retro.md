@@ -54,8 +54,10 @@ grep sweeps for dynamic SQL, PII in log calls, and dangerous primitives.
 | --- | --- | --- | --- |
 | 1 | LOW | apps/api/app/log_redaction.py:14 | `SENSITIVE_KEY_RE` omits `email`/`recipient`. No call site leaks today, but a future `log_event(..., email=...)` would write raw PII. Fix on branch fix-log-redaction-pii-keys (adds keys + regression test). |
 | 2 | TRIVIAL | apps/api/app/log_redaction.py:3 | Module docstring says "Not yet wired into observability.log_event" — it is wired (observability.py:22). Corrected on this branch. |
-| 3 | INFO | apps/api/app/main.py:1580 | `revoke_invite` selects the invite by bare UUID without tenant scoping; `invite_codes` is not RLS-covered. Reachable only by the platform-owner allowlist, so no practical cross-tenant risk; add `AND tenant_id = ?` when the table next migrates. |
-| 4 | INFO | apps/api/app/main.py:1138 | `/auth/refresh` and `/auth/google/exchange` rely on the env-gated global limiter, not the always-on auth limiter. Not brute-forceable (256-bit rotating tokens, hashes only), noted for completeness. |
+| 3 | LOW | apps/api/app/services/transactional_mail.py:352 | The dev-only log channel logged the raw recipient address. Found by the widened S27 scan after finding 1 landed. Fixed on fix-log-redaction-pii-keys: logs `***@domain` only. |
+| 4 | INFO | apps/api/app/services/transactional_mail.py:366,409 | The dev-only log channel intentionally prints login codes and reset URLs (no mail server in dev; strict mode raises in staging/prod before reaching it). By design, but dev logs carry live credentials — never point a dev instance at shared log storage. |
+| 5 | INFO | apps/api/app/main.py:1580 | `revoke_invite` selects the invite by bare UUID without tenant scoping; `invite_codes` is not RLS-covered. Reachable only by the platform-owner allowlist, so no practical cross-tenant risk; add `AND tenant_id = ?` when the table next migrates. |
+| 6 | INFO | apps/api/app/main.py:1138 | `/auth/refresh` and `/auth/google/exchange` rely on the env-gated global limiter, not the always-on auth limiter. Not brute-forceable (256-bit rotating tokens, hashes only), noted for completeness. |
 
 Not re-litigated here: the RLS audit conclusion (contacts is the only table
 where FORCE RLS fits; the four pre-auth tables are documented accepted risk)
