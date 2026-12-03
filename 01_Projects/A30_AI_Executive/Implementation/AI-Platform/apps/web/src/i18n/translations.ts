@@ -339,6 +339,7 @@ export const TRANSLATIONS = {
 
     rateLimitPanel: "ضربات تحديد المعدل",
     rateLimitNone: "لا توجد ضربات مسجلة منذ إقلاع الخادم.",
+    rulesEmpty: "لا توجد قواعد كشف بعد.",
     rateLimitCounter: "العدّاد",
     rateLimitHits: "الضربات",
 
@@ -940,6 +941,7 @@ export const TRANSLATIONS = {
 
     rateLimitPanel: "Rate-limit hits",
     rateLimitNone: "No hits recorded since server start.",
+    rulesEmpty: "No detection rules yet.",
     rateLimitCounter: "Counter",
     rateLimitHits: "Hits",
 
