@@ -55,6 +55,13 @@ def parse_json_field(value: Any, default: Any = None) -> Any:
     return json.loads(value)
 
 
+def json_param(value: Any) -> Any:
+    """Bind-safe JSON column value: PG returns JSONB already parsed (dict/list), which psycopg cannot bind back as a parameter."""
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False)
+    return value
+
+
 def hash_payload(payload: Any) -> str:
     serialized = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
