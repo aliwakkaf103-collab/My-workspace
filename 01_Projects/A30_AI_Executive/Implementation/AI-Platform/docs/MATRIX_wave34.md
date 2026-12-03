@@ -23,3 +23,11 @@ P25 retry covers welcome mails only. ADR-0002 backfill decision pending.
 
 ## Questions for Ali
 "$" vs "دولار" in AR; AR chart bar direction; Levantine wording for AR placeholders; ADR-0002.
+
+## Item 4 live probes (2026-12-03 22:02 +03, deployed build, disposable account qa27, no model tasks, about 40 small requests total)
+- 404 stale/unknown conversation: LIVE PASS. GET /conversations/<unknown uuid>/messages returns 404 NOT_FOUND; a malformed id returns 400 VALIDATION_ERROR; unknown task id returns 404. No 500s.
+- W14 (API error code to localized text): LIVE PARTIAL. The served bundle (assets/index-ofk74TCB.js) contains the code table. Live API codes NOT_FOUND, VALIDATION_ERROR, RATE_LIMITED each have AR+EN copy; METHOD_NOT_ALLOWED has no entry (generic fallback by design). Not checked in a rendered browser UI.
+- S21 route limit table: NOT PROVABLE LIVE. Auth login hits older, stricter limiters first (429 RATE_LIMITED "Too many login attempts for this email" after 10 tries; "Too many authentication attempts" after 7 tries with distinct emails), so the S21 20/min rule is never reached. Finding: those 429 responses carry no Retry-After header. The other S21 routes (chat send, voice) need model or TTS calls: not probed (standing rule).
+- S14, S15: not wired to routes, nothing to probe; not counted.
+- S16, S17, P25 retry, P26 owner paths, S13 owner paths, owner POST /admin/invites, op 10 retry: owner-only or email-sending; probing needs owner login or elevation (not allowed). Stay "built, unit-only".
+- W13: unit scan test only. Op 15 Android: local-only.
