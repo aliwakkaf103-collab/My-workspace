@@ -1394,13 +1394,21 @@ a {
   cursor: pointer;
   opacity: 0.6;
   padding: 0;
+  position: relative;
+}
+/* Invisible 44px hit area around the 18px glyph (compact chip, generous tap target). */
+.attach-remove::before {
+  content: "";
+  position: absolute;
+  inset: -13px;
 }
 .attach-retry {
   border: 1px solid var(--danger, #c0392b);
   color: var(--danger, #c0392b);
   background: transparent;
   border-radius: 6px;
-  padding: 1px 6px;
+  padding: 3px 10px;
+  min-height: 24px;
   font-size: 11px;
   cursor: pointer;
 }
