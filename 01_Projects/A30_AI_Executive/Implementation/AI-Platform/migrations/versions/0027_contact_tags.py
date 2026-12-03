@@ -1,14 +1,14 @@
 """Contact tags (per-user). Additive only.
 
-Revision ID: 0029_contact_tags
-Revises: 0028_notification_prefs
+Revision ID: 0027_contact_tags
+Revises: 0026_notification_prefs
 """
 from __future__ import annotations
 
 from alembic import op
 
-revision = "0029_contact_tags"
-down_revision = "0028_notification_prefs"
+revision = "0027_contact_tags"
+down_revision = "0026_notification_prefs"
 branch_labels = None
 depends_on = None
 
