@@ -81,7 +81,7 @@ export function SubscriberProfileSettings() {
         <div style={{ marginBottom: 6 }}>{t("subProfileLanguage")}</div>
         <div style={{ display: "flex", gap: 8 }}>
           {(["ar", "en"] as Lang[]).map((l) => (
-            <Button key={l} variant={lang === l ? "primary" : "secondary"} onClick={() => setLang(l)}>
+            <Button key={l} variant={lang === l ? "primary" : "secondary"} aria-pressed={lang === l} onClick={() => setLang(l)}>
               {l === "ar" ? "العربية" : "English"}
             </Button>
           ))}
