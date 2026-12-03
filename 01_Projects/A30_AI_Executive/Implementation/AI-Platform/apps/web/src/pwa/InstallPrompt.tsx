@@ -67,7 +67,7 @@ export function PwaInstallPrompt() {
   return (
     <div
       className="pwa-install-banner"
-      role="dialog"
+      role="region"
       aria-label={t("pwaInstallTitle")}
       style={{
         position: "fixed",
