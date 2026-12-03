@@ -5055,7 +5055,7 @@ register_notification_prefs(app)
 register_contact_tags(app)
 register_memory_versions(app)
 register_task_templates(app)
-register_sessions(app)
+register_sessions(app, clear_cookies=_clear_auth_cookies)
 register_document_tags(app)
 
 

@@ -91,6 +91,59 @@ def delete_session(session_id: str, request: Request, ctx: TenantContext = Depen
     return ok_response(request, {"status": "revoked", "id": fid, "was_current": fid == current})
 
 
-def register_sessions(app: FastAPI) -> None:
+def revoke_all_for_user(user_id: str, *, except_family: str | None = None, actor_id: str | None = None, action: str) -> int:
+    """Revoke every refresh family of a user across all active tenant memberships; bump token_version
+    only when nothing is kept (a bump would also kill the kept session's access token)."""
+    total = 0
+    with db_session() as conn:
+        conn.set_user_context(user_id)
+        memberships = conn.execute(
+            "SELECT tenant_id FROM tenant_memberships WHERE user_id = ? AND status = 'active'", (user_id,)
+        ).fetchall()
+        if except_family is None:
+            conn.execute("UPDATE users SET token_version = token_version + 1, updated_at = ? WHERE id = ?", (utc_now(), user_id))
+        for m in memberships:
+            tid = str(m["tenant_id"])
+            conn.set_tenant_context(tid)
+            if except_family is None:
+                res = conn.execute(
+                    "UPDATE refresh_tokens SET revoked_at = ? WHERE tenant_id = ? AND user_id = ? AND revoked_at IS NULL",
+                    (utc_now(), tid, user_id),
+                )
+            else:
+                res = conn.execute(
+                    "UPDATE refresh_tokens SET revoked_at = ? WHERE tenant_id = ? AND user_id = ? AND revoked_at IS NULL AND family_id <> ?",
+                    (utc_now(), tid, user_id, except_family),
+                )
+            total += int(res.rowcount or 0)
+            record_audit_event(
+                conn,
+                tenant_id=tid,
+                actor_type="user",
+                actor_id=actor_id or user_id,
+                action=action,
+                resource_type="user",
+                resource_id=user_id,
+                outcome="success",
+                metadata={"revoked_tokens": int(res.rowcount or 0)},
+            )
+    return total
+
+
+def make_logout_all(clear_cookies):
+    def logout_all(request: Request, ctx: TenantContext = Depends(get_current_context)):
+        """S07: sign out everywhere. All refresh families are revoked and token_version is bumped,
+        so every access token (this one too) stops working immediately."""
+        n = revoke_all_for_user(ctx.user_id, action="auth.logout_all")
+        resp = ok_response(request, {"status": "logged_out_everywhere", "revoked_tokens": n})
+        clear_cookies(resp)
+        return resp
+
+    return logout_all
+
+
+def register_sessions(app: FastAPI, *, clear_cookies=None) -> None:
+    if clear_cookies is not None:
+        app.post("/api/v1/auth/logout-all", summary="Sign out of all my sessions", tags=["Auth"])(make_logout_all(clear_cookies))
     app.get("/api/v1/auth/sessions", summary="List my active sessions", tags=["Auth"])(get_sessions)
     app.delete("/api/v1/auth/sessions/{session_id}", summary="Revoke one of my sessions", tags=["Auth"])(delete_session)
