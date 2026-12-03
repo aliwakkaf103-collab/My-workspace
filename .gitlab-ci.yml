@@ -1,0 +1,75 @@
+# Free-tier CI for A30 (GitLab.com Free: 400 compute minutes/month, shared runners).
+# Render deploys are independent of this file. Android is manual so it cannot burn the quota.
+stages: [test, android]
+
+variables:
+  APP: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  npm_config_cache: "$CI_PROJECT_DIR/.cache/npm"
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"'
+
+cache:
+  key: a30-$CI_COMMIT_REF_SLUG
+  paths: [.cache/pip, .cache/npm]
+
+web:
+  stage: test
+  image: node:22
+  script:
+    - cd $APP/apps/web
+    - npm ci --no-audit --no-fund
+    - npx tsc --noEmit
+    - npx vitest run
+  rules:
+    - changes: ["01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/**/*"]
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+.api_base:
+  stage: test
+  image: python:3.11
+  variables: { APP_ENV: development, A30_LOCKDOWN: "false" }
+  before_script:
+    - cd $APP
+    - pip install -q pytest -r requirements.txt
+  rules:
+    - changes:
+        - "01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/api/**/*"
+        - "01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/worker/**/*"
+        - "01_Projects/A30_AI_Executive/Implementation/AI-Platform/packages/**/*"
+        - "01_Projects/A30_AI_Executive/Implementation/AI-Platform/tests/**/*"
+        - "01_Projects/A30_AI_Executive/Implementation/AI-Platform/migrations/**/*"
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+api-tests-a:
+  extends: .api_base
+  script:
+    - ls tests/unit/test_*.py | awk 'NR%2==0' > /tmp/h.txt
+    - python -m pytest -q $(cat /tmp/h.txt) -p no:cacheprovider
+
+api-tests-b:
+  extends: .api_base
+  script:
+    - ls tests/unit/test_*.py | awk 'NR%2==1' > /tmp/h.txt
+    - python -m pytest -q $(cat /tmp/h.txt) -p no:cacheprovider
+
+android-apk:
+  stage: android
+  image: eclipse-temurin:17-jdk
+  when: manual
+  allow_failure: true
+  variables: { ANDROID_HOME: /opt/android-sdk }
+  script:
+    - apt-get update -qq && apt-get install -y -qq unzip curl >/dev/null
+    - curl -sL -o /tmp/g.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip && unzip -q /tmp/g.zip -d /opt
+    - curl -sL -o /tmp/c.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+    - mkdir -p $ANDROID_HOME/cmdline-tools && unzip -q /tmp/c.zip -d $ANDROID_HOME/cmdline-tools && mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
+    - yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
+    - $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" >/dev/null
+    - cd $APP/apps/android
+    - /opt/gradle-8.9/bin/gradle --no-daemon testDebugUnitTest assembleDebug
+  artifacts:
+    paths: ["01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android/app/build/outputs/apk/debug/*.apk"]
+    expire_in: 14 days
