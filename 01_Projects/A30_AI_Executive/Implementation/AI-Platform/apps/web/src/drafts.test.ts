@@ -72,3 +72,31 @@ describe("drafts are scoped per account", () => {
     expect(readDraft("new")).toBe("a");
   });
 });
+
+describe("W22 autosave flush", () => {
+  it("writes the latest text on pagehide and when hidden, and detaches", async () => {
+    const { attachDraftFlush, DRAFT_AUTOSAVE_MS } = await import("./drafts");
+    vi.stubGlobal("localStorage", fakeStorage());
+    const win = new EventTarget();
+    const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", doc);
+    setDraftScope("user-w22");
+    let cur = { id: "c1", text: "typing..." };
+    const detach = attachDraftFlush(() => cur);
+    doc.dispatchEvent(new Event("visibilitychange")); // still visible: no write
+    expect(readDraft("c1")).toBe("");
+    win.dispatchEvent(new Event("pagehide"));
+    expect(readDraft("c1")).toBe("typing...");
+    cur = { id: "c2", text: "second" };
+    doc.visibilityState = "hidden";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    expect(readDraft("c2")).toBe("second");
+    detach();
+    cur = { id: "c3", text: "after detach" };
+    win.dispatchEvent(new Event("pagehide"));
+    expect(readDraft("c3")).toBe("");
+    expect(DRAFT_AUTOSAVE_MS).toBeGreaterThan(0);
+    vi.unstubAllGlobals();
+  });
+});

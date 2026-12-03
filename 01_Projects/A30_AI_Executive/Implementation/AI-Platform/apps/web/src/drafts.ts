@@ -47,3 +47,23 @@ export function purgeDrafts(keepScoped = false) {
     names.forEach((n) => localStorage.removeItem(n));
   } catch { /* storage unavailable */ }
 }
+
+// W22: the composer text is written to storage while typing (debounced), not only on
+// conversation switch, so a reload, a closed tab or a killed mobile PWA keeps the draft.
+export const DRAFT_AUTOSAVE_MS = 400;
+
+// Flush the latest composer text when the page is hidden or unloaded. Returns a detach function.
+export function attachDraftFlush(get: () => { id: string; text: string }): () => void {
+  if (typeof window === "undefined" || typeof document === "undefined") return () => {};
+  const flush = () => {
+    const { id, text } = get();
+    writeDraft(id, text);
+  };
+  const onVis = () => { if (document.visibilityState === "hidden") flush(); };
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", onVis);
+  return () => {
+    window.removeEventListener("pagehide", flush);
+    document.removeEventListener("visibilitychange", onVis);
+  };
+}
