@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, friendlyError } from "../../api/client";
 import { Badge, Button } from "../../components/ui";
+import { formatDate, formatDateTime } from "../../i18n/formatTime";
 import { useI18n } from "../../i18n/I18nContext";
 
 interface Integration {
@@ -23,7 +24,7 @@ interface AppNotification {
 /** B06: integration health panel - connection status plus the Gmail token
  * expiry/failure alerts raised by the G01 maintenance job. */
 export function IntegrationHealthPanel() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [alerts, setAlerts] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(false);
@@ -71,7 +72,7 @@ export function IntegrationHealthPanel() {
           <ul>
             {alerts.slice(0, 3).map((a) => (
               <li key={a.id}>
-                {a.created_at.slice(0, 10)} - {a.title}
+                {formatDate(a.created_at, lang)} - {a.title}
               </li>
             ))}
           </ul>
@@ -98,7 +99,7 @@ export function IntegrationHealthPanel() {
               </td>
               <td>{i.name}</td>
               <td>{i.status}</td>
-              <td>{i.updated_at}</td>
+              <td>{formatDateTime(i.updated_at, lang)}</td>
             </tr>
           ))}
         </tbody>
