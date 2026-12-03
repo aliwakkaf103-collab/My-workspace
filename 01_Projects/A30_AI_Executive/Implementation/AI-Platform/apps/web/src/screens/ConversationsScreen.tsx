@@ -223,6 +223,12 @@ export function dayLabel(iso: unknown, nowMs: number, t: (key: TranslationKey) =
 }
 
 // Short clock time shown under each bubble (24h; Eastern digits in Arabic, deterministic).
+/** PG returns booleans, SQLite returns 0/1: both mean pinned when truthy. */
+export function isPinned(c: unknown): boolean {
+  const v = (c as { pinned?: unknown } | null)?.pinned;
+  return v === true || v === 1 || v === "1";
+}
+
 export function bubbleTime(iso: unknown, lang: string): string {
   const d = new Date(String(iso || ""));
   if (!Number.isFinite(d.getTime())) return "";
@@ -1074,6 +1080,16 @@ export function ConversationsScreen({
     };
   }
 
+  async function togglePin(id: string, pinned: boolean) {
+    setError(null);
+    try {
+      await apiFetch(`/conversations/${id}/pin`, { method: "POST", body: JSON.stringify({ pinned }) });
+      await onReload();
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  }
+
   async function submitRename(e: React.FormEvent) {
     e.preventDefault();
     if (!renameTarget || !renameTarget.value.trim()) return;
@@ -1456,7 +1472,7 @@ export function ConversationsScreen({
           <div className="conv-list">
             {conversations.length === 0 && loading && <SkeletonList />}
             {conversations.length === 0 && !loading && <EmptyState message={t("noConversations")} actionLabel={`+ ${t("newChat")}`} actionDisabled={!projectId} onAction={() => { if (onNewChatRequest) onNewChatRequest(); else { startDraft(); setView("chat"); } }} />}
-            {conversations.map((c) => {
+            {[...conversations].sort((a, b) => Number(isPinned(b)) - Number(isPinned(a))).map((c) => {
               const id = String(c.id);
               const renaming = renameTarget?.id === id;
               const preview = String(c.last_message || "");
@@ -1474,7 +1490,7 @@ export function ConversationsScreen({
                       <button type="button" className="conv-row-btn" aria-current={selectedId === id ? "true" : undefined} onClick={() => openConversation(id)}>
                         <span className="conv-avatar" aria-hidden="true">{(String(c.title || "?").trim()[0] || "?").toUpperCase()}</span>
                         <span className="conv-main">
-                          <span className="conv-title-line" dir="auto">{String(c.title)}</span>
+                          <span className="conv-title-line" dir="auto">{isPinned(c) && <span className="conv-pin" role="img" aria-label={t("pinnedConv")} title={t("pinnedConv")}>📌</span>}{String(c.title)}</span>
                           <span className="conv-preview" dir="auto">
                             {(() => {
                               void draftsVersion; // re-read storage after every draft change
@@ -1496,6 +1512,7 @@ export function ConversationsScreen({
                         </button>
                         {menuId === id && (
                           <div className="conv-menu" role="menu">
+                            <button type="button" role="menuitem" onClick={() => { setMenuId(null); void togglePin(id, !isPinned(c)); }}>{isPinned(c) ? t("unpinConv") : t("pinConv")}</button>
                             <button type="button" role="menuitem" onClick={() => { setMenuId(null); setRenameTarget({ id, value: String(c.title || "") }); }}>{t("renameConv")}</button>
                             <button type="button" role="menuitem" className="danger" onClick={() => { setMenuId(null); setConfirmDeleteId(id); }}>{t("delete")}</button>
                           </div>

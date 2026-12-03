@@ -105,7 +105,7 @@ def _fetch(conn: Any, tenant_id: str, project_id: str | None, terms: list[str]) 
             SELECT m.id AS message_id, m.conversation_id, m.sequence_no, m.content, m.created_at,
                    c.title, c.project_id
             FROM messages m JOIN conversations c ON c.id = m.conversation_id AND c.tenant_id = m.tenant_id
-            WHERE m.tenant_id = ?{proj_sql} AND ({msg_where})
+            WHERE m.tenant_id = ?{proj_sql} AND c.deleted_at IS NULL AND ({msg_where})
             ORDER BY m.created_at DESC LIMIT ?
             """,
             params,
@@ -123,7 +123,7 @@ def _fetch(conn: Any, tenant_id: str, project_id: str | None, terms: list[str]) 
             f"""
             SELECT c.id AS conversation_id, c.title, c.project_id, c.created_at
             FROM conversations c
-            WHERE c.tenant_id = ?{proj_sql} AND ({title_where})
+            WHERE c.tenant_id = ?{proj_sql} AND c.deleted_at IS NULL AND ({title_where})
             ORDER BY c.created_at DESC LIMIT ?
             """,
             tparams,

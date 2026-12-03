@@ -626,7 +626,7 @@ def _deliver_task_result_to_chat(conn: DBConnection, *, tenant_id: str, task: An
         title = str(task["title"])
         created_by = str(task["created_by"])
         conv = conn.execute(
-            "SELECT id FROM conversations WHERE tenant_id = ? AND created_by = ? ORDER BY updated_at DESC LIMIT 1",
+            "SELECT id FROM conversations WHERE tenant_id = ? AND created_by = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 1",
             (tenant_id, created_by),
         ).fetchone()
         if conv:
@@ -763,6 +763,23 @@ def run_gmail_maintenance_safely() -> dict[str, int] | None:
 
 GMAIL_MAINTENANCE_INTERVAL_SECONDS = float(os.getenv("A30_GMAIL_MAINTENANCE_INTERVAL_SECONDS", "21600"))
 
+RETENTION_SWEEP_INTERVAL_SECONDS = float(os.getenv("A30_RETENTION_SWEEP_INTERVAL_SECONDS", "21600"))
+
+
+def run_retention_sweep_safely() -> dict | None:
+    """S25 in the worker loop (free tier, no Render cron). Real purge, never raises."""
+    try:
+        from app.services.conversation_retention import sweep_soft_deleted_conversations
+
+        report = sweep_soft_deleted_conversations(dry_run=False)
+        log_event("worker.conversation_retention", purged=int(report.get("purged", 0)), messages_purged=int(report.get("messages_purged", 0)))
+        return report
+    except BaseException as exc:  # noqa: BLE001 - must never take down the loop
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        log_event("worker.conversation_retention_failed", error_type=type(exc).__name__)
+        return None
+
 
 WORKER_IDLE_MAX_SECONDS = float(os.getenv("WORKER_IDLE_MAX_SECONDS", "60"))
 WORKER_IDLE_MIN_SECONDS = float(os.getenv("WORKER_IDLE_MIN_SECONDS", "5"))
@@ -793,11 +810,15 @@ def run_forever() -> None:
     last_heartbeat = 0.0
     last_gmail_maintenance = 0.0
     delay = settings.worker_poll_interval
+    last_retention_sweep = 0.0
     while True:
         had_work = False
         if time.monotonic() - last_gmail_maintenance >= GMAIL_MAINTENANCE_INTERVAL_SECONDS or last_gmail_maintenance == 0.0:
             last_gmail_maintenance = time.monotonic()
             run_gmail_maintenance_safely()
+        if time.monotonic() - last_retention_sweep >= RETENTION_SWEEP_INTERVAL_SECONDS or last_retention_sweep == 0.0:
+            last_retention_sweep = time.monotonic()
+            run_retention_sweep_safely()
         stamp = getattr(q, "record_worker_heartbeat", None)  # tolerate stub queues
         if callable(stamp):
             stamp()

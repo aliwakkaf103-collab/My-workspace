@@ -161,6 +161,8 @@ CREATE TABLE IF NOT EXISTS conversations (
     project_id TEXT NOT NULL REFERENCES projects(id),
     title TEXT NOT NULL DEFAULT '',
     created_by TEXT NOT NULL REFERENCES users(id),
+    pinned INTEGER NOT NULL DEFAULT 0,
+    deleted_at TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -917,6 +919,11 @@ def init_db(db_url: str | None = None) -> None:
 
             for owner_email in allowed_emails():
                 conn.execute("UPDATE users SET access_tier = 'super_admin' WHERE lower(email) = ?", (owner_email,))
+        conv_columns = {row["name"] for row in conn.execute("PRAGMA table_info(conversations)").fetchall()}
+        if conv_columns and "pinned" not in conv_columns:
+            conn.execute("ALTER TABLE conversations ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
+        if conv_columns and "deleted_at" not in conv_columns:
+            conn.execute("ALTER TABLE conversations ADD COLUMN deleted_at TEXT")
         memory_columns = {row["name"] for row in conn.execute("PRAGMA table_info(memory_items)").fetchall()}
         if memory_columns and "pinned" not in memory_columns:
             conn.execute("ALTER TABLE memory_items ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
