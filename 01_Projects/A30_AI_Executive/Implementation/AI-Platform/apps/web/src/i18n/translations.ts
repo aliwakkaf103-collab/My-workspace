@@ -825,6 +825,9 @@ export const TRANSLATIONS = {
     sfErrBAD_COST: "يجب أن تكون max_cost_usd رقمًا لا يقل عن صفر.",
     sfErrUNKNOWN: "هناك مشكلة في ملف التعريف ({field}).",
     errINTERNAL_ERROR: "حدث خطأ غير متوقع في الخادم.",
+    // --- Wave 7 (P14): AR wording is a placeholder for Ali's review. ---
+    personaToneLabel: "نبرة المساعد",
+    personaToneHint: "اسحب لضبط نبرة ردود المساعد. ما بتغيّر شخصية المساعد نفسها.",
   },
   en: {
     appTitle: "A30 AI Executive — Command Center",
@@ -1650,6 +1653,9 @@ export const TRANSLATIONS = {
     sfErrBAD_COST: "max_cost_usd must be a number, zero or more.",
     sfErrUNKNOWN: "The manifest has a problem ({field}).",
     errINTERNAL_ERROR: "An unexpected server error occurred.",
+    // --- Wave 7 (P14) ---
+    personaToneLabel: "Assistant tone",
+    personaToneHint: "Adjust how the assistant's replies sound. Does not change the persona itself.",
   },
 } as const;
 
