@@ -23,7 +23,7 @@ def test_app_mounts_subscriber_panels_once():
     assert 'import("./subscriber")' in app
     assert app.count("<SubscriberPanels />") == 1
     assert '"mySpace"' in app
-    assert "navMySpace" in app
+    assert "navMySpace" in (WEB / "screenTitle.ts").read_text()  # W31 moved the title map out of App.tsx
 
 
 def test_translations_cover_subscriber_keys_in_both_langs():
