@@ -4229,7 +4229,17 @@ def update_skill(
             raise ApiError(404, "NOT_FOUND", "Skill not found")
         desc = body.description if body.description is not None else row["description"]
         manifest_val = json.dumps(body.manifest, ensure_ascii=False) if body.manifest is not None else json_param(row["manifest"])
-        status = body.approval_status if body.approval_status is not None else row["approval_status"]
+        if body.approval_status is not None:
+            status = body.approval_status
+        elif body.manifest is not None:
+            # A manifest change is new, untested skill code: it must re-enter the
+            # draft -> tested -> published pipeline. Keeping the old
+            # tested/approved/published status would let a plain skill:write
+            # caller swap a published skill's manifest and execute it without
+            # the sandbox checks or the skill:approve gate.
+            status = "draft"
+        else:
+            status = row["approval_status"]
         conn.execute(
             "UPDATE skills SET description = ?, manifest = ?, changelog = ?, approval_status = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
             (desc, manifest_val, body.changelog, status, now, skill_id, ctx.tenant_id),
