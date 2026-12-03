@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -8,8 +9,10 @@ import urllib.parse
 import sys
 import hmac
 import logging
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -398,9 +401,20 @@ def public_status(request: Request):
     return ok_response(request, {"frozen": bool(lockdown_enabled())})
 
 
+# Health checks run on their own small executor: the default request threadpool (40 threads)
+# can be fully busy with slow voice/LLM calls, and a starved /readyz makes Render restart the
+# instance (seen 2026-12-03: two restarts under TTS load).
+_HEALTH_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="readyz")
+
+
 @app.get("/api/v1/readyz", summary="Kubernetes/Docker readiness probe", tags=["Health"])
 @app.get("/api/v1/health/ready", summary="Readiness check", tags=["Health"])
-def health_ready(request: Request):
+async def health_ready(request: Request):
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(_HEALTH_EXECUTOR, _readiness_check, request)
+
+
+def _readiness_check(request: Request):
     try:
         # Direct (non-pooled) connection: readiness must fail fast when the DB is
         # down instead of waiting on the pool's checkout timeout.
@@ -3444,13 +3458,28 @@ def transcribe_voice(
         raw = _b64.b64decode(body.audio_base64, validate=True)
     except Exception:
         raise ApiError(400, "VALIDATION_ERROR", "Invalid base64 audio payload")
-    try:
-        call = transcribe_voice_note(audio_bytes=raw, mime_type=body.mime_type)
-    except VoiceError as exc:
-        raise ApiError(400, "VALIDATION_ERROR", str(exc))
+    with _voice_slot():
+        try:
+            call = transcribe_voice_note(audio_bytes=raw, mime_type=body.mime_type)
+        except VoiceError as exc:
+            raise ApiError(400, "VALIDATION_ERROR", str(exc))
     with db_session(tenant_id=ctx.tenant_id) as conn:
         record_voice_usage(conn, tenant_id=ctx.tenant_id, user_id=ctx.user_id, project_id=None, purpose="voice_transcribe", call=call)
     return ok_response(request, {"text": call.payload, "model": call.model, "latency_ms": call.latency_ms})
+
+
+_VOICE_SLOTS = threading.BoundedSemaphore(int(os.getenv("VOICE_MAX_CONCURRENT", "4")))
+
+
+@contextmanager
+def _voice_slot():
+    """At most N voice calls in flight; more get a fast 503 instead of exhausting the threadpool."""
+    if not _VOICE_SLOTS.acquire(blocking=False):
+        raise ApiError(503, "SERVICE_UNAVAILABLE", "Voice is busy, try again in a moment", {"retry_after_seconds": 3})
+    try:
+        yield
+    finally:
+        _VOICE_SLOTS.release()
 
 
 @app.post("/api/v1/chat/tts", summary="Speak text aloud (WAV audio)", tags=["Conversations"])
@@ -3464,10 +3493,11 @@ def speak_reply(
     from app.services.voice import record_voice_usage, speak_text
     from providers.voice import VoiceError
 
-    try:
-        call = speak_text(text=body.text, voice=body.voice)
-    except VoiceError as exc:
-        raise ApiError(400, "VALIDATION_ERROR", str(exc))
+    with _voice_slot():
+        try:
+            call = speak_text(text=body.text, voice=body.voice)
+        except VoiceError as exc:
+            raise ApiError(400, "VALIDATION_ERROR", str(exc))
     with db_session(tenant_id=ctx.tenant_id) as conn:
         record_voice_usage(conn, tenant_id=ctx.tenant_id, user_id=ctx.user_id, project_id=None, purpose="voice_tts", call=call)
     return Response(content=call.payload, media_type="audio/wav", headers={"Cache-Control": "no-store"})
