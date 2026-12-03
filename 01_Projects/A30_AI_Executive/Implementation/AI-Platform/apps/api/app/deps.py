@@ -9,7 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.db import db_session
 from app.envelope import sanitize_request_id
-from app.lockdown import email_allowed
+from app.lockdown import allowed_emails, email_allowed
 from app.security import decode_access_token
 from domain import Role, TenantContext
 from policies import has_permission
@@ -102,6 +102,36 @@ def require_perm(permission: str):
     def _checker(ctx: TenantContext = Depends(get_current_context)) -> TenantContext:
         if not has_permission(ctx.role, permission):
             raise ApiError(403, "POLICY_DENIED", f"Missing required permission: {permission}")
+        return ctx
+
+    return _checker
+
+
+_TIER_RANK = {"chat_user": 0, "subscriber": 1, "super_admin": 2}
+
+
+def require_tier(minimum: str):
+    """S13: dependency that requires at least the given access tier.
+
+    Effective tier = the DB access_tier, except that an account on the platform
+    owner allowlist counts as super_admin. ADR-0002 backfill is undecided, so an
+    owner whose users.access_tier was never promoted must not be locked out of
+    a route that works for them today. Denial uses the existing owner-only
+    403 envelope (POLICY_DENIED, "Owner account only").
+    """
+    if minimum not in _TIER_RANK:
+        raise ValueError(f"unknown access tier: {minimum}")
+
+    def _checker(ctx: TenantContext = Depends(get_current_context)) -> TenantContext:
+        tier = ctx.access_tier if ctx.access_tier in _TIER_RANK else "chat_user"
+        if _TIER_RANK[tier] < _TIER_RANK[minimum]:
+            with db_session() as conn:
+                conn.set_user_context(ctx.user_id)
+                me = conn.execute("SELECT email FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
+            if me and str(me["email"]).strip().lower() in allowed_emails():
+                tier = "super_admin"
+        if _TIER_RANK[tier] < _TIER_RANK[minimum]:
+            raise ApiError(403, "POLICY_DENIED", "Owner account only")
         return ctx
 
     return _checker
