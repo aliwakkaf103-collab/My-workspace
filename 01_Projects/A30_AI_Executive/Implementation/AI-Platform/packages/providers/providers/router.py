@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from dataclasses import dataclass
 from typing import Any
@@ -32,8 +33,14 @@ def load_pricing_catalog() -> list[ModelProfile]:
     raw = os.getenv("MODEL_PRICING_JSON")
     if not raw:
         return DEFAULT_MODEL_CATALOG
-    items = json.loads(raw)
-    return [ModelProfile(**item) for item in items]
+    try:
+        items = json.loads(raw)
+        catalog = [ModelProfile(**item) for item in items]
+    except (ValueError, TypeError):
+        # Malformed MODEL_PRICING_JSON must not stop every task from running; use the built-in catalog.
+        logging.getLogger("a30.providers.router").error("MODEL_PRICING_JSON is invalid; using default model catalog")
+        return DEFAULT_MODEL_CATALOG
+    return catalog or DEFAULT_MODEL_CATALOG
 
 
 def calculate_cost_usd(profile: ModelProfile, tokens_in: int, tokens_out: int) -> float:
