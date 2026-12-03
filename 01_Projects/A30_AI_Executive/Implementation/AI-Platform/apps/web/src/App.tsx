@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { apiFetch, ApiList, clearAuthTokens, friendlyError } from "./api/client";
+import { apiFetch, ApiList, clearAuthTokens, friendlyError, ApiClientError, clearSessionHint, hasSessionHint } from "./api/client";
 import { StateBanner, Button } from "./components/ui";
 import { ChunkBoundary } from "./components/lazy";
 import { BottomTabBar, PageHeader, ScreenId, SidebarNav, Topbar } from "./components/chrome";
@@ -183,11 +183,22 @@ function DashboardApp() {
   }, [authenticated, screen]);
 
   useEffect(() => {
+    // W12: no hint cookie and no stored tokens means this browser has never
+    // logged in, so skip the /me + refresh + preferences 401 chain entirely.
+    if (!hasSessionHint()) {
+      setAuthenticated(false);
+      setCheckingSession(false);
+      return;
+    }
     (async () => {
       try {
         await apiFetch("/me");
         setAuthenticated(true);
-      } catch {
+      } catch (err) {
+        // A 401 means the hint was stale (session expired elsewhere): drop it
+        // so the next boot skips straight to the login screen. Network errors
+        // keep the hint so the next visit retries.
+        if (err instanceof ApiClientError && err.status === 401) clearSessionHint();
         setAuthenticated(false);
       } finally {
         setCheckingSession(false);
