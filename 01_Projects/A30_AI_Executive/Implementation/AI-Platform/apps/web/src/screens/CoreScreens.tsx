@@ -102,7 +102,7 @@ export function ProjectsScreen({
           </label>
           <label>
             <span>{t("projectKey")}</span>
-            <input className="input" dir="ltr" required minLength={2} maxLength={64} pattern="[a-zA-Z0-9_-]+" value={key} onChange={(e) => setKey(e.target.value)} />
+            <input className="input" dir="ltr" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} required minLength={2} maxLength={64} pattern="[a-zA-Z0-9_-]+" value={key} onChange={(e) => setKey(e.target.value)} />
           </label>
           <label>
             <span>{t("projectDescription")}</span>
