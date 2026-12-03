@@ -1,4 +1,5 @@
 import { ERROR_COPY_BY_CODE, errorCopyFor } from "./errorCopy";
+import { notifySessionExpired } from "./sessionExpiry";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
 
@@ -260,6 +261,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit, allowRetry =
       return apiFetch<T>(path, init, false);
     }
   }
+  if (res.status === 401 && !path.startsWith("/auth/")) notifySessionExpired();
 
   type Payload = { data?: T; error?: { code?: string; message?: string }; message?: string };
   let payload = null as Payload | null;
@@ -309,6 +311,7 @@ export async function apiFetchBlob(path: string, init?: RequestInit, allowRetry 
       return apiFetchBlob(path, init, false);
     }
   }
+  if (res.status === 401 && !path.startsWith("/auth/")) notifySessionExpired();
 
   if (!res.ok) {
     let code = "INTERNAL_ERROR";

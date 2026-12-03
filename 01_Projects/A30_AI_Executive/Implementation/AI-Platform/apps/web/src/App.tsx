@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { SESSION_EXPIRED_EVENT } from "./api/sessionExpiry";
 import { apiFetch, ApiList, clearAuthTokens, friendlyError, ApiClientError, clearSessionHint, hasSessionHint } from "./api/client";
 import { StateBanner, Button } from "./components/ui";
 import { ChunkBoundary } from "./components/lazy";
@@ -288,6 +289,16 @@ function DashboardApp() {
       window.removeEventListener("offline", down);
     };
   }, [authenticated, loadAll]);
+
+  useEffect(() => {
+    const onExpired = () => {
+      clearAuthTokens();
+      setMe(null);
+      setAuthenticated(false);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
 
   async function handleLogout() {
     try {
