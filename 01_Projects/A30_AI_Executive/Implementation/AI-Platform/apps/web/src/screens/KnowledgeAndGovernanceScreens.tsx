@@ -665,11 +665,13 @@ export function AuditAndAdminScreens({
 
   if (mode === "account") {
     const user = (me?.user as Record<string, unknown> | undefined) || {};
+    const memberships = (me?.memberships as Record<string, unknown>[] | undefined) || [];
+    const activeWs = memberships.find((m) => String(m.tenant_id) === String(me?.active_tenant_id || ""));
     return (
       <Card title={t("navAccount")}>
         <p>{t("email")}: <strong dir="ltr">{String(user.email || "")}</strong></p>
         <p>{t("displayName")}: <strong dir="auto">{String(user.display_name || "")}</strong></p>
-        <p>{t("workspaceName")}: <strong dir="ltr">{String(me?.active_tenant_id || "")}</strong></p>
+        <p>{t("workspaceName")}: <strong dir="auto">{String(activeWs?.name || me?.active_tenant_id || "")}</strong></p>
       </Card>
     );
   }
