@@ -23,7 +23,7 @@ For a new AI or person. Read in this order, then jump by need.
 | Know why something was decided | `AI_DECISIONS.md` (U-001.. user decisions, ADR-025.. engineering) |
 | Know product scope | `01_Projects/A30_AI_Executive/REQUIREMENTS.md`, `ROADMAP.md`, `TRACEABILITY.md` |
 | Review Arabic strings | `docs/AR_REVIEW.md` |
-| Work on Android | `apps/android/`, finish-line items 1 to 3 |
+| Work on Android | `apps/android/`, finish-line items 1 to 3, `docs/ANDROID_PHONE_TEST.md` (first-run phone checklist) |
 | Product analytics / browser tests | `docs/POSTHOG_INTEGRATION.md`, `docs/BROWSER_AUTOMATION.md` |
 
 ## Code layout (`Implementation/AI-Platform/`)
