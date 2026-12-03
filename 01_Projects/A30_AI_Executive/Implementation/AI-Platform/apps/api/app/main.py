@@ -117,6 +117,8 @@ from contracts import (
 from app.observability import extract_trace_id, log_event, metrics
 from app.security_headers_mw import SecurityHeadersMiddleware
 from app.body_size_mw import BodySizeLimitMiddleware
+from app.readiness import llm_key_present, worker_heartbeat_age_seconds
+from app.route_limits import check_route_limit
 from app.rate_limit import (
     api_rate_limiter,
     auth_rate_limiter,
@@ -274,13 +276,22 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error_handler(request: Request, exc: StarletteHTTPException):
-    code_map = {401: "UNAUTHENTICATED", 403: "POLICY_DENIED", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 409: "CONFLICT"}
-    return error_response(
+    # S28: every status a route or Starlette can raise maps to a stable machine code, never the generic HTTP_ERROR for common cases.
+    code_map = {
+        400: "BAD_REQUEST", 401: "UNAUTHENTICATED", 403: "POLICY_DENIED", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED",
+        408: "REQUEST_TIMEOUT", 409: "CONFLICT", 410: "GONE", 413: "REQUEST_TOO_LARGE", 415: "UNSUPPORTED_MEDIA_TYPE",
+        422: "VALIDATION_ERROR", 429: "RATE_LIMITED", 500: "INTERNAL_ERROR", 502: "UPSTREAM_ERROR",
+        503: "SERVICE_UNAVAILABLE", 504: "UPSTREAM_TIMEOUT",
+    }
+    resp = error_response(
         request,
         status_code=exc.status_code,
         code=code_map.get(exc.status_code, "HTTP_ERROR"),
         message=str(exc.detail) if isinstance(exc.detail, str) else "Request error",
     )
+    for k, v in (getattr(exc, "headers", None) or {}).items():  # keep Retry-After / WWW-Authenticate set by the raiser
+        resp.headers[k] = v
+    return resp
 
 
 @app.exception_handler(EmbeddingProviderError)
@@ -341,6 +352,14 @@ async def rate_limit_and_trace_middleware(request: Request, call_next):
             resp.headers["Retry-After"] = str(retry_after)
             return resp
 
+    if settings.app_env in ("staging", "production"):
+        route_ok, route_retry, route_name = check_route_limit(request.method, request.url.path, client_ip)
+        if not route_ok:
+            metrics.inc("route_rate_limited_total")
+            resp = error_response(request, status_code=429, code="RATE_LIMITED", message="Too many requests for this action", details={"route": route_name})
+            resp.headers["Retry-After"] = str(route_retry)
+            return resp
+
     response = await call_next(request)
     if response.status_code >= 500:
         metrics.inc("http_5xx_total")
@@ -384,7 +403,19 @@ def health_ready(request: Request):
         # down instead of waiting on the pool's checkout timeout.
         with db_session(pooled=False) as conn:
             conn.execute("SELECT 1").fetchone()
-        return ok_response(request, {"status": "ready"})
+        hb_age = worker_heartbeat_age_seconds()
+        llm_ok = llm_key_present()
+        return ok_response(
+            request,
+            {
+                "status": "ready",
+                "db": "ok",
+                "worker_heartbeat_age_seconds": hb_age,
+                "llm_key_present": llm_ok,
+                # Informational: a missing worker or LLM key never fails readiness.
+                "degraded": [name for name, bad in (("worker", hb_age is None), ("llm", not llm_ok)) if bad],
+            },
+        )
     except Exception as exc:
         # Class name only: connection errors can embed the DSN.
         logger.warning("readiness check failed: %s", type(exc).__name__)
