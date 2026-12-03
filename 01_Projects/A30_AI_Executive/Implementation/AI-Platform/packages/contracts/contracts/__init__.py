@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Any, Generic, TypeVar
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 T = TypeVar("T")
 
@@ -212,6 +212,13 @@ class ConversationCreateRequest(BaseModel):
 class MessageCreateRequest(BaseModel):
     content: str = Field(min_length=1)
     attachments: list[dict[str, Any]] = Field(default_factory=list)
+
+    @field_validator("content")
+    @classmethod
+    def _content_not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("content must not be blank")
+        return v
 
 
 class MemoryItemCreateRequest(BaseModel):
