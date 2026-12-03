@@ -2221,7 +2221,7 @@ def get_task(request: Request, task_id: str, ctx: TenantContext = Depends(requir
 def cancel_task(
     request: Request,
     task_id: str,
-    body: TaskCancelRequest,
+    body: TaskCancelRequest = Body(default_factory=TaskCancelRequest),
     ctx: TenantContext = Depends(require_perm("task:write")),
 ):
     with db_session(tenant_id=ctx.tenant_id) as conn:
