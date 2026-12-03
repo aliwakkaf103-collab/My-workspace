@@ -43,7 +43,7 @@ export function LockdownStatusPanel() {
         </Button>
       }
     >
-      {error && <p className="text-danger">{error}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
         <span>{t("lockdownStateLabel")}</span>
         {frozen === null ? (
