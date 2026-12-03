@@ -35,8 +35,10 @@ object AppModule {
     @Singleton
     fun provideOkHttpClient(tokenStore: TokenStore): OkHttpClient {
         val baseClient = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(90, TimeUnit.SECONDS)
+            .callTimeout(120, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
             .addInterceptor(AuthInterceptor(tokenStore))
             .addInterceptor(PostHogOkHttpInterceptor())
             .build()
