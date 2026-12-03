@@ -16,7 +16,7 @@ def test_search_hit_rows_show_unread_badge_from_loaded_conversations():
 
 def test_search_hit_rows_show_draft_chip():
     tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
-    assert "a30_conv_draft_${h.conversation_id}" in tsx
+    assert "readDraft(String(h.conversation_id))" in tsx
     assert 'className="conv-draft-chip"' in tsx
     # Draft reads re-run when any draft changes.
     assert "void draftsVersion" in tsx

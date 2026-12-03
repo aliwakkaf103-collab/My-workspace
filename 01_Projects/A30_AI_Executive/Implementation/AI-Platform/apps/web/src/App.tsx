@@ -18,6 +18,11 @@ import {
 import { PwaInstallPrompt } from "./pwa/InstallPrompt";
 import { TranslationKey } from "./i18n/translations";
 import { qaItems, qaMode } from "./qaPreview";
+import { purgeDrafts, setDraftScope } from "./drafts";
+
+// Old builds stored drafts under unscoped keys shared by every account on this
+// browser. Drop them once at startup and never adopt them into any account.
+purgeDrafts(true);
 import { captureEvent, identifyUser, resetAnalytics } from "./analytics";
 
 // Rarely opened screens load on demand to keep the first bundle small.
@@ -281,6 +286,8 @@ function DashboardApp() {
       await apiFetch("/auth/logout", { method: "POST" });
     } finally {
       clearAuthTokens();
+      purgeDrafts();
+      setDraftScope("");
       resetAnalytics();
       setMe(null);
       setAuthenticated(false);
@@ -314,6 +321,8 @@ function DashboardApp() {
 
 
   const meUser = (me?.user as Record<string, unknown> | undefined) || {};
+  // Scope composer drafts to this account before any child reads them.
+  setDraftScope(String(meUser.id || ""));
   const displayName = String(meUser.display_name || meUser.email || "");
   const email = String(meUser.email || "");
   const unreadCount = notifications.filter((n) => !n.read_at).length;
@@ -420,6 +429,7 @@ function DashboardApp() {
           )}
           {(screen === "conversations" || screen === "history") && (
             <ConversationsScreen
+              key={`conv-${String(meUser.id || "anon")}`}
               projectId={activeProjectId}
               conversations={activeConversations}
               onReload={loadAll}

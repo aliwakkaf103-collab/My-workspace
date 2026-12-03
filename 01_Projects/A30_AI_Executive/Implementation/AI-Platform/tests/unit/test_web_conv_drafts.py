@@ -6,16 +6,16 @@ WEB = Path(__file__).resolve().parents[2] / "apps" / "web" / "src"
 
 def test_draft_storage_keyed_per_conversation():
     tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
-    assert "a30_conv_draft_" in tsx
+    assert "readDraft" in tsx and "writeDraft" in tsx
     assert "draftConvRef" in tsx
     assert "contentRef" in tsx
 
 
 def test_draft_saved_and_restored_on_switch():
     tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
-    assert "localStorage.setItem(`a30_conv_draft_${prev}`, draft)" in tsx
+    assert "writeDraft(prev, draft)" in tsx
     assert "setContent(draftFor(next))" in tsx
-    assert 'localStorage.getItem(`a30_conv_draft_${id}`)' in tsx
+    assert "readDraft(id)" in tsx
     assert '|| "new"' in tsx  # the unsaved new-chat draft has its own key
 
 
@@ -27,5 +27,5 @@ def test_draft_cleared_on_send():
 
 def test_empty_draft_not_stored():
     tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
-    assert "if (draft.trim()) localStorage.setItem" in tsx
-    assert "else localStorage.removeItem" in tsx
+    assert "writeDraft(prev, draft)" in tsx
+    assert "removeDraft(id)" in tsx

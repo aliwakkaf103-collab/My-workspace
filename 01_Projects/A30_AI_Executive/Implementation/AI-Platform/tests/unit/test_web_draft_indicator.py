@@ -9,7 +9,7 @@ def test_indicator_wiring_present():
     assert "draftsVersion" in tsx
     assert "conv-draft-prefix" in tsx
     assert 't("draftPrefix")' in tsx
-    assert "a30_conv_draft_${id}" in tsx
+    assert "readDraft(id)" in tsx
 
 
 def test_rows_rerender_on_draft_change():
