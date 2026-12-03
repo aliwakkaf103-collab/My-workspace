@@ -1017,7 +1017,7 @@ export function ConversationsScreen({
 
   const banner = (
     <>
-      {error && <StateBanner tone="error" message={error} />}
+      {error && <StateBanner tone="error" message={error} onDismiss={() => setError(null)} dismissLabel={t("dismissBanner")} />}
       {!projectId && <StateBanner tone="info" message={t("selectProjectFirst")} />}
     </>
   );
