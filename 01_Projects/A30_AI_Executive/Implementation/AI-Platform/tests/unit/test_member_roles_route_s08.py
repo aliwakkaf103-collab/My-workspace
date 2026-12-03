@@ -170,6 +170,36 @@ class TestMemberRoleRoute(unittest.TestCase):
         r2 = self._patch(uid, "admin", headers=plain)
         self.assertEqual(r2.status_code, 403)
 
+    def test_07_revoke_failure_rolls_back_role_change(self) -> None:
+        """A failure inside the refresh-revoke must roll back the role change itself."""
+        from unittest import mock
+
+        uid, _ = self._add_member("rollback", role="admin")
+        with db_session(tenant_id=self.tid) as conn:
+            before = conn.execute(
+                "SELECT m.role AS role, u.token_version AS ver FROM tenant_memberships m JOIN users u ON u.id = m.user_id WHERE m.user_id = ?",
+                (uid,),
+            ).fetchone()
+        with mock.patch("app.member_roles_api.revoke_all_for_user_conn", side_effect=RuntimeError("revoke boom")):
+            r = self._patch(uid, "member")
+        self.assertEqual(r.status_code, 500, r.text)
+        with db_session(tenant_id=self.tid) as conn:
+            after = conn.execute(
+                "SELECT m.role AS role, u.token_version AS ver FROM tenant_memberships m JOIN users u ON u.id = m.user_id WHERE m.user_id = ?",
+                (uid,),
+            ).fetchone()
+            n_audit = conn.execute(
+                "SELECT COUNT(*) AS n FROM audit_events WHERE action = 'member.role_changed' AND resource_id = ?",
+                (uid,),
+            ).fetchone()["n"]
+        self.assertEqual((str(after["role"]), int(after["ver"])), (str(before["role"]), int(before["ver"])))
+        self.assertEqual(int(n_audit), 0)
+        # Retry without the fault succeeds (retry-safe).
+        r2 = self._patch(uid, "member")
+        self.assertEqual(r2.status_code, 200, r2.text)
+        self.assertTrue(r2.json()["data"]["changed"])
+
+
 
 if __name__ == "__main__":
     unittest.main()
