@@ -1193,6 +1193,8 @@ export function ConversationsScreen({
               <div className="msg msg-mine msg-failed" {...bubbleLongPressProps("local-failed")}>
                 <span className="msg-who">{t("senderYou")} · {t("sendFailed")}</span>
                 <span dir="auto" className="msg-text">{failedSend.text}</span>
+                {/* Retry resends these attachments too, so the failed bubble shows them. */}
+                <MessageAttachments attachments={failedSend.attachments} />
                 <MessageActions
                   text={failedSend.text}
                   failed
