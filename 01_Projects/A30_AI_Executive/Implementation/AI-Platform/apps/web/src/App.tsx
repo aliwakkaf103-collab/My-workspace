@@ -275,6 +275,16 @@ function DashboardApp() {
 
   return (
     <div className={`app-shell${immersive ? " chat-immersive" : ""}`}>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        {t("skipToContent")}
+      </a>
       <Topbar
         projects={activeProjects}
         activeProjectId={activeProjectId}
@@ -292,7 +302,7 @@ function DashboardApp() {
       <div className="workspace-body">
         <SidebarNav screen={screen} onSelect={selectScreen} open={drawerOpen} onClose={() => setDrawerOpen(false)} recentChats={recentChats} onOpenChat={openChat} onNewChat={startNewChat} />
 
-        <main className="main-content">
+        <main className="main-content" id="main-content" tabIndex={-1}>
           {error && <StateBanner tone="error" message={error} onRetry={loadAll} retryLabel={t("retry")} />}
           {loading && <StateBanner tone="info" message={t("loadingData")} />}
 

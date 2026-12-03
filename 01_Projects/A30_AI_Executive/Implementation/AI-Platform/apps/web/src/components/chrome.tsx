@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { Button } from "./ui";
+import { useFocusTrap } from "./focus";
 import * as I from "./icons";
 
 export type ScreenId =
@@ -262,6 +263,9 @@ export function SidebarNav({
   onNewChat?: () => void;
 }) {
   const { t } = useI18n();
+  const asideRef = React.useRef<HTMLElement>(null);
+  // Mobile drawer: focus moves in, Tab wraps, focus returns to the menu button on close.
+  useFocusTrap(open, () => asideRef.current, undefined, ".drawer-head .icon-btn");
   const renderItem = (item: NavItem) => (
     <button
       key={item.id}
@@ -277,10 +281,10 @@ export function SidebarNav({
   return (
     <>
       {open && <div className="drawer-backdrop" data-testid="drawer-backdrop" onClick={onClose} />}
-      <aside className={`sidebar ${open ? "drawer-open" : ""}`} aria-label="Primary Navigation" aria-hidden={undefined}>
+      <aside ref={asideRef} className={`sidebar ${open ? "drawer-open" : ""}`} aria-label={t("navAria")}>
         <div className="drawer-head mobile-only">
           <strong className="brand">{t("appShortTitle")}</strong>
-          <button type="button" className="icon-btn" aria-label={t("cancel")} onClick={onClose}>
+          <button type="button" className="icon-btn" aria-label={t("closeMenu")} onClick={onClose}>
             <I.IconClose width={18} height={18} />
           </button>
         </div>
