@@ -2357,6 +2357,8 @@ body[data-drawer-open] .pwa-install-banner {
   background: var(--tint-info);
   color: var(--text-primary);
   border-color: var(--border-strong, var(--border-subtle));
+}
+
 /* P17: per-skill run history panel (additive; W09 below stays last). */
 .skill-history-panel {
   flex-basis: 100%;
