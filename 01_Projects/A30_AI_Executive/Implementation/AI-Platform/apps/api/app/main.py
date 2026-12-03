@@ -3713,6 +3713,18 @@ def create_integration(request: Request, body: IntegrationCreateRequest, ctx: Te
             """,
             (conn_id, ctx.tenant_id, body.project_id, body.provider, body.name, body.credential_ref, json.dumps(body.scopes), now, now),
         )
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="integration.created",
+            resource_type="tool_connection",
+            resource_id=conn_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
     return ok_response(request, {"id": conn_id, "provider": body.provider, "name": body.name, "status": "active"}, status_code=201)
 
 
@@ -3724,6 +3736,18 @@ def revoke_integration(request: Request, integration_id: str, ctx: TenantContext
             raise ApiError(404, "NOT_FOUND", "Integration not found")
         now = utc_now()
         conn.execute("UPDATE tool_connections SET status = 'revoked', updated_at = ? WHERE id = ? AND tenant_id = ?", (now, integration_id, ctx.tenant_id))
+        record_audit_event(
+            conn,
+            tenant_id=ctx.tenant_id,
+            actor_type="user",
+            actor_id=ctx.user_id,
+            action="integration.revoked",
+            resource_type="tool_connection",
+            resource_id=integration_id,
+            outcome="success",
+            correlation_id=ctx.correlation_id,
+            trace_id=ctx.trace_id,
+        )
     return ok_response(request, {"id": integration_id, "status": "revoked"})
 
 
