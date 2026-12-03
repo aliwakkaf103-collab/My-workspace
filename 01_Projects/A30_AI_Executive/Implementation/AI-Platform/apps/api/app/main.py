@@ -157,6 +157,7 @@ from app.skill_versions import register as register_skill_versions, snapshot_ski
 from app.notification_prefs import register_notification_prefs
 from app.contacts_tags import register_contact_tags
 from app.memory_versions import register_memory_versions
+from app.task_templates import register_task_templates
 from app.documents_tags import register_document_tags
 from worker.skill_foundry import coded_errors
 from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
@@ -4758,6 +4759,7 @@ register_skill_versions(app)
 register_notification_prefs(app)
 register_contact_tags(app)
 register_memory_versions(app)
+register_task_templates(app)
 register_document_tags(app)
 
 

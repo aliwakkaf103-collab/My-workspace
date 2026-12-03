@@ -438,6 +438,12 @@ export function TasksScreen({
   const { t } = useI18n();
   const [prompt, setPrompt] = useState("");
   const [manualTitle, setManualTitle] = useState("");
+  const [manualType, setManualType] = useState("research");
+  const [manualPriority, setManualPriority] = useState(2);
+  const [manualInput, setManualInput] = useState<Record<string, unknown>>({});
+  const [templates, setTemplates] = useState<Record<string, unknown>[]>([]);
+  const [templateId, setTemplateId] = useState("");
+  const [deleteTemplateOpen, setDeleteTemplateOpen] = useState(false);
   const [clarifications, setClarifications] = useState<string[]>([]);
   const [cancelTarget, setCancelTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -511,6 +517,44 @@ export function TasksScreen({
     }
   }
 
+  async function loadTemplates() {
+    try {
+      const r = await apiFetch<{ items: Record<string, unknown>[] }>("/task-templates");
+      setTemplates(r.items);
+    } catch {
+      setTemplates([]);
+    }
+  }
+
+  useEffect(() => {
+    void loadTemplates();
+  }, []);
+
+  function applyTemplate(id: string) {
+    setTemplateId(id);
+    const tpl = templates.find((x) => String(x.id) === id);
+    if (!tpl) return;
+    setManualTitle(String(tpl.title));
+    setManualType(String(tpl.task_type));
+    setManualPriority(Number(tpl.priority) || 2);
+    setManualInput((tpl.input && typeof tpl.input === "object" ? tpl.input : {}) as Record<string, unknown>);
+  }
+
+  async function saveTemplate() {
+    if (!manualTitle.trim()) return;
+    setError(null);
+    try {
+      const saved = await apiFetch<{ id: string }>("/task-templates", {
+        method: "POST",
+        body: JSON.stringify({ name: manualTitle.trim().slice(0, 100), title: manualTitle.trim(), task_type: manualType, priority: manualPriority, input: manualInput }),
+      });
+      await loadTemplates();
+      setTemplateId(saved.id);
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  }
+
   async function handleManualCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!manualTitle.trim() || !projectId) return;
@@ -519,9 +563,13 @@ export function TasksScreen({
       await apiFetch("/tasks", {
         method: "POST",
         headers: { "Idempotency-Key": crypto.randomUUID() },
-        body: JSON.stringify({ project_id: projectId, title: manualTitle.trim(), task_type: "research", priority: 2 }),
+        body: JSON.stringify({ project_id: projectId, title: manualTitle.trim(), task_type: manualType, priority: manualPriority, input: manualInput }),
       });
       setManualTitle("");
+      setManualType("research");
+      setManualPriority(2);
+      setManualInput({});
+      setTemplateId("");
       await onReload();
     } catch (err) {
       setError(friendlyError(err));
@@ -544,6 +592,14 @@ export function TasksScreen({
           <input className="input" aria-label={t("manualTaskPlaceholder")} value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} placeholder={t("manualTaskPlaceholder")} disabled={!projectId} />
           <Button variant="secondary" type="submit" disabled={!projectId || !manualTitle.trim()}>{t("create")}</Button>
         </form>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+          <select className="select" aria-label={t("templateUse")} style={{ flex: "1 1 180px" }} value={templateId} onChange={(e) => applyTemplate(e.target.value)} disabled={!projectId}>
+            <option value="">{t("templateNone")}</option>
+            {templates.map((tp) => <option key={String(tp.id)} value={String(tp.id)}>{String(tp.name)}</option>)}
+          </select>
+          <Button variant="secondary" type="button" onClick={() => void saveTemplate()} disabled={!projectId || !manualTitle.trim()}>{t("templateSave")}</Button>
+          {templateId && <Button variant="danger" type="button" onClick={() => setDeleteTemplateOpen(true)}>{t("templateDelete")}</Button>}
+        </div>
 
         <div className="table-wrap" hidden={tasks.length === 0}>
           <table className="data-table">
@@ -598,6 +654,27 @@ export function TasksScreen({
         </div>
         {tasks.length === 0 && <p className="muted-text">{t("emptyTasks")}</p>}
       </Card>
+      <ConfirmDialog
+        open={deleteTemplateOpen}
+        title={t("confirmSensitiveTitle")}
+        message={t("confirmDeleteMsg")}
+        confirmLabel={t("confirm")}
+        cancelLabel={t("cancel")}
+        onCancel={() => setDeleteTemplateOpen(false)}
+        onConfirm={async () => {
+          const id = templateId;
+          setDeleteTemplateOpen(false);
+          if (!id) return;
+          setError(null);
+          try {
+            await apiFetch(`/task-templates/${id}`, { method: "DELETE" });
+            setTemplateId("");
+            await loadTemplates();
+          } catch (err) {
+            setError(friendlyError(err));
+          }
+        }}
+      />
       <ConfirmDialog
         open={cancelTarget !== null}
         title={t("confirmSensitiveTitle")}
