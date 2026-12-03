@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
+import { whenVisible } from "../components/polling";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
@@ -207,7 +208,7 @@ function LiveBudgetCard({ initial }: { initial: Record<string, unknown> | null }
       apiFetch<Record<string, unknown>>("/budgets").then((b) => { if (alive) setBudget(b); }).catch(() => {});
     };
     tick();
-    const id = setInterval(tick, 30000);
+    const id = setInterval(whenVisible(tick), 30000);
     return () => { alive = false; clearInterval(id); };
   }, []);
   const warn = Number(budget?.warn_threshold_pct ?? 70);
@@ -423,9 +424,9 @@ export function TasksScreen({
 
   useEffect(() => {
     if (!hasActive) return;
-    const timer = setInterval(() => {
+    const timer = setInterval(whenVisible(() => {
       void onReload();
-    }, 3000);
+    }), 3000);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasActive]);
