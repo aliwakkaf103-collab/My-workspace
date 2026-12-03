@@ -312,17 +312,17 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
         <Card>
           <SectionHeader title={t("socRulesTitle")} />
           <form onSubmit={guardedSubmit("soc:handleCreateRule:3", handleCreateRule)} style={{ display: "grid", gap: 8, marginBottom: 12 }}>
-            <input className="input" value={ruleKey} onChange={(e) => setRuleKey(e.target.value)} placeholder="rule_key" required />
-            <input className="input" value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder={t("socRuleName")} required />
+            <input className="input" aria-label={t("socRuleKeyLabel")} dir="ltr" value={ruleKey} onChange={(e) => setRuleKey(e.target.value)} placeholder={t("socRuleKeyLabel")} required />
+            <input className="input" aria-label={t("socRuleName")} value={ruleName} onChange={(e) => setRuleName(e.target.value)} placeholder={t("socRuleName")} required />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
-              <select className="input" value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)}>
-                <option value="low">low</option>
-                <option value="medium">medium</option>
-                <option value="high">high</option>
-                <option value="critical">critical</option>
+              <select className="input" aria-label={t("socRuleSeverityLabel")} value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)}>
+                <option value="low">{socLabel("low")}</option>
+                <option value="medium">{socLabel("medium")}</option>
+                <option value="high">{socLabel("high")}</option>
+                <option value="critical">{socLabel("critical")}</option>
               </select>
-              <input className="input" value={mitreTactic} onChange={(e) => setMitreTactic(e.target.value)} placeholder="Tactic" />
-              <input className="input" value={mitreTechnique} onChange={(e) => setMitreTechnique(e.target.value)} placeholder="Technique" />
+              <input className="input" aria-label={t("socTacticLabel")} value={mitreTactic} onChange={(e) => setMitreTactic(e.target.value)} placeholder={t("socTacticLabel")} />
+              <input className="input" aria-label={t("socTechniqueLabel")} value={mitreTechnique} onChange={(e) => setMitreTechnique(e.target.value)} placeholder={t("socTechniqueLabel")} />
             </div>
             <Button type="submit">{t("socCreateRule")}</Button>
           </form>
