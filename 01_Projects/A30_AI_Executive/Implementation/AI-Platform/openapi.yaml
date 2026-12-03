@@ -9112,6 +9112,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/audit-export:
+    get:
+      tags:
+      - Admin
+      summary: Export the audit log as CSV (owner only, capped)
+      parameters:
+      - required: false
+        schema:
+          title: Limit
+          type: integer
+          default: 1000
+          minimum: 1
+          maximum: 5000
+        name: limit
+        in: query
+      - required: false
+        schema:
+          title: Action
+          type: string
+        name: action
+        in: query
+      responses:
+        '200':
+          description: CSV export of the caller's tenant audit log
+          content:
+            text/csv:
+              schema:
+                type: string
+        '403':
+          description: Owner account only
 components:
   schemas:
     AgentDefinitionApproveRequest:

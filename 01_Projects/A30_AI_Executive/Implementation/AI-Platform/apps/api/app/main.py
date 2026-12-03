@@ -172,6 +172,7 @@ from app.quota_api import register_quota_handler
 from app.task_collab_api import register_task_collab
 from app.user_prefs_api import register_user_prefs
 from app.agent_definition_ops import register_agent_definition_ops
+from app.audit_export import register_audit_export
 from app.documents_tags import register_document_tags
 from app.wave8_routes import register_wave8
 from worker.skill_foundry import coded_errors
@@ -5091,6 +5092,7 @@ register_quota_handler(app)
 register_task_collab(app)
 register_user_prefs(app)
 register_agent_definition_ops(app)
+register_audit_export(app, require_tier=require_tier)
 register_document_tags(app)
 register_wave8(app)
 
