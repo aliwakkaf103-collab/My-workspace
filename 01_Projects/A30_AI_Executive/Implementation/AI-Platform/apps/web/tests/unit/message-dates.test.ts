@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dayLabel, bubbleTime } from "../../src/screens/ConversationsScreen";
+import { dayLabel, bubbleTime, bubbleTimeDir } from "../../src/screens/ConversationsScreen";
 import { TRANSLATIONS, type Lang, type TranslationKey } from "../../src/i18n/translations";
 
 const NOW = new Date("2026-12-03T12:00:00").getTime(); // local noon
@@ -34,5 +34,12 @@ describe("bubbleTime", () => {
     expect(bubbleTime("2026-12-03T23:47:00", "ar")).toBe("٢٣:٤٧");
     expect(bubbleTime("2026-12-03T09:05:00", "en")).toBe("09:05");
     expect(bubbleTime("junk", "ar")).toBe("");
+  });
+});
+
+describe("bubbleTimeDir", () => {
+  it("keeps the Arabic clock on an LTR baseline and leaves English alone", () => {
+    expect(bubbleTimeDir("ar")).toBe("ltr");
+    expect(bubbleTimeDir("en")).toBeUndefined();
   });
 });
