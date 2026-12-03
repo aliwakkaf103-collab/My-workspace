@@ -3827,16 +3827,23 @@ def list_usage(request: Request, limit: int = Query(default=25, ge=1, le=100), c
 
 
 @app.get("/api/v1/notifications", summary="List notifications", tags=["Notifications"])
-def list_notifications(request: Request, ctx: TenantContext = Depends(require_perm("notification:read"))):
+def list_notifications(
+    request: Request,
+    cursor: str | None = None,
+    limit: int = Query(default=50, ge=1, le=100),
+    ctx: TenantContext = Depends(require_perm("notification:read")),
+):
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        rows = [
-            dict(r)
-            for r in conn.execute(
-                "SELECT * FROM notifications WHERE tenant_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 50",
-                (ctx.tenant_id, ctx.user_id),
-            ).fetchall()
-        ]
-    return ok_response(request, {"items": rows, "next_cursor": None})
+        sql = "SELECT * FROM notifications WHERE tenant_id = ? AND user_id = ?"
+        params: list[Any] = [ctx.tenant_id, ctx.user_id]
+        if cursor:
+            sql += " AND created_at < ?"
+            params.append(cursor)
+        sql += " ORDER BY created_at DESC LIMIT ?"
+        params.append(limit + 1)
+        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+    next_cursor = str(rows[limit - 1]["created_at"]) if len(rows) > limit else None
+    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
 @app.post("/api/v1/notifications/{notification_id}/read", summary="Mark notification read", tags=["Notifications"])
