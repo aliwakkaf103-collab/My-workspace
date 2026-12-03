@@ -46,12 +46,12 @@ function Highlighted({ text, marks }: { text: string; marks: number[][] }) {
 }
 
 function MessageSources({ sources }: { sources: Row[] }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <div className="msg-sources-wrap">
       <button type="button" className="msg-sources-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        {t("sourcesLabel")} · {sources.length}
+        <span dir={bubbleTimeDir(lang)}>{t("sourcesLabel")} · {localizeDigits(sources.length, lang)}</span>
       </button>
       {open && (
         <div className="msg-sources">
