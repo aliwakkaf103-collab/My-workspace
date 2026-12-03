@@ -13,7 +13,7 @@
   --accent-hover: #2a4e7c;
   --accent-soft: #edf1f7;
   --on-accent: #ffffff;
-  --focus-ring-color: rgba(30, 58, 95, 0.55);
+  --focus-ring-color: #1e3a5f;
   --success: #2e9e62;
   --warning: #d97706;
   --danger: #d64541;
@@ -43,7 +43,7 @@
   --accent-hover: #ddb44a;
   --accent-soft: rgba(201, 162, 39, 0.12);
   --on-accent: #17130a;
-  --focus-ring-color: rgba(201, 162, 39, 0.35);
+  --focus-ring-color: #c9a227;
   --success: #3fb97c;
   --warning: #d9a03f;
   --danger: #f26d6d;
@@ -72,7 +72,8 @@
   --space-sm: 10px;
   --space-md: 16px;
   --space-lg: 24px;
-  --focus-ring: 0 0 0 3px var(--focus-ring-color);
+  /* Two layers: a gap in the page color keeps the ring visible on filled accent buttons. */
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus-ring-color);
 
   /* legacy aliases (existing components keep working) */
   --bg-canvas: var(--bg);
