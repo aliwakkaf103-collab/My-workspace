@@ -7,6 +7,7 @@ import { useI18n } from "../i18n/I18nContext";
 import { VoiceRecorderButton } from "../voice/VoiceRecorderButton";
 import { TtsPlayButton } from "../voice/TtsPlayButton";
 import { relativeTime } from "./CoreScreens";
+import type { TranslationKey } from "../i18n/translations";
 import { AttachButton } from "../attachments/AttachButton";
 import { AttachmentChips } from "../attachments/AttachmentChips";
 import { MessageAttachments } from "../attachments/MessageAttachments";
@@ -162,6 +163,36 @@ function MessageActions({
       )}
     </div>
   );
+}
+
+// Day-divider label for the message thread: اليوم / أمس / full date (with year when it differs).
+export function dayLabel(iso: unknown, nowMs: number, t: (key: TranslationKey) => string, lang: string): string {
+  const d = new Date(String(iso || ""));
+  if (!Number.isFinite(d.getTime())) return "";
+  const now = new Date(nowMs);
+  const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (sameDay(d, now)) return t("dayToday");
+  const yesterday = new Date(nowMs - 86400000);
+  if (sameDay(d, yesterday)) return t("dayYesterday");
+  const opts: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" };
+  if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString(lang === "ar" ? "ar" : "en", opts);
+}
+
+// Short clock time shown under each bubble (24h; Eastern digits in Arabic, deterministic).
+export function bubbleTime(iso: unknown, lang: string): string {
+  const d = new Date(String(iso || ""));
+  if (!Number.isFinite(d.getTime())) return "";
+  const raw = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  if (lang !== "ar") return raw;
+  return raw.replace(/\d/g, (ch) => "٠١٢٣٤٥٦٧٨٩"[Number(ch)]);
+}
+
+// Local calendar-day key used to decide where dividers go.
+function dayKey(iso: unknown): string {
+  const d = new Date(String(iso || ""));
+  if (!Number.isFinite(d.getTime())) return "";
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
 export function ConversationsScreen({
@@ -636,19 +667,30 @@ export function ConversationsScreen({
                 <p>{t("startChatHint")}</p>
               </div>
             ) : (
-              messages.map((m) => {
+              messages.map((m, i) => {
                 const mine = m.sender_type === "user";
                 const atts = Array.isArray(m.attachments) ? (m.attachments as Row[]) : [];
                 const sources = atts.filter((a) => a && a.type === "grounding_source");
+                const thisDay = dayKey(m.created_at);
+                const prevDay = i > 0 ? dayKey(messages[i - 1].created_at) : null;
+                const showDivider = thisDay !== "" && thisDay !== prevDay;
                 return (
-                  <div key={String(m.id)} id={`msg-${String(m.id)}`} className={`msg ${mine ? "msg-mine" : "msg-agent"} ${highlightId === String(m.id) ? "msg-flash" : ""}`} {...bubbleLongPressProps(String(m.id))}>
-                    <span className="msg-who">{mine ? t("senderYou") : t("senderA30")}</span>
-                    <span dir="auto" className="msg-text">{String(m.content)}</span>
-                    <MessageAttachments attachments={atts} />
-                    {!mine && <TtsPlayButton text={String(m.content)} autoplay={voiceAutoplayId === String(m.id)} />}
-                    {sources.length > 0 && <MessageSources sources={sources} />}
-                    <MessageActions text={String(m.content)} open={msgMenuFor === String(m.id)} onOpenChange={(v) => setMsgMenuFor(v ? String(m.id) : null)} />
-                  </div>
+                  <React.Fragment key={String(m.id)}>
+                    {showDivider && (
+                      <div className="msg-day" role="separator">
+                        <span className="msg-day-label">{dayLabel(m.created_at, Date.now(), t, lang)}</span>
+                      </div>
+                    )}
+                    <div id={`msg-${String(m.id)}`} className={`msg ${mine ? "msg-mine" : "msg-agent"} ${highlightId === String(m.id) ? "msg-flash" : ""}`} {...bubbleLongPressProps(String(m.id))}>
+                      <span className="msg-who">{mine ? t("senderYou") : t("senderA30")}</span>
+                      <span dir="auto" className="msg-text">{String(m.content)}</span>
+                      <MessageAttachments attachments={atts} />
+                      {!mine && <TtsPlayButton text={String(m.content)} autoplay={voiceAutoplayId === String(m.id)} />}
+                      {sources.length > 0 && <MessageSources sources={sources} />}
+                      <span className="msg-time">{bubbleTime(m.created_at, lang)}</span>
+                      <MessageActions text={String(m.content)} open={msgMenuFor === String(m.id)} onOpenChange={(v) => setMsgMenuFor(v ? String(m.id) : null)} />
+                    </div>
+                  </React.Fragment>
                 );
               })
             )}

@@ -1615,3 +1615,23 @@ form[data-busy] button[type="submit"] {
 [dir="rtl"] .conv-row-active .conv-row-btn {
   box-shadow: inset -3px 0 0 var(--accent, #4a5fc1);
 }
+
+/* Message thread: day dividers + bubble timestamps */
+.msg-day {
+  align-self: center;
+  margin: 8px 0 2px;
+}
+.msg-day-label {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--card, #fff);
+  border: 1px solid var(--border-subtle, #d8dbe2);
+  color: var(--muted, #6b7280);
+  font-size: 12px;
+}
+.msg-time {
+  align-self: flex-end;
+  font-size: 11px;
+  opacity: 0.55;
+}
