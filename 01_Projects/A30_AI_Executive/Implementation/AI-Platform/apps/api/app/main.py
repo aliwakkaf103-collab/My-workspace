@@ -1357,6 +1357,7 @@ def list_invites(request: Request, ctx: TenantContext = Depends(get_current_cont
 
 @app.post("/api/v1/admin/invites/{invite_id}/revoke", summary="Revoke an invite code (owner only)", tags=["Admin"])
 def revoke_invite(request: Request, invite_id: str, ctx: TenantContext = Depends(get_current_context)):
+    invite_id = require_uuid(invite_id, "invite_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         _require_owner_allowlist(conn, ctx.user_id)
         now = utc_now()
@@ -1467,6 +1468,7 @@ def admin_email_log(request: Request, ctx: TenantContext = Depends(get_current_c
 def admin_delete_account(request: Request, user_id: str, ctx: TenantContext = Depends(get_current_context)):
     """Owner-only account removal for probe/test cleanup. Refuses to delete an
     allowlisted (owner) account so the owner can never lock themselves out."""
+    user_id = require_uuid(user_id, "user_id")
     with db_session() as conn:
         conn.set_user_context(ctx.user_id)
         me = conn.execute("SELECT email FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
@@ -1569,6 +1571,7 @@ def create_contact(request: Request, body: ContactCreateRequest, ctx: TenantCont
 
 @app.patch("/api/v1/contacts/{contact_id}", summary="Update a contact", tags=["Contacts"])
 def update_contact(request: Request, contact_id: str, body: ContactUpdateRequest, ctx: TenantContext = Depends(get_current_context)):
+    contact_id = require_uuid(contact_id, "contact_id")
     with db_session() as conn:
         conn.set_user_context(ctx.user_id)
         row = conn.execute("SELECT * FROM contacts WHERE id = ? AND user_id = ?", (contact_id, ctx.user_id)).fetchone()
@@ -1586,6 +1589,7 @@ def update_contact(request: Request, contact_id: str, body: ContactUpdateRequest
 
 @app.delete("/api/v1/contacts/{contact_id}", summary="Delete a contact", tags=["Contacts"])
 def delete_contact(request: Request, contact_id: str, ctx: TenantContext = Depends(get_current_context)):
+    contact_id = require_uuid(contact_id, "contact_id")
     with db_session() as conn:
         conn.set_user_context(ctx.user_id)
         row = conn.execute("SELECT id FROM contacts WHERE id = ? AND user_id = ?", (contact_id, ctx.user_id)).fetchone()
@@ -1698,6 +1702,7 @@ def create_project(
 
 @app.get("/api/v1/projects/{project_id}", summary="Get project", tags=["Projects"])
 def get_project(request: Request, project_id: str, ctx: TenantContext = Depends(require_perm("project:read"))):
+    project_id = require_uuid(project_id, "project_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute(
             "SELECT * FROM projects WHERE id = ? AND tenant_id = ? AND status != 'deleted'",
@@ -1715,6 +1720,7 @@ def update_project(
     body: ProjectUpdateRequest,
     ctx: TenantContext = Depends(require_perm("project:write")),
 ):
+    project_id = require_uuid(project_id, "project_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute(
             "SELECT * FROM projects WHERE id = ? AND tenant_id = ? AND status != 'deleted'",
@@ -1747,6 +1753,7 @@ def update_project(
 
 @app.delete("/api/v1/projects/{project_id}", summary="Soft-delete project", tags=["Projects"])
 def delete_project(request: Request, project_id: str, ctx: TenantContext = Depends(require_perm("project:write"))):
+    project_id = require_uuid(project_id, "project_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute(
             "SELECT id FROM projects WHERE id = ? AND tenant_id = ? AND status != 'deleted'",
@@ -1881,6 +1888,7 @@ def approve_agent_definition(
     if_match: str | None = Header(default=None, alias="If-Match"),
     ctx: TenantContext = Depends(require_perm("agent:approve")),
 ):
+    definition_id = require_uuid(definition_id, "definition_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         defn = conn.execute(
             "SELECT * FROM agent_definitions WHERE id = ? AND tenant_id = ?",
@@ -2005,6 +2013,7 @@ def stop_agent_instance(
     body: AgentInstanceStopRequest,
     ctx: TenantContext = Depends(require_perm("agent:write")),
 ):
+    instance_id = require_uuid(instance_id, "instance_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         inst = conn.execute(
             "SELECT * FROM agent_instances WHERE id = ? AND tenant_id = ?",
@@ -2211,6 +2220,7 @@ def list_tasks(
 
 @app.get("/api/v1/tasks/{task_id}", summary="Get task details", tags=["Tasks"])
 def get_task(request: Request, task_id: str, ctx: TenantContext = Depends(require_perm("task:read"))):
+    task_id = require_uuid(task_id, "task_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT * FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id)).fetchone()
     if not row:
@@ -2225,6 +2235,7 @@ def cancel_task(
     body: TaskCancelRequest,
     ctx: TenantContext = Depends(require_perm("task:write")),
 ):
+    task_id = require_uuid(task_id, "task_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT * FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id)).fetchone()
         if not row:
@@ -2269,6 +2280,7 @@ def retry_task(
 ):
     """Requeue a finished-unsuccessfully task: back to pending with locks,
     retry scheduling and error detail cleared so the worker claims it fresh."""
+    task_id = require_uuid(task_id, "task_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT status FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id)).fetchone()
         if not row:
@@ -2402,6 +2414,7 @@ def mark_conversation_read(
     conversation_id: str,
     ctx: TenantContext = Depends(require_perm("conversation:read")),
 ):
+    conversation_id = require_uuid(conversation_id, "conversation_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
         if not conv:
@@ -2439,6 +2452,7 @@ def list_messages(
     limit: int = Query(default=25, ge=1, le=100),
     ctx: TenantContext = Depends(require_perm("conversation:read")),
 ):
+    conversation_id = require_uuid(conversation_id, "conversation_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
         if not conv:
@@ -2944,6 +2958,7 @@ def rename_conversation(
     body: ConversationRenameRequest,
     ctx: TenantContext = Depends(require_perm("conversation:write")),
 ):
+    conversation_id = require_uuid(conversation_id, "conversation_id")
     title = body.title.strip()
     if not title:
         raise ApiError(400, "VALIDATION_ERROR", "Title cannot be empty")
@@ -3087,6 +3102,7 @@ def delete_conversation(
     conversation_id: str,
     ctx: TenantContext = Depends(require_perm("conversation:write")),
 ):
+    conversation_id = require_uuid(conversation_id, "conversation_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
         if not conv:
@@ -3347,6 +3363,7 @@ def approve_memory_item(
     body: MemoryApproveRequest,
     ctx: TenantContext = Depends(require_perm("memory:approve")),
 ):
+    item_id = require_uuid(item_id, "item_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         item = conn.execute("SELECT * FROM memory_items WHERE id = ? AND tenant_id = ?", (item_id, ctx.tenant_id)).fetchone()
         if not item:
@@ -3392,6 +3409,7 @@ def approve_memory_item(
 
 @app.delete("/api/v1/memory/items/{item_id}", summary="Delete memory item", tags=["Memory"])
 def delete_memory_item(request: Request, item_id: str, ctx: TenantContext = Depends(require_perm("memory:delete"))):
+    item_id = require_uuid(item_id, "item_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         item = conn.execute("SELECT id FROM memory_items WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (item_id, ctx.tenant_id)).fetchone()
         if not item:
@@ -3447,6 +3465,7 @@ def decide_approval(
     body: ApprovalDecisionRequest,
     ctx: TenantContext = Depends(require_perm("approval:decide")),
 ):
+    approval_id = require_uuid(approval_id, "approval_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         if conn.dialect == "postgresql":
             req = conn.execute(
@@ -3655,6 +3674,7 @@ def create_document(request: Request, body: DocumentCreateRequest, ctx: TenantCo
 
 @app.get("/api/v1/documents/{document_id}", summary="Get document status", tags=["Documents"])
 def get_document(request: Request, document_id: str, ctx: TenantContext = Depends(require_perm("document:read"))):
+    document_id = require_uuid(document_id, "document_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT * FROM documents WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (document_id, ctx.tenant_id)).fetchone()
     if not row:
@@ -3688,6 +3708,7 @@ def create_skill(request: Request, body: SkillCreateRequest, ctx: TenantContext 
 
 @app.post("/api/v1/skills/{skill_id}/activate", summary="Approve and activate skill", tags=["Skills"])
 def activate_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:approve"))):
+    skill_id = require_uuid(skill_id, "skill_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
         if not row:
@@ -3756,6 +3777,7 @@ def create_integration(request: Request, body: IntegrationCreateRequest, ctx: Te
 
 @app.delete("/api/v1/integrations/{integration_id}", summary="Revoke integration", tags=["Integrations"])
 def revoke_integration(request: Request, integration_id: str, ctx: TenantContext = Depends(require_perm("integration:write"))):
+    integration_id = require_uuid(integration_id, "integration_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT id FROM tool_connections WHERE id = ? AND tenant_id = ?", (integration_id, ctx.tenant_id)).fetchone()
         if not row:
@@ -3801,6 +3823,7 @@ def list_notifications(request: Request, ctx: TenantContext = Depends(require_pe
 
 @app.post("/api/v1/notifications/{notification_id}/read", summary="Mark notification read", tags=["Notifications"])
 def mark_notification_read(request: Request, notification_id: str, ctx: TenantContext = Depends(require_perm("notification:write"))):
+    notification_id = require_uuid(notification_id, "notification_id")
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute(
@@ -3940,6 +3963,7 @@ def update_memory_item(
     body: MemoryItemUpdateRequest,
     ctx: TenantContext = Depends(require_perm("memory:write")),
 ):
+    item_id = require_uuid(item_id, "item_id")
     if body.content and contains_secret(body.content):
         raise ApiError(400, "VALIDATION_ERROR", "Secrets, passwords, or API keys cannot be stored in memory")
 
@@ -4051,6 +4075,7 @@ def delete_document(
     document_id: str,
     ctx: TenantContext = Depends(require_perm("document:write")),
 ):
+    document_id = require_uuid(document_id, "document_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute(
             "SELECT id FROM documents WHERE id = ? AND tenant_id = ? AND status != 'deleted'",
@@ -4158,6 +4183,7 @@ def list_specialized_agents(request: Request, ctx: TenantContext = Depends(requi
 # ============================================================
 @app.get("/api/v1/skills/{skill_id}", summary="Get skill details and manifest", tags=["Skills"])
 def get_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:read"))):
+    skill_id = require_uuid(skill_id, "skill_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
     if not row:
@@ -4172,6 +4198,7 @@ def update_skill(
     body: SkillUpdateRequest,
     ctx: TenantContext = Depends(require_perm("skill:write")),
 ):
+    skill_id = require_uuid(skill_id, "skill_id")
     if body.manifest is not None:
         errs = validate_skill_manifest(body.manifest)
         if errs:
@@ -4204,6 +4231,7 @@ def update_skill(
 
 @app.delete("/api/v1/skills/{skill_id}", summary="Disable/delete skill", tags=["Skills"])
 def delete_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:write"))):
+    skill_id = require_uuid(skill_id, "skill_id")
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT id FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
@@ -4215,6 +4243,7 @@ def delete_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(r
 
 @app.get("/api/v1/skills/{skill_id}/versions", summary="List versions for skill name", tags=["Skills"])
 def list_skill_versions(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:read"))):
+    skill_id = require_uuid(skill_id, "skill_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT name FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
         if not row:
@@ -4231,6 +4260,7 @@ def list_skill_versions(request: Request, skill_id: str, ctx: TenantContext = De
 
 @app.post("/api/v1/skills/{skill_id}/test", summary="Run static security check and sandbox test on skill", tags=["Skills"])
 def test_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:write"))):
+    skill_id = require_uuid(skill_id, "skill_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
         if not row:
@@ -4250,6 +4280,7 @@ def test_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(req
 
 @app.post("/api/v1/skills/{skill_id}/publish", summary="Publish tested/approved skill", tags=["Skills"])
 def publish_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:approve"))):
+    skill_id = require_uuid(skill_id, "skill_id")
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
@@ -4281,6 +4312,7 @@ def execute_skill(
     body: SkillExecuteRequest,
     ctx: TenantContext = Depends(require_perm("skill:read")),
 ):
+    skill_id = require_uuid(skill_id, "skill_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
         if not row:
@@ -4344,6 +4376,7 @@ def execute_skill(
 
 @app.get("/api/v1/skills/{skill_id}/runs", summary="List skill execution history", tags=["Skills"])
 def list_skill_runs(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:read"))):
+    skill_id = require_uuid(skill_id, "skill_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         rows = [
             dict(r)
@@ -4616,6 +4649,7 @@ def revoke_oauth_integration(
     integration_id: str,
     ctx: TenantContext = Depends(require_perm("integration:write")),
 ):
+    integration_id = require_uuid(integration_id, "integration_id")
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
         tc = conn.execute(
@@ -4693,6 +4727,7 @@ def register_soc_asset(request: Request, body: AuthorizedAssetCreateRequest, ctx
 
 @app.delete("/api/v1/soc/assets/{asset_id}", summary="Revoke asset monitoring authorization", tags=["SOC"])
 def revoke_soc_asset(request: Request, asset_id: str, ctx: TenantContext = Depends(require_perm("soc:write"))):
+    asset_id = require_uuid(asset_id, "asset_id")
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT id FROM authorized_assets WHERE id = ? AND tenant_id = ?", (asset_id, ctx.tenant_id)).fetchone()
@@ -4790,6 +4825,7 @@ def update_soc_incident_status(
     body: IncidentStatusUpdateRequest,
     ctx: TenantContext = Depends(require_perm("soc:write")),
 ):
+    incident_id = require_uuid(incident_id, "incident_id")
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
         row = conn.execute("SELECT id FROM security_incidents WHERE id = ? AND tenant_id = ?", (incident_id, ctx.tenant_id)).fetchone()
@@ -4806,6 +4842,7 @@ def propose_soc_response(
     body: IncidentResponseProposeRequest,
     ctx: TenantContext = Depends(require_perm("soc:respond")),
 ):
+    incident_id = require_uuid(incident_id, "incident_id")
     now = utc_now()
     resp_id = str(uuid4())
     app_id = str(uuid4())
@@ -4842,6 +4879,7 @@ def execute_soc_response(
     response_id: str,
     ctx: TenantContext = Depends(require_perm("soc:respond")),
 ):
+    response_id = require_uuid(response_id, "response_id")
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
         resp_row = conn.execute("SELECT * FROM incident_responses WHERE id = ? AND tenant_id = ?", (response_id, ctx.tenant_id)).fetchone()

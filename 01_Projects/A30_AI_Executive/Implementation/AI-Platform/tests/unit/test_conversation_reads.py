@@ -116,7 +116,9 @@ class TestConversationReads(unittest.TestCase):
             conn.execute("DELETE FROM conversation_reads WHERE conversation_id = ?", (conv_id,))
         # pre-existing conversations (no marker) show no badge
         self.assertEqual(self._list(conv_id)["unread_count"], 0)
-        self.assertEqual(c.post("/api/v1/conversations/nope/read", headers=self.headers).status_code, 404)
+        import uuid
+
+        self.assertEqual(c.post(f"/api/v1/conversations/{uuid.uuid4()}/read", headers=self.headers).status_code, 404)
         self.assertEqual(c.delete(f"/api/v1/conversations/{conv_id}", headers=self.headers).status_code, 200)
         self.assertTrue(me)
 
@@ -134,7 +136,9 @@ class TestConversationReads(unittest.TestCase):
         # tenant B hits tenant A's conversation id: 404, same as an unknown id (no existence leak)
         r = c.post(f"/api/v1/conversations/{conv_id}/read", headers=self.headers_b)
         self.assertEqual(r.status_code, 404, r.text)
-        unknown = c.post("/api/v1/conversations/does-not-exist/read", headers=self.headers_b)
+        import uuid
+
+        unknown = c.post(f"/api/v1/conversations/{uuid.uuid4()}/read", headers=self.headers_b)
         self.assertEqual(unknown.status_code, 404)
         self.assertEqual(r.json()["error"]["code"], unknown.json()["error"]["code"])
 
