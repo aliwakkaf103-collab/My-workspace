@@ -83,6 +83,10 @@ def ingest_security_event(
     return {"id": ev_id, "severity": severity, "mitre_tactic": tactic, "mitre_technique": technique, "occurred_at": occ}
 
 
+# Display words only. The stored severity column keeps the English enum (low/medium/high/critical).
+SEVERITY_AR = {"low": "منخفضة", "medium": "متوسطة", "high": "عالية", "critical": "حرجة"}
+
+
 def correlate_incident(
     conn: DBConnection,
     *,
@@ -125,8 +129,9 @@ def correlate_incident(
         {"priority": 2, "action": "revoke_sessions", "requires_approval": True, "note": "إبطال الجلسات المشبوهة بعد موافقة المسؤول"},
         {"priority": 3, "action": "rotate_secret", "requires_approval": True, "note": "تدوير المفاتيح المتأثرة بعد الموافقة"},
     ]
-    summary = f"Correlated {len(events)} verified events on asset {asset_id}. Highest severity: {max_sev}."
-    exec_brief = f"تم رصد حادث أمني ({title}) بدرجة خطورة {max_sev} استناداً إلى {len(events)} حدثاً موثقاً، وتوصي الخطة بحفظ الأدلة أولاً ثم إبطال الجلسات بعد الموافقة."
+    sev_ar = SEVERITY_AR.get(str(max_sev), str(max_sev))
+    summary = f"تم ربط {len(events)} حدثاً موثقاً على الأصل {asset_id}. أعلى درجة خطورة: {sev_ar}."
+    exec_brief = f"تم رصد حادث أمني ({title}) بدرجة خطورة {sev_ar} استناداً إلى {len(events)} حدثاً موثقاً، وتوصي الخطة بحفظ الأدلة أولاً ثم إبطال الجلسات بعد الموافقة."
 
     inc_id = str(uuid4())
     now = utc_now()
