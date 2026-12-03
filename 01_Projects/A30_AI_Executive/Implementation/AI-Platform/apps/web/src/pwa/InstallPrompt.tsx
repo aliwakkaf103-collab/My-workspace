@@ -19,6 +19,13 @@ export function PwaInstallPrompt() {
   const { t } = useI18n();
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [hidden, setHidden] = useState(false);
+  // Only offer install once signed in: on the login/register screen the fixed banner covers the form buttons.
+  const [authed, setAuthed] = useState(false);
+  useEffect(() => {
+    const onAuth = (e: Event) => setAuthed(Boolean((e as CustomEvent<boolean>).detail));
+    window.addEventListener("a30:auth", onAuth);
+    return () => window.removeEventListener("a30:auth", onAuth);
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return;
@@ -62,7 +69,7 @@ export function PwaInstallPrompt() {
     }
   }, []);
 
-  if (!deferred || hidden) return null;
+  if (!deferred || hidden || !authed) return null;
 
   return (
     <div
