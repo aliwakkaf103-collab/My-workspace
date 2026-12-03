@@ -706,10 +706,13 @@ def check_stale_agent_heartbeats() -> int:
             ).fetchall()
             now = utc_now()
             for row in stale:
-                conn.execute(
-                    "UPDATE agent_instances SET state = 'degraded', updated_at = ? WHERE id = ? AND tenant_id = ?",
-                    (now, row["id"], tenant_id),
+                cur = conn.execute(
+                    "UPDATE agent_instances SET state = 'degraded', updated_at = ? WHERE id = ? AND tenant_id = ? "
+                    "AND state = 'running' AND last_heartbeat_at < ?",
+                    (now, row["id"], tenant_id, cutoff),
                 )
+                if getattr(cur, "rowcount", 1) == 0:
+                    continue  # agent heartbeated or changed state since the SELECT
                 marked += 1
     return marked
 
