@@ -4784,6 +4784,18 @@ paths:
       - BearerAuth: []
       - CookieAuth: []
         CSRFHeader: []
+  /api/v1/usage/series:
+    get:
+      tags:
+      - Usage
+      summary: Daily (last 30 days) and monthly (last 6 months) actual spend
+      description: Aggregates actual usage_records for the caller's tenant. UTC, zero-filled, oldest first.
+      operationId: usage_series_api_v1_usage_series_get
+      responses:
+        '200':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
   /api/v1/notifications:
     get:
       tags:
