@@ -583,3 +583,6 @@ class UserPreferencesResponse(BaseModel):
     pref_lang: str | None = None
     pref_theme: str | None = None
     persona_tone: int | None = None
+class ConversationPinRequest(BaseModel):
+    """W24: pin or unpin a conversation (pinned ones sort first in the list)."""
+    pinned: bool

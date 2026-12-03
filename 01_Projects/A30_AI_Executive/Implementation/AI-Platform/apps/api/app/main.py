@@ -172,6 +172,8 @@ from app.quota_api import register_quota_handler
 from app.task_collab_api import register_task_collab
 from app.user_prefs_api import register_user_prefs
 from app.agent_definition_ops import register_agent_definition_ops
+from app.conversation_pins import register_conversation_pins
+from app.services.conversation_retention import register_conversation_retention
 from app.documents_tags import register_document_tags
 from app.wave8_routes import register_wave8
 from worker.skill_foundry import coded_errors
@@ -2719,7 +2721,7 @@ def list_conversations(
         # Chat UX: order by recent activity (updated_at is bumped on every new
         # message and rename), not by creation time - an old conversation with a
         # new message must rise to the top. The cursor rides the same key.
-        query = "SELECT * FROM conversations WHERE tenant_id = ?"
+        query = "SELECT * FROM conversations WHERE tenant_id = ? AND deleted_at IS NULL"
         params: list[Any] = [ctx.tenant_id]
         if project_id:
             query += " AND project_id = ?"
@@ -2821,7 +2823,7 @@ def mark_conversation_read(
 ):
     conversation_id = require_uuid(conversation_id, "conversation_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
+        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL", (conversation_id, ctx.tenant_id)).fetchone()
         if not conv:
             raise ApiError(404, "NOT_FOUND", "Conversation not found")
         now = utc_now()
@@ -2862,7 +2864,7 @@ def list_messages(
 ):
     conversation_id = require_uuid(conversation_id, "conversation_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
+        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL", (conversation_id, ctx.tenant_id)).fetchone()
         if not conv:
             raise ApiError(404, "NOT_FOUND", "Conversation not found")
 
@@ -2914,7 +2916,7 @@ def export_conversation(
         raise ApiError(400, "VALIDATION_ERROR", "format must be md or json")
     with db_session(tenant_id=ctx.tenant_id) as conn:
         conv = conn.execute(
-            "SELECT id, title, created_at FROM conversations WHERE id = ? AND tenant_id = ?",
+            "SELECT id, title, created_at FROM conversations WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL",
             (conversation_id, ctx.tenant_id),
         ).fetchone()
         if not conv:
@@ -3461,7 +3463,7 @@ def rename_conversation(
     if not title:
         raise ApiError(400, "VALIDATION_ERROR", "Title cannot be empty")
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
+        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL", (conversation_id, ctx.tenant_id)).fetchone()
         if not conv:
             raise ApiError(404, "NOT_FOUND", "Conversation not found")
         conn.execute(
@@ -3622,13 +3624,16 @@ def delete_conversation(
 ):
     conversation_id = require_uuid(conversation_id, "conversation_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
+        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL", (conversation_id, ctx.tenant_id)).fetchone()
         if not conv:
             raise ApiError(404, "NOT_FOUND", "Conversation not found")
-        # messages.conversation_id is ON DELETE RESTRICT, so messages go first.
-        conn.execute("DELETE FROM messages WHERE tenant_id = ? AND conversation_id = ?", (ctx.tenant_id, conversation_id))
-        conn.execute("DELETE FROM conversation_reads WHERE tenant_id = ? AND conversation_id = ?", (ctx.tenant_id, conversation_id))
-        conn.execute("DELETE FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id))
+        # S25: soft-delete. Rows stay for the retention window (30 days), then
+        # the sweep job hard-purges them. Until then the conversation is hidden
+        # from every read path via deleted_at IS NULL filters.
+        conn.execute(
+            "UPDATE conversations SET deleted_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (utc_now(), utc_now(), conversation_id, ctx.tenant_id),
+        )
         record_audit_event(
             conn,
             tenant_id=ctx.tenant_id,
@@ -3655,7 +3660,7 @@ def post_message(
     reply_payload: dict[str, Any] = {"reply_status": "unavailable"}
     start_buffer()
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        conv = conn.execute("SELECT id, project_id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
+        conv = conn.execute("SELECT id, project_id FROM conversations WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL", (conversation_id, ctx.tenant_id)).fetchone()
         if not conv:
             raise ApiError(404, "NOT_FOUND", "Conversation not found")
 
@@ -5091,6 +5096,8 @@ register_quota_handler(app)
 register_task_collab(app)
 register_user_prefs(app)
 register_agent_definition_ops(app)
+register_conversation_pins(app, require_perm=require_perm, ok_response=ok_response, record_audit_event=record_audit_event)
+register_conversation_retention(app, require_tier=require_tier, ok_response=ok_response)
 register_document_tags(app)
 register_wave8(app)
 

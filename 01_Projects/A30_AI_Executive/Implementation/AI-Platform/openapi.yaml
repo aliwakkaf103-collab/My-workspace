@@ -8684,6 +8684,18 @@ paths:
       tags:
       - Contacts
       summary: Import contacts from CSV text (bounded)
+  /api/v1/conversations/{conversation_id}/pin:
+    post:
+      tags:
+      - Conversations
+      summary: Pin or unpin a conversation
+      parameters:
+      - required: true
+        schema:
+          title: Conversation Id
+          type: string
+        name: conversation_id
+        in: path
       requestBody:
         required: true
         content:
@@ -9112,6 +9124,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+              required:
+              - pinned
+              properties:
+                pinned:
+                  type: boolean
+      responses:
+        '200':
+          description: Conversation pinned state updated
+        '404':
+          description: Conversation not found
+  /api/v1/admin/retention/sweep:
+    post:
+      tags:
+      - Admin
+      summary: Purge soft-deleted conversations past retention (owner only; dry-run by default)
+      parameters:
+      - required: false
+        schema:
+          title: Dry Run
+          type: boolean
+          default: true
+        name: dry_run
+        in: query
+      - required: false
+        schema:
+          title: Retention Days
+          type: integer
+          default: 30
+          minimum: 1
+          maximum: 3650
+        name: retention_days
+        in: query
+      responses:
+        '200':
+          description: Sweep report
+        '403':
+          description: Owner account only
 components:
   schemas:
     AgentDefinitionApproveRequest:
