@@ -250,7 +250,7 @@ export function relativeTime(iso: unknown, t: (key: TranslationKey) => string, l
   return new Date(String(iso)).toLocaleDateString(lang === "ar" ? "ar" : "en", { month: "short", day: "numeric" });
 }
 
-function PendingApprovalsCard({
+export function PendingApprovalsCard({
   approvals,
   onReload,
   onGoToApprovals,
@@ -280,8 +280,8 @@ function PendingApprovalsCard({
               <span className="muted-text small">{relativeTime(a.created_at, t, lang)}</span>
             </div>
             <div className="approval-actions">
-              <Button className="btn btn-primary btn-mini" onClick={() => setPendingAction({ id: String(a.id), decision: "approved" })}>{t("approve")}</Button>
-              <Button variant="secondary" className="btn btn-secondary btn-mini" onClick={() => setPendingAction({ id: String(a.id), decision: "rejected" })}>{t("reject")}</Button>
+              <Button className="btn btn-primary btn-mini" aria-label={`${t("approve")}: ${String(a.action_type)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "approved" })}>{t("approve")}</Button>
+              <Button variant="secondary" className="btn btn-secondary btn-mini" aria-label={`${t("reject")}: ${String(a.action_type)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "rejected" })}>{t("reject")}</Button>
             </div>
           </div>
         ))
