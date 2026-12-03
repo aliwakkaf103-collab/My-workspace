@@ -1569,7 +1569,8 @@ form[data-busy] button[type="submit"] {
 .scroll-bottom-btn {
   position: absolute;
   bottom: 12px;
-  inset-inline-start: 50%;
+  /* Physical centering: translateX(-50%) flips under RTL with inset-inline-start. */
+  left: 50%;
   transform: translateX(-50%);
   z-index: 5;
   padding: 6px 14px;
