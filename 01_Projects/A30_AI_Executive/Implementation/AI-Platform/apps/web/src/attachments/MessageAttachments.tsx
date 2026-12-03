@@ -47,7 +47,7 @@ function ImageAttachment({ att }: { att: AttachmentRow }) {
   if (!url) return <span className="msg-attach-img msg-attach-loading" aria-hidden="true" />;
   return (
     <a href={url} target="_blank" rel="noreferrer" className="msg-attach-img-link">
-      <img className="msg-attach-img" src={url} alt={String(att.filename || "")} loading="lazy" />
+      <img className="msg-attach-img" src={url} alt={String(att.filename || "")} loading="lazy" decoding="async" />
     </a>
   );
 }
