@@ -653,7 +653,7 @@ export function AgentsScreen({
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <Card title={t("navAgents")}>
         {catalog.length === 0 && <p className="muted-text">{t("emptyAgentCatalog")}</p>}
-        <div className="grid-cards">
+        <div className="grid-cards agents-grid">
           {catalog.map((ag) => (
             <div key={String(ag.agent_key)} style={{ background: "var(--bg-elevated)", padding: 14, borderRadius: 8, border: "1px solid var(--border-subtle)" }}>
               <strong dir="auto">{agentDisplayName(ag, lang)}</strong>

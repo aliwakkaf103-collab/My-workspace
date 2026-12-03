@@ -875,6 +875,11 @@ a {
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
   }
+
+  /* Agent cards hold a paragraph of text; two columns at 390px is too narrow. */
+  .grid-cards.agents-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .nav-item span {
