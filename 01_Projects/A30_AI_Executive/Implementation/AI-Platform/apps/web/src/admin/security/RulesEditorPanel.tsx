@@ -118,7 +118,7 @@ export function RulesEditorPanel() {
           <select aria-label={t("ruleSeverity")} value={severity} onChange={(e) => setSeverity(e.target.value as (typeof SEVERITIES)[number])}>
             {SEVERITIES.map((s) => (
               <option key={s} value={s}>
-                {s}
+                {SOC_LABEL_KEYS[s] ? t(SOC_LABEL_KEYS[s]) : s}
               </option>
             ))}
           </select>
