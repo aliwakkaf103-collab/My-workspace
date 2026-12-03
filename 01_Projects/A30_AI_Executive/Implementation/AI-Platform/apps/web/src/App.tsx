@@ -370,7 +370,7 @@ function DashboardApp() {
   const dashboardSubtitle = [activeProject ? String(activeProject.name) : "", lastUpdatedText].filter(Boolean).join(" · ");
   const screenTitleKey = SCREEN_TITLE_KEY;
 
-  const immersive = screen === "conversations" && convView === "chat";
+  const immersive = (screen === "conversations" || screen === "history") && convView === "chat";
 
   return (
     <div className={`app-shell${immersive ? " chat-immersive" : ""}`}>
