@@ -5841,6 +5841,81 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{parent_id}/children:
+    post:
+      tags:
+      - Tasks
+      summary: Create a child task under a plan
+      operationId: create_child_task_api_v1_tasks__parent_id__children_post
+      parameters:
+      - required: true
+        schema:
+          title: Parent Id
+          type: string
+        name: parent_id
+        in: path
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{task_id}/handoff:
+    post:
+      tags:
+      - Tasks
+      summary: Inject a completed task's result into another task's input
+      operationId: handoff_task_result_api_v1_tasks__task_id__handoff_post
+      parameters:
+      - required: true
+        schema:
+          title: Task Id
+          type: string
+        name: task_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{task_id}/tree:
+    get:
+      tags:
+      - Tasks
+      summary: Parent/child task view with budget rollup
+      operationId: get_task_tree_api_v1_tasks__task_id__tree_get
+      parameters:
+      - required: true
+        schema:
+          title: Task Id
+          type: string
+        name: task_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/tools:
     get:
       tags:
