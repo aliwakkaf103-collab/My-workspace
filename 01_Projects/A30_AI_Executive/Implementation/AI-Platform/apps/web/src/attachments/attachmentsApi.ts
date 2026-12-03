@@ -33,6 +33,8 @@ export type PendingAttachment = {
   size_bytes: number;
   status: "uploading" | "ready" | "error";
   previewUrl?: string;
+  // Original File, kept so a failed upload can be retried without re-picking.
+  file?: File;
   attachment_id?: string;
   document_id?: string;
 };
