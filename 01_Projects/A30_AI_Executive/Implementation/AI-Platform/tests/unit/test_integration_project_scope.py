@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from uuid import uuid4
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -62,7 +63,7 @@ class TestIntegrationProjectScope(ApiCase):
         return {"project_id": project_id, "provider": "custom", "name": "n", "credential_ref": "vault://x"}
 
     def test_unknown_project_rejected(self) -> None:
-        r = self.client.post("/api/v1/integrations", json=self._body("00000000-0000-0000-0000-000000000000"), headers=self.headers)  # valid-UUID-but-unknown id: malformed ids are now 400 (b3/uuid-body-params)
+        r = self.client.post("/api/v1/integrations", json=self._body(str(uuid4())), headers=self.headers)
         self.assertEqual(r.status_code, 404, r.text)
 
     def test_own_project_accepted(self) -> None:
