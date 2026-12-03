@@ -2324,6 +2324,19 @@ def list_conversations(
             row["last_message"] = re.sub(r"\s+", " ", str(last["content"])).strip()[:160] if last else ""
             row["last_message_sender"] = str(last["sender_type"]) if last else None
             row["last_message_at"] = str(last["created_at"]) if last else None
+            # Per-user read marker: no marker row means 0 unread (baseline for
+            # conversations that existed before read-state shipped).
+            marker = conn.execute(
+                "SELECT last_read_at FROM conversation_reads WHERE tenant_id = ? AND user_id = ? AND conversation_id = ?",
+                (ctx.tenant_id, ctx.user_id, row["id"]),
+            ).fetchone()
+            if marker:
+                row["unread_count"] = int(conn.execute(
+                    "SELECT COUNT(*) AS n FROM messages WHERE tenant_id = ? AND conversation_id = ? AND sender_type <> 'user' AND created_at > ?",
+                    (ctx.tenant_id, row["id"], str(marker["last_read_at"])),
+                ).fetchone()["n"])
+            else:
+                row["unread_count"] = 0
     # Newest activity first (WhatsApp-style); cursor paging above still follows creation order.
     page.sort(key=lambda r: str(r.get("last_message_at") or r.get("created_at") or "").replace("T", " "), reverse=True)
     next_cursor = str(rows[limit]["created_at"]) if len(rows) > limit else None
@@ -2359,6 +2372,33 @@ def search_conversations_endpoint(
     return ok_response(request, result)
 
 
+def _mark_conversation_read(conn, tenant_id: str, user_id: str, conversation_id: str, at: str) -> None:
+    updated = conn.execute(
+        "UPDATE conversation_reads SET last_read_at = ? WHERE tenant_id = ? AND user_id = ? AND conversation_id = ?",
+        (at, tenant_id, user_id, conversation_id),
+    )
+    if not getattr(updated, "rowcount", 0):
+        conn.execute(
+            "INSERT INTO conversation_reads (tenant_id, user_id, conversation_id, last_read_at) VALUES (?, ?, ?, ?)",
+            (tenant_id, user_id, conversation_id, at),
+        )
+
+
+@app.post("/api/v1/conversations/{conversation_id}/read", summary="Mark a conversation read for the current user", tags=["Conversations"])
+def mark_conversation_read(
+    request: Request,
+    conversation_id: str,
+    ctx: TenantContext = Depends(require_perm("conversation:read")),
+):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conv = conn.execute("SELECT id FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id)).fetchone()
+        if not conv:
+            raise ApiError(404, "NOT_FOUND", "Conversation not found")
+        now = utc_now()
+        _mark_conversation_read(conn, ctx.tenant_id, ctx.user_id, conversation_id, now)
+    return ok_response(request, {"conversation_id": conversation_id, "last_read_at": now})
+
+
 @app.post("/api/v1/conversations", status_code=201, summary="Create conversation", tags=["Conversations"])
 def create_conversation(
     request: Request,
@@ -2375,6 +2415,7 @@ def create_conversation(
             "INSERT INTO conversations (id, tenant_id, project_id, title, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (conv_id, ctx.tenant_id, body.project_id, body.title, ctx.user_id, now, now),
         )
+        _mark_conversation_read(conn, ctx.tenant_id, ctx.user_id, conv_id, now)
     return ok_response(request, {"id": conv_id, "project_id": body.project_id, "title": body.title, "created_at": now}, status_code=201)
 
 
@@ -3039,6 +3080,7 @@ def delete_conversation(
             raise ApiError(404, "NOT_FOUND", "Conversation not found")
         # messages.conversation_id is ON DELETE RESTRICT, so messages go first.
         conn.execute("DELETE FROM messages WHERE tenant_id = ? AND conversation_id = ?", (ctx.tenant_id, conversation_id))
+        conn.execute("DELETE FROM conversation_reads WHERE tenant_id = ? AND conversation_id = ?", (ctx.tenant_id, conversation_id))
         conn.execute("DELETE FROM conversations WHERE id = ? AND tenant_id = ?", (conversation_id, ctx.tenant_id))
         record_audit_event(
             conn,

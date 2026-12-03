@@ -442,6 +442,16 @@ export function ConversationsScreen({
     };
   }
 
+  // Read marker: tell the API this chat was seen; refresh the list only when a badge needs clearing.
+  async function markRead(id: string, refresh: boolean) {
+    try {
+      await apiFetch(`/conversations/${id}/read`, { method: "POST" });
+      if (refresh) await onReload();
+    } catch {
+      // best effort; the badge simply stays until the next successful open
+    }
+  }
+
   async function openConversation(id: string, targetMessageId: string | null = null) {
     setError(null);
     // Opening a conversation always lands on the latest message (unless a
@@ -457,6 +467,7 @@ export function ConversationsScreen({
       setMessages(await loadMessages(id));
       setMessagesError(false);
       focusComposer();
+      void markRead(id, Number(conversations.find((c) => String(c.id) === id)?.unread_count || 0) > 0);
     } catch (err) {
       // Never leave the previous conversation's messages under this title.
       setMessages([]);
@@ -700,6 +711,7 @@ export function ConversationsScreen({
       await apiFetch(`/conversations/${id}/messages`, { method: "POST", body: JSON.stringify({ content: body, attachments }) });
       const loaded = await loadMessages(id);
       setMessages(loaded);
+      await markRead(id, false); // the reply is on screen, so it is already read
       if (sentViaVoice) {
         const lastReply = [...loaded].reverse().find((m) => m.sender_type !== "user");
         if (lastReply) setVoiceAutoplayId(String(lastReply.id));
@@ -1019,6 +1031,9 @@ export function ConversationsScreen({
                           </span>
                         </span>
                         <span className="conv-time">{when}</span>
+                        {Number(c.unread_count || 0) > 0 && selectedId !== id && (
+                          <span className="conv-unread" role="status" aria-label={`${Number(c.unread_count)} ${t("unreadLabel")}`}>{Number(c.unread_count) > 9 ? "9+" : Number(c.unread_count)}</span>
+                        )}
                       </button>
                       <div className="conv-menu-wrap">
                         <button type="button" className="conv-menu-btn" aria-label={t("rowMenu")} aria-haspopup="menu" aria-expanded={menuId === id} onClick={() => setMenuId(menuId === id ? null : id)}>
