@@ -18,7 +18,11 @@ class TestAndroidP6Structure(unittest.TestCase):
 
         # Official permissions only; no covert camera/mic/root/install-packages
         self.assertNotIn("android.permission.CAMERA", txt)
-        self.assertNotIn("android.permission.RECORD_AUDIO", txt)
+        # RECORD_AUDIO is declared on purpose: the web voice input (voiceApi.ts, MediaRecorder)
+        # runs in the WebView, and MainActivity asks the user at runtime before WebHost
+        # grants the page's mic request. No background or covert recording service exists.
+        self.assertIn("android.permission.RECORD_AUDIO", txt)
+        self.assertNotIn("RECORD_AUDIO_BACKGROUND", txt)
         self.assertNotIn("REQUEST_INSTALL_PACKAGES", txt)
         self.assertIn("FOREGROUND_SERVICE_DATA_SYNC", txt)
         self.assertIn('android:foregroundServiceType="dataSync"', txt)
