@@ -650,7 +650,15 @@ def register_account(request: Request, background_tasks: BackgroundTasks, body: 
             ),
         )
         if invite_row:
-            conn.execute("UPDATE invite_codes SET uses = uses + 1 WHERE id = ?", (invite_row["id"],))
+            # Atomic guarded increment: two concurrent registrations with the same
+            # code cannot both pass — the loser's rowcount is 0 and it rolls back
+            # with the same closed-registration response.
+            consumed = conn.execute(
+                "UPDATE invite_codes SET uses = uses + 1 WHERE id = ? AND uses < max_uses AND revoked_at IS NULL",
+                (invite_row["id"],),
+            )
+            if int(consumed.rowcount or 0) != 1:
+                raise ApiError(403, "REGISTRATION_CLOSED", "Registration is temporarily closed")
         conn.set_tenant_context(tenant_id)
         conn.execute(
             "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (?, ?, ?, 'owner', 'active', ?)",
