@@ -59,9 +59,9 @@ class TestTaskCancelBody(ApiCase):
     SLUG = "cancelbody"
 
     def test_cancel_without_body_is_not_422(self) -> None:
-        r = self.client.post("/api/v1/tasks/does-not-exist/cancel", headers=self.headers)
+        r = self.client.post("/api/v1/tasks/99999999-8888-7777-6666-555555555555/cancel", headers=self.headers)
         self.assertEqual(r.status_code, 404, r.text)
-        r = self.client.post("/api/v1/tasks/does-not-exist/cancel", json={"reason": "x"}, headers=self.headers)
+        r = self.client.post("/api/v1/tasks/99999999-8888-7777-6666-555555555555/cancel", json={"reason": "x"}, headers=self.headers)
         self.assertEqual(r.status_code, 404, r.text)
 
 
