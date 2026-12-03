@@ -8,12 +8,17 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import Depends, FastAPI, Request
+from pydantic import BaseModel, Field
 
 from app.db import db_session, utc_now
 from app.deps import ApiError, TenantContext, get_current_context
 from app.envelope import ok_response
 from app.helpers import is_past, iso_ts, record_audit_event, require_uuid
-from app.security import hash_token
+from app.rate_limit import SlidingWindowRateLimiter
+from app.security import create_access_token, generate_csrf_token, hash_password, hash_token, verify_password
+from policies.password_policy import check_signup_password
+
+_change_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=300)
 
 MAX_ROWS = 2000
 
@@ -142,7 +147,90 @@ def make_logout_all(clear_cookies):
     return logout_all
 
 
-def register_sessions(app: FastAPI, *, clear_cookies=None) -> None:
+class PasswordChangeBody(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=8, max_length=256)
+    refresh_token: str | None = Field(default=None, max_length=4096)  # for bearer clients that have no cookie
+
+
+def make_password_change(set_cookies):
+    def change_password(request: Request, body: PasswordChangeBody, ctx: TenantContext = Depends(get_current_context)):
+        """S04: change my password and revoke every OTHER session. The calling session stays signed in
+        when it can be identified (refresh cookie or body.refresh_token); otherwise all sessions are revoked."""
+        ok, retry = _change_limiter.allow(f"pwchange:{ctx.user_id}")
+        if not ok:
+            raise ApiError(429, "RATE_LIMITED", "Too many attempts, try again later", {"retry_after_seconds": retry})
+        with db_session() as conn:
+            conn.set_user_context(ctx.user_id)
+            user = conn.execute("SELECT id, email, password_hash FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
+        if not user or not verify_password(body.current_password, str(user["password_hash"])):
+            raise ApiError(403, "INVALID_CREDENTIALS", "Current password is incorrect")
+        if body.new_password == body.current_password:
+            raise ApiError(422, "WEAK_PASSWORD", "New password must differ from the current one")
+        if check_signup_password(body.new_password, email=str(user["email"] or "")):
+            raise ApiError(422, "WEAK_PASSWORD", "Password is too common or contains your email address")
+
+        raw = request.cookies.get("ai_refresh_token") or body.refresh_token
+        keep: str | None = None
+        if raw:
+            with db_session(tenant_id=ctx.tenant_id) as conn:
+                row = conn.execute(
+                    "SELECT family_id FROM refresh_tokens WHERE token_hash = ? AND tenant_id = ? AND user_id = ? AND revoked_at IS NULL",
+                    (hash_token(raw), ctx.tenant_id, ctx.user_id),
+                ).fetchone()
+                keep = str(row["family_id"]) if row else None
+
+        with db_session() as conn:
+            conn.set_user_context(ctx.user_id)
+            conn.execute(
+                "UPDATE users SET password_hash = ?, updated_at = ?, token_version = token_version + 1 WHERE id = ?",
+                (hash_password(body.new_password), utc_now(), ctx.user_id),
+            )
+            ver = int(conn.execute("SELECT token_version FROM users WHERE id = ?", (ctx.user_id,)).fetchone()["token_version"] or 0)
+            tier = str(conn.execute("SELECT access_tier FROM users WHERE id = ?", (ctx.user_id,)).fetchone()["access_tier"] or "chat_user")
+        revoked = _revoke_others(ctx.user_id, keep)
+        data: dict[str, Any] = {"status": "password_changed", "revoked_sessions": revoked, "kept_current_session": keep is not None}
+        if keep is None:
+            resp = ok_response(request, data)
+            return resp
+        # old access tokens carry the old version, so hand the caller a fresh one
+        access = create_access_token({"sub": ctx.user_id, "tenant_id": ctx.tenant_id, "role": ctx.role.value, "ver": ver, "tier": tier})
+        data["access_token"] = access
+        resp = ok_response(request, data)
+        if request.cookies.get("ai_refresh_token"):
+            set_cookies(resp, access_token=access, refresh_token=request.cookies["ai_refresh_token"], csrf_token=generate_csrf_token())
+        return resp
+
+    return change_password
+
+
+def _revoke_others(user_id: str, keep_family: str | None) -> int:
+    """Revoke all refresh families except keep_family (None = all) without bumping token_version again."""
+    total = 0
+    with db_session() as conn:
+        conn.set_user_context(user_id)
+        for m in conn.execute("SELECT tenant_id FROM tenant_memberships WHERE user_id = ? AND status = 'active'", (user_id,)).fetchall():
+            tid = str(m["tenant_id"])
+            conn.set_tenant_context(tid)
+            if keep_family is None:
+                res = conn.execute("UPDATE refresh_tokens SET revoked_at = ? WHERE tenant_id = ? AND user_id = ? AND revoked_at IS NULL", (utc_now(), tid, user_id))
+            else:
+                res = conn.execute(
+                    "UPDATE refresh_tokens SET revoked_at = ? WHERE tenant_id = ? AND user_id = ? AND revoked_at IS NULL AND family_id <> ?",
+                    (utc_now(), tid, user_id, keep_family),
+                )
+            n = int(res.rowcount or 0)
+            total += n
+            record_audit_event(
+                conn, tenant_id=tid, actor_type="user", actor_id=user_id, action="auth.password_changed",
+                resource_type="user", resource_id=user_id, outcome="success", metadata={"revoked_tokens": n},
+            )
+    return total
+
+
+def register_sessions(app: FastAPI, *, clear_cookies=None, set_cookies=None) -> None:
+    if set_cookies is not None:
+        app.post("/api/v1/auth/password/change", summary="Change my password and revoke other sessions", tags=["Auth"])(make_password_change(set_cookies))
     if clear_cookies is not None:
         app.post("/api/v1/auth/logout-all", summary="Sign out of all my sessions", tags=["Auth"])(make_logout_all(clear_cookies))
     app.get("/api/v1/auth/sessions", summary="List my active sessions", tags=["Auth"])(get_sessions)
