@@ -15,7 +15,7 @@ import { VoiceRecorderButton } from "../voice/VoiceRecorderButton";
 import { TtsPlayButton } from "../voice/TtsPlayButton";
 import { localizeDigits, relativeTime } from "./CoreScreens";
 import type { TranslationKey } from "../i18n/translations";
-import { readDraft, writeDraft, removeDraft } from "../drafts";
+import { readDraft, writeDraft, removeDraft, attachDraftFlush, DRAFT_AUTOSAVE_MS } from "../drafts";
 import { AttachButton } from "../attachments/AttachButton";
 import { AttachmentChips } from "../attachments/AttachmentChips";
 import { MessageAttachments } from "../attachments/MessageAttachments";
@@ -454,6 +454,13 @@ export function ConversationsScreen({
   useEffect(() => {
     contentRef.current = content;
   }, [content]);
+
+  // W22: autosave while typing (debounced) and flush when the page is hidden.
+  useEffect(() => {
+    const timer = window.setTimeout(() => writeDraft(draftConvRef.current, content), DRAFT_AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [content]);
+  useEffect(() => attachDraftFlush(() => ({ id: draftConvRef.current, text: contentRef.current })), []);
 
   // Synchronous swap so the previous conversation's draft never renders a single
   // frame inside the newly opened one. Call before every setSelectedId.
