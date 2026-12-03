@@ -241,6 +241,8 @@ export function ConversationsScreen({
   const draftConvRef = useRef<string>("new");
   const [sending, setSending] = useState(false);
   const [pendingAtts, setPendingAtts] = useState<PendingAttachment[]>([]);
+  const [dropActive, setDropActive] = useState(false);
+  const dragDepthRef = useRef(0);
   const [voiceAutoplayId, setVoiceAutoplayId] = useState<string | null>(null);
   const voiceDraftRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -529,6 +531,40 @@ export function ConversationsScreen({
     if (dist < 80) setNewBelow(false);
   }
 
+  // Drag-and-drop file attachments onto the chat. The depth counter keeps the
+  // overlay steady while dragging across child elements.
+  function dragHasFiles(e: React.DragEvent): boolean {
+    return Array.from(e.dataTransfer?.types || []).includes("Files");
+  }
+
+  function handleDragEnter(e: React.DragEvent) {
+    if (!dragHasFiles(e)) return;
+    e.preventDefault();
+    dragDepthRef.current += 1;
+    setDropActive(true);
+  }
+
+  function handleDragOver(e: React.DragEvent) {
+    if (!dragHasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  }
+
+  function handleDragLeave(e: React.DragEvent) {
+    if (!dragHasFiles(e)) return;
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDropActive(false);
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    if (!dragHasFiles(e)) return;
+    e.preventDefault();
+    dragDepthRef.current = 0;
+    setDropActive(false);
+    const files = Array.from(e.dataTransfer?.files || []);
+    if (files.length && projectId && !sending) addAttachmentFiles(files);
+  }
+
   function scrollToLatest() {
     const box = messagesRef.current;
     if (!box) return;
@@ -743,7 +779,12 @@ export function ConversationsScreen({
     return (
       <div className="conv-view">
         {banner}
-        <section className="card conv-chat">
+        <section className={`card conv-chat${dropActive ? " conv-chat-drop" : ""}`} onDragEnter={handleDragEnter} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+          {dropActive && (
+            <div className="conv-drop-overlay" aria-hidden="true">
+              <span className="conv-drop-hint">{t("dropFilesHint")}</span>
+            </div>
+          )}
           <div className="conv-header">
             <button type="button" className="conv-back" onClick={() => setView("list")}>
               <IconCaret className="conv-back-icon" />
