@@ -1,0 +1,53 @@
+package com.a30.executive.phonecontrol
+
+/** Command kinds this app is willing to execute. Everything else is refused, never run. */
+object DeviceKinds {
+    const val OPEN_APP = "device.open_app"
+    const val NOTIFY = "device.notify"
+    const val TORCH = "device.torch"
+    val SUPPORTED: Set<String> = setOf(OPEN_APP, NOTIFY, TORCH)
+
+    const val REFUSED_NOT_SUPPORTED = "refused:not_supported_on_device"
+}
+
+data class DeviceCommand(
+    val id: String,
+    val kind: String,
+    val payload: Map<String, Any?>,
+)
+
+/** Body of POST /device/commands/{id}/result. The server only accepts status done or failed. */
+data class CommandAck(val status: String, val result: Map<String, Any?>) {
+    companion object {
+        fun done(result: Map<String, Any?> = emptyMap()) = CommandAck("done", result)
+        fun failed(error: String, extra: Map<String, Any?> = emptyMap()) =
+            CommandAck("failed", mapOf("error" to error) + extra)
+    }
+}
+
+/** Holds the device token; toString never prints it. */
+class PairedDevice(val deviceId: String, val deviceToken: String) {
+    override fun toString(): String = "PairedDevice(deviceId=$deviceId, deviceToken=<redacted>)"
+}
+
+sealed class PairOutcome {
+    data class Paired(val device: PairedDevice) : PairOutcome()
+    /** 400 INVALID_PAIRING_CODE or other 4xx: code wrong, used or expired. */
+    data class Rejected(val httpCode: Int, val errorCode: String?) : PairOutcome()
+    object RateLimited : PairOutcome()
+    object NetworkError : PairOutcome()
+}
+
+sealed class PollOutcome {
+    data class Commands(val items: List<DeviceCommand>) : PollOutcome()
+    object Unauthorized : PollOutcome()
+    object Error : PollOutcome()
+}
+
+sealed class ResultOutcome {
+    object Ok : ResultOutcome()
+    object Unauthorized : ResultOutcome()
+    /** 404 or 409: command expired or is not awaiting a result. Retrying will not help. */
+    object Gone : ResultOutcome()
+    object Error : ResultOutcome()
+}
