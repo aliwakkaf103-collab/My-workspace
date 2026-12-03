@@ -377,6 +377,8 @@ export const TRANSLATIONS = {
     youPrefix: "أنت: ",
 
     messagePlaceholder: "اكتب رسالتك هنا...",
+    scrollToLatest: "أحدث الرسائل",
+    newMessagesBelow: "رسائل جديدة",
     attachFile: "أرفق ملف",
     attachmentUploading: "جارٍ الرفع…",
     attachmentFailed: "فشل الرفع",
@@ -786,6 +788,8 @@ export const TRANSLATIONS = {
     youPrefix: "You: ",
 
     messagePlaceholder: "Type your message...",
+    scrollToLatest: "Latest messages",
+    newMessagesBelow: "New messages",
     attachFile: "Attach a file",
     attachmentUploading: "Uploading…",
     attachmentFailed: "Upload failed",
