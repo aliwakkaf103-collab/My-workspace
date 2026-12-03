@@ -3383,7 +3383,7 @@ def approve_memory_item(
 ):
     item_id = require_uuid(item_id, "item_id")
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        item = conn.execute("SELECT * FROM memory_items WHERE id = ? AND tenant_id = ?", (item_id, ctx.tenant_id)).fetchone()
+        item = conn.execute("SELECT * FROM memory_items WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (item_id, ctx.tenant_id)).fetchone()
         if not item:
             raise ApiError(404, "NOT_FOUND", "Memory item not found")
 
@@ -3391,7 +3391,7 @@ def approve_memory_item(
             if body.supersedes_id == item_id:
                 raise ApiError(400, "VALIDATION_ERROR", "A memory item cannot supersede itself")
             target = conn.execute(
-                "SELECT id FROM memory_items WHERE id = ? AND tenant_id = ?", (body.supersedes_id, ctx.tenant_id)
+                "SELECT id FROM memory_items WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (body.supersedes_id, ctx.tenant_id)
             ).fetchone()
             if not target:
                 raise ApiError(404, "NOT_FOUND", "Superseded memory item not found")
