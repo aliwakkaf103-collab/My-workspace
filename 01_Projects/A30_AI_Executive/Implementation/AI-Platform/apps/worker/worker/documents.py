@@ -157,15 +157,25 @@ def extract_segments(raw: bytes, *, mime_type: str) -> tuple[list[ExtractedSegme
             import pypdf
         except ImportError as exc:
             raise RuntimeError("pypdf is required to extract PDF documents") from exc
-        reader = pypdf.PdfReader(io.BytesIO(raw))
-        page_count = len(reader.pages)
+        # A malformed PDF (header but no xref, truncated, broken streams) is a client error:
+        # surface it as DocumentSecurityError so the API returns 400 instead of a 500.
+        try:
+            reader = pypdf.PdfReader(io.BytesIO(raw))
+            page_count = len(reader.pages)
+        except Exception as exc:
+            raise DocumentSecurityError("PDF is unreadable or malformed") from exc
         if page_count > MAX_PDF_PAGES:
             raise DocumentSecurityError(f"PDF exceeds max page limit ({MAX_PDF_PAGES})")
         segs: list[ExtractedSegment] = []
-        for idx, page in enumerate(reader.pages, start=1):
-            txt = (page.extract_text() or "").strip()
-            if txt:
-                segs.append(ExtractedSegment(text=txt, page_number=idx, section_title=f"Page {idx}"))
+        try:
+            for idx, page in enumerate(reader.pages, start=1):
+                txt = (page.extract_text() or "").strip()
+                if txt:
+                    segs.append(ExtractedSegment(text=txt, page_number=idx, section_title=f"Page {idx}"))
+        except DocumentSecurityError:
+            raise
+        except Exception as exc:
+            raise DocumentSecurityError("PDF text could not be extracted") from exc
         _enforce_text_cap(segs)
         return segs, page_count
 
