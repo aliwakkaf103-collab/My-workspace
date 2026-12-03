@@ -130,7 +130,18 @@ export function ProjectsScreen({
                     </div>
                   </div>
                   {editingId === id && (
-                    <form onSubmit={guardedSubmit("core:saveProject:2", saveProject)} style={{ display: "grid", gap: 8, borderTop: "1px solid var(--border-subtle)", paddingTop: 10 }}>
+                    <form
+                      onSubmit={guardedSubmit("core:saveProject:2", saveProject)}
+                      onKeyDown={(e) => {
+                        // Escape backs out of editing without saving, matching the
+                        // chat surface's dismiss conventions.
+                        if (e.key === "Escape") {
+                          e.preventDefault();
+                          setEditingId("");
+                        }
+                      }}
+                      style={{ display: "grid", gap: 8, borderTop: "1px solid var(--border-subtle)", paddingTop: 10 }}
+                    >
                       <label>
                         <span>{t("projectName")}</span>
                         <input className="input" required maxLength={200} value={editName} onChange={(e) => setEditName(e.target.value)} />
