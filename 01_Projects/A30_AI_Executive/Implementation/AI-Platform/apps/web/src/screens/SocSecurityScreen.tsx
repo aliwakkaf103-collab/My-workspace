@@ -387,7 +387,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
       <ConfirmDialog
         open={Boolean(revokeTarget)}
         title={t("confirmSensitiveTitle")}
-        message={t("confirmDeleteMsg")}
+        message={t("confirmRevokeAssetMsg")}
         confirmLabel={t("confirm")}
         cancelLabel={t("cancel")}
         onConfirm={confirmRevokeAsset}
