@@ -20,6 +20,7 @@ import { TranslationKey } from "./i18n/translations";
 import { qaItems, qaMode } from "./qaPreview";
 import { SCREEN_TITLE_KEY, documentTitleFor } from "./screenTitle";
 import { purgeDrafts, setDraftScope } from "./drafts";
+import { SW_UPDATE_EVENT } from "./pwa/registerServiceWorker";
 
 // Old builds stored drafts under unscoped keys shared by every account on this
 // browser. Drop them once at startup and never adopt them into any account.
@@ -246,6 +247,14 @@ function DashboardApp() {
     document.title = documentTitleFor(authenticated, screen, t);
   }, [authenticated, screen, t]);
 
+  // W18: a new service worker took over, so this page runs a stale bundle: offer a reload.
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => {
+    const on = () => setUpdateReady(true);
+    window.addEventListener(SW_UPDATE_EVENT, on);
+    return () => window.removeEventListener(SW_UPDATE_EVENT, on);
+  }, []);
+
   // Connectivity: show a banner while offline, and refresh data when it returns.
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
   useEffect(() => {
@@ -384,6 +393,7 @@ function DashboardApp() {
 
         <main className="main-content" id="main-content" tabIndex={-1}>
           {!online && <StateBanner tone="error" message={t("offlineBanner")} />}
+          {updateReady && <StateBanner tone="info" message={t("swUpdateReady")} onRetry={() => window.location.reload()} retryLabel={t("swUpdateReload")} />}
           {qaMode() && <StateBanner tone="info" message={t("qaPreviewBanner").replace("{mode}", String(qaMode()))} />}
           {error && <StateBanner tone="error" message={error} onRetry={() => { manualReloadRef.current = true; void loadAll(); }} retryLabel={t("retry")} />}
           {loading && <StateBanner tone="info" message={t("loadingData")} />}
