@@ -2358,27 +2358,39 @@ def list_conversations(
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
         page = rows[:limit]
+        # Three batched queries for the whole page instead of up to three per
+        # conversation (N+1: ~75 round trips at limit=100 against PostgreSQL).
+        ids = [row["id"] for row in page]
+        last_by_conv: dict[str, Any] = {}
+        unread_by_conv: dict[str, int] = {}
+        if ids:
+            marks = ",".join("?" for _ in ids)
+            for m in conn.execute(
+                "SELECT m.conversation_id, m.content, m.sender_type, m.created_at FROM messages m "
+                "WHERE m.tenant_id = ? AND m.conversation_id IN (" + marks + ") "
+                "AND m.sequence_no = (SELECT MAX(m2.sequence_no) FROM messages m2 "
+                "WHERE m2.tenant_id = m.tenant_id AND m2.conversation_id = m.conversation_id)",
+                [ctx.tenant_id, *ids],
+            ).fetchall():
+                last_by_conv[str(m["conversation_id"])] = m
+            # Per-user read marker: no marker row means 0 unread (baseline for
+            # conversations that existed before read-state shipped).
+            for u in conn.execute(
+                "SELECT m.conversation_id, COUNT(*) AS n FROM messages m "
+                "JOIN conversation_reads r ON r.tenant_id = m.tenant_id AND r.conversation_id = m.conversation_id "
+                "AND r.user_id = ? "
+                "WHERE m.tenant_id = ? AND m.conversation_id IN (" + marks + ") "
+                "AND m.sender_type <> 'user' AND m.created_at > r.last_read_at "
+                "GROUP BY m.conversation_id",
+                [ctx.user_id, ctx.tenant_id, *ids],
+            ).fetchall():
+                unread_by_conv[str(u["conversation_id"])] = int(u["n"])
         for row in page:
-            last = conn.execute(
-                "SELECT content, sender_type, created_at FROM messages WHERE tenant_id = ? AND conversation_id = ? ORDER BY sequence_no DESC LIMIT 1",
-                (ctx.tenant_id, row["id"]),
-            ).fetchone()
+            last = last_by_conv.get(str(row["id"]))
             row["last_message"] = re.sub(r"\s+", " ", str(last["content"])).strip()[:160] if last else ""
             row["last_message_sender"] = str(last["sender_type"]) if last else None
             row["last_message_at"] = iso_ts(last["created_at"]) if last else None
-            # Per-user read marker: no marker row means 0 unread (baseline for
-            # conversations that existed before read-state shipped).
-            marker = conn.execute(
-                "SELECT last_read_at FROM conversation_reads WHERE tenant_id = ? AND user_id = ? AND conversation_id = ?",
-                (ctx.tenant_id, ctx.user_id, row["id"]),
-            ).fetchone()
-            if marker:
-                row["unread_count"] = int(conn.execute(
-                    "SELECT COUNT(*) AS n FROM messages WHERE tenant_id = ? AND conversation_id = ? AND sender_type <> 'user' AND created_at > ?",
-                    (ctx.tenant_id, row["id"], str(marker["last_read_at"])),
-                ).fetchone()["n"])
-            else:
-                row["unread_count"] = 0
+            row["unread_count"] = unread_by_conv.get(str(row["id"]), 0)
     # Cursor is the page's own last row: "updated_at < cursor" excludes it, so
     # pointing at the next page's first row (rows[limit]) would skip that row.
     next_cursor = str(page[-1]["updated_at"]) if len(rows) > limit and page else None

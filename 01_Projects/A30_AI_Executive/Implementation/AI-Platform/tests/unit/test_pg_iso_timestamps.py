@@ -91,8 +91,8 @@ class _ListConn:
         if q.startswith("SELECT * FROM conversations WHERE tenant_id"):
             return _Cur([{"id": "c1", "tenant_id": "t", "title": "محادثة", "project_id": "p1",
                           "status": "active", "created_at": PG_DT, "updated_at": PG_DT}])
-        if "FROM messages WHERE tenant_id = ? AND conversation_id" in q:
-            return _Cur([{"content": "أهلاً", "sender_type": "user", "created_at": PG_DT}])
+        if "FROM messages m WHERE m.tenant_id = ? AND m.conversation_id IN" in q and "MAX(m2.sequence_no)" in q:
+            return _Cur([{"conversation_id": "c1", "content": "أهلاً", "sender_type": "user", "created_at": PG_DT}])
         return _Cur([])
 
 
