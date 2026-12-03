@@ -76,6 +76,11 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
                 MaterialTheme {
+                  androidx.compose.material3.Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground,
+                  ) {
                     A30RootScreen(
                         api = api,
                         tokenStore = tokenStore,
@@ -84,6 +89,7 @@ class MainActivity : ComponentActivity() {
                         lang = lang,
                         shizukuOptIn = shizukuOptIn,
                     )
+                  }
                 }
             }
         }
@@ -104,6 +110,7 @@ fun A30RootScreen(
     var authenticated by remember { mutableStateOf(!tokenStore.getAccessToken().isNullOrBlank()) }
     var tab by remember { mutableStateOf("dashboard") }
     var statusMsg by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -127,7 +134,7 @@ fun A30RootScreen(
             notifications = api.listNotifications().data.items
             statusMsg = null
         } catch (e: Exception) {
-            statusMsg = e.localizedMessage ?: "Network error"
+            statusMsg = describeNetworkError(e, lang)
         }
     }
 
@@ -147,7 +154,8 @@ fun A30RootScreen(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(if (lang == "ar") "A30 AI Executive — تسجيل الدخول" else "A30 AI Executive — Sign In", style = MaterialTheme.typography.headlineSmall)
+            Text(if (lang == "ar") "تسجيل الدخول — A30 AI Executive" else "A30 AI Executive — Sign In", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineSmall)
+            Text("v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${BuildConfig.API_BASE_URL.substringAfter("://").substringBefore("/")}", color = MaterialTheme.colorScheme.onBackground)
             Spacer(Modifier.height(12.dp))
             statusMsg?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(if (lang == "ar") "البريد" else "Email") }, modifier = Modifier.fillMaxWidth())
@@ -156,20 +164,26 @@ fun A30RootScreen(
             Spacer(Modifier.height(14.dp))
             Button(
                 onClick = {
+                    if (busy) return@Button
+                    busy = true
+                    statusMsg = if (lang == "ar") "جارٍ الاتصال بالخادم... قد يستغرق ١ دقيقة إن كان نائماً" else "Connecting... the free server may need up to a minute to wake up"
                     scope.launch {
                         try {
                             val res = api.login(SessionCreateRequest(email.trim(), password, UUID.randomUUID().toString()))
                             tokenStore.saveSession(res.data.access_token, res.data.refresh_token, res.data.tenant_id, res.data.user_id)
                             password = ""
+                            statusMsg = null
                             authenticated = true
                         } catch (e: Exception) {
-                            statusMsg = e.localizedMessage ?: "Login failed"
+                            statusMsg = describeNetworkError(e, lang)
+                        } finally {
+                            busy = false
                         }
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (lang == "ar") "دخول" else "Sign In")
+                Text(if (busy) "..." else if (lang == "ar") "دخول" else "Sign In")
             }
         }
         return

@@ -33,8 +33,8 @@ android {
         applicationId = "com.a30.executive"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "2.0.0"
+        versionCode = 2
+        versionName = "2.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrlForBuild\"")
     }
@@ -46,7 +46,7 @@ android {
             // debug APK without embedding any secret.
             val debugApiBaseUrl = providers.gradleProperty("A30_DEBUG_API_BASE_URL").orNull
                 ?: System.getenv("A30_DEBUG_API_BASE_URL")
-                ?: "http://10.0.2.2:8000/api/v1/"
+                ?: "https://a30-ai-platform-api.onrender.com/api/v1/"
             val debugApiBaseUrlForBuild = debugApiBaseUrl
                 .replace("\\", "\\\\")
                 .replace("\"", "\\\"")
