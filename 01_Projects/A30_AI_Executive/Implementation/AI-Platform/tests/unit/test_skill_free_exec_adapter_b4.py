@@ -35,7 +35,7 @@ class FakeGateway:
         self.fn = fn
 
     def list_tools(self):
-        return [{"name": "knowledge_search"}]
+        return [{"name": "knowledge_search", "side_effect": False}, {"name": "external_notify", "side_effect": True}]
 
     def execute(self, tool_name, payload, **kw):
         self.calls.append((tool_name, payload, kw))
