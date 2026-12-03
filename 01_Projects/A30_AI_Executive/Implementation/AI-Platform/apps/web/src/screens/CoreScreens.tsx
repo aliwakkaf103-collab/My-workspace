@@ -9,6 +9,7 @@ import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { projectFormError } from "./projectForm";
 import { agentDisplayName, agentResponsibility, localizeNumberText } from "./agentLabels";
+import { TaskTree } from "../components/TaskTree";
 import { RISK_KEYS } from "./KnowledgeAndGovernanceScreens";
 
 export function ProjectsScreen({
@@ -586,7 +587,7 @@ export function TasksScreen({
                     </tr>
                     {expanded && (
                       <tr id={`task-detail-${String(tk.id)}`}>
-                        <td colSpan={4}>{taskResultView(tk)}</td>
+                        <td colSpan={4}>{taskResultView(tk)}<TaskTree taskId={String(tk.id)} /></td>
                       </tr>
                     )}
                   </React.Fragment>
