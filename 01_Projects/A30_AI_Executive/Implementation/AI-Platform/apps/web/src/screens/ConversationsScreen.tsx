@@ -6,7 +6,7 @@ import { IconCaret, IconChat, IconClose } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
 import { VoiceRecorderButton } from "../voice/VoiceRecorderButton";
 import { TtsPlayButton } from "../voice/TtsPlayButton";
-import { relativeTime } from "./CoreScreens";
+import { localizeDigits, relativeTime } from "./CoreScreens";
 import type { TranslationKey } from "../i18n/translations";
 import { AttachButton } from "../attachments/AttachButton";
 import { AttachmentChips } from "../attachments/AttachmentChips";
@@ -1293,7 +1293,7 @@ export function ConversationsScreen({
                         </span>
                         <span className="conv-time">{when}</span>
                         {Number(c.unread_count || 0) > 0 && selectedId !== id && (
-                          <span className="conv-unread" role="status" aria-label={`${Number(c.unread_count)} ${t("unreadLabel")}`}>{Number(c.unread_count) > 9 ? "9+" : Number(c.unread_count)}</span>
+                          <span className="conv-unread" role="status" aria-label={`${localizeDigits(Number(c.unread_count), lang)} ${t("unreadLabel")}`}>{Number(c.unread_count) > 9 ? `${localizeDigits(9, lang)}+` : localizeDigits(Number(c.unread_count), lang)}</span>
                         )}
                       </button>
                       <div className="conv-menu-wrap">

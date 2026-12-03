@@ -212,7 +212,7 @@ function LiveBudgetCard({ initial }: { initial: Record<string, unknown> | null }
 // Arabic plural + digit handling for relative timestamps: Syrian forms
 // (دقيقة/دقيقتين/دقايق, ساعة/ساعتين/ساعات) with Eastern Arabic digits.
 const EASTERN_DIGITS = "٠١٢٣٤٥٦٧٨٩";
-function localizeDigits(n: number, lang: string): string {
+export function localizeDigits(n: number, lang: string): string {
   if (lang !== "ar") return String(n);
   return String(n).replace(/\d/g, (d) => EASTERN_DIGITS[Number(d)]);
 }
