@@ -123,6 +123,11 @@ class LogoutRequest(BaseModel):
     refresh_token: str | None = None
 
 
+class MembershipRoleChangeRequest(BaseModel):
+    # S08: Role enum values only (owner, admin, operator, developer, reviewer, member).
+    role: str = Field(min_length=3, max_length=20, pattern=r"^[a-z]+$")
+
+
 class ProjectCreateRequest(BaseModel):
     key: str = Field(min_length=2, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
     name: str = Field(min_length=1, max_length=200)

@@ -123,6 +123,7 @@ from contracts import (
 from app.observability import extract_trace_id, log_event, metrics
 from app.security_headers_mw import SecurityHeadersMiddleware
 from app.session_hint_mw import register_session_hint
+from app.member_roles_api import register_member_roles
 from app.body_size_mw import BodySizeLimitMiddleware
 from app.readiness import llm_key_present, worker_heartbeat_age_seconds
 from app.route_limits import check_route_limit
@@ -5645,3 +5646,5 @@ def execute_soc_response(
             outcome="success",
         )
     return ok_response(request, {"id": response_id, "status": "executed", "executed_at": now})
+
+register_member_roles(app)  # S08: platform-owner membership role changes with instant revocation
