@@ -8987,6 +8987,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/digest/daily:
+    post:
+      tags:
+      - Notifications
+      summary: Create (or return) today's digest notification (P03)
+      operationId: daily_digest_api_v1_digest_daily_post
+      security:
+      - HTTPBearer: []
+      responses:
+        '200':
+          description: Digest already sent or disabled
+          content:
+            application/json:
+              schema: {}
+        '201':
+          description: Digest created
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden / CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
 components:
   schemas:
     AgentDefinitionApproveRequest:
