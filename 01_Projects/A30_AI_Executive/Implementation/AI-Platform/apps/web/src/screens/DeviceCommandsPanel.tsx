@@ -1,0 +1,220 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { ApiClientError, apiFetch, friendlyError } from "../api/client";
+import { guardedSubmit } from "../components/guard";
+import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/ui";
+import { formatDateTime } from "../i18n/formatTime";
+import { useI18n } from "../i18n/I18nContext";
+import { TranslationKey } from "../i18n/translations";
+
+// Phone control ops 13/14: queue allowlisted commands to an enrolled device and
+// decide approvals. Anything touching messages/calls/payments stays in
+// pending_approval until someone with approval:decide approves it here.
+
+type Row = Record<string, unknown>;
+
+type AllowlistItem = { kind: string; risk: string; description: string; requires_approval: boolean };
+
+export const COMMAND_STATUS_KEYS: Record<string, TranslationKey> = {
+  pending_approval: "cmdStatusPendingApproval",
+  queued: "cmdStatusQueued",
+  delivered: "cmdStatusDelivered",
+  done: "cmdStatusDone",
+  failed: "cmdStatusFailed",
+  expired: "cmdStatusExpired",
+  rejected: "cmdStatusRejected",
+};
+
+const STATUS_TONES: Record<string, "neutral" | "success" | "warning" | "danger"> = {
+  pending_approval: "warning",
+  queued: "neutral",
+  delivered: "warning",
+  done: "success",
+  failed: "danger",
+  expired: "danger",
+  rejected: "danger",
+};
+
+export function commandStatusLabel(t: (k: TranslationKey) => string, status: unknown): string {
+  const key = COMMAND_STATUS_KEYS[String(status)];
+  return key ? t(key) : String(status ?? "");
+}
+
+function resultText(c: Row): string {
+  const r = c.result;
+  if (r == null) return "";
+  if (typeof r === "string") return r;
+  try {
+    return JSON.stringify(r);
+  } catch {
+    return "";
+  }
+}
+
+export function DeviceCommandList({
+  commands,
+  lang,
+  onDecide,
+}: {
+  commands: Row[];
+  lang: "ar" | "en";
+  onDecide: (id: string, decision: "approved" | "rejected") => void;
+}) {
+  const { t } = useI18n();
+  if (commands.length === 0) return <p className="muted-text">{t("deviceCommandEmpty")}</p>;
+  return (
+    <div className="table-wrap">
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{t("deviceCommandColCommand")}</th>
+            <th scope="col">{t("deviceCommandColStatus")}</th>
+            <th scope="col">{t("deviceCommandColResult")}</th>
+            <th scope="col">{t("deviceCommandColTime")}</th>
+            <th scope="col">{t("deviceCommandColActions")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {commands.map((c) => (
+            <tr key={String(c.id)}>
+              <td data-label={t("deviceCommandColCommand")} dir="ltr">{String(c.kind)}</td>
+              <td data-label={t("deviceCommandColStatus")}>
+                <Badge tone={STATUS_TONES[String(c.status)] ?? "neutral"}>{commandStatusLabel(t, c.status)}</Badge>
+              </td>
+              <td data-label={t("deviceCommandColResult")} dir="auto">{resultText(c)}</td>
+              <td data-label={t("deviceCommandColTime")} dir={lang === "ar" ? "rtl" : "ltr"}>{formatDateTime(c.completed_at ?? c.delivered_at ?? c.created_at, lang)}</td>
+              <td data-label={t("deviceCommandColActions")}>
+                {c.status === "pending_approval" && (
+                  <span style={{ display: "inline-flex", gap: 6 }}>
+                    <Button className="btn btn-primary btn-mini" aria-label={`${t("approve")}: ${String(c.kind)}`} onClick={() => onDecide(String(c.id), "approved")}>{t("approve")}</Button>
+                    <Button variant="secondary" className="btn btn-secondary btn-mini" aria-label={`${t("reject")}: ${String(c.kind)}`} onClick={() => onDecide(String(c.id), "rejected")}>{t("reject")}</Button>
+                  </span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function DeviceCommandsPanel() {
+  const { t, lang } = useI18n();
+  const [devices, setDevices] = useState<Row[]>([]);
+  const [allowlist, setAllowlist] = useState<AllowlistItem[]>([]);
+  const [deviceId, setDeviceId] = useState("");
+  const [kind, setKind] = useState("");
+  const [commands, setCommands] = useState<Row[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [readForbidden, setReadForbidden] = useState(false);
+  const [pendingDecision, setPendingDecision] = useState<{ id: string; decision: "approved" | "rejected" } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      apiFetch<{ items: Row[] }>("/devices"),
+      apiFetch<{ items: AllowlistItem[] }>("/device-commands/allowlist"),
+    ])
+      .then(([devs, allow]) => {
+        if (!alive) return;
+        setDevices(devs.items);
+        setAllowlist(allow.items);
+        if (devs.items.length > 0) setDeviceId((cur) => cur || String(devs.items[0].id));
+        if (allow.items.length > 0) setKind((cur) => cur || allow.items[0].kind);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        if (err instanceof ApiClientError && err.status === 403) setReadForbidden(true);
+        else setError(friendlyError(err));
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const reloadCommands = useCallback(async (id: string) => {
+    if (!id) return;
+    try {
+      const r = await apiFetch<{ items: Row[] }>(`/devices/${id}/commands`);
+      setCommands(r.items);
+    } catch (err) {
+      setCommands([]);
+      setError(friendlyError(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    void reloadCommands(deviceId);
+  }, [deviceId, reloadCommands]);
+
+  const selected = allowlist.find((a) => a.kind === kind);
+
+  return (
+    <Card
+      title={t("deviceCommandsTitle")}
+      actions={<button type="button" className="link-btn" onClick={() => void reloadCommands(deviceId)}>{t("refresh")}</button>}
+    >
+      {error && <StateBanner tone="error" message={error} />}
+      {notice && <StateBanner tone="info" message={notice} />}
+      {readForbidden && <p className="muted-text" role="status">{t("deviceCommandNoPermission")}</p>}
+      {!readForbidden && (
+        <>
+          <form
+            onSubmit={guardedSubmit("device-cmd:queue", async (e) => {
+              e.preventDefault();
+              if (!deviceId || !kind) return;
+              setError(null);
+              setNotice(null);
+              try {
+                const r = await apiFetch<Row>(`/devices/${deviceId}/commands`, { method: "POST", body: JSON.stringify({ kind, payload: {} }) });
+                setNotice(r.status === "pending_approval" ? t("deviceCommandAwaitingApproval") : t("deviceCommandQueued"));
+                await reloadCommands(deviceId);
+              } catch (err) {
+                setError(friendlyError(err));
+              }
+            })}
+            style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
+          >
+            <select className="input" style={{ flex: "1 1 160px" }} aria-label={t("deviceCommandDevice")} value={deviceId} onChange={(e) => setDeviceId(e.target.value)}>
+              {devices.map((d) => (
+                <option key={String(d.id)} value={String(d.id)}>{String(d.device_name)}</option>
+              ))}
+            </select>
+            <select className="input" style={{ flex: "1 1 180px" }} aria-label={t("deviceCommandLabel")} value={kind} onChange={(e) => setKind(e.target.value)} dir="ltr">
+              {allowlist.map((a) => (
+                <option key={a.kind} value={a.kind}>{a.kind}</option>
+              ))}
+            </select>
+            <Button type="submit" disabled={!deviceId || !kind}>{t("deviceCommandQueue")}</Button>
+            {selected?.requires_approval && <Badge tone="warning">{t("deviceCommandNeedsApproval")}</Badge>}
+          </form>
+          <DeviceCommandList commands={commands} lang={lang} onDecide={(id, decision) => setPendingDecision({ id, decision })} />
+        </>
+      )}
+      <ConfirmDialog
+        open={pendingDecision !== null}
+        title={t("deviceCommandApproveTitle")}
+        message={pendingDecision?.decision === "approved" ? t("deviceCommandApproveMsg") : t("deviceCommandRejectMsg")}
+        confirmLabel={t("confirm")}
+        cancelLabel={t("cancel")}
+        onCancel={() => setPendingDecision(null)}
+        onConfirm={async () => {
+          if (!pendingDecision) return;
+          const action = pendingDecision;
+          setPendingDecision(null);
+          setError(null);
+          try {
+            await apiFetch(`/device-commands/${action.id}/decision`, {
+              method: "POST",
+              body: JSON.stringify({ decision: action.decision, reason: action.decision }),
+            });
+            await reloadCommands(deviceId);
+          } catch (err) {
+            setError(friendlyError(err));
+          }
+        }}
+      />
+    </Card>
+  );
+}

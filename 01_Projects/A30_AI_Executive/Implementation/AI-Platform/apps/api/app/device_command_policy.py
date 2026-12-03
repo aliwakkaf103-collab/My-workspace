@@ -1,0 +1,101 @@
+"""Phone control ops 13/14: command-kind allowlist, timeouts/expiry, approval policy.
+
+Builds on op 12's queue (app.device_pairing):
+- Op 14 allowlist: only kinds in COMMAND_ALLOWLIST can be queued. Anything touching
+  messages, calls or payments ALWAYS requires explicit approval in the web UI; the
+  prefix rule is enforced independently of the table so a future allowlist edit
+  cannot silently un-gate a sensitive kind.
+- Op 13 timeouts: queued commands the device never picked up and delivered commands
+  it never completed become 'expired' once expires_at passes. The sweep is lazy: it
+  runs inside poll/list/result/decision calls. pending_approval never expires on the
+  queue timeout; approving restarts the pickup timeout.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
+
+from app.db import db_session
+from app.deps import ApiError, require_perm
+from app.envelope import ok_response
+from app.helpers import record_audit_event, require_uuid, utc_after, utc_now
+from domain import TenantContext
+
+router = APIRouter()
+
+# Op 14 allowlist. "risk" is informational for the UI; the approval gate is the
+# prefix rule in command_requires_approval, not this table.
+COMMAND_ALLOWLIST: dict[str, dict[str, str]] = {
+    "device.ping": {"risk": "low", "description": "Liveness check; device acks immediately."},
+    "device.sync": {"risk": "low", "description": "Device pushes a status/capabilities refresh."},
+    "device.locate": {"risk": "low", "description": "Device reports its current location fix."},
+    "notifications.read": {"risk": "medium", "description": "Device reads active notification bar entries."},
+    "messages.read": {"risk": "sensitive", "description": "Read recent SMS messages on the device."},
+    "messages.send": {"risk": "sensitive", "description": "Send an SMS message from the device."},
+    "calls.place": {"risk": "sensitive", "description": "Place an outgoing phone call."},
+    "calls.end": {"risk": "sensitive", "description": "End the current phone call."},
+    "payments.initiate": {"risk": "sensitive", "description": "Start a payment flow on the device."},
+    "payments.status": {"risk": "sensitive", "description": "Read status of a payment flow on the device."},
+}
+
+APPROVAL_PREFIXES = ("messages.", "calls.", "payments.")
+
+DEFAULT_TIMEOUT_SECONDS = 120
+MAX_TIMEOUT_SECONDS = 3600
+
+
+def command_requires_approval(kind: str) -> bool:
+    """Anything touching messages, calls or payments always needs explicit approval."""
+    return kind.startswith(APPROVAL_PREFIXES)
+
+
+def expire_due_commands(conn: Any, tenant_id: str) -> None:
+    """Lazy timeout sweep for one tenant."""
+    now = utc_now()
+    conn.execute(
+        "UPDATE device_commands SET status = 'expired' WHERE tenant_id = ? AND status IN ('queued', 'delivered') AND expires_at < ?",
+        (tenant_id, now),
+    )
+
+
+class CommandDecisionRequest(BaseModel):
+    decision: str = Field(pattern=r"^(approved|rejected)$")
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+@router.get("/api/v1/device-commands/allowlist", summary="List allowlisted device command kinds", tags=["Devices"])
+def list_command_allowlist(request: Request, ctx: TenantContext = Depends(require_perm("device:read"))):
+    items = [
+        {"kind": name, "risk": meta["risk"], "description": meta["description"], "requires_approval": command_requires_approval(name)}
+        for name, meta in sorted(COMMAND_ALLOWLIST.items())
+    ]
+    return ok_response(request, {"items": items})
+
+
+@router.post("/api/v1/device-commands/{command_id}/decision", summary="Approve or reject an approval-gated command", tags=["Devices"])
+def decide_command(request: Request, command_id: str, body: CommandDecisionRequest, ctx: TenantContext = Depends(require_perm("approval:decide"))):
+    """Op 14: the explicit web-UI approval. Approving moves the command to 'queued'
+    with a fresh pickup timeout so the device can fetch it; rejecting closes it."""
+    command_id = require_uuid(command_id, "command_id")
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT * FROM device_commands WHERE id = ? AND tenant_id = ?", (command_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Command not found")
+        row = dict(row)
+        if row["status"] != "pending_approval":
+            raise ApiError(409, "CONFLICT", f"Command is {row['status']}; only a pending_approval command can be decided")
+        new_status = "queued" if body.decision == "approved" else "rejected"
+        expires_at = utc_after(seconds=int(row["timeout_seconds"]), hours=0) if new_status == "queued" else row["expires_at"]
+        conn.execute(
+            "UPDATE device_commands SET status = ?, decision_by = ?, decision_at = ?, decision_reason = ?, expires_at = ? WHERE id = ? AND tenant_id = ?",
+            (new_status, ctx.user_id, now, body.reason, expires_at, command_id, ctx.tenant_id),
+        )
+        record_audit_event(
+            conn, tenant_id=ctx.tenant_id, actor_type="user", actor_id=ctx.user_id, action=f"device.command_{body.decision}",
+            resource_type="device", resource_id=str(row["device_id"]), outcome="success",
+            correlation_id=ctx.correlation_id, trace_id=ctx.trace_id, metadata={"command_id": command_id, "kind": row["kind"]},
+        )
+    return ok_response(request, {"id": command_id, "status": new_status})

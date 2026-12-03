@@ -129,13 +129,13 @@ class TestDevicePairing(unittest.TestCase):
         did = self._device()
         token = self._pair(did)[1].json()["data"]["device_token"]
         h = {"Authorization": f"Bearer {token}"}
-        q = self.req("POST", f"/api/v1/devices/{did}/commands", self.a, json={"kind": "ping", "payload": {"n": 1}})
+        q = self.req("POST", f"/api/v1/devices/{did}/commands", self.a, json={"kind": "device.ping", "payload": {"n": 1}})
         self.assertEqual(q.status_code, 201, q.text)
         cid = q.json()["data"]["id"]
         self.assertEqual(self.req("POST", f"/api/v1/devices/{did}/commands", self.a, json={"kind": "Bad Kind!"}).status_code, 422)
-        self.assertEqual(self.req("POST", f"/api/v1/devices/{did}/commands", self.b, json={"kind": "ping"}).status_code, 404)
+        self.assertEqual(self.req("POST", f"/api/v1/devices/{did}/commands", self.b, json={"kind": "device.ping"}).status_code, 404)
         polled = self.req("GET", "/api/v1/device/commands", h).json()["data"]["items"]
-        self.assertEqual([(c["id"], c["kind"], c["payload"]) for c in polled], [(cid, "ping", {"n": 1})])
+        self.assertEqual([(c["id"], c["kind"], c["payload"]) for c in polled], [(cid, "device.ping", {"n": 1})])
         self.assertEqual(self.req("GET", "/api/v1/device/commands", h).json()["data"]["items"], [])
         res = self.req("POST", f"/api/v1/device/commands/{cid}/result", h, json={"status": "done", "result": {"ok": True}})
         self.assertEqual(res.status_code, 200, res.text)
@@ -160,7 +160,7 @@ class TestDevicePairing(unittest.TestCase):
         self.assertEqual((rv.json()["data"]["status"], rv.json()["data"]["tokens_revoked"]), ("revoked", 1))
         self.assertEqual(self.req("GET", "/api/v1/device/commands", h).status_code, 401)
         self.assertEqual(self.req("POST", f"/api/v1/devices/{did}/pairing-code", self.a).status_code, 409)
-        self.assertEqual(self.req("POST", f"/api/v1/devices/{did}/commands", self.a, json={"kind": "ping"}).status_code, 409)
+        self.assertEqual(self.req("POST", f"/api/v1/devices/{did}/commands", self.a, json={"kind": "device.ping"}).status_code, 409)
         self.assertNotIn(did, self.req("GET", "/api/v1/devices/pairing-status", self.a).json()["data"]["items"])
         listed = {i["id"]: i for i in self.req("GET", "/api/v1/devices", self.a).json()["data"]["items"]}
         self.assertEqual(listed[did]["status"], "revoked")
