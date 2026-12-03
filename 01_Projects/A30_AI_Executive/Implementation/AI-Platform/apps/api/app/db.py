@@ -483,6 +483,24 @@ CREATE TABLE IF NOT EXISTS skill_versions (
     UNIQUE (skill_id, version_no)
 );
 
+CREATE TABLE IF NOT EXISTS task_reviews (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    parent_task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    attempt INTEGER NOT NULL,
+    score INTEGER NOT NULL CHECK (score BETWEEN 0 AND 100),
+    verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'fail')),
+    reasons TEXT NOT NULL DEFAULT '[]',
+    heuristic INTEGER NOT NULL DEFAULT 0,
+    retried INTEGER NOT NULL DEFAULT 0,
+    final_state TEXT NOT NULL CHECK (final_state IN ('passed', 'retry_queued', 'review_failed')),
+    result_excerpt TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL,
+    UNIQUE (task_id, attempt)
+);
+
 CREATE TABLE IF NOT EXISTS oauth_states (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL REFERENCES tenants(id),
