@@ -3,6 +3,7 @@ import { isEscapeDismiss, isPlainEnterSubmit } from "../components/keys";
 import { findMarks } from "./searchMarks";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
+import { FailedSendActions } from "./FailedSendActions";
 import { Badge, Button, ConfirmDialog, EmptyState, SkeletonList, StateBanner } from "../components/ui";
 import { IconCaret, IconChat, IconClose } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
@@ -1249,6 +1250,7 @@ export function ConversationsScreen({
                   onRetry={retryFailedSend}
                   onDismiss={() => setFailedSend(null)}
                 />
+                <FailedSendActions busy={sending} onRetry={retryFailedSend} onDismiss={() => setFailedSend(null)} />
               </div>
             )}
           </div>

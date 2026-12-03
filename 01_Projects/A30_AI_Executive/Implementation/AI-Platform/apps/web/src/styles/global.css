@@ -2328,6 +2328,14 @@ body[data-drawer-open] .pwa-install-banner {
   .skeleton-line { animation: none; }
 }
 
+/* W19: inline retry on a failed send (additive; W09 below stays last). */
+.msg-failed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
