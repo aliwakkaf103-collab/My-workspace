@@ -4,7 +4,7 @@ import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { isEscapeDismiss } from "../components/keys";
 import { whenVisible } from "../components/polling";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
-import { Badge, Button, Card, ConfirmDialog, EmptyState, MiniBarChart, StateBanner } from "../components/ui";
+import { Badge, Button, Card, ConfirmDialog, EmptyState, MiniBarChart, SkeletonList, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { projectFormError } from "./projectForm";
@@ -430,10 +430,12 @@ export function TasksScreen({
   projectId,
   tasks,
   onReload,
+  loading = false,
 }: {
   projectId: string;
   tasks: Record<string, unknown>[];
   onReload: () => Promise<void>;
+  loading?: boolean;
 }) {
   const { t } = useI18n();
   const [prompt, setPrompt] = useState("");
@@ -596,7 +598,7 @@ export function TasksScreen({
             </tbody>
           </table>
         </div>
-        {tasks.length === 0 && <EmptyState message={t("emptyTasks")} />}
+        {tasks.length === 0 && (loading ? <SkeletonList /> : <EmptyState message={t("emptyTasks")} />)}
       </Card>
       <ConfirmDialog
         open={cancelTarget !== null}

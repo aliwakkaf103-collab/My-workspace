@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
-import { Badge, Button, Card, EmptyState } from "../components/ui";
+import { Badge, Button, Card, EmptyState, SkeletonList } from "../components/ui";
 import { statusLabel } from "../i18n/statusLabel";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -80,6 +80,7 @@ export function SubscriberMemoryBrowser() {
         </Button>
       </form>
       {error && <p className="text-danger" role="alert">{error}</p>}
+      {items.length === 0 && loading && <SkeletonList />}
       {items.length === 0 && !loading && <EmptyState message={t("subMemoryEmpty")} />}
       {items.length > 0 && (
         <table className="data-table">
