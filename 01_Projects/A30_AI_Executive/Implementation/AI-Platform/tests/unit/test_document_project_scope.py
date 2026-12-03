@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from uuid import uuid4
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -62,7 +63,7 @@ class TestDocumentProjectScope(ApiCase):
         return {"project_id": project_id, "filename": "a.txt", "storage_key": "k/a", "mime_type": "text/plain", "size_bytes": 1, "checksum": "abcdefgh"}
 
     def test_unknown_project_rejected(self) -> None:
-        r = self.client.post("/api/v1/documents", json=self._doc("not-a-project"), headers=self.headers)
+        r = self.client.post("/api/v1/documents", json=self._doc(str(uuid4())), headers=self.headers)
         self.assertEqual(r.status_code, 404, r.text)
 
     def test_own_project_and_no_project_accepted(self) -> None:

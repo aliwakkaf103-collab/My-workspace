@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
+from uuid import uuid4
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -71,7 +72,7 @@ class TestMemorySupersede(unittest.TestCase):
         item = self._item("ghost-target")
         r = self.client.post(
             f"/api/v1/memory/items/{item}/approve",
-            json={"decision": "active", "supersedes_id": "does-not-exist"},
+            json={"decision": "active", "supersedes_id": str(uuid4())},
             headers=self.headers,
         )
         self.assertEqual(r.status_code, 404, r.text)
