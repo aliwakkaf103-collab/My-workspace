@@ -103,7 +103,8 @@ def transcribe_audio(
         raise VoiceError("empty audio")
     if len(audio_bytes) > MAX_AUDIO_BYTES:
         raise VoiceError(f"audio too large ({len(audio_bytes)} bytes > {MAX_AUDIO_BYTES})")
-    mime = mime_type.strip().lower()
+    # Browsers differ on "audio/webm;codecs=opus" vs "audio/webm; codecs=opus": ignore whitespace.
+    mime = "".join(mime_type.split()).lower()
     if mime not in ALLOWED_AUDIO_MIME:
         raise VoiceError(f"unsupported audio type: {mime_type}")
     model = model or os.getenv("VOICE_TRANSCRIBE_MODEL", DEFAULT_TRANSCRIBE_MODEL)
