@@ -4,9 +4,14 @@ P06: comments on tasks, scoped to the caller's tenant. Comments are created
 and deleted, never edited in place (matching the task_templates rule), so the
 record stays trustworthy. Deleting is limited to the comment's author.
 
+P07: a task's cancel reason was already stored (TaskCancelRequest.reason ->
+tasks.error_detail + audit metadata). This module adds the read side the UI
+asked for: a timeline of the task's audit events, so the cancel reason shows
+up in the task view instead of only in the audit log.
 """
 from __future__ import annotations
 
+import json
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Query, Request
@@ -101,3 +106,47 @@ def register_task_collab(app: FastAPI) -> None:
                 correlation_id=ctx.correlation_id, trace_id=ctx.trace_id, metadata={"comment_id": comment_id},
             )
         return ok_response(request, {"id": comment_id, "deleted": True})
+
+    @app.get("/api/v1/tasks/{task_id}/timeline", summary="Task event timeline incl. cancel reason (P07)", tags=["Tasks"])
+    def task_timeline(
+        request: Request,
+        task_id: str,
+        limit: int = Query(default=50, ge=1, le=MAX_LIMIT),
+        ctx: TenantContext = Depends(require_perm("task:read")),
+    ):
+        task_id = require_uuid(task_id, "task_id")
+        with db_session(tenant_id=ctx.tenant_id) as conn:
+            task = conn.execute("SELECT status, error_detail FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id)).fetchone()
+            if task is None:
+                raise ApiError(404, "NOT_FOUND", "Task not found")
+            rows = conn.execute(
+                """SELECT action, actor_type, outcome, metadata, occurred_at
+                   FROM audit_events WHERE tenant_id = ? AND resource_type = 'task' AND resource_id = ?
+                   ORDER BY occurred_at DESC, id DESC LIMIT ?""",
+                (ctx.tenant_id, task_id, limit),
+            ).fetchall()
+        events = []
+        for r in rows:
+            meta = r["metadata"]
+            if isinstance(meta, str):
+                try:
+                    meta = json.loads(meta)
+                except ValueError:
+                    meta = {}
+            events.append({
+                "action": str(r["action"]),
+                "actor_type": str(r["actor_type"]),
+                "outcome": str(r["outcome"]),
+                "reason": (meta or {}).get("reason"),
+                "occurred_at": str(r["occurred_at"]),
+            })
+        cancel_reason = None
+        error_detail = task["error_detail"]
+        if error_detail:
+            if isinstance(error_detail, str):
+                try:
+                    error_detail = json.loads(error_detail)
+                except ValueError:
+                    error_detail = {}
+            cancel_reason = error_detail.get("reason")
+        return ok_response(request, {"task_id": task_id, "status": str(task["status"]), "cancel_reason": cancel_reason, "events": events})

@@ -553,3 +553,18 @@ class TaskCommentResponse(BaseModel):
     author_id: str
     created_at: str
 
+
+class TaskTimelineEvent(BaseModel):
+    action: str
+    actor_type: str
+    outcome: str
+    reason: str | None = None
+    occurred_at: str
+
+
+class TaskTimelineResponse(BaseModel):
+    task_id: str
+    status: str
+    cancel_reason: str | None = None
+    events: list[TaskTimelineEvent]
+
