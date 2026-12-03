@@ -89,7 +89,7 @@ export function RulesEditorPanel() {
             <th>{t("integrationName")}</th>
             <th>{t("ruleVersion")}</th>
             <th>{t("ruleSeverity")}</th>
-            <th>MITRE</th>
+            <th>{t("ruleMitre")}</th>
             <th>{t("emailLogStatus")}</th>
           </tr>
         </thead>
@@ -122,7 +122,7 @@ export function RulesEditorPanel() {
               </option>
             ))}
           </select>
-          <input aria-label="MITRE tactic" placeholder="MITRE tactic" value={mitreTactic} onChange={(e) => setMitreTactic(e.target.value)} />
+          <input aria-label={t("ruleMitreTactic")} placeholder={t("ruleMitreTactic")} value={mitreTactic} onChange={(e) => setMitreTactic(e.target.value)} />
           <input
             aria-label={t("ruleCondition")}
             placeholder='{"field": "..."}'
