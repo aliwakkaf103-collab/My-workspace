@@ -1432,3 +1432,12 @@ a {
   0%, 100% { box-shadow: 0 0 0 0 var(--tint-danger); }
   50% { box-shadow: 0 0 0 6px var(--tint-danger); }
 }
+
+/* Composer polish: auto-growing textarea */
+.conv-input {
+  resize: none;
+  min-height: 40px;
+  max-height: 132px;
+  overflow-y: auto;
+  line-height: 1.45;
+}
