@@ -47,6 +47,29 @@ function findMarks(text: string, query: string): number[][] {
   return marks;
 }
 
+// Auto-link bare http(s) URLs in bubble text; trailing punctuation stays outside the link.
+const URL_RE = /https?:\/\/[^\s<>()«»"']+/g;
+const URL_TRAIL = /[.,;:!?…،؛؟)\]]+$/;
+
+function Linkified({ text }: { text: string }) {
+  const matches = [...text.matchAll(URL_RE)];
+  if (!matches.length) return <>{text}</>;
+  const out: React.ReactNode[] = [];
+  let cursor = 0;
+  matches.forEach((m, i) => {
+    let url = m[0];
+    const trail = URL_TRAIL.exec(url);
+    if (trail) url = url.slice(0, url.length - trail[0].length);
+    if (!url) return;
+    const start = m.index ?? 0;
+    if (start > cursor) out.push(text.slice(cursor, start));
+    out.push(<a key={i} className="msg-link" dir="ltr" href={url} target="_blank" rel="noopener noreferrer">{url}</a>);
+    cursor = start + url.length;
+  });
+  if (cursor < text.length) out.push(text.slice(cursor));
+  return <>{out}</>;
+}
+
 function Highlighted({ text, marks }: { text: string; marks: number[][] }) {
   if (!marks.length) return <>{text}</>;
   const parts: React.ReactNode[] = [];
@@ -1125,7 +1148,7 @@ export function ConversationsScreen({
                     )}
                     <div id={`msg-${String(m.id)}`} className={`msg ${mine ? "msg-mine" : "msg-agent"} ${highlightId === String(m.id) ? "msg-flash" : ""}`} {...bubbleLongPressProps(String(m.id))}>
                       <span className="msg-who">{mine ? t("senderYou") : t("senderA30")}</span>
-                      <span dir="auto" className={`msg-text ${String(m.content).length > LONG_MSG_CHARS && !expandedMsgs.has(String(m.id)) ? "msg-text-clamped" : ""}`}>{chatQueryTrim ? <Highlighted text={String(m.content)} marks={findMarks(String(m.content), chatQueryTrim)} /> : String(m.content)}</span>
+                      <span dir="auto" className={`msg-text ${String(m.content).length > LONG_MSG_CHARS && !expandedMsgs.has(String(m.id)) ? "msg-text-clamped" : ""}`}>{chatQueryTrim ? <Highlighted text={String(m.content)} marks={findMarks(String(m.content), chatQueryTrim)} /> : <Linkified text={String(m.content)} />}</span>
                       {String(m.content).length > LONG_MSG_CHARS && (
                         <button type="button" className="msg-more-btn" onClick={() => toggleMsgExpanded(String(m.id))}>
                           {expandedMsgs.has(String(m.id)) ? t("showLess") : t("showMore")}
