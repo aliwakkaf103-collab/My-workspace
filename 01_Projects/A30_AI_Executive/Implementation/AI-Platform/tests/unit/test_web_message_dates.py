@@ -20,7 +20,8 @@ def test_day_divider_rendered_between_days():
 
 def test_bubble_time_rendered():
     tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
-    assert 'className="msg-time"' in tsx
+    # Track (y) turned the timestamp into a tappable button that toggles the full date.
+    assert "msg-time msg-time-btn" in tsx
     assert "bubbleTime(m.created_at, lang)" in tsx
 
 

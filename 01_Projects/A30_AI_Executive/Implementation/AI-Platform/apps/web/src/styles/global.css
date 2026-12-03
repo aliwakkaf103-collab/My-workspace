@@ -1794,3 +1794,16 @@ form[data-busy] button[type="submit"] {
   font-size: 12px;
   text-decoration: underline;
 }
+
+/* Tappable bubble timestamp: same look, button semantics. */
+.msg-time-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.msg-time-btn:hover {
+  text-decoration: underline;
+}
