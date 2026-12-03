@@ -10,8 +10,10 @@ draft probe clears the draft it writes), and save screenshots under
 
     cd apps/web && npm install && npx playwright install chromium
 
-Playwright is already a devDependency of apps/web; the probes reuse that
-install via NODE_PATH (no separate package.json).
+Playwright is already a devDependency of apps/web. ESM ignores NODE_PATH, so
+link that install into this directory once:
+
+    ln -sfn ../../apps/web/node_modules node_modules
 
 ## Run
 
@@ -19,10 +21,9 @@ install via NODE_PATH (no separate package.json).
     export QA_EMAIL=qa-user@example.test        # QA tenant account
     export QA_PASSWORD='...'
 
-    cd apps/web
-    node ../../tools/probes/w29-language-sync.mjs
+    node tools/probes/w29-language-sync.mjs
     # or all of them:
-    for p in ../../tools/probes/*.mjs; do [ "${p##*/}" = lib.mjs ] || node "$p" || exit 1; done
+    for p in tools/probes/*.mjs; do [ "${p##*/}" = lib.mjs ] || node "$p" || exit 1; done
 
 Each probe prints PASS/SKIP/FAIL lines and exits non-zero on FAIL. SKIP means
 the feature's controls were not found on the page (selectors may need a tweak
