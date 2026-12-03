@@ -411,6 +411,7 @@ export const TRANSLATIONS = {
     rowMenu: "خيارات",
     navChatHistory: "سجل المحادثات",
     youPrefix: "أنت: ",
+    draftPrefix: "مسودة: ",
 
     messagePlaceholder: "اكتب رسالتك هنا...",
     composerHint: "Enter للإرسال، Shift+Enter لسطر جديد",
@@ -874,6 +875,7 @@ export const TRANSLATIONS = {
     rowMenu: "Options",
     navChatHistory: "Chat history",
     youPrefix: "You: ",
+    draftPrefix: "Draft: ",
 
     messagePlaceholder: "Type your message...",
     composerHint: "Enter to send, Shift+Enter for a new line",

@@ -1855,3 +1855,9 @@ form[data-busy] button[type="submit"] {
   border-top: 1px solid var(--accent, var(--border));
   opacity: 0.5;
 }
+
+/* Parked-draft indicator on conversation rows (Telegram-style). */
+.conv-draft-prefix {
+  color: var(--accent, var(--text));
+  font-weight: 700;
+}
