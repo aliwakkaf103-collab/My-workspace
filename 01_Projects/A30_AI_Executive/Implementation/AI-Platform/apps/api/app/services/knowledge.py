@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 from app.db import DBConnection
-from app.helpers import parse_json_field
+from app.helpers import iso_ts, parse_json_field
 from providers.embeddings import EmbeddingProvider, cosine_similarity, get_embedding_provider
 
 
@@ -68,7 +68,7 @@ def hybrid_knowledge_search(
                     "snippet": content[:320],
                     "score": score,
                     "untrusted_content": True,
-                    "created_at": str(row["created_at"]),
+                    "created_at": iso_ts(row["created_at"]),
                 }
             )
 
@@ -111,7 +111,7 @@ def hybrid_knowledge_search(
                         "confidence": float(row["confidence"]),
                         "snippet": content[:320],
                         "score": score,
-                        "created_at": str(row["created_at"]),
+                        "created_at": iso_ts(row["created_at"]),
                     }
                 )
 

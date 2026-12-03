@@ -31,6 +31,20 @@ def is_past(ts: Any) -> bool:
     return dt <= datetime.now(timezone.utc)
 
 
+def iso_ts(value: Any) -> str:
+    """DB timestamp as ISO 8601 text.
+
+    psycopg returns TIMESTAMPTZ columns as datetime objects and str() on those
+    yields 'YYYY-MM-DD HH:MM:SS+00:00' (a space, no T), which is not ISO 8601
+    and parses inconsistently in browsers. SQLite already stores ISO text.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return str(value)
+
+
 def utc_after(hours: float = 24, seconds: float = 0) -> str:
     return (datetime.now(timezone.utc) + timedelta(hours=hours, seconds=seconds)).isoformat().replace("+00:00", "Z")
 
