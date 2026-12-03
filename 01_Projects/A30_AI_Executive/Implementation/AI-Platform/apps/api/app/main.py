@@ -3714,6 +3714,10 @@ def activate_skill(request: Request, skill_id: str, ctx: TenantContext = Depends
         row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
         if not row:
             raise ApiError(404, "NOT_FOUND", "Skill not found")
+        if row["approval_status"] in {"rejected", "disabled"}:
+            # A skill that failed its security check (or was disabled) must not be re-activated
+            # around the test gate; it has to be edited back to draft and re-tested first.
+            raise ApiError(409, "CONFLICT", f"Cannot activate a {row['approval_status']} skill; update and re-test it first")
         now = utc_now()
         conn.execute(
             "UPDATE skills SET approval_status = 'approved', approved_by = ?, approved_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
