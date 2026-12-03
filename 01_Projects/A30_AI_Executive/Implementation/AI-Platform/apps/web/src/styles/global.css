@@ -123,7 +123,7 @@ html:not(.no-transitions) .nav-item {
   align-items: center;
   gap: 8px;
   height: 36px;
-  padding: 0 10px 0 6px;
+  padding-block: 0;
   padding-inline: 6px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
