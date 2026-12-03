@@ -33,7 +33,7 @@ from app.conv_search import EXPAND_PROMPT, parse_expansion, search_conversations
 from app.config import settings, validate_security_config
 from app.email import is_email_configured, send_password_reset_email  # noqa: F401  (import names kept patchable for tests)
 from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
-from app.db import db_session, init_db
+from app.db import close_pools, db_session, init_db
 from app.deps import ApiError, get_current_context, require_perm, verify_csrf_if_cookie_auth
 from app.envelope import build_openapi_schema, error_response, ok_response
 from app.lockdown import allowed_emails, email_allowed, lockdown_enabled
@@ -167,6 +167,7 @@ async def lifespan(_: FastAPI):
     try:
         yield
     finally:
+        close_pools()
         if posthog_client is not None:
             try:
                 posthog_client.flush()
@@ -329,7 +330,9 @@ def public_status(request: Request):
 @app.get("/api/v1/health/ready", summary="Readiness check", tags=["Health"])
 def health_ready(request: Request):
     try:
-        with db_session() as conn:
+        # Direct (non-pooled) connection: readiness must fail fast when the DB is
+        # down instead of waiting on the pool's checkout timeout.
+        with db_session(pooled=False) as conn:
             conn.execute("SELECT 1").fetchone()
         return ok_response(request, {"status": "ready"})
     except Exception as exc:
