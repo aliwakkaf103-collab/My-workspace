@@ -16,9 +16,9 @@ def test_enter_opens_first_hit():
 def test_enter_without_hits_is_a_noop():
     # The open call stays guarded behind a real hit (anchor on the search input:
     # the composer textarea has its own earlier Enter handler).
-    search_block = TSX.split('className="input conv-search"', 1)[1]
-    enter_block = search_block.split('if (!isPlainEnterSubmit(e)) return;', 1)[1].split("return;", 1)[0]  # IME guard (b6) returns first now
-    assert "if (target)" in enter_block
+    # The open call is guarded behind a real hit, regardless of handler layout.
+    after = TSX.split("const target = (hits || [])[activeHit]", 1)[1]
+    assert after.index("if (target)") < after.index("openConversation(")
 
 
 def test_escape_behavior_kept():
