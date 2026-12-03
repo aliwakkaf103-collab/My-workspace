@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { apiFetch, ApiClientError, storeAuthTokens, type AuthTokenSet } from "../api/client";
 import { Button, Card, StateBanner } from "../components/ui";
 import { SkipLink } from "../components/SkipLink";
+import { LangToggleLabel } from "../components/LangToggleLabel";
 import { useI18n } from "../i18n/I18nContext";
 
 type AuthMode = "login" | "register" | "reset";
@@ -202,7 +203,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
       <div style={{ width: "100%", maxWidth: 440 }}>
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
           <Button variant="secondary" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
-            {lang === "ar" ? "English (LTR)" : "العربية (RTL)"}
+            <LangToggleLabel current={lang === "ar" ? "ar" : "en"} />
           </Button>
         </div>
         <Card className="login-card" title={mode === "login" ? t("authLoginTitle") : mode === "register" ? t("authRegisterTitle") : t("authResetTitle")}>
