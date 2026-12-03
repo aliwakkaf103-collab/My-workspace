@@ -10,6 +10,7 @@ import { TranslationKey } from "../i18n/translations";
 import { SkillFoundryPanel } from "./SkillFoundryPanel";
 import { isPinned, setExpiry, setPinned, tomorrowInput } from "./memoryPinExpiry";
 import { HealthPanel } from "../admin/HealthPanel";
+import { SkillRunHistory } from "./SkillRunHistory";
 import { UsageChart, DailyPoint, MonthlyPoint } from "../components/UsageChart";
 
 // Memory category badges reuse the same keys as the category <select>; the
@@ -877,6 +878,7 @@ export function AuditAndAdminScreens({
           {skills.map((s) => (
             <div key={String(s.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 8 }}>
               <span dir="auto">{String(s.name)} v{String(s.version)} — <Badge>{SKILL_STATUS_KEYS[String(s.approval_status)] ? t(SKILL_STATUS_KEYS[String(s.approval_status)]) : String(s.approval_status)}</Badge></span>
+              <SkillRunHistory skillId={String(s.id)} />
               {s.approval_status !== "approved" && (
                 <Button variant="secondary" onClick={async () => { setActionError(null); try { await apiFetch(`/skills/${s.id}/activate`, { method: "POST" }); await onReload(); } catch (err) { setActionError(friendlyError(err)); } }}>
                   {t("activateSkill")}
