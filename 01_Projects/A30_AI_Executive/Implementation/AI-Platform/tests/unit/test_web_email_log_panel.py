@@ -24,7 +24,7 @@ class TestEmailLogPanel(unittest.TestCase):
         self.assertIn('from "./EmailLogPanel"', registry)
         self.assertIn("<EmailLogPanel />", registry)
         app = APP.read_text(encoding="utf-8")
-        self.assertIn('from "./admin/security"', app)
+        self.assertIn('import("./admin/security")', app)
         self.assertIn("<AdminSecurityPanels />", app)
 
     def test_copy_exists_in_both_languages(self) -> None:
