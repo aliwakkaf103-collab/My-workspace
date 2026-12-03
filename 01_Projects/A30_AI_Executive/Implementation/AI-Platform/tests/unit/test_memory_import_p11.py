@@ -99,6 +99,24 @@ class TestImportEndpoint(unittest.TestCase):
         self.assertEqual(r.status_code, 201)
         self.assertEqual(r.json()["data"]["imported"], 0)
 
+    def test_secret_looking_bullets_are_dropped(self) -> None:
+        key = "ghp_" + "a1" * 20
+        r = self.client.post(
+            "/api/v1/memory/import",
+            headers=self.sess["h"],
+            json={"markdown": "# Notes\n- Ali takes coffee without sugar\n- my token is " + key + " keep it safe"},
+        )
+        self.assertEqual(r.status_code, 201, r.text)
+        self.assertEqual(r.json()["data"]["imported"], 1)
+        self.assertEqual(r.json()["data"]["skipped_secrets"], 1)
+        with db_session() as conn:
+            conn.set_tenant_context(self.tid)
+            n = conn.execute(
+                "SELECT COUNT(*) AS n FROM memory_items WHERE tenant_id = ? AND source = 'markdown_import' AND content LIKE ?",
+                (self.tid, "%ghp_%"),
+            ).fetchone()["n"]
+        self.assertEqual(int(n), 0)
+
     def test_oversize_body_rejected(self) -> None:
         r = self.client.post("/api/v1/memory/import", headers=self.sess["h"], json={"markdown": "x" * 10001})
         self.assertEqual(r.status_code, 422)
