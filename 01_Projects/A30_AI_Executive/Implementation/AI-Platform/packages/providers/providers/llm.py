@@ -156,8 +156,8 @@ class OpenAILLMProvider:
             json_body=body,
             timeout_seconds=timeout_seconds,
         )
-        msg = data["choices"][0]["message"]
-        usage = data.get("usage", {})
+        msg = (data.get("choices") or [{}])[0].get("message") or {}
+        usage = data.get("usage") or {}
         latency_ms = int((time.monotonic() - t0) * 1000)
         return LLMResponse(
             content=msg.get("content") or "",
@@ -196,7 +196,7 @@ class OpenAILLMProvider:
                     chunk = line.removeprefix("data: ").strip()
                     if chunk == "[DONE]":
                         break
-                    delta = json.loads(chunk)["choices"][0]["delta"].get("content")
+                    delta = ((json.loads(chunk).get("choices") or [{}])[0].get("delta") or {}).get("content")
                     if delta:
                         yield delta
 
