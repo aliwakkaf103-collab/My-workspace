@@ -79,6 +79,7 @@ export function AuditExplorerPanel() {
         </Button>
       </div>
       {error ? <p role="alert">{error}</p> : null}
+      <div className="table-wrap">
       <table>
         <thead>
           <tr>
@@ -109,6 +110,7 @@ export function AuditExplorerPanel() {
           ))}
         </tbody>
       </table>
+      </div>
       {nextCursor ? (
         <Button variant="secondary" disabled={loading} onClick={() => void load(nextCursor)}>
           {t("auditLoadMore")}
