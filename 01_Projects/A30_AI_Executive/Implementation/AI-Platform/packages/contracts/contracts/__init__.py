@@ -579,3 +579,20 @@ class UserPreferencesResponse(BaseModel):
     pref_lang: str | None = None
     pref_theme: str | None = None
     persona_tone: int | None = None
+
+
+class MemoryBulkDecideRequest(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=100)
+    decision: str = Field(pattern=r"^(active|rejected)$")
+
+
+class MemoryBulkDecideSkipped(BaseModel):
+    id: str
+    reason: str
+
+
+class MemoryBulkDecideResponse(BaseModel):
+    decision: str
+    decided: list[str]
+    skipped: list[MemoryBulkDecideSkipped]
+    reviewed_at: str
