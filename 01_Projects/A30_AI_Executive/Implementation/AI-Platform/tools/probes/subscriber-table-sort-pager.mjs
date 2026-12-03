@@ -1,18 +1,21 @@
-// Subscriber table: sort toggles on a column header, pager advances when full.
-import { launch, newContext, login, check, skip, shot, firstVisible, done } from "./lib.mjs";
+// Subscriber table (My space): sort toggles on a column header, pager advances.
+import { launch, newContext, login, check, skip, shot, firstVisible, gotoScreen, done } from "./lib.mjs";
 
 const browser = await launch();
 const { context } = await newContext(browser);
 const page = await login(context);
-await page.goto(`${new URL(page.url()).origin}/admin/subscribers`, { waitUntil: "networkidle" }).catch(() => {});
 
-const table = await firstVisible(page, [page.locator("table")], 8000);
-if (!table) { skip("no subscriber table found"); await shot(page, "no-table"); await browser.close(); done(); }
+if (!(await gotoScreen(page, /my space|مساحة|الأجهزة|devices/i))) { skip("subscriber screen nav button not found"); await shot(page, "no-nav"); await browser.close(); done(); }
+
+const table = await firstVisible(page, [page.locator("table")], 6000);
+if (!table) { skip("no table on the subscriber screen (needs a QA tenant with the subscriber panel populated)"); await shot(page, "no-table"); await browser.close(); done(); }
+const rowCount = await table.locator("tbody tr").count();
+if (rowCount < 2) { skip(`subscriber table has ${rowCount} row(s); seed >=2 agents/members in the QA tenant to test sort+pager`); await shot(page, "one-row"); await browser.close(); done(); }
 
 const firstCell = () => table.locator("tbody tr td").first().textContent();
 const headerBtn = await firstVisible(page, [
   table.locator("thead th button").first(),
-  table.locator("thead th[aria-sort], thead th").first(),
+  table.locator("thead th").first(),
 ]);
 const before = (await firstCell())?.trim();
 await headerBtn.click();
@@ -27,7 +30,6 @@ await shot(page, "sorted");
 
 const nextBtn = await firstVisible(page, [
   page.getByRole("button", { name: /next|التالي/i }),
-  page.locator("[aria-label*=next i]"),
 ], 2000);
 if (nextBtn && !(await nextBtn.isDisabled().catch(() => false))) {
   const top = (await firstCell())?.trim();
@@ -36,7 +38,7 @@ if (nextBtn && !(await nextBtn.isDisabled().catch(() => false))) {
   check((await firstCell())?.trim() !== top, "pager advanced to a different first row");
   await shot(page, "page-2");
 } else {
-  skip("no enabled pager next button (single page of subscribers)");
+  skip("pager next button absent or disabled (single page of rows)");
 }
 await browser.close();
 done();
