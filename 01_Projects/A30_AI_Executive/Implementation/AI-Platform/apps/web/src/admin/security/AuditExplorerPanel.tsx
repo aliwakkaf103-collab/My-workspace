@@ -96,7 +96,7 @@ export function AuditExplorerPanel() {
         <tbody>
           {items.map((e) => (
             <tr key={e.id}>
-              <td>{formatDateTime(e.occurred_at, lang)}</td>
+              <td dir={lang === "ar" ? "rtl" : "ltr"}>{formatDateTime(e.occurred_at, lang)}</td>
               <td>
                 <Badge>{auditActionLabel(lang, e.action)}</Badge>
               </td>

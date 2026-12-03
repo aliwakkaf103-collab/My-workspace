@@ -9,7 +9,7 @@ def test_full_time_formatter_present():
     assert "export function bubbleFullTime" in tsx
     assert "toLocaleDateString" in tsx
     # Deterministic Eastern digits in Arabic, same discipline as bubbleTime.
-    assert "٠١٢٣٤٥٦٧٨٩" in tsx
+    assert "ar-u-nu-latn" in tsx  # Western digits everywhere
 
 
 def test_toggle_wiring_present():

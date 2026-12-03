@@ -18,7 +18,7 @@ def test_timer_rendered_only_while_recording():
     assert 'className="voice-mic-timer"' in TSX
     assert 'dir="ltr"' in TSX  # m:ss keeps digit order under RTL
     # Eastern Arabic digits in Arabic, like every other user-visible number.
-    assert "٠١٢٣٤٥٦٧٨٩" in TSX
+    assert "padStart(2" in TSX  # Western digits everywhere
 
 
 def test_timer_style():

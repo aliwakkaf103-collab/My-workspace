@@ -8,7 +8,7 @@ import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from ".
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { projectFormError } from "./projectForm";
-import { agentDisplayName, localizeNumberText } from "./agentLabels";
+import { agentDisplayName, agentResponsibility, localizeNumberText } from "./agentLabels";
 import { RISK_KEYS } from "./KnowledgeAndGovernanceScreens";
 
 export function ProjectsScreen({
@@ -234,17 +234,16 @@ function LiveBudgetCard({ initial }: { initial: Record<string, unknown> | null }
 
 // Arabic plural + digit handling for relative timestamps: Syrian forms
 // (دقيقة/دقيقتين/دقايق, ساعة/ساعتين/ساعات) with Eastern Arabic digits.
-const EASTERN_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 export function localizeDigits(n: number, lang: string): string {
-  if (lang !== "ar") return String(n);
-  return String(n).replace(/\d/g, (d) => EASTERN_DIGITS[Number(d)]);
+  void lang; // Western digits everywhere (product decision).
+  return String(n);
 }
 
 // Same digit conversion for strings that are already formatted ("09:41"),
 // where round-tripping through Number would drop the zero padding.
 export function localizeDigitsText(text: string, lang: string): string {
-  if (lang !== "ar") return text;
-  return text.replace(/\d/g, (d) => EASTERN_DIGITS[Number(d)]);
+  void lang;
+  return text;
 }
 
 export function relativeTime(iso: unknown, t: (key: TranslationKey) => string, lang: string): string {
@@ -265,7 +264,7 @@ export function relativeTime(iso: unknown, t: (key: TranslationKey) => string, l
     const key = hours <= 10 ? "agoHoursFew" : "agoHoursMany";
     return t(key).replace("{n}", localizeDigits(hours, lang));
   }
-  return new Date(String(iso)).toLocaleDateString(lang === "ar" ? "ar" : "en", { month: "short", day: "numeric" });
+  return new Date(String(iso)).toLocaleDateString(lang === "ar" ? "ar-u-nu-latn" : "en", { month: "short", day: "numeric" });
 }
 
 export function PendingApprovalsCard({
@@ -665,7 +664,7 @@ export function AgentsScreen({
           {catalog.map((ag) => (
             <div key={String(ag.agent_key)} style={{ background: "var(--bg-elevated)", padding: 14, borderRadius: 8, border: "1px solid var(--border-subtle)" }}>
               <strong dir="auto">{agentDisplayName(ag, lang)}</strong>
-              <p style={{ fontSize: 13, color: "var(--text-secondary)" }} dir="auto">{String(ag.responsibility)}</p>
+              <p style={{ fontSize: 13, color: "var(--text-secondary)" }} dir="auto">{agentResponsibility(ag, lang)}</p>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <Badge>{t("agentMaxCost").replace("{n}", localizeNumberText(ag.max_cost_usd, lang))}</Badge>
                 <Badge>{agentEnumLabel(ag.default_complexity, AGENT_COMPLEXITY_KEYS, t)}</Badge>

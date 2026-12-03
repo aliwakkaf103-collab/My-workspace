@@ -11,10 +11,10 @@ def test_relative_time_plural_keys_in_both_locales():
         assert t.count(key + ":") == 2, f"{key} must exist in both ar and en blocks"
 
 
-def test_relative_time_uses_plural_forms_and_eastern_digits():
+def test_relative_time_uses_plural_forms_and_western_digits():
     core = (WEB / "screens" / "CoreScreens.tsx").read_text(encoding="utf-8")
     assert "localizeDigits" in core
-    assert "٠١٢٣٤٥٦٧٨٩" in core
+    assert "Western digits" in core
     assert '"agoMinutesFew"' in core and '"agoMinutesMany"' in core
     assert '"agoHoursFew"' in core and '"agoHoursMany"' in core
     # Old abbreviated forms are gone.

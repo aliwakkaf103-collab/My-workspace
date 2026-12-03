@@ -212,7 +212,7 @@ export function dayLabel(iso: unknown, nowMs: number, t: (key: TranslationKey) =
   if (sameDay(d, yesterday)) return t("dayYesterday");
   const opts: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" };
   if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
-  return d.toLocaleDateString(lang === "ar" ? "ar" : "en", opts);
+  return d.toLocaleDateString(lang === "ar" ? "ar-u-nu-latn" : "en", opts);
 }
 
 // Short clock time shown under each bubble (24h; Eastern digits in Arabic, deterministic).
@@ -220,8 +220,7 @@ export function bubbleTime(iso: unknown, lang: string): string {
   const d = new Date(String(iso || ""));
   if (!Number.isFinite(d.getTime())) return "";
   const raw = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  if (lang !== "ar") return raw;
-  return raw.replace(/\d/g, (ch) => "٠١٢٣٤٥٦٧٨٩"[Number(ch)]);
+  return raw;
 }
 
 // Timestamp direction: Arabic runs RTL but the HH:MM clock is LTR, so keep the
@@ -234,11 +233,11 @@ export function bubbleTimeDir(lang: string): "ltr" | undefined {
 export function bubbleFullTime(iso: unknown, lang: string): string {
   const d = new Date(String(iso || ""));
   if (!Number.isFinite(d.getTime())) return "";
-  const date = d.toLocaleDateString(lang === "ar" ? "ar" : "en", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const date = d.toLocaleDateString(lang === "ar" ? "ar-u-nu-latn" : "en", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const time = bubbleTime(iso, lang);
   const raw = `${date}${lang === "ar" ? "، " : ", "}${time}`;
   // Keep Arabic digits deterministic across environments (Node ICU varies).
-  return lang === "ar" ? raw.replace(/\d/g, (ch) => "٠١٢٣٤٥٦٧٨٩"[Number(ch)]) : raw;
+  return raw;
 }
 
 // Local calendar-day key used to decide where dividers go.
