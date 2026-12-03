@@ -649,8 +649,8 @@ export function ConversationsScreen({
     });
   }
 
-  // Copy the whole conversation as plain text: title, then "sender: content" lines.
-  async function copyTranscript() {
+  // The whole conversation as plain text: title, then "sender: content" lines.
+  function buildTranscriptText(): string {
     const you = t("senderYou");
     const a30 = t("senderA30");
     const lines = messages.flatMap((m) => {
@@ -662,13 +662,33 @@ export function ConversationsScreen({
       }
       return out;
     });
-    const text = [String(currentTitle || ""), ...lines].filter(Boolean).join("\n\n");
+    return [String(currentTitle || ""), ...lines].filter(Boolean).join("\n\n");
+  }
+
+  async function copyTranscript() {
+    const text = buildTranscriptText();
     if (!text.trim()) return;
     const ok = await copyToClipboard(text);
     if (ok) {
       setTranscriptCopied(true);
       setTimeout(() => setTranscriptCopied(false), 1200);
     }
+  }
+
+  // Download the transcript as a .txt file (BOM keeps Arabic right in Notepad/Excel).
+  function downloadTranscript() {
+    const text = buildTranscriptText();
+    if (!text.trim()) return;
+    const blob = new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const safe = String(currentTitle || "conversation").replace(/[\\/:*?"<>|]/g, "_").slice(0, 60) || "conversation";
+    a.href = url;
+    a.download = `${safe}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   function scrollToLatest() {
@@ -919,6 +939,11 @@ export function ConversationsScreen({
                 {selectedId && messages.length > 0 && (
                   <button type="button" className="icon-btn icon-btn-auto" aria-label={t("copyTranscript")} title={t("copyTranscript")} onClick={() => void copyTranscript()}>
                     {transcriptCopied ? t("copiedMsg") : "⧉"}
+                  </button>
+                )}
+                {selectedId && messages.length > 0 && (
+                  <button type="button" className="icon-btn" aria-label={t("downloadTranscript")} title={t("downloadTranscript")} onClick={downloadTranscript}>
+                    ⬇
                   </button>
                 )}
               </>
