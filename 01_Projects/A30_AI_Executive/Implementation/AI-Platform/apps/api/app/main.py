@@ -1573,14 +1573,9 @@ def list_contacts(request: Request, q: str | None = None, ctx: TenantContext = D
 
 @app.post("/api/v1/contacts", status_code=201, summary="Add a contact", tags=["Contacts"])
 def create_contact(request: Request, body: ContactCreateRequest, ctx: TenantContext = Depends(get_current_context)):
-<<<<<<< HEAD
-    if body.email and "@" not in body.email:
-        raise ApiError(400, "VALIDATION_ERROR", "Invalid email")
     if not body.name.strip():
         raise ApiError(400, "VALIDATION_ERROR", "Name must not be blank")
-=======
     body.email = _clean_contact_email(body.email)
->>>>>>> origin/b5/contacts-email-validate
     contact_id = str(uuid4())
     now = utc_now()
     with db_session() as conn:
@@ -1601,13 +1596,9 @@ def update_contact(request: Request, contact_id: str, body: ContactUpdateRequest
         if not row:
             raise ApiError(404, "NOT_FOUND", "Contact not found")
         name = body.name.strip() if body.name is not None else row["name"]
-<<<<<<< HEAD
         if not name:
             raise ApiError(400, "VALIDATION_ERROR", "Name must not be blank")
-        email = body.email if body.email is not None else row["email"]
-=======
         email = _clean_contact_email(body.email) if body.email is not None else row["email"]
->>>>>>> origin/b5/contacts-email-validate
         phone = body.phone if body.phone is not None else row["phone"]
         notes = body.notes if body.notes is not None else row["notes"]
         conn.execute("UPDATE contacts SET name = ?, email = ?, phone = ?, notes = ?, updated_at = ? WHERE id = ?", (name, email, phone, notes, utc_now(), contact_id))
