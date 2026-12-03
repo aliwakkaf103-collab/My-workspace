@@ -2278,6 +2278,64 @@ body[data-drawer-open] .pwa-install-banner {
   }
 }
 
+/* W15: empty states with a next action (additive; W09 below stays last). */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 12px;
+  text-align: center;
+}
+.empty-state-title {
+  margin: 0;
+  color: var(--text-secondary, #5b6475);
+}
+.empty-state-hint {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* W16: skeleton loaders (CSS only; animation off under reduced motion). */
+.skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 0;
+}
+.skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-bottom: 1px solid var(--border-subtle, #e3e6ec);
+}
+.skeleton-line {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--bg-elevated, #eef0f4) 25%, var(--border-subtle, #dfe3ea) 50%, var(--bg-elevated, #eef0f4) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-line-title { width: 45%; }
+.skeleton-line-body { width: 80%; height: 10px; }
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line { animation: none; }
+}
+
+/* W19: inline retry on a failed send (additive; W09 below stays last). */
+.msg-failed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {

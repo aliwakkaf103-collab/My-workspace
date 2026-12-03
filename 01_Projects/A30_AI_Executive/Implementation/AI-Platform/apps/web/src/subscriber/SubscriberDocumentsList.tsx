@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
-import { Badge, Button, Card } from "../components/ui";
+import { Badge, Button, Card, EmptyState, SkeletonList } from "../components/ui";
 import { statusLabel } from "../i18n/statusLabel";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
@@ -94,7 +94,8 @@ export function SubscriberDocumentsList() {
           ))}
         </select>
       </div>
-      {docs.length === 0 && !loading && <span>{q || tag ? t("docsNoMatch") : t("subDocsEmpty")}</span>}
+      {docs.length === 0 && loading && <SkeletonList />}
+      {docs.length === 0 && !loading && <EmptyState message={q || tag ? t("docsNoMatch") : t("subDocsEmpty")} />}
       {docs.length > 0 && (
         <table className="data-table">
           <thead>

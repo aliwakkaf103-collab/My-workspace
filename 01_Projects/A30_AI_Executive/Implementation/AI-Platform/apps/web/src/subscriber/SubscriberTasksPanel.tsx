@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
-import { Badge, Button, Card } from "../components/ui";
+import { Badge, Button, Card, EmptyState, SkeletonList } from "../components/ui";
 import { statusLabel } from "../i18n/statusLabel";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
@@ -71,7 +71,8 @@ export function SubscriberTasksPanel() {
             {statusLabel(t, status)}: {count}
           </Badge>
         ))}
-        {tasks.length === 0 && !loading && <span>{t("subTasksEmpty")}</span>}
+        {tasks.length === 0 && loading && <SkeletonList rows={2} />}
+        {tasks.length === 0 && !loading && <EmptyState message={t("subTasksEmpty")} />}
       </div>
       {recent.length > 0 && (
         <table className="data-table">

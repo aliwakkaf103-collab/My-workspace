@@ -4,7 +4,9 @@ import { isEscapeDismiss, isPlainEnterSubmit } from "../components/keys";
 import { findMarks } from "./searchMarks";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
-import { Badge, Button, ConfirmDialog, StateBanner } from "../components/ui";
+import { FailedSendActions } from "./FailedSendActions";
+import { scrollTopAfterPrepend, scrolledUpMoreThanScreen, type ScrollSnapshot } from "./chatScroll";
+import { Badge, Button, ConfirmDialog, EmptyState, SkeletonList, StateBanner } from "../components/ui";
 import { IconCaret, IconChat, IconClose } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
 import { VoiceRecorderButton } from "../voice/VoiceRecorderButton";
@@ -261,6 +263,7 @@ export function ConversationsScreen({
   onActiveChat,
   onNewChatRequest,
   onMakeSkill,
+  loading = false,
 }: {
   projectId: string;
   conversations: Row[];
@@ -272,6 +275,7 @@ export function ConversationsScreen({
   onActiveChat?: (id: string) => void;
   onNewChatRequest?: () => void;
   onMakeSkill?: () => void;
+  loading?: boolean;
 }) {
   const { t, lang } = useI18n();
   const [view, setView] = useState<"chat" | "list">(startView);
@@ -349,6 +353,7 @@ export function ConversationsScreen({
   // Set by handleSend so the next messages render always lands on Ali's own
   // message + reply, even if he had scrolled up to read history.
   const forceScrollRef = useRef(false);
+  const scrollSnapRef = useRef<ScrollSnapshot | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -669,6 +674,13 @@ export function ConversationsScreen({
         return;
       }
     }
+    // Older messages were prepended: keep the message the reader was looking at in place.
+    const keepTop = forceScrollRef.current ? null : scrollTopAfterPrepend(scrollSnapRef.current, messages.map((m) => String(m.id)), box.scrollHeight);
+    if (keepTop !== null) {
+      box.scrollTop = keepTop;
+      scrollSnapRef.current = { firstId: String(messages[0].id), scrollHeight: box.scrollHeight, scrollTop: box.scrollTop };
+      return;
+    }
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
     if (forceScrollRef.current || nearBottom) {
       box.scrollTop = box.scrollHeight;
@@ -677,13 +689,15 @@ export function ConversationsScreen({
       setNewBelow(true);
     }
     forceScrollRef.current = false;
+    scrollSnapRef.current = { firstId: String(messages[0].id), scrollHeight: box.scrollHeight, scrollTop: box.scrollTop };
   }, [messages, highlightId, unreadDividerId, view]);
 
   function handleMessagesScroll() {
     const box = messagesRef.current;
     if (!box) return;
     const dist = box.scrollHeight - box.scrollTop - box.clientHeight;
-    setShowScrollBottom(dist > 300);
+    setShowScrollBottom(scrolledUpMoreThanScreen(box.scrollHeight, box.scrollTop, box.clientHeight));
+    scrollSnapRef.current = messages.length ? { firstId: String(messages[0].id), scrollHeight: box.scrollHeight, scrollTop: box.scrollTop } : null;
     if (dist < 80) setNewBelow(false);
   }
 
@@ -1248,6 +1262,7 @@ export function ConversationsScreen({
                   onRetry={retryFailedSend}
                   onDismiss={() => setFailedSend(null)}
                 />
+                <FailedSendActions busy={sending} onRetry={retryFailedSend} onDismiss={() => setFailedSend(null)} />
               </div>
             )}
           </div>
@@ -1389,7 +1404,8 @@ export function ConversationsScreen({
           </div>
         ) : (
           <div className="conv-list">
-            {conversations.length === 0 && <p className="muted-text conv-empty-note">{t("noConversations")}</p>}
+            {conversations.length === 0 && loading && <SkeletonList />}
+            {conversations.length === 0 && !loading && <EmptyState message={t("noConversations")} actionLabel={`+ ${t("newChat")}`} actionDisabled={!projectId} onAction={() => { if (onNewChatRequest) onNewChatRequest(); else { startDraft(); setView("chat"); } }} />}
             {conversations.map((c) => {
               const id = String(c.id);
               const renaming = renameTarget?.id === id;

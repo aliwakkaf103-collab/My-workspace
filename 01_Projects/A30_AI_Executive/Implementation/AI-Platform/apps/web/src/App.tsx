@@ -418,6 +418,7 @@ function DashboardApp() {
               onActiveChat={setLastChatId}
               onNewChatRequest={startNewChat}
               onMakeSkill={() => setScreen("admin")}
+              loading={loading}
             />
           )}
           {screen === "mySpace" && (
@@ -427,10 +428,10 @@ function DashboardApp() {
               </React.Suspense>
             </ChunkBoundary>
           )}
-          {screen === "tasks" && <TasksScreen projectId={activeProjectId} tasks={activeTasks} onReload={loadAll} />}
+          {screen === "tasks" && <TasksScreen projectId={activeProjectId} tasks={activeTasks} onReload={loadAll} loading={loading} />}
           {screen === "agents" && <AgentsScreen catalog={activeAgentCatalog} instances={activeAgentInstances} />}
-          {screen === "memory" && <MemoryScreen projectId={activeProjectId} memories={activeMemories} onReload={loadAll} />}
-          {screen === "knowledge" && <KnowledgeScreen projectId={activeProjectId} documents={activeDocuments} onReload={loadAll} />}
+          {screen === "memory" && <MemoryScreen projectId={activeProjectId} memories={activeMemories} onReload={loadAll} loading={loading} />}
+          {screen === "knowledge" && <KnowledgeScreen projectId={activeProjectId} documents={activeDocuments} onReload={loadAll} loading={loading} />}
           {screen === "toolsApprovals" && <ToolsAndApprovalsScreen tools={tools} approvals={activeApprovals} onReload={loadAll} />}
           {screen === "budgets" && <BudgetsUsageScreen budget={budget} usage={usage} onReload={loadAll} />}
           {screen === "soc" && (

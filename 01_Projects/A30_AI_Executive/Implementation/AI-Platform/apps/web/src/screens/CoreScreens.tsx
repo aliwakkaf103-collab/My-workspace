@@ -4,7 +4,7 @@ import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { isEscapeDismiss } from "../components/keys";
 import { whenVisible } from "../components/polling";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
-import { Badge, Button, Card, ConfirmDialog, MiniBarChart, StateBanner } from "../components/ui";
+import { Badge, Button, Card, ConfirmDialog, EmptyState, MiniBarChart, SkeletonList, StateBanner } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { projectFormError } from "./projectForm";
@@ -288,7 +288,7 @@ export function PendingApprovalsCard({
     >
       {error && <StateBanner tone="error" message={error} />}
       {pending.length === 0 ? (
-        <p className="muted-text">{t("noPendingApprovals")}</p>
+        <EmptyState message={t("noPendingApprovals")} />
       ) : (
         pending.slice(0, 3).map((a) => (
           <div key={String(a.id)} className="approval-row">
@@ -430,10 +430,12 @@ export function TasksScreen({
   projectId,
   tasks,
   onReload,
+  loading = false,
 }: {
   projectId: string;
   tasks: Record<string, unknown>[];
   onReload: () => Promise<void>;
+  loading?: boolean;
 }) {
   const { t } = useI18n();
   const [prompt, setPrompt] = useState("");
@@ -596,7 +598,7 @@ export function TasksScreen({
             </tbody>
           </table>
         </div>
-        {tasks.length === 0 && <p className="muted-text">{t("emptyTasks")}</p>}
+        {tasks.length === 0 && (loading ? <SkeletonList /> : <EmptyState message={t("emptyTasks")} />)}
       </Card>
       <ConfirmDialog
         open={cancelTarget !== null}
