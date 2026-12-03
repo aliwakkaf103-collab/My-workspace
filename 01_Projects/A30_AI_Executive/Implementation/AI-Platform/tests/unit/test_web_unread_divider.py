@@ -25,3 +25,12 @@ def test_divider_css_present():
 def test_i18n_key_present():
     t = (WEB / "i18n" / "translations.ts").read_text(encoding="utf-8")
     assert t.count("unreadMessages:") == 2, "unreadMessages must exist in both ar and en blocks"
+
+
+def test_divider_sticky_below_day_pill():
+    css = (WEB / "styles" / "global.css").read_text(encoding="utf-8")
+    block = css.split(".conv-unread-divider {", 1)[1].split("}", 1)[0]
+    assert "position: sticky" in block
+    assert "top: 40px" in block
+    # Opaque backdrop so scrolled-under bubbles do not show through the rule gaps.
+    assert "background:" in block

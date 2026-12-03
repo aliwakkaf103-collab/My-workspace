@@ -1841,6 +1841,12 @@ form[data-busy] button[type="submit"] {
   color: var(--accent, var(--text));
   font-size: 11px;
   font-weight: 700;
+  /* Stays visible below the sticky day pill while the unread run scrolls. */
+  position: sticky;
+  top: 40px;
+  z-index: 1;
+  background: var(--surface-2, var(--surface));
+  padding: 2px 0;
 }
 .conv-unread-divider::before,
 .conv-unread-divider::after {
