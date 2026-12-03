@@ -1,0 +1,60 @@
+name: A30 weekly security digest
+
+# MANUAL ONLY for now (workflow_dispatch). To run weekly, uncomment the schedule
+# below AFTER the secrets named here exist (Monday 06:00 UTC = 09:00 owner local).
+# The script always exits 0 and prints only counters, so a misconfiguration can
+# never storm failure notifications.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '0 6 * * 1'
+
+permissions:
+  contents: none
+
+concurrency:
+  group: a30-weekly-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    # Fork guard: never run this on a fork, where dispatch/schedule would execute
+    # with the fork's own secrets against an unintended target. Combined with the
+    # absence of any pull_request trigger, no fork PR can reach these secrets.
+    if: github.repository == 'aliwakkaf103-collab/My-workspace'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
+        run: pip install -r requirements.txt
+      - name: Send the weekly digest
+        working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
+        env:
+          # Required repo secrets (values are never printed; a missing secret skips
+          # the run with a notice instead of failing): A30_PROD_DATABASE_URL is the
+          # app-role Postgres URL, A30_DIGEST_TO the recipient (falls back to
+          # A30_MAIL_FROM inside the script), SMTP_* the transactional mail account.
+          DATABASE_URL: ${{ secrets.A30_PROD_DATABASE_URL }}
+          A30_DIGEST_TO: ${{ secrets.A30_DIGEST_TO }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: "587"
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM_EMAIL: ${{ secrets.SMTP_FROM_EMAIL }}
+          SMTP_STARTTLS: "true"
+          APP_ENV: production
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::A30_PROD_DATABASE_URL is not set; skipping digest send."
+            exit 0
+          fi
+          if [ -z "$SMTP_HOST" ]; then
+            echo "::notice::SMTP_HOST is not set; skipping digest send."
+            exit 0
+          fi
+          python scripts/weekly_security_digest.py
