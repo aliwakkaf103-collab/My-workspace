@@ -14,3 +14,7 @@
 - `OAUTH_ALLOWED_REDIRECT_URIS`: قائمة Redirect URIs المسموحة مفصولة بفاصلة.
 - **Google OAuth 2.0:** `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`.
 - **Microsoft Identity Platform:** `MICROSOFT_OAUTH_CLIENT_ID`, `MICROSOFT_OAUTH_CLIENT_SECRET`.
+
+## Known limitations
+
+- **Skill timeout is not a hard kill (as of 2026-12):** a skill execution thread that exceeds its timeout returns a timeout result, but the thread keeps running as a daemon. A side-effecting tool step can still complete after the caller saw the timeout. Treat timeouts as best-effort cancellation; design skill steps to be idempotent.
