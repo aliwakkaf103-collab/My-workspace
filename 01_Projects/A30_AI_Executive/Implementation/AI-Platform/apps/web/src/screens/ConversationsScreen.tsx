@@ -936,14 +936,20 @@ export function ConversationsScreen({
       }
       setHighlightId(null);
       await apiFetch(`/conversations/${id}/messages`, { method: "POST", body: JSON.stringify({ content: body, attachments }) });
-      const loaded = await loadMessages(id);
-      setMessages(loaded);
-      await markRead(id, false); // the reply is on screen, so it is already read
-      if (sentViaVoice) {
-        const lastReply = [...loaded].reverse().find((m) => m.sender_type !== "user");
-        if (lastReply) setVoiceAutoplayId(String(lastReply.id));
+      // The message is stored from here on. A failure while refreshing the
+      // thread must not park it as a failed send: Retry would post a duplicate.
+      try {
+        const loaded = await loadMessages(id);
+        setMessages(loaded);
+        await markRead(id, false); // the reply is on screen, so it is already read
+        if (sentViaVoice) {
+          const lastReply = [...loaded].reverse().find((m) => m.sender_type !== "user");
+          if (lastReply) setVoiceAutoplayId(String(lastReply.id));
+        }
+        await onReload();
+      } catch (err) {
+        setError(friendlyError(err));
       }
-      await onReload();
       return true;
     } catch (err) {
       setError(friendlyError(err));
@@ -1012,6 +1018,9 @@ export function ConversationsScreen({
       setConfirmDeleteId(null);
       await onReload();
     } catch (err) {
+      // Close the dialog so the error banner behind it is visible and the user
+      // is not stuck on a modal that cannot succeed.
+      setConfirmDeleteId(null);
       setError(friendlyError(err));
     }
   }
