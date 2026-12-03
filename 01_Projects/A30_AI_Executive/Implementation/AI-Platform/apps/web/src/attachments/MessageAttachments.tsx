@@ -73,12 +73,14 @@ function ImageAttachment({ att }: { att: AttachmentRow }) {
 
 // Full-screen viewer for an image attachment: backdrop click or Escape closes,
 // body scroll is locked while open, focus lands on the close button.
-function ImageLightbox({ url, filename, onClose }: { url: string; filename: string; onClose: () => void }) {
+export function ImageLightbox({ url, filename, onClose }: { url: string; filename: string; onClose: () => void }) {
   const { t } = useI18n();
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
+    // Remember the thumbnail that opened the viewer so focus can go back to it.
+    const opener = document.activeElement as HTMLElement | null;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -96,6 +98,8 @@ function ImageLightbox({ url, filename, onClose }: { url: string; filename: stri
     return () => {
       document.body.style.overflow = prevOverflow;
       document.removeEventListener("keydown", onKey);
+      if (opener && opener !== document.body && document.contains(opener)) opener.focus();
+      else document.getElementById("main-content")?.focus();
     };
   }, [onClose]);
 
