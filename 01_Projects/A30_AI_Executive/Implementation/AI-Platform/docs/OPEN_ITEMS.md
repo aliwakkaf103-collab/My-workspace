@@ -13,7 +13,7 @@ Single list of open work, newest first by priority. Owner column: Lead = merging
 |---|---|---|---|
 | 3 | Waves 6 to 8 (35 ops) unassigned (`ops_plan.md`) | Lead | Each op: gated + live-probed + matrix row |
 | 4 | Ops built but not live-counted: S14, S15 (not wired), S16, S17, P25 retry, P26 owner, S13 owner, owner POST /admin/invites, op 10 retry | Lead + Ali (owner elevation needed) | Probed live or explicitly accepted as unit-only by Ali |
-| 5 | S21 not provable live; 429 responses lack Retry-After | Builder | Header added; decide how to count S21 |
+| 5 | S21: Retry-After + per-route limits shipped on main (route_limits.py + middleware, unit-tested). Open: how to count S21 - unit-only by design, or a cheap low-limit live probe | Lead | Counting decision recorded in AI_STATE.md |
 | 6 | W14 rendered-UI check | Verify agent | Rendered browser check recorded |
 | 7 | GitHub Actions failing since 2026-11-30; pick one free CI route | Ali + Lead | One green run of the chosen route on main |
 | 8 | Voice TTS: one single live call once Google quota recovers | Lead | HTTP 200 with audio |
@@ -21,7 +21,7 @@ Single list of open work, newest first by priority. Owner column: Lead = merging
 ## Needs Ali
 - Review `docs/AR_REVIEW.md` (594 Arabic strings). Questions: "$" vs "دولار", chart bar direction in Arabic, Levantine wording.
 - ADR-0002 decision: backfill of existing users' tiers (nothing changes until decided).
-- 7 tables without tenant RLS: approve a plan and rollback before any change.
+- RLS on the 7 flagged tables: RESOLVED 2026-12-04, no approval needed. contacts hardened (migration 0036, live); the 4 pre-auth tables (email_login_codes, invite_codes, mail_deliveries, password_reset_tokens) stay without RLS by design - runtime connects as ai_app_user so no GUC policy fits; they store hashes only and are app-layer controlled (accepted risk, docs/rls-audit-7-tables.md v2); users/tenants deferred pending ADR-0002.
 - Approve what to do with the stray zips (below).
 - Neon free cap check on 2026-12-31 (compute under 360000 s). Render's old DB is deleted about 2027-01-07.
 
@@ -29,4 +29,4 @@ Single list of open work, newest first by priority. Owner column: Lead = merging
 Stray archives at `Implementation/AI-Platform/`: `7x1last.zip`, `7x7.zip`, `7x8.zip`, `7x9.zip`, `7x10.zip`, `A30_AI_Executive_Developer_Package_v5.zip`. Proposal for Ali: move them to `07_Archive/A30_AI_Executive/` in a later commit with a one-line note each. Not done, needs his OK. The lead is merging; do not move code files meanwhile.
 
 ## Done recently (see AI_STATE.md for evidence)
-Neon migration and restore proof; RLS live probe; owner-session live probes; 404 stale conversation; readiness and worker backoff.
+Neon migration and restore proof; RLS live probe; owner-session live probes; 404 stale conversation; readiness and worker backoff; weekly Neon backup verification scheduled and run (scripts/neon_backup.py: read-only pg_dump -Fc, AES-256 encrypted, size/table-count/sha256 printed, decrypt path verified).
