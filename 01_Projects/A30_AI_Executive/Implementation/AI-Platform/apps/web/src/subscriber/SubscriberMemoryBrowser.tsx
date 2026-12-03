@@ -14,6 +14,7 @@ export function SubscriberMemoryBrowser() {
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (q: string) => {
@@ -27,6 +28,26 @@ export function SubscriberMemoryBrowser() {
       setError(friendlyError(err));
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const exportMemory = useCallback(async () => {
+    setExporting(true);
+    setError(null);
+    try {
+      const data = await apiFetch<unknown>("/memory/export");
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `a30-memory-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setExporting(false);
     }
   }, []);
 
@@ -53,6 +74,9 @@ export function SubscriberMemoryBrowser() {
         />
         <Button type="submit" variant="secondary" disabled={loading}>
           {t("subMemorySearch")}
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => void exportMemory()} disabled={exporting}>
+          {t("subMemoryExport")}
         </Button>
       </form>
       {error && <p className="text-danger" role="alert">{error}</p>}
