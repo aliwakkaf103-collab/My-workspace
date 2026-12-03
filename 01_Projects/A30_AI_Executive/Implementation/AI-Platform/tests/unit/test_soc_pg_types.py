@@ -76,3 +76,15 @@ def test_expiry_check_handles_datetime_and_same_day_text():
     soc_agent.assert_asset_authorized(_PgLikeConn(datetime.now(timezone.utc) + timedelta(hours=1)), tenant_id="t", asset_id="a")
     with pytest.raises(soc_agent.AssetAuthorizationError):
         soc_agent.assert_asset_authorized(_PgLikeConn(datetime.now(timezone.utc) - timedelta(hours=1)), tenant_id="t", asset_id="a")
+
+
+def test_incident_text_is_arabic_and_stored_severity_stays_enum(monkeypatch):
+    monkeypatch.setattr(soc_agent, "record_audit_event", lambda *a, **k: None)
+    conn = _PgLikeConn(datetime.now(timezone.utc) + timedelta(days=30))
+    out = soc_agent.correlate_incident(conn, tenant_id="t", asset_id="a", title="x")
+    (params,) = conn.inserts
+    assert params[4] == "high" and out["severity"] == "high"  # enum column unchanged
+    summary = params[5]
+    assert "Correlated" not in summary and "Highest severity" not in summary
+    assert "عالية" in summary and "عالية" in out["executive_brief"]
+    assert "high" not in summary and "high" not in out["executive_brief"]
