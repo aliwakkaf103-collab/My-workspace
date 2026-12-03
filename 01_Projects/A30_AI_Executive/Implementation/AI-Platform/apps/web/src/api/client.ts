@@ -110,7 +110,7 @@ export function friendlyError(err: unknown): string {
   return lang === "ar" ? "صار خطأ غير متوقع، أعد المحاولة." : "An unexpected error occurred, please retry.";
 }
 
-function localizeApiMessage(code: string, msg: string, status = 0): string {
+export function localizeApiMessage(code: string, msg: string, status = 0): string {
   const lang = currentLang();
   if (lang === "en") {
     // Known server messages are safe to show as-is; everything else maps by
@@ -142,7 +142,7 @@ export interface ApiList<T = Record<string, unknown>> {
   next_cursor?: string | null;
 }
 
-function getCookie(name: string): string {
+export function getCookie(name: string): string {
   const match = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`));
   return match ? decodeURIComponent(match[2]) : "";
 }

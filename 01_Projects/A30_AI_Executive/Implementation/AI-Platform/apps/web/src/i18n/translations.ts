@@ -904,6 +904,7 @@ export const TRANSLATIONS = {
     // --- Wave 7 (P14): AR wording is a placeholder for Ali's review. ---
     personaToneLabel: "نبرة المساعد",
     personaToneHint: "اسحب لضبط نبرة ردود المساعد. ما بتغيّر شخصية المساعد نفسها.",
+    uploadingFile: "عم يتم رفع {name}",
   },
   en: {
     appTitle: "A30 AI Executive — Command Center",
@@ -1808,6 +1809,7 @@ export const TRANSLATIONS = {
     // --- Wave 7 (P14) ---
     personaToneLabel: "Assistant tone",
     personaToneHint: "Adjust how the assistant's replies sound. Does not change the persona itself.",
+    uploadingFile: "Uploading {name}",
   },
 } as const;
 
