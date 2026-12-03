@@ -1,4 +1,5 @@
 """F03 Worker heartbeat dashboard feed: per-agent liveness rows for a tenant."""
+#NOTE (2026-12 audit): no production caller yet; row handling here is not PG-type-safe (datetimes/UUIDs flow out raw) - normalize before wiring up.
 
 from __future__ import annotations
 
