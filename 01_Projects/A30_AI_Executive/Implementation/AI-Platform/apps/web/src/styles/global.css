@@ -2336,6 +2336,29 @@ body[data-drawer-open] .pwa-install-banner {
   margin-top: 8px;
 }
 
+/* W26: tasks status filter chips (additive; W09 below stays last). */
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.filter-chip {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+}
+.filter-chip-active {
+  background: var(--tint-info);
+  color: var(--text-primary);
+  border-color: var(--border-strong, var(--border-subtle));
+}
+
 /* W17: offline / unsent indicator above the composer (additive; W09 below stays last). */
 .queue-indicator {
   margin: 0 0 8px;
