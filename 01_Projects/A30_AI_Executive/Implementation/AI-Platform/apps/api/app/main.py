@@ -1881,7 +1881,8 @@ def create_agent_definition(
     ctx: TenantContext = Depends(require_perm("agent:write")),
 ):
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone()
+        project_id = require_uuid(body.project_id, "project_id")
+        proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (project_id, ctx.tenant_id)).fetchone()
         if not proj:
             raise ApiError(404, "NOT_FOUND", "Project not found")
 
@@ -2160,7 +2161,8 @@ def create_task(
                     status_code=existing_idem["response_status"],
                 )
 
-        proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone()
+        project_id = require_uuid(body.project_id, "project_id")
+        proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (project_id, ctx.tenant_id)).fetchone()
         if not proj:
             raise ApiError(404, "NOT_FOUND", "Project not found")
 
@@ -2505,7 +2507,8 @@ def create_conversation(
     ctx: TenantContext = Depends(require_perm("conversation:write")),
 ):
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone()
+        project_id = require_uuid(body.project_id, "project_id")
+        proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (project_id, ctx.tenant_id)).fetchone()
         if not proj:
             raise ApiError(404, "NOT_FOUND", "Project not found")
         conv_id = str(uuid4())
@@ -3461,8 +3464,9 @@ def approve_memory_item(
         if body.supersedes_id:
             if body.supersedes_id == item_id:
                 raise ApiError(400, "VALIDATION_ERROR", "A memory item cannot supersede itself")
+            supersedes_id = require_uuid(body.supersedes_id, "supersedes_id")
             target = conn.execute(
-                "SELECT id FROM memory_items WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (body.supersedes_id, ctx.tenant_id)
+                "SELECT id FROM memory_items WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (supersedes_id, ctx.tenant_id)
             ).fetchone()
             if not target:
                 raise ApiError(404, "NOT_FOUND", "Superseded memory item not found")
@@ -3749,8 +3753,10 @@ def create_document(request: Request, body: DocumentCreateRequest, ctx: TenantCo
     doc_id = str(uuid4())
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        if body.project_id and not conn.execute("SELECT 1 FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone():
-            raise ApiError(404, "NOT_FOUND", "Project not found")
+        if body.project_id:
+            project_id = require_uuid(body.project_id, "project_id")
+            if not conn.execute("SELECT 1 FROM projects WHERE id = ? AND tenant_id = ?", (project_id, ctx.tenant_id)).fetchone():
+                raise ApiError(404, "NOT_FOUND", "Project not found")
         conn.execute(
             """
             INSERT INTO documents (id, tenant_id, project_id, owner_id, filename, storage_key, mime_type, size_bytes, checksum, status, created_at, updated_at)
@@ -3842,8 +3848,10 @@ def create_integration(request: Request, body: IntegrationCreateRequest, ctx: Te
     conn_id = str(uuid4())
     now = utc_now()
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        if body.project_id and not conn.execute("SELECT 1 FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone():
-            raise ApiError(404, "NOT_FOUND", "Project not found")
+        if body.project_id:
+            project_id = require_uuid(body.project_id, "project_id")
+            if not conn.execute("SELECT 1 FROM projects WHERE id = ? AND tenant_id = ?", (project_id, ctx.tenant_id)).fetchone():
+                raise ApiError(404, "NOT_FOUND", "Project not found")
         conn.execute(
             """
             INSERT INTO tool_connections (id, tenant_id, project_id, provider, name, credential_ref, scopes, status, created_at, updated_at)
@@ -4018,7 +4026,8 @@ def plan_from_prompt(
         op_id = str(uuid4())
         now = utc_now()
         with db_session(tenant_id=ctx.tenant_id) as conn:
-            proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (body.project_id, ctx.tenant_id)).fetchone()
+            project_id = require_uuid(body.project_id, "project_id")
+            proj = conn.execute("SELECT id FROM projects WHERE id = ? AND tenant_id = ?", (project_id, ctx.tenant_id)).fetchone()
             if not proj:
                 raise ApiError(404, "NOT_FOUND", "Project not found")
             conn.execute(
