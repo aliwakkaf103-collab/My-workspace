@@ -151,7 +151,10 @@ function MessageActions({
       if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) onOpenChange(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onOpenChange(false);
+      if (event.key === "Escape") {
+        event.preventDefault(); // handled: the screen-level back-out skips this event
+        onOpenChange(false);
+      }
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("touchstart", onDown);
@@ -724,9 +727,11 @@ export function ConversationsScreen({
         }
         return;
       }
-      // Escape outside a text field backs out of the chat to the list (menus,
-      // search box and rename forms handle their own Escape first).
-      if (e.key === "Escape" && !e.isComposing && !inTextField(e.target) && view === "chat") {
+      // Escape outside a text field backs out of the chat to the list. Menus,
+      // the lightbox, the search box and rename forms handle their own Escape
+      // first (their effects register before this screen-level one) and mark
+      // the event defaultPrevented so Escape never does both jobs at once.
+      if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing && !inTextField(e.target) && view === "chat") {
         saveDraft();
         setView("list");
       }

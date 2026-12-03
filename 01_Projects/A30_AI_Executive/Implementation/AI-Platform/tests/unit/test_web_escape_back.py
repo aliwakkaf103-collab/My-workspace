@@ -7,7 +7,7 @@ TSX = (ROOT / "apps/web/src/screens/ConversationsScreen.tsx").read_text()
 
 
 def test_escape_backs_out_of_chat():
-    m = re.search(r'if \(e\.key === "Escape" && !e\.isComposing && !inTextField\(e\.target\) && view === "chat"\) \{([\s\S]*?)\n      \}', TSX)
+    m = re.search(r'if \(e\.key === "Escape" && !e\.defaultPrevented && !e\.isComposing && !inTextField\(e\.target\) && view === "chat"\) \{([\s\S]*?)\n      \}', TSX)
     assert m, "no top-level Escape handler"
     body = m.group(1)
     assert "saveDraft()" in body and 'setView("list")' in body
