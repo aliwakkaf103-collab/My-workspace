@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/I18nContext";
 import { TRANSLATIONS } from "../i18n/translations";
-import { DeviceCommandList, COMMAND_STATUS_KEYS, pickDeviceId, selectableDevices } from "./DeviceCommandsPanel";
+import { DeviceCommandList, COMMAND_STATUS_KEYS, pickDeviceId, selectableDevices, deviceSetKey } from "./DeviceCommandsPanel";
 
 const commands = [
   { id: "c1", kind: "messages.send", status: "pending_approval", created_at: new Date().toISOString() },
@@ -56,5 +56,14 @@ describe("device picker", () => {
     expect(pickDeviceId("d1", usable)).toBe("d2");
     expect(pickDeviceId("", usable)).toBe("d2");
     expect(pickDeviceId("d1", [])).toBe("");
+  });
+});
+
+describe("device list auto refresh", () => {
+  it("key changes when a device is enrolled or revoked, not otherwise", () => {
+    const a = [{ id: "d1", status: "active" }];
+    expect(deviceSetKey(a)).toBe(deviceSetKey([{ id: "d1", status: "active" }]));
+    expect(deviceSetKey([...a, { id: "d2", status: "active" }])).not.toBe(deviceSetKey(a));
+    expect(deviceSetKey([{ id: "d1", status: "revoked" }])).not.toBe(deviceSetKey(a));
   });
 });
