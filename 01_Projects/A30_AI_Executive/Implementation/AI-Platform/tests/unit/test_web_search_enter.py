@@ -17,7 +17,7 @@ def test_enter_without_hits_is_a_noop():
     # The open call stays guarded behind a real hit (anchor on the search input:
     # the composer textarea has its own earlier Enter handler).
     search_block = TSX.split('className="input conv-search"', 1)[1]
-    enter_block = search_block.split('e.key === "Enter"', 1)[1].split("return;", 1)[0]
+    enter_block = search_block.split('if (!isPlainEnterSubmit(e)) return;', 1)[1].split("return;", 1)[0]  # IME guard (b6) returns first now
     assert "if (target)" in enter_block
 
 
