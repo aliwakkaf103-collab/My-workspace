@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { friendlyError } from "../api/client";
-import { IconMic, IconStop } from "../components/icons";
+import { IconClose, IconMic, IconStop } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
 import { pickRecorderMime, transcribeAudio, voiceInputSupported } from "./voiceApi";
 
@@ -9,8 +9,10 @@ type Phase = "idle" | "recording" | "transcribing";
 /**
  * Mic button for the chat composer. Press to start recording, press again to
  * stop; the clip goes to /chat/transcribe and the Arabic text lands in the
- * composer for review before sending (the app's established pattern).
- * Renders nothing when voice input is unsupported (no mic, insecure context).
+ * composer for review before sending (the app's established pattern). Escape
+ * or the inline x cancels a recording: the clip is discarded, nothing is
+ * transcribed and the composer stays untouched. Renders nothing when voice
+ * input is unsupported (no mic, insecure context).
  */
 export function VoiceRecorderButton({
   disabled,
@@ -52,6 +54,27 @@ export function VoiceRecorderButton({
     if (recorder && recorder.state !== "inactive") recorder.stop();
   }, []);
 
+  // Cancel discards the clip: onstop checks the flag and skips transcription.
+  const cancelRequestedRef = useRef(false);
+  const cancel = useCallback(() => {
+    cancelRequestedRef.current = true;
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+  }, []);
+
+  // Escape cancels the recording. preventDefault marks it handled so a
+  // screen-level Escape (back-out) does not also fire.
+  useEffect(() => {
+    if (phase !== "recording") return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      cancel();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [phase, cancel]);
+
   const start = useCallback(async () => {
     const mime = pickRecorderMime();
     if (!mime) return;
@@ -68,6 +91,11 @@ export function VoiceRecorderButton({
         stopTracks();
         const blob = new Blob(chunksRef.current, { type: mime });
         chunksRef.current = [];
+        if (cancelRequestedRef.current) {
+          cancelRequestedRef.current = false;
+          setPhase("idle");
+          return;
+        }
         if (blob.size === 0) {
           setPhase("idle");
           return;
@@ -97,7 +125,19 @@ export function VoiceRecorderButton({
 
   const busy = phase !== "idle";
   return (
-    <button
+    <>
+      {phase === "recording" && (
+        <button
+          type="button"
+          className="voice-mic-cancel icon-btn"
+          aria-label={t("voiceCancel")}
+          title={t("voiceCancel")}
+          onClick={cancel}
+        >
+          <IconClose width={16} height={16} />
+        </button>
+      )}
+      <button
       type="button"
       className={`voice-mic-btn${phase === "recording" ? " voice-mic-recording" : ""}`}
       aria-label={phase === "recording" ? t("voiceStop") : phase === "transcribing" ? t("voiceTranscribing") : t("voiceRecord")}
@@ -113,6 +153,7 @@ export function VoiceRecorderButton({
         </span>
       )}
       {busy && <span className="sr-only">{phase === "recording" ? t("voiceStop") : t("voiceTranscribing")}</span>}
-    </button>
+      </button>
+    </>
   );
 }
