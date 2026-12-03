@@ -6,7 +6,7 @@ import { BottomTabBar, PageHeader, ScreenId, SidebarNav, Topbar } from "./compon
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 import { AuthScreen } from "./screens/AuthScreen";
 import { ConversationsScreen } from "./screens/ConversationsScreen";
-import { AgentsScreen, DashboardScreen, ProjectsScreen, TasksScreen } from "./screens/CoreScreens";
+import { AgentsScreen, DashboardScreen, ProjectsScreen, TasksScreen, localizeDigitsText } from "./screens/CoreScreens";
 import {
   AuditAndAdminScreens,
   BudgetsUsageScreen,
@@ -366,7 +366,7 @@ function DashboardApp() {
   const greetingKey = hour >= 5 && hour < 12 ? "greetingMorning" : hour >= 12 && hour < 18 ? "greetingAfternoon" : "greetingEvening"; // 00:00-04:59 counts as evening/night
   const firstName = displayName.trim().split(/\s+/)[0] || "";
   const pad = (n: number) => String(n).padStart(2, "0");
-  const lastUpdatedText = lastLoadedAt ? `${t("lastUpdated")} ${pad(lastLoadedAt.getHours())}:${pad(lastLoadedAt.getMinutes())}` : "";
+  const lastUpdatedText = lastLoadedAt ? `${t("lastUpdated")} ${localizeDigitsText(`${pad(lastLoadedAt.getHours())}:${pad(lastLoadedAt.getMinutes())}`, lang)}` : "";
   const dashboardSubtitle = [activeProject ? String(activeProject.name) : "", lastUpdatedText].filter(Boolean).join(" · ");
   const screenTitleKey = SCREEN_TITLE_KEY;
 
