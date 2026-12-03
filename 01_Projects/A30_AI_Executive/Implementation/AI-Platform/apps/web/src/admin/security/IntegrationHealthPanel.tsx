@@ -63,6 +63,7 @@ export function IntegrationHealthPanel() {
         </Button>
       </header>
       {error ? <p role="alert">{error}</p> : null}
+      {!error && !loading && integrations.length === 0 ? <p>{t("integrationsEmpty")}</p> : null}
       <p>
         {t("integrationGmail")}:{" "}
         {gmail ? <Badge>{statusLabel(t, gmail.status)}</Badge> : <Badge>{t("integrationNotConnected")}</Badge>}
