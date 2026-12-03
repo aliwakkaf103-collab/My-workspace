@@ -280,9 +280,11 @@ export function ToolsAndApprovalsScreen({
 }) {
   const { t } = useI18n();
   const [pendingAction, setPendingAction] = useState<{ id: string; decision: "approved" | "rejected" } | null>(null);
+  const [decisionError, setDecisionError] = useState<string | null>(null);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {decisionError && <StateBanner tone="error" message={decisionError} />}
       <Card title={t("kpiApprovals")}>
         {approvals.length === 0 ? <p className="muted-text">{t("noPendingApprovals")}</p> : approvals.map((a) => (
           <div key={String(a.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
@@ -318,12 +320,18 @@ export function ToolsAndApprovalsScreen({
         onCancel={() => setPendingAction(null)}
         onConfirm={async () => {
           if (pendingAction) {
-            await apiFetch(`/approvals/${pendingAction.id}/decision`, {
-              method: "POST",
-              body: JSON.stringify({ decision: pendingAction.decision, reason: pendingAction.decision }),
-            });
-            setPendingAction(null);
-            await onReload();
+            setDecisionError(null);
+            try {
+              await apiFetch(`/approvals/${pendingAction.id}/decision`, {
+                method: "POST",
+                body: JSON.stringify({ decision: pendingAction.decision, reason: pendingAction.decision }),
+              });
+              await onReload();
+            } catch (err) {
+              setDecisionError(friendlyError(err));
+            } finally {
+              setPendingAction(null);
+            }
           }
         }}
       />
