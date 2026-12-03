@@ -175,17 +175,17 @@ export function ConfirmDialog({
   );
 }
 
-export function MiniBarChart({ items }: { items: { label: string; value: number }[] }) {
+export function MiniBarChart({ items, formatValue }: { items: { label: string; value: number }[]; formatValue?: (value: number) => string }) {
   const maxVal = Math.max(1, ...items.map((i) => i.value));
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       {items.map((item) => (
         <div key={item.label} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ width: 110, fontSize: 13, color: "var(--text-secondary)" }}>{item.label}</span>
+          <span style={{ width: 110, fontSize: 13, color: "var(--text-secondary)" }} dir="auto">{item.label}</span>
           <div style={{ flex: 1, height: 12, background: "var(--bg-elevated)", borderRadius: 6, overflow: "hidden" }}>
             <div style={{ width: `${Math.round((item.value / maxVal) * 100)}%`, height: "100%", background: "var(--accent-primary)" }} />
           </div>
-          <span style={{ width: 48, textAlign: "end", fontSize: 13, fontWeight: 600 }}>{item.value}</span>
+          <span style={{ width: 48, textAlign: "end", fontSize: 13, fontWeight: 600 }}>{formatValue ? formatValue(item.value) : item.value}</span>
         </div>
       ))}
     </div>

@@ -16,7 +16,7 @@ export function ProjectsScreen({
   onSelectProject: (id: string) => void;
   onReload: () => Promise<void>;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [name, setName] = useState("");
   const [key, setKey] = useState("");
   const [description, setDescription] = useState("");
@@ -150,7 +150,7 @@ export function ProjectsScreen({
           </div>
         )}
       </Card>
-      <p style={{ color: "var(--text-secondary)", fontSize: 12 }}>{activeProjects.length} / {projects.length} {t("activeProject")}</p>
+      <p style={{ color: "var(--text-secondary)", fontSize: 12 }}>{localizeDigits(activeProjects.length, lang)} / {localizeDigits(projects.length, lang)} {t("activeProject")}</p>
     </div>
   );
 }
@@ -344,30 +344,35 @@ export function DashboardScreen({
   onReload: () => Promise<void>;
   onGoToApprovals: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const statusCounts = tasks.reduce<Record<string, number>>((acc, item) => {
     const st = String(item.status || "unknown");
     acc[st] = (acc[st] || 0) + 1;
     return acc;
   }, {});
 
-  const chartItems = Object.entries(statusCounts).map(([label, value]) => ({ label, value }));
+  // Chart labels are backend task statuses; translate the known ones and keep
+  // any new status readable instead of blank.
+  const chartItems = Object.entries(statusCounts).map(([label, value]) => {
+    const key = TASK_STATUS_KEYS[label];
+    return { label: key ? t(key) : label, value };
+  });
   const pendingCount = approvals.filter((a) => a.status === "pending").length;
 
   return (
     <div className="dashboard">
       <div className="grid-cards kpi-grid">
-        <Card title={t("kpiProjects")}><strong className="kpi-value">{projects.length}</strong></Card>
-        <Card title={t("kpiAgents")}><strong className="kpi-value">{agents.length}</strong></Card>
-        <Card title={t("kpiTasks")}><strong className="kpi-value">{tasks.length}</strong></Card>
+        <Card title={t("kpiProjects")}><strong className="kpi-value">{localizeDigits(projects.length, lang)}</strong></Card>
+        <Card title={t("kpiAgents")}><strong className="kpi-value">{localizeDigits(agents.length, lang)}</strong></Card>
+        <Card title={t("kpiTasks")}><strong className="kpi-value">{localizeDigits(tasks.length, lang)}</strong></Card>
         <Card title={t("kpiApprovals")}>
-          <strong className="kpi-value" style={pendingCount > 0 ? { color: "var(--warning)" } : undefined}>{pendingCount}</strong>
+          <strong className="kpi-value" style={pendingCount > 0 ? { color: "var(--warning)" } : undefined}>{localizeDigits(pendingCount, lang)}</strong>
         </Card>
       </div>
       <PendingApprovalsCard approvals={approvals} onReload={onReload} onGoToApprovals={onGoToApprovals} />
       <div className="dashboard-grid">
         <Card title={t("chartTasksTitle")}>
-          {chartItems.length === 0 ? <p className="muted-text">{t("emptyChart")}</p> : <MiniBarChart items={chartItems} />}
+          {chartItems.length === 0 ? <p className="muted-text">{t("emptyChart")}</p> : <MiniBarChart items={chartItems} formatValue={(n) => localizeDigits(n, lang)} />}
         </Card>
         <div className="dashboard-stack">
           <LiveBudgetCard initial={budget} />
