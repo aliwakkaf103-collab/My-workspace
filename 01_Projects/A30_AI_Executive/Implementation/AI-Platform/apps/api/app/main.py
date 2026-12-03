@@ -2669,6 +2669,65 @@ def list_messages(
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
+_EXPORT_MESSAGE_CAP = 2000
+
+
+@app.get("/api/v1/conversations/{conversation_id}/export", summary="Export one conversation as Markdown or JSON", tags=["Conversations"])
+def export_conversation(
+    request: Request,
+    conversation_id: str,
+    format: str = Query(default="md"),
+    ctx: TenantContext = Depends(require_perm("conversation:read")),
+):
+    """P01: own-tenant export, first 2000 messages by sequence_no."""
+    conversation_id = require_uuid(conversation_id, "conversation_id")
+    fmt = (format or "md").strip().lower()
+    if fmt not in ("md", "json"):
+        raise ApiError(400, "VALIDATION_ERROR", "format must be md or json")
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conv = conn.execute(
+            "SELECT id, title, created_at FROM conversations WHERE id = ? AND tenant_id = ?",
+            (conversation_id, ctx.tenant_id),
+        ).fetchone()
+        if not conv:
+            raise ApiError(404, "NOT_FOUND", "Conversation not found")
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT sequence_no, sender_type, content, created_at FROM messages "
+                "WHERE tenant_id = ? AND conversation_id = ? ORDER BY sequence_no ASC LIMIT ?",
+                (ctx.tenant_id, conversation_id, _EXPORT_MESSAGE_CAP + 1),
+            ).fetchall()
+        ]
+    truncated = len(rows) > _EXPORT_MESSAGE_CAP
+    rows = rows[:_EXPORT_MESSAGE_CAP]
+    title = str(conv["title"] or "").strip() or "Conversation"
+    fname = f"conversation-{conversation_id[:8]}.{fmt}"
+    headers = {
+        "Content-Disposition": f'attachment; filename="{fname}"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+    }
+    if fmt == "json":
+        payload = {
+            "id": conversation_id,
+            "title": title,
+            "created_at": str(conv["created_at"]),
+            "truncated": truncated,
+            "message_count": len(rows),
+            "messages": [
+                {"sequence_no": r["sequence_no"], "sender_type": r["sender_type"], "content": r["content"], "created_at": str(r["created_at"])}
+                for r in rows
+            ],
+        }
+        return Response(content=json.dumps(payload, ensure_ascii=False, indent=2), media_type="application/json", headers=headers)
+    lines = [f"# {title}", "", f"Exported messages: {len(rows)}" + (" (truncated at 2000)" if truncated else ""), ""]
+    for r in rows:
+        who = "You" if r["sender_type"] == "user" else str(r["sender_type"]).capitalize()
+        lines += [f"## {who} - {r['created_at']}", "", str(r["content"]), ""]
+    return Response(content="\n".join(lines), media_type="text/markdown; charset=utf-8", headers=headers)
+
+
 _CHAT_SYSTEM_PROMPT = (
     "أنت A30، النسخة الرقمية والمساعد التنفيذي الشخصي لعلي. "
     "تحكي معه دائماً بالعربية، باللهجة السورية اليومية، بجمل قصيرة ودافئة ومباشرة. "

@@ -2281,6 +2281,36 @@ paths:
           description: Conversation not found
       security:
       - HTTPBearer: []
+  /api/v1/conversations/{conversation_id}/export:
+    get:
+      tags:
+      - Conversations
+      summary: Export one conversation as Markdown or JSON
+      description: Own-tenant only (404 otherwise). First 2000 messages by sequence. format=md (default) or json; any other value is 400.
+      operationId: export_conversation_api_v1_conversations__conversation_id__export_get
+      parameters:
+      - required: true
+        schema:
+          title: Conversation Id
+          type: string
+        name: conversation_id
+        in: path
+      - required: false
+        schema:
+          title: Format
+          type: string
+          default: md
+        name: format
+        in: query
+      responses:
+        '200':
+          description: File download
+        '400':
+          description: Invalid format
+        '404':
+          description: Conversation not found
+      security:
+      - HTTPBearer: []
   /api/v1/conversations/{conversation_id}/messages:
     get:
       tags:
