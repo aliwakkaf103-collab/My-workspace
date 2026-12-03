@@ -176,10 +176,18 @@ def get_idempotency_record(
     tenant_id: str,
     idempotency_key: str,
 ) -> Any | None:
-    return conn.execute(
+    row = conn.execute(
         "SELECT * FROM idempotency_records WHERE tenant_id = ? AND idempotency_key = ?",
         (tenant_id, idempotency_key),
     ).fetchone()
+    if row is not None and is_past(row["expires_at"]):
+        # Expired records must neither replay a stale response nor block re-saving (UNIQUE tenant_id+key).
+        conn.execute(
+            "DELETE FROM idempotency_records WHERE tenant_id = ? AND idempotency_key = ?",
+            (tenant_id, idempotency_key),
+        )
+        return None
+    return row
 
 
 def save_idempotency_record(
