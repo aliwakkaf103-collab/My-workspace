@@ -300,7 +300,7 @@ export function SidebarNav({
   const { t } = useI18n();
   const asideRef = React.useRef<HTMLElement>(null);
   // Mobile drawer: focus moves in, Tab wraps, focus returns to the menu button on close.
-  useFocusTrap(open, () => asideRef.current, undefined, ".drawer-head .icon-btn");
+  useFocusTrap(open, () => asideRef.current, onClose, ".drawer-head .icon-btn");
   const renderItem = (item: NavItem) => (
     <button
       key={item.id}
@@ -316,7 +316,12 @@ export function SidebarNav({
   return (
     <>
       {open && <div className="drawer-backdrop" data-testid="drawer-backdrop" onClick={onClose} />}
-      <aside ref={asideRef} className={`sidebar ${open ? "drawer-open" : ""}`} aria-label={t("navAria")}>
+      <aside ref={asideRef} className={`sidebar ${open ? "drawer-open" : ""}`}
+        aria-label={t("navAria")}
+        // The same element is the always-visible desktop sidebar: it is a modal dialog only while the mobile drawer is open.
+        role={open ? "dialog" : undefined}
+        aria-modal={open ? true : undefined}
+      >
         <div className="drawer-head mobile-only">
           <strong className="brand">{t("appShortTitle")}</strong>
           <button type="button" className="icon-btn" aria-label={t("closeMenu")} onClick={onClose}>
