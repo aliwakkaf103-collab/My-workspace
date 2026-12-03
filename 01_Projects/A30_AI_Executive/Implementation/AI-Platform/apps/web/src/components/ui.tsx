@@ -105,6 +105,8 @@ export function StateBanner({
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
+      aria-live={tone === "error" ? "assertive" : "polite"}
+      aria-atomic="true"
       style={{
         background: colors[tone],
         border: "1px solid var(--border-subtle)",
