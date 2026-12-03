@@ -29,6 +29,14 @@ class TestRedactionHelper(unittest.TestCase):
         self.assertNotIn("abc123", out["msg"])
         self.assertNotIn("ghp_", out["items"][0])
 
+    def test_pii_keys_redact(self):
+        # Retro finding 1: email addresses are PII and must never reach logs raw.
+        out = redact_fields({"email": "a@b.com", "recipient_email": "c@d.com", "user_email": "e@f.com", "ok": 1})
+        self.assertEqual(out["email"], REDACTED)
+        self.assertEqual(out["recipient_email"], REDACTED)
+        self.assertEqual(out["user_email"], REDACTED)
+        self.assertEqual(out["ok"], 1)
+
 
 class TestNoSensitiveKeywordsInLogCalls(unittest.TestCase):
     """Audit: no log_event(...) call in app/worker code passes a keyword whose name looks secret."""
