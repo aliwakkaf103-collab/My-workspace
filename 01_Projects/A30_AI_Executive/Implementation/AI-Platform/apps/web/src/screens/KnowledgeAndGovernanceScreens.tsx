@@ -526,6 +526,8 @@ export function AuditAndAdminScreens({
         {notifications.length === 0 ? <p className="muted-text">{t("emptyNotifications")}</p> : notifications.map((n) => (
           <div key={String(n.id)} className={`notif-row${n.read_at ? "" : " notif-unread"}`}>
             <div className="notif-text">
+              {/* Unread state was visual-only (row highlight); announce it. */}
+              {!n.read_at && <span className="sr-only">{t("unreadNotifSr")}</span>}
               {(() => {
                 const loc = localizedNotification(n, t);
                 return (
