@@ -19,10 +19,11 @@ if (await input.isDisabled().catch(() => false)) {
   input = page.locator('input[type="file"]').first();
 }
 
-// 8 MB of incompressible bytes so progress is observable on a fast link.
-const payload = Buffer.alloc(8 * 1024 * 1024);
-for (let i = 0; i < payload.length; i += 4096) payload.writeUInt32BE(Math.floor(Math.random() * 2 ** 32), i);
-await input.setInputFiles({ name: "qa-probe-upload.bin", mimeType: "application/octet-stream", buffer: payload });
+// 8 MB of text (ATTACH_ACCEPT allows .txt; a .bin is rejected by the accept
+// filter). Large enough for the progress UI to be observable on a fast link.
+const line = "qa-probe-upload-line\n";
+const payload = Buffer.from(line.repeat(Math.ceil((8 * 1024 * 1024) / line.length)));
+await input.setInputFiles({ name: "qa-probe-upload.txt", mimeType: "text/plain", buffer: payload });
 
 const progress = await firstVisible(page, [
   page.getByRole("progressbar"),
