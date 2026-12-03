@@ -683,12 +683,19 @@ export function ConversationsScreen({
           startDraft();
           setView("chat");
         }
+        return;
+      }
+      // Escape outside a text field backs out of the chat to the list (menus,
+      // search box and rename forms handle their own Escape first).
+      if (e.key === "Escape" && !e.isComposing && !inTextField(e.target) && view === "chat") {
+        saveDraft();
+        setView("list");
       }
     }
     window.addEventListener("keydown", onSearchShortcut);
     return () => window.removeEventListener("keydown", onSearchShortcut);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, onNewChatRequest]);
+  }, [projectId, onNewChatRequest, view]);
 
   // Long bubbles collapse to a few lines with a show more/less toggle.
   const LONG_MSG_CHARS = 600;
