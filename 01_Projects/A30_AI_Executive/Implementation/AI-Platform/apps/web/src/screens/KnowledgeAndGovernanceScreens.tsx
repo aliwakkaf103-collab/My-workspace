@@ -7,6 +7,7 @@ import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/u
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
+import { SkillFoundryPanel } from "./SkillFoundryPanel";
 
 // Memory category badges reuse the same keys as the category <select>; the
 // raw backend value stays as the fallback for any new category.
@@ -700,6 +701,7 @@ export function AuditAndAdminScreens({
               )}
             </div>
           ))}
+          <SkillFoundryPanel />
         </Card>
       </div>
     );
