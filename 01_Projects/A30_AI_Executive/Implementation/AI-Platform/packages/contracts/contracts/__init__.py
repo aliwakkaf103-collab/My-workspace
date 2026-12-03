@@ -204,8 +204,20 @@ class TaskCreateRequest(BaseModel):
         if len(_json.dumps(v, ensure_ascii=False, default=str)) > 65536:
             raise ValueError("input payload too large (max 64 KB serialized)")
         return v
-    deadline_at: str | None = None
+    deadline_at: str | None = Field(default=None, max_length=64)
     dependencies: list[str] = Field(default_factory=list, max_length=50)
+
+    @field_validator("deadline_at")
+    @classmethod
+    def _deadline_is_iso(cls, v: str | None) -> str | None:
+        # A non-date string was stored as-is: never enforced on SQLite, a 500 on PostgreSQL TIMESTAMPTZ.
+        if v is None:
+            return v
+        try:
+            datetime.fromisoformat(v.strip().replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError("deadline_at must be an ISO 8601 timestamp")
+        return v
     budget_max_usd: float = Field(default=5.0, gt=0)
 
     @field_validator("dependencies")
