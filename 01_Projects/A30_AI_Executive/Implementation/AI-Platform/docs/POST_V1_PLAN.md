@@ -120,6 +120,15 @@ Ordered so Ali gets a working phone experience first, then a smarter and more pr
 
 Total: roughly 56–94 working days of builder time, taken in this order, each landing only with a green gate and a live probe. M1–M4 (12–20 days) complete the phone experience; M5–M7 (20–33 days) deepen the brain; M8–M11 (19–33 days) make it proactive and useful; M12 (6–10 days) hardens.
 
+## Engineering follow-ups found during the v1 push (do after Saturday's handover)
+
+- Knowledge retrieval: v1 loads a tenant's chunks and scores them in Python. A bounded pgvector candidate path now exists for tenants above 2000 chunks (falls back to the full scan on error); its equivalence test has only run where the test role may SET session_replication_role, so run it once on a local PG16 with pgvector before relying on it. Full fix: HNSW ORDER BY in SQL (see PERF_COST.md).
+- Pin the Python dependencies in a lock file. Today only `opentelemetry-api<1.46` is pinned because 1.46.0 broke fastapi 0.165.x at shutdown; every other requirement is open-ended, so a cache-cleared rebuild can pick up new majors.
+- Self-service account deletion (DELETE /me with password re-entry) is built by the security front but held until after the handover; test the real purge on a throwaway Neon branch first. Privacy text must say deleted accounts persist in backups until rotation and audit rows are kept without content.
+- Tables without row-level security by design (users, tenants, login codes, invites, mail deliveries, reset tokens) rely on app-level scoping. All 46 tenant-scoped tables have ENABLE and FORCE RLS with a policy.
+- Old Android WebView (Chrome 83): vh units resolve to 0 there. Use the --vh shim for any new full-height layout, and keep the emulator smoke step "6a conversation layout" green.
+- Bandit runs in CI with `-ll`; the 38 string-built SQL and urlopen findings were reviewed and justified inline with `# nosec`. Keep new dynamic SQL to fixed fragments plus bound parameters.
+
 ## Decisions that are Ali's, before each milestone starts
 
 - M1/M2: how much device-testing time he can give, and whether the Google sign-in fix is worth it while email/password works.
