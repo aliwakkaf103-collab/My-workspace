@@ -187,7 +187,7 @@ if (!haveCreds) {
         if (!(await clickByText(re))) { missing.push(n); continue; }
         await sleep(3500);
         shot("screen-" + n);
-        console.log("fab", n, JSON.stringify(await ev(() => { const f = document.querySelector(".w8-fab"); const r = f && f.getBoundingClientRect(); const t = document.querySelector(".bottom-tabs"); const q = t && t.getBoundingClientRect(); return { h: innerHeight, fabBottom: r && Math.round(r.bottom), tabsTop: q && Math.round(q.top), shortMq: matchMedia("(max-height: 520px)").matches }; })));
+        console.log("fab", n, JSON.stringify(await ev(() => { const f = document.querySelector(".w8-fab"); const r = f && f.getBoundingClientRect(); const t = document.querySelector(".bottom-tabs"); const q = t && t.getBoundingClientRect(); const cs = f && getComputedStyle(f); return { lang: document.documentElement.lang, dir: document.documentElement.dir, fabLeft: r && Math.round(r.left), fabRight: r && Math.round(r.right), cssLeft: cs && cs.left, cssRight: cs && cs.right, w: innerWidth, h: innerHeight, fabBottom: r && Math.round(r.bottom), tabsTop: q && Math.round(q.top), shortMq: matchMedia("(max-height: 520px)").matches }; })));
       }
       if (missing.length) throw new Error("nav not found: " + missing.join(",") + " | visible: " + (await visibleButtons()).join(" / "));
     });
