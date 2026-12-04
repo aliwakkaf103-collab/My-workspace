@@ -26,7 +26,7 @@ export function NotificationRelevancePanel({ initial }: { initial?: RelevanceIte
 
   return (
     <section aria-label={t("relevanceTitle")} data-testid="notification-relevance" style={{ marginBottom: 12 }}>
-      <strong>{t("relevanceTitle")}</strong>
+      <strong role="heading" aria-level={3}>{t("relevanceTitle")}</strong>
       <p className="muted-text" style={{ margin: "4px 0 8px" }}>{t("relevanceHint")}</p>
       {error && <p className="text-danger" role="alert">{error}</p>}
       {items && items.length === 0 && <p className="muted-text">{t("relevanceEmpty")}</p>}
