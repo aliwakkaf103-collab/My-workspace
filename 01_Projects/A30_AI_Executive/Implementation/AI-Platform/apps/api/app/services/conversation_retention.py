@@ -16,6 +16,7 @@ from fastapi import Depends, FastAPI, Query, Request
 
 from app.db import db_session
 from app.deps import ApiError, TenantContext
+from app.helpers import parse_json_field
 from app.lockdown import allowed_emails
 
 RETENTION_DAYS = int(os.getenv("A30_CONVERSATION_RETENTION_DAYS", "30"))
@@ -23,6 +24,24 @@ RETENTION_DAYS = int(os.getenv("A30_CONVERSATION_RETENTION_DAYS", "30"))
 
 def _tenant_ids(conn: Any) -> list[str]:
     return [str(r["id"]) for r in conn.execute("SELECT id FROM tenants").fetchall()]
+
+
+def _image_ids(rows: Any) -> set[str]:
+    """Image attachment ids referenced by message rows (messages.attachments JSON)."""
+    out: set[str] = set()
+    for r in rows:
+        for a in parse_json_field(r["attachments"], default=[]) or []:
+            if isinstance(a, dict) and a.get("type") == "image" and a.get("attachment_id"):
+                out.add(str(a["attachment_id"]))
+    return out
+
+
+def _still_referenced(conn: Any, tid: str, att_id: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 AS x FROM messages WHERE tenant_id = ? AND CAST(attachments AS TEXT) LIKE ? LIMIT 1",
+        (tid, f"%{att_id}%"),
+    ).fetchone()
+    return bool(row)
 
 
 def sweep_soft_deleted_conversations(*, dry_run: bool = True, retention_days: int = RETENTION_DAYS) -> dict[str, Any]:
@@ -41,13 +60,25 @@ def sweep_soft_deleted_conversations(*, dry_run: bool = True, retention_days: in
             if not ids:
                 continue
             msg_count = 0
+            att_count = 0
             if not dry_run:
                 for cid in ids:
+                    # Image blobs (base64 in chat_attachments) have no FK to messages: remove those
+                    # only this conversation used, otherwise they would outlive the purge forever.
+                    msgs = conn.execute(
+                        "SELECT attachments FROM messages WHERE tenant_id = ? AND conversation_id = ?", (tid, cid)
+                    ).fetchall()
+                    gone_msgs = _image_ids(msgs)
                     msg_count += conn.execute(
                         "DELETE FROM messages WHERE tenant_id = ? AND conversation_id = ?", (tid, cid)
                     ).rowcount
                     conn.execute("DELETE FROM conversation_reads WHERE tenant_id = ? AND conversation_id = ?", (tid, cid))
                     conn.execute("DELETE FROM conversations WHERE tenant_id = ? AND id = ?", (tid, cid))
+                    for att_id in gone_msgs:
+                        if not _still_referenced(conn, tid, att_id):
+                            att_count += conn.execute(
+                                "DELETE FROM chat_attachments WHERE tenant_id = ? AND id = ?", (tid, att_id)
+                            ).rowcount
             else:
                 marks = ",".join("?" for _ in ids)
                 msg_count = int(
@@ -56,7 +87,8 @@ def sweep_soft_deleted_conversations(*, dry_run: bool = True, retention_days: in
                         [tid, *ids],
                     ).fetchone()["n"]
                 )
-            report["tenants"][tid] = {"conversations": len(ids), "messages": msg_count}
+            report["tenants"][tid] = {"conversations": len(ids), "messages": msg_count, "attachments": att_count}
+            report["attachments_purged"] = int(report.get("attachments_purged", 0)) + att_count
             report["purged"] += len(ids)
             report["messages_purged"] += msg_count
     return report

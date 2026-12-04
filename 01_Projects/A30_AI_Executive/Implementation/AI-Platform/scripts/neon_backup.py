@@ -76,12 +76,23 @@ def main() -> int:
         if reporting:
             report(a.report_url, a.report_token_file, {"ok": False})
         return 1
-    lst = subprocess.run(["pg_restore", "-l", raw], capture_output=True, text=True, env=env).stdout
-    tables = sum(1 for l in lst.splitlines() if " TABLE DATA " in l)
-    subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-salt", "-in", raw, "-out", enc,
-                    "-pass", "file:" + a.pass_file], check=True)
+    try:
+        lr = subprocess.run(["pg_restore", "-l", raw], capture_output=True, text=True, env=env)
+        tables = sum(1 for l in lr.stdout.splitlines() if " TABLE DATA " in l)
+        # A dump that cannot be listed, or holds far fewer tables than the schema, is not a backup.
+        min_tables = int(_env("A30_BACKUP_MIN_TABLES", "30") or "30")
+        if lr.returncode != 0 or tables < min_tables:
+            print(f"dump rejected: pg_restore rc={lr.returncode}, {tables} table data entries (< {min_tables})", file=sys.stderr)
+            if reporting:
+                report(a.report_url, a.report_token_file, {"ok": False})
+            return 1
+        subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-salt", "-in", raw, "-out", enc,
+                        "-pass", "file:" + a.pass_file], check=True)
+    finally:
+        # never leave the unencrypted dump on disk, whatever happened above
+        if os.path.exists(raw):
+            os.remove(raw)
     sha = hashlib.sha256(open(enc, "rb").read()).hexdigest()
-    os.remove(raw)
     print(json.dumps({"file": enc, "bytes": os.path.getsize(enc), "table_data_entries": tables, "sha256": sha}))
     if reporting:
         report(a.report_url, a.report_token_file, {"ok": True, "bytes": os.path.getsize(enc), "table_data_entries": tables, "sha256": sha})

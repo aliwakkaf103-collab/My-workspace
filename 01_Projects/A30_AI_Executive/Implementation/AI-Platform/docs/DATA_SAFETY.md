@@ -25,3 +25,20 @@ Not done: a Neon branch rehearsal (needs Neon credentials), measured RPO/RTO on 
 
 ## Migration safety review
 Chain 0001 to 0037, one head, all with downgrade (`scripts/migration_dryrun_check.py`: 0 problems). Verified on real PG16: upgrade head, downgrade to 0030 and back, downgrade to 0007 and back. 0030 to 0037 only add constant-default columns or new tables. 0021 (indexes) and 0024 (UPDATE then SET NOT NULL) take short locks, fine at current size. Revisit before tables get large.
+
+## Retention (what is cleaned up, what is not)
+- Soft-deleted conversations are purged after 30 days by the worker sweep (`A30_CONVERSATION_RETENTION_DAYS`). Since 2026-12-04 the sweep also deletes the chat image blobs (`chat_attachments`, base64 in the database) that only the purged conversation used. Before that they were never deleted. The report now has `attachments_purged`.
+- Not cleaned up by any job (checked 2026-12-04): expired `refresh_tokens`, `email_login_codes`, `password_reset_tokens`, `oauth_states`, `idempotency_records`, and image uploads that were never attached to a message. They are small, but they grow on a 0.5 GB-class free database. A sweep for them is a candidate for after v0.1.
+- `scripts/backup_export.py` exports soft-deleted conversations too (they carry `deleted_at`). That is by design for an owner backup.
+
+## Backup script guard (`scripts/neon_backup.py`)
+A dump that `pg_restore -l` cannot list, or that has fewer than 30 table-data entries (`A30_BACKUP_MIN_TABLES`), is now reported as failed instead of "ok", and the plaintext dump is deleted even if encryption fails. A report still proves only that a dump was made; run the restore rehearsal to prove it restores.
+
+## Neon branch restore drill (owner steps, not run: needs the Neon console and key)
+Do this on a branch, never on production. Check the Neon console for the free-plan limits on branches and history window first; I have not verified them.
+1. Neon console, project, Branches: create a branch from `main` ("restore-drill"). It is a copy-on-write copy; production is untouched.
+2. Take a dump of the branch with the weekly script (`NEON_BRANCH` set to the drill branch id) or `pg_dump -Fc` with the branch connection string kept in a local env var, never pasted into chat.
+3. Create a second branch ("restore-target") and restore the dump into it with `restore_postgres.sh`, or into a local database with `restore_rehearsal.py`.
+4. Run `infra/backup/regrant_app_role.sql` on the target (the runtime role must exist), then compare table row counts with the drill branch.
+5. Point a local API (`DATABASE_URL` to the target as `ai_app_user`) at it, sign in with the QA account and open memory and conversations.
+6. Delete both drill branches. Record the date, dump size and restore time in `DISASTER_RECOVERY.md`. Do not state an RPO or RTO from this drill alone.
