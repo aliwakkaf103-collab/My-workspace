@@ -14,8 +14,7 @@ if (!remember) { skip("palette did not open or has no Remember command"); await 
 await remember.click();
 
 const field = await firstVisible(page, [
-  page.getByRole("textbox").last(),
-  page.locator("textarea, [contenteditable=true]").last(),
+  page.locator("#w8-capture-text"),
 ], 4000);
 check(!!field, "quick capture input opened");
 if (field) {
