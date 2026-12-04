@@ -33,6 +33,8 @@ PUBLIC = {
     "/api/v1/auth/google/exchange", "/api/v1/auth/google/callback",
     "/api/v1/auth/refresh", "/api/v1/auth/logout",
     "/api/v1/auth/password-reset/request", "/api/v1/auth/password-reset/confirm",
+    # Credential-in-body/header routes (pairing code, device token, backup bearer token), no cookie session.
+    "/api/v1/devices/pair", "/api/v1/device/commands/{command_id}/result", "/api/v1/ops/backup-report",
 }
 
 
