@@ -38,3 +38,31 @@ bursts. Cost: queued tasks may wait up to that long when idle. Check Neon consol
 2. EXPLAIN ANALYZE on messages, memory search and audit lists with 100k+ rows.
 3. Decide on WORKER_IDLE_MAX_SECONDS (above).
 4. Cold start of about 1 min after sleep: the web app should show a "waking up" state (not checked here).
+
+## EXPLAIN ANALYZE at scale (added)
+Local PG16, 2 tenants (80/20), 150k messages, 150k tasks, 120k memory items, 50k documents, 150k chunks,
+150k audit events (364 MB). Times are server execution time, warm cache, one tenant.
+
+| Query | Before | After |
+| --- | --- | --- |
+| messages of one conversation, desc limit 30 | 0.2 ms (unique index) | same |
+| tasks list (no filter, status, project filters) | 0.1 ms (idx_tasks_tenant_created) | same |
+| documents list | 0.2 ms | same |
+| audit list, with action filter | 0.1 ms | same |
+| audit by resource (task timeline) | 27.6 ms parallel seq scan | 0.06 ms (idx_audit_tenant_resource) |
+| memory search, no filter | 60 ms seq scan + sort | 0.06 ms (idx_memory_live_rank) |
+| memory pinned load / auto-curation | 28 ms seq scan + sort | 0.3 ms (idx_memory_active_updated) |
+| memory search, content LIKE with no match | 60 ms | 76 ms (scans the rank index; inherent to %x% LIKE) |
+| conversation list | 2.2 ms seq scan of 4000 convs | not changed (fine at this size) |
+| documents filename search | 31 ms | not changed |
+| conversation search, messages LIKE | 126 ms parallel seq scan | not changed |
+
+Not fixed, needs a design decision:
+1. services/knowledge.py (retrieval) loads EVERY indexed chunk of the tenant, with embeddings, and every active memory,
+   then scores them in Python. DB side it is 75 ms for 80k chunks, but Python parsing and cosine on 80k vectors costs
+   far more and uses RAM (Render Free has 512 MB). Fix: use the existing pgvector HNSW and tsv indexes (ORDER BY
+   embedding <=> q LIMIT n) and score only candidates. Not a small change.
+2. LIKE '%x%' on messages and memory content cannot use a btree. pg_trgm GIN would fix it, but it needs the
+   extension (check it is allowed on Neon free before relying on it). Linear cost: about 125 ms per 150k messages.
+3. load_pinned (memory_pins.py) has no LIMIT. It is fast now with the index, but returns all active rows.
+4. Tasks list with a rare status can scan far on idx_tasks_tenant_created; fine until tenants have 100k+ tasks.
