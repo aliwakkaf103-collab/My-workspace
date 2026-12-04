@@ -68,7 +68,7 @@ describe("PostHog idle initialization", () => {
     expect(script?.src).toBe("https://us-assets.i.posthog.com/static/array.js");
     expect(script?.async).toBe(true);
     expect(queue?._i).toEqual([
-      ["phc_test", { api_host: "https://us.i.posthog.com", defaults: "2026-08-30" }, "posthog"],
+      ["phc_test", { api_host: "https://us.i.posthog.com", defaults: "2026-08-30", disable_surveys: true }, "posthog"],
     ]);
     // The pre-init event stays in the queue; array.js replays it after loading.
     expect(queue).toContainEqual(["capture", "early_event", { n: 1 }]);
