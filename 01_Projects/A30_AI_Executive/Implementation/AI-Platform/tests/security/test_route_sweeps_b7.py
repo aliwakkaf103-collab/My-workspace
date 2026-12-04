@@ -119,7 +119,9 @@ class TestRouteSweeps(unittest.TestCase):
 
     def test_allowlist_has_no_stale_entries(self):
         existing = set(_routes())
-        self.assertEqual(PUBLIC - existing, set(), "public allowlist entry for a route that no longer exists")
+        # Interactive docs/schema routes are not mounted in production (APP_ENV=production).
+        docs = {("GET", "/api/v1/openapi.json"), ("GET", "/api/v1/docs"), ("GET", "/docs/oauth2-redirect"), ("GET", "/redoc")}
+        self.assertEqual(PUBLIC - existing - docs, set(), "public allowlist entry for a route that no longer exists")
 
     def test_every_non_public_route_rejects_anonymous(self):
         leaks = []
