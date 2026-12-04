@@ -94,3 +94,26 @@ export async function firstVisible(page, locators, timeout = 4000) {
   }
   return null;
 }
+
+// API origin for direct calls. The web app and API are different sites, and the
+// session is a Bearer token in localStorage (not a cookie), so direct calls run
+// inside the page with that token. Override with QA_API_URL.
+export function apiBase() {
+  if (process.env.QA_API_URL) return process.env.QA_API_URL.replace(/\/+$/, "");
+  return BASE.includes("127.0.0.1") || BASE.includes("localhost") ? "http://127.0.0.1:8000/api/v1" : "https://a30-ai-platform-api.onrender.com/api/v1";
+}
+export async function apiCall(page, method, path, body) {
+  // One retry: the free API can drop the first request while waking.
+  for (let attempt = 0; ; attempt++) {
+    try { return await apiCallOnce(page, method, path, body); } catch (e) { if (attempt >= 1) throw e; await page.waitForTimeout(4000); }
+  }
+}
+async function apiCallOnce(page, method, path, body) {
+  return page.evaluate(async ({ url, method, body }) => {
+    const token = localStorage.getItem("a30_access_token") || "";
+    const csrf = localStorage.getItem("a30_csrf_token") || "";
+    const res = await fetch(url, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(csrf ? { "X-CSRF-Token": csrf } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    let data = null; try { data = await res.json(); } catch {}
+    return { status: res.status, data };
+  }, { url: `${apiBase()}${path}`, method, body });
+}
