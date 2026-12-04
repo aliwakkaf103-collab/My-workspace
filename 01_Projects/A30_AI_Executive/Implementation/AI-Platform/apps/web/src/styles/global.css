@@ -2562,3 +2562,6 @@ body:has(.login-card) .pwa-install-banner {
     min-width: 0;
   }
 }
+
+/* Tap target: a label around a small checkbox gives it a 44px hit area without enlarging the box. */
+.hit44 { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }

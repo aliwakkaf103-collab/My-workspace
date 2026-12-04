@@ -6,6 +6,7 @@ import { ApiClientError, apiFetch, ApiList, friendlyError, newIdempotencyKey } f
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, SkeletonList, StateBanner } from "../components/ui";
 import { formatDateTime } from "../i18n/formatTime";
+import { statusLabel } from "../i18n/statusLabel";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { ForecastCard } from "../components/ForecastCard";
@@ -149,7 +150,7 @@ export function MemoryScreen({
         <div key={String(m.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
           <div style={{ flex: "1 1 200px", minWidth: 0, overflowWrap: "anywhere" }}>
             <strong dir="auto">{String(m.subject)}</strong>{" "}
-            <Badge>{MEMORY_CATEGORY_KEYS[String(m.category || m.memory_type)] ? t(MEMORY_CATEGORY_KEYS[String(m.category || m.memory_type)]) : String(m.category || m.memory_type)}</Badge>{" "}
+            {(m.category || m.memory_type) ? <><Badge>{MEMORY_CATEGORY_KEYS[String(m.category || m.memory_type)] ? t(MEMORY_CATEGORY_KEYS[String(m.category || m.memory_type)]) : String(m.category || m.memory_type)}</Badge>{" "}</> : null}
             <Badge>{m.status === "candidate" ? t("memoryPendingApproval") : t("memoryActiveLabel")}</Badge>
             {m.source === "chat-extraction" && <Badge>{t("memoryFromChat")}</Badge>}
             {isPinned(m) && <Badge>{t("memoryPinnedBadge")}</Badge>}
@@ -372,7 +373,7 @@ export function KnowledgeScreen({
         {documents.length === 0 && !loading && <EmptyState message={t("emptyDocuments")} actionLabel={t("chooseFileBtn")} actionDisabled={!projectId} onAction={() => fileInputRef.current?.click()} />}
         {documents.map((d) => (
           <div key={String(d.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
-            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><strong dir="auto">{String(d.filename)}</strong> — <Badge>{DOC_STATUS_KEYS[String(d.status)] ? t(DOC_STATUS_KEYS[String(d.status)]) : String(d.status)} (<bdi dir="ltr">{String(d.progress_pct ?? 0)}%</bdi>)</Badge></span>
+            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><strong dir="auto">{String(d.filename)}</strong> — <Badge>{DOC_STATUS_KEYS[String(d.status)] ? t(DOC_STATUS_KEYS[String(d.status)]) : statusLabel(t, d.status)} (<bdi dir="ltr">{String(d.progress_pct ?? 0)}%</bdi>)</Badge></span>
             <Button variant="danger" aria-label={`${t("delete")}: ${String(d.filename)}`} onClick={() => setDeleteDocId(String(d.id))}>{t("delete")}</Button>
           </div>
         ))}
@@ -452,7 +453,7 @@ export function ToolsAndApprovalsScreen({
         </div>
         {visiblePendingIds.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <label className="hit44" style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <input
                 type="checkbox"
                 checked={selectedVisible.length === visiblePendingIds.length}
@@ -478,15 +479,16 @@ export function ToolsAndApprovalsScreen({
           <div key={String(a.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 10, borderBottom: "1px solid var(--border-subtle)" }}>
             <div>
               {a.status === "pending" && (
-                <input
-                  type="checkbox"
-                  style={{ marginInlineEnd: 8 }}
-                  aria-label={`${t("approvalSelectRow")}: ${String(a.action_type)}`}
-                  checked={selected.includes(String(a.id))}
-                  onChange={(e) => setSelected((cur) => (e.target.checked ? [...cur, String(a.id)] : cur.filter((x) => x !== String(a.id))))}
-                />
+                <label className="hit44" style={{ marginInlineEnd: 8 }}>
+                  <input
+                    type="checkbox"
+                    aria-label={`${t("approvalSelectRow")}: ${String(a.action_type)}`}
+                    checked={selected.includes(String(a.id))}
+                    onChange={(e) => setSelected((cur) => (e.target.checked ? [...cur, String(a.id)] : cur.filter((x) => x !== String(a.id))))}
+                  />
+                </label>
               )}
-              <strong dir="auto">{String(a.action_type)}</strong> <Badge tone="warning">{RISK_KEYS[String(a.risk_level)] ? t(RISK_KEYS[String(a.risk_level)]) : String(a.risk_level)}</Badge> <Badge>{APPROVAL_STATUS_KEYS[String(a.status)] ? t(APPROVAL_STATUS_KEYS[String(a.status)]) : String(a.status)}</Badge>
+              <strong dir="auto">{String(a.action_type)}</strong> <Badge tone="warning">{RISK_KEYS[String(a.risk_level)] ? t(RISK_KEYS[String(a.risk_level)]) : String(a.risk_level)}</Badge> <Badge>{APPROVAL_STATUS_KEYS[String(a.status)] ? t(APPROVAL_STATUS_KEYS[String(a.status)]) : statusLabel(t, a.status)}</Badge>
             </div>
             {a.status === "pending" && (
               <div style={{ display: "flex", gap: 8 }}>
@@ -904,7 +906,7 @@ export function AuditAndAdminScreens({
           {skills.length === 0 && <EmptyState message={t("skillsEmpty")} hint={t("skillsEmptyHint")} />}
           {skills.map((s) => (
             <div key={String(s.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 8 }}>
-              <span dir="auto">{String(s.name)} v{String(s.version)} — <Badge>{SKILL_STATUS_KEYS[String(s.approval_status)] ? t(SKILL_STATUS_KEYS[String(s.approval_status)]) : String(s.approval_status)}</Badge></span>
+              <span dir="auto">{String(s.name)} v{String(s.version)} — <Badge>{SKILL_STATUS_KEYS[String(s.approval_status)] ? t(SKILL_STATUS_KEYS[String(s.approval_status)]) : statusLabel(t, s.approval_status)}</Badge></span>
               <SkillRunHistory skillId={String(s.id)} />
               {s.approval_status !== "approved" && (
                 <Button variant="secondary" onClick={async () => { setActionError(null); try { await apiFetch(`/skills/${s.id}/activate`, { method: "POST" }); await onReload(); } catch (err) { setActionError(friendlyError(err)); } }}>
