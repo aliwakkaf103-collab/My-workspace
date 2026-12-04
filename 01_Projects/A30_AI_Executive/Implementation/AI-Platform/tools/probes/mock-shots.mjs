@@ -5,7 +5,7 @@ import fs from "node:fs";
 const out = process.argv[2] || "/tmp/shots"; const lang = process.argv[3] || "ar"; const idx = (process.argv[4] || "1,3,9,10").split(",").map(Number);
 fs.mkdirSync(out, { recursive: true });
 const LONG = lang === "ar" ? "اجتماع مراجعة الميزانية السنوية مع فريق العمليات" : "Quarterly budget review with the operations team";
-const row = (i) => ({ id: `00000000-0000-4000-8000-${String(1000 + i).padStart(12, "0")}`, name: LONG, title: LONG, subject: LONG, content: LONG, summary: LONG, description: LONG, filename: "report-" + i + ".pdf", status: ["active", "pending", "done"][i % 3], kind: "note", role: "member", key: "PRJ" + i, tags: ["tag"], created_at: "2026-12-03T09:00:00Z", updated_at: "2026-12-04T09:00:00Z" });
+const row = (i) => ({ id: `00000000-0000-4000-8000-${String(1000 + i).padStart(12, "0")}`, name: LONG, title: LONG, subject: LONG, content: LONG, summary: LONG, description: LONG, filename: "report-" + i + ".pdf", status: ["active", "pending", "done"][i % 3], kind: "note", role: "member", key: "PRJ" + i, action_type: ["soc.isolate_host", "task.execute", "deploy.promote"][i % 3], risk_level: ["high", "medium", "low"][i % 3], tags: ["tag"], created_at: "2026-12-03T09:00:00Z", updated_at: "2026-12-04T09:00:00Z" });
 const ME = { user: { id: "00000000-0000-4000-8000-000000000001", email: "mock@example.test", display_name: "Mock", access_tier: "super_admin" }, memberships: [{ tenant_id: "t", role: "owner" }] };
 const env = (data) => ({ status: 200, contentType: "application/json", body: JSON.stringify({ data, meta: {} }) });
 const browser = await launch();
@@ -18,6 +18,7 @@ await ctx.route("**/api/v1/**", (route) => {
   if (p === "/me") return route.fulfill(env(ME));
   if (p.startsWith("/users/me/preferences")) return route.fulfill(env({ pref_lang: lang, pref_theme: null, persona_tone: null }));
   if (route.request().method() !== "GET") return route.fulfill(env({ ok: true }));
+  if (p === "/onboarding") { const steps = [{ key: "chat", done: true }, { key: "memory", done: true }, { key: "document", done: false }, { key: "task", done: false }]; return route.fulfill(env({ steps, done: 2, total: 4, complete: false })); }
   return route.fulfill(env({ items: Array.from({ length: 6 }, (_, i) => row(i)), total: 6, steps: [], findings: [] }));
 });
 const page = await ctx.newPage();
