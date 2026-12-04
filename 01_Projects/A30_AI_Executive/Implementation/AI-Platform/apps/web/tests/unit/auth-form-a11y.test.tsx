@@ -24,7 +24,9 @@ describe("auth form accessibility (W06)", () => {
     const inputs = source.match(/<input /g)?.length ?? 0;
     const described = source.match(/aria-describedby=\{error \? "auth-error" : undefined\}/g)?.length ?? 0;
     expect(inputs).toBe(10);
-    expect(described).toBe(inputs);
+    // The slug input also points at its hint (auth-slug-hint) next to the error.
+    const slugVariant = source.match(/aria-describedby=\{error \? "auth-error auth-slug-hint" : "auth-slug-hint"\}/g)?.length ?? 0;
+    expect(described + slugVariant).toBe(inputs);
     expect(source).toContain('<StateBanner tone="error" message={error} id="auth-error" />');
   });
   it("StateBanner exposes the id on its alert element", () => {
