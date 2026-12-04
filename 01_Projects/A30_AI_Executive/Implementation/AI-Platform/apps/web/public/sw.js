@@ -7,11 +7,13 @@
  *   (/api/v1/auth/*, login, refresh, logout). Other API GETs fall back to
  *   cache only as a last resort and are not written back, so tokens and
  *   tenant data never persist in the Cache Storage of a shared device.
- * - Same-origin static assets (/, /index.html, /assets/*, /icons/*,
- *   /manifest.webmanifest, fonts) are cache-first with a background
- *   revalidate (stale-while-revalidate).
+ * - The HTML document (navigations, /, /index.html) is NETWORK-FIRST: a stale
+ *   document is what kept phones on an old build for several reloads (Ali's
+ *   report, 2026-12-05). The cache is only an offline fallback.
+ * - Hashed static assets (/assets/*, /icons/*, fonts, manifest) stay
+ *   cache-first: their names change with every build, so they cannot go stale.
  */
-const CACHE_VERSION = "a30-shell-v1";
+const CACHE_VERSION = "a30-shell-v2";
 const SHELL_CACHE = `${CACHE_VERSION}:shell`;
 
 const NEVER_CACHE_PATH = /^\/api\//;
@@ -20,7 +22,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png"]))
+      .then((cache) => cache.addAll(["/manifest.webmanifest", "/icons/icon-192.png"]))
       .then(() => self.skipWaiting()),
   );
 });
@@ -34,12 +36,15 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+function isDocument(url, request) {
+  if (url.origin !== self.location.origin) return false;
+  return request.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html";
+}
+
 function isStaticAsset(url) {
   if (url.origin !== self.location.origin) return false;
   if (NEVER_CACHE_PATH.test(url.pathname)) return false;
   return (
-    url.pathname === "/" ||
-    url.pathname === "/index.html" ||
     url.pathname.startsWith("/assets/") ||
     url.pathname.startsWith("/icons/") ||
     url.pathname === "/manifest.webmanifest" ||
@@ -57,11 +62,28 @@ self.addEventListener("fetch", (event) => {
   // failures simply propagate so the app can show its own error state.
   if (NEVER_CACHE_PATH.test(url.pathname)) return;
 
+  // The document itself: network-first, cache only as the offline fallback.
+  // This is the fix for "new deploys do not appear on my phone".
+  if (isDocument(url, request)) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok && response.type === "basic") {
+            const clone = response.clone();
+            caches.open(SHELL_CACHE).then((cache) => cache.put("/index.html", clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match("/index.html").then((cached) => cached || caches.match("/"))),
+    );
+    return;
+  }
+
   if (!isStaticAsset(url)) return;
 
-  // Static shell: cache-first with background revalidate.
+  // Hashed static shell: cache-first with a background revalidate.
   event.respondWith(
-    caches.match(request, { ignoreSearch: url.pathname === "/" }).then((cached) => {
+    caches.match(request).then((cached) => {
       const network = fetch(request)
         .then((response) => {
           if (response.ok && response.type === "basic") {
