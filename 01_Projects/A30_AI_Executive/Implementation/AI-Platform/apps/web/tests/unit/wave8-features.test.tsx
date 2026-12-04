@@ -243,8 +243,13 @@ describe("W33 print and per-screen extras", () => {
   it("shows a print button on audit and memory only", () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
     const { unmount } = wrap(<Wave8Extras screen="audit" projectId="" documents={[]} onReload={vi.fn()} />);
-    fireEvent.click(screen.getByText(T.w8Print));
-    expect(print).toHaveBeenCalledTimes(1);
+    const btn = screen.getByText(T.w8Print).closest("button")!;
+    // Marked "قريبًا / Soon": window.print() is a no-op in the Android WebView, so the
+    // button stays visible but disabled and badged, and never calls print.
+    expect(btn.disabled).toBe(true);
+    fireEvent.click(btn);
+    expect(print).not.toHaveBeenCalled();
+    expect(screen.getByText(T.soonBadge)).toBeTruthy();
     unmount();
     for (const s of ["tasks", "dashboard", "knowledge"] as const) {
       const r = wrap(<Wave8Extras screen={s} projectId="" documents={[]} onReload={vi.fn()} />);

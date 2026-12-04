@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ApiClientError, apiFetch, friendlyError } from "../api/client";
 import { Badge, Button, StateBanner } from "../components/ui";
+import { SoonTag } from "../components/Soon";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import type { Lang } from "../i18n/translations";
@@ -74,7 +75,7 @@ export function RunHistoryList({ runs, lang, templates }: { runs: SkillRun[]; la
   );
 }
 
-export function SkillFoundryPanel() {
+export function SkillFoundryPanel({ soon = false }: { soon?: boolean } = {}) {
   const { lang } = useI18n();
   const c = SKILL_FOUNDRY_COPY[lang];
   const [templates, setTemplates] = useState<SkillTemplate[]>([]);
@@ -128,13 +129,13 @@ export function SkillFoundryPanel() {
 
   return (
     <div style={{ marginTop: 12 }}>
-      <h4 style={{ margin: "8px 0 4px" }}>{c.galleryTitle}</h4>
+      <h4 style={{ margin: "8px 0 4px" }}>{c.galleryTitle} {soon && <SoonTag />}</h4>
       <p className="muted-text" style={{ margin: "0 0 4px" }}>{c.galleryNote}</p>
       <QuotaLine quota={quota} lang={lang} />
       {loadError && <StateBanner tone="error" message={c.loadFailed} />}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "8px 0" }}>
         {templates.map((x) => (
-          <Button key={x.key} variant={x.key === selected ? "primary" : "secondary"} aria-pressed={x.key === selected} title={lang === "ar" ? x.description_ar : x.description_en} onClick={() => { setSelected(x.key); setResult(null); setError(null); }}>
+          <Button key={x.key} variant={x.key === selected ? "primary" : "secondary"} disabled={soon} aria-pressed={x.key === selected} title={lang === "ar" ? x.description_ar : x.description_en} onClick={() => { setSelected(x.key); setResult(null); setError(null); }}>
             {lang === "ar" ? x.name_ar : x.name_en}
           </Button>
         ))}
@@ -149,12 +150,13 @@ export function SkillFoundryPanel() {
             aria-label={c.inputLabel}
             placeholder={lang === "ar" ? tpl.input_hint_ar : tpl.input_hint_en}
             dir="auto"
+            disabled={soon}
             style={{ width: "100%" }}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
           <div style={{ marginTop: 8 }}>
-            <Button onClick={run} disabled={!text.trim() || (quota !== null && quota.remaining <= 0)}>{c.run}</Button>
+            <Button onClick={run} disabled={soon || !text.trim() || (quota !== null && quota.remaining <= 0)}>{c.run}</Button>
           </div>
         </div>
       )}
