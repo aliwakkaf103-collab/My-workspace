@@ -505,7 +505,14 @@ export function ConversationsScreen({
   // Focus the composer when it won't pop the mobile keyboard (fine pointers only).
   function focusComposer() {
     try {
-      if (window.matchMedia("(pointer: fine)").matches) composerRef.current?.focus();
+      if (!window.matchMedia("(pointer: fine)").matches) return;
+      const el = composerRef.current;
+      // Never steal focus from a menu or dialog the user just opened (the account menu, the
+      // notification panel, ...): the late projects/data load re-runs this, and moving focus
+      // closed the open menu. A nav button or <body> focus is still replaced by the composer.
+      const active = document.activeElement;
+      if (active && active.closest('[role="menu"], [role="dialog"], [role="listbox"], [aria-modal="true"]')) return;
+      el?.focus();
     } catch { /* matchMedia unavailable */ }
   }
 
