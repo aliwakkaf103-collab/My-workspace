@@ -913,6 +913,18 @@ export const TRANSLATIONS = {
     tablePrev: "السابق",
     tableNext: "التالي",
     tablePageOf: "صفحة {page} من {pages}",
+    // --- M11 forecast ---
+    forecastTitle: "توقّع المصروف لآخر الشهر",
+    forecastProjected: "المتوقع",
+    forecastOfLimit: "من حدّ شهري",
+    forecastExceeds: "بهالوتيرة رح توصل للحد الشهري",
+    forecastAround: "تقريباً بتاريخ",
+    forecastBasis: "الأساس",
+    forecastDays: "أيام",
+    forecastDaysWithSpend: "أيام فيها صرف",
+    forecastConfLow: "ثقة منخفضة (بيانات قليلة)",
+    forecastConfMedium: "ثقة متوسطة",
+    forecastAdvisory: "تقدير استرشادي ما بيغيّر أي حد.",
   },
   en: {
     appTitle: "A30 AI Executive — Command Center",
@@ -1826,6 +1838,18 @@ export const TRANSLATIONS = {
     tablePrev: "Previous",
     tableNext: "Next",
     tablePageOf: "Page {page} of {pages}",
+    // --- M11 forecast ---
+    forecastTitle: "Month-end spend forecast",
+    forecastProjected: "Projected",
+    forecastOfLimit: "of monthly limit",
+    forecastExceeds: "At this pace you will reach the monthly limit",
+    forecastAround: "around",
+    forecastBasis: "Basis",
+    forecastDays: "days",
+    forecastDaysWithSpend: "days with spend",
+    forecastConfLow: "low confidence (little data)",
+    forecastConfMedium: "medium confidence",
+    forecastAdvisory: "Advisory estimate, changes no limit.",
   },
 } as const;
 
