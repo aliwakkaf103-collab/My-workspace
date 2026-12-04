@@ -1,11 +1,11 @@
 // Android emulator smoke for the A30 debug APK against PROD. Runs ON the CI runner.
 // Drives the app with adb (launch, rotate, background, airplane mode, screenshots)
-// and drives the WebView DOM through the debug-only DevTools socket (puppeteer-core).
+// and drives the WebView DOM through the debug-only DevTools socket (CDP over ws).
 // Credentials: A30_QA_EMAIL / A30_QA_PASSWORD from repo secrets, never printed.
 // Without them the login-dependent steps report SKIP, not PASS.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import puppeteer from "puppeteer-core";
+import WebSocket from "ws";
 
 const OUT = process.env.SMOKE_OUT || "/tmp/smoke";
 const PKG = "com.a30.executive";
@@ -34,40 +34,84 @@ async function step(name, fn) {
 }
 const skip = (name, why) => rec(name, "SKIP", why);
 
-let browser = null, page = null, consoleErrors = [];
+// Minimal CDP client straight to the WebView page target (no Puppeteer target discovery,
+// which can hang on Android WebView). `ws` is installed by the workflow.
+let ws = null, msgId = 0, consoleErrors = [];
+const pending = new Map();
+async function httpJson(path) {
+  const r = await fetch(`http://127.0.0.1:9222${path}`, { signal: AbortSignal.timeout(6000) });
+  return r.json();
+}
+function cdp(method, params = {}, ms = 30000) {
+  return new Promise((resolve, reject) => {
+    const id = ++msgId;
+    const t = setTimeout(() => { pending.delete(id); reject(new Error(`CDP ${method} timed out`)); }, ms);
+    pending.set(id, { resolve: (v) => { clearTimeout(t); resolve(v); }, reject: (e) => { clearTimeout(t); reject(e); } });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+}
 async function connect(timeoutMs = 180000) {
   const end = Date.now() + timeoutMs;
+  let last = "";
   while (Date.now() < end) {
     const socks = adbq("shell", "cat /proc/net/unix").split("\n").map((l) => l.match(/@(webview_devtools_remote_\d+)/)?.[1]).filter(Boolean);
     if (socks.length) {
       adbq("forward", "tcp:9222", `localabstract:${socks[socks.length - 1]}`);
       try {
-        browser = await puppeteer.connect({ browserURL: "http://127.0.0.1:9222", defaultViewport: null });
-        const pages = await browser.pages();
-        page = pages.find((p) => /onrender\.com/.test(p.url())) || pages[0];
-        if (page) {
-          page.on("pageerror", (e) => consoleErrors.push("pageerror " + String(e.message).slice(0, 150)));
+        const list = await httpJson("/json");
+        const pg = list.find((t) => t.type === "page" && /onrender\.com/.test(t.url)) || list.find((t) => t.type === "page");
+        if (pg?.webSocketDebuggerUrl) {
+          try { ws?.close(); } catch (e) { /* ignore */ }
+          ws = new WebSocket(pg.webSocketDebuggerUrl);
+          await new Promise((res, rej) => { ws.on("open", res); ws.on("error", rej); setTimeout(() => rej(new Error("ws open timeout")), 10000); });
+          ws.on("message", (d) => {
+            const m = JSON.parse(String(d));
+            if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result); }
+            else if (m.method === "Runtime.exceptionThrown") consoleErrors.push("pageerror " + String(m.params?.exceptionDetails?.exception?.description || m.params?.exceptionDetails?.text).slice(0, 150));
+          });
+          await cdp("Runtime.enable"); await cdp("Page.enable");
+          console.log("connected to", pg.url.slice(0, 60), "via", socks[socks.length - 1]);
           return;
         }
-      } catch (e) { /* retry */ }
-    }
+        last = `no page target (${list.length} targets)`;
+      } catch (e) { last = String(e.message).slice(0, 80); }
+    } else last = "no webview_devtools socket yet";
     await sleep(2000);
   }
-  throw new Error("WebView DevTools socket not reachable");
+  throw new Error("WebView DevTools not reachable: " + last);
 }
-const waitFor = (fn, arg, ms = 60000) => page.waitForFunction(fn, { timeout: ms }, arg);
-const text = () => page.evaluate(() => document.body.innerText);
+// Evaluate a JS expression string (or function with args) in the page.
+async function ev(expr, ...args) {
+  const src = typeof expr === "function" ? `(${expr.toString()})(...${JSON.stringify(args)})` : expr;
+  const r = await cdp("Runtime.evaluate", { expression: src, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(String(r.exceptionDetails.exception?.description || r.exceptionDetails.text).split("\n")[0].slice(0, 160));
+  return r.result.value;
+}
+async function waitFor(fn, arg, ms = 60000) {
+  const end = Date.now() + ms;
+  let last;
+  while (Date.now() < end) {
+    try { if (await ev(fn, arg)) return; } catch (e) { last = e.message; }
+    await sleep(1000);
+  }
+  throw new Error("waitFor timed out" + (last ? ` (${last})` : ""));
+}
+const text = () => ev(() => document.body.innerText);
+async function reload() { await cdp("Page.reload"); await sleep(3000); }
+async function typeInto(selector, value) {
+  await ev((sel) => { const e = document.querySelector(sel); e.focus(); e.select && e.select(); }, selector);
+  await cdp("Input.insertText", { text: value });
+}
 async function clickByText(re) {
-  const ok = await page.evaluate((src) => {
+  return ev((src) => {
     const r = new RegExp(src, "i");
     const b = [...document.querySelectorAll("button,[role=menuitem],a")].find((x) => r.test((x.innerText || x.getAttribute("aria-label") || "").trim()) && x.offsetParent !== null);
     if (b) { b.click(); return true; }
     return false;
   }, re.source);
-  return ok;
 }
 async function openDrawer() {
-  await page.evaluate(() => {
+  await ev(() => {
     const open = document.querySelector("aside .drawer-head .icon-btn");
     if (open && open.offsetParent !== null) return;
     const burger = document.querySelector("header.topbar button.icon-btn.mobile-only");
@@ -93,22 +137,22 @@ await step("1 launch app, site loads", async () => {
 });
 
 await step("2 login screen Arabic (RTL)", async () => {
-  await page.evaluate(() => localStorage.setItem("ai_pref_lang", "ar"));
-  await page.reload({ waitUntil: "domcontentloaded" });
+  await ev(() => localStorage.setItem("ai_pref_lang", "ar"));
+  await reload();
   await waitFor(() => !!document.querySelector("#auth-email"), null, 90000);
-  const d = await page.evaluate(() => ({ dir: document.documentElement.dir, lang: document.documentElement.lang, t: document.body.innerText }));
+  const d = await ev(() => ({ dir: document.documentElement.dir, lang: document.documentElement.lang, t: document.body.innerText }));
   shot("login-ar");
   if (d.dir !== "rtl" || !/[\u0600-\u06FF]/.test(d.t)) throw new Error(`dir=${d.dir}`);
   return `dir=${d.dir}`;
 });
 await step("3 login screen English (LTR)", async () => {
-  await page.evaluate(() => localStorage.setItem("ai_pref_lang", "en"));
-  await page.reload({ waitUntil: "domcontentloaded" });
+  await ev(() => localStorage.setItem("ai_pref_lang", "en"));
+  await reload();
   await waitFor(() => !!document.querySelector("#auth-email"), null, 90000);
-  const d = await page.evaluate(() => ({ dir: document.documentElement.dir, t: document.body.innerText }));
+  const d = await ev(() => ({ dir: document.documentElement.dir, t: document.body.innerText }));
   shot("login-en");
   if (d.dir !== "ltr" || !/Sign In/i.test(d.t)) throw new Error(`dir=${d.dir}`);
-  const google = await page.evaluate(() => /Google/i.test(document.body.innerText));
+  const google = await ev(() => /Google/i.test(document.body.innerText));
   return google ? "Google button still visible in app (expected hidden)" : "Google button hidden in app";
 });
 
@@ -118,9 +162,9 @@ if (!haveCreds) {
   for (const s of ["4 login with qa account", "5 open the 5 main screens", "6 send one chat message", "8 background and foreground keeps session"]) skip(s, "no A30_QA_EMAIL/A30_QA_PASSWORD secrets in this run");
 } else {
   await step("4 login with qa account", async () => {
-    await page.type("#auth-email", EMAIL);
-    await page.type("#auth-password", PASSWORD);
-    await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /^(sign in|دخول)$/i.test(x.innerText.trim())); b && b.click(); });
+    await typeInto("#auth-email", EMAIL);
+    await typeInto("#auth-password", PASSWORD);
+    await ev(() => { const b = [...document.querySelectorAll("button")].find((x) => /^(sign in|دخول)$/i.test(x.innerText.trim())); b && b.click(); });
     await waitFor(() => !!document.querySelector("[data-testid=user-menu]"), null, 120000);
     loggedIn = true;
     await sleep(2500);
@@ -145,9 +189,9 @@ if (!haveCreds) {
       await clickByText(/new chat|محادثة جديدة/i);
       await sleep(1000);
       const msg = `android smoke ping ${Date.now()}`;
-      await page.waitForSelector("textarea", { timeout: 30000 });
-      await page.type("textarea", msg);
-      await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /^(send|إرسال)$/i.test(x.innerText.trim())); b && b.click(); });
+      await waitFor(() => !!document.querySelector("textarea"), null, 30000);
+      await typeInto("textarea", msg);
+      await ev(() => { const b = [...document.querySelectorAll("button")].find((x) => /^(send|إرسال)$/i.test(x.innerText.trim())); b && b.click(); });
       await waitFor((m) => document.body.innerText.includes(m), msg, 30000);
       const before = (await text()).length;
       await waitFor((n) => document.body.innerText.length > n + 60, before, 90000);
@@ -159,11 +203,11 @@ if (!haveCreds) {
 await step("7 rotate to landscape and back", async () => {
   adb("shell", "settings", "put", "system", "user_rotation", "1");
   await sleep(3000);
-  const land = await page.evaluate(() => ({ w: innerWidth, h: innerHeight, over: document.scrollingElement.scrollWidth > innerWidth + 4 }));
+  const land = await ev(() => ({ w: innerWidth, h: innerHeight, over: document.scrollingElement.scrollWidth > innerWidth + 4 }));
   shot("landscape");
   adb("shell", "settings", "put", "system", "user_rotation", "0");
   await sleep(3000);
-  const port = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+  const port = await ev(() => ({ w: innerWidth, h: innerHeight }));
   shot("portrait-again");
   if (!(land.w > land.h)) throw new Error(`landscape not applied ${land.w}x${land.h}`);
   if (!(port.h > port.w)) throw new Error(`portrait not restored ${port.w}x${port.h}`);
@@ -176,7 +220,6 @@ if (loggedIn) {
     await sleep(8000);
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1");
     await sleep(4000);
-    try { await browser.disconnect(); } catch (e) { /* ignore */ }
     await connect(60000);
     await waitFor(() => !!document.querySelector("[data-testid=user-menu]"), null, 60000);
     shot("after-foreground");
@@ -186,12 +229,12 @@ if (loggedIn) {
 await step("9 offline banner and recovery (airplane mode)", async () => {
   adb("shell", "cmd", "connectivity", "airplane-mode", "enable");
   await sleep(6000);
-  const off = await page.evaluate(() => ({ online: navigator.onLine, t: document.body.innerText }));
+  const off = await ev(() => ({ online: navigator.onLine, t: document.body.innerText }));
   shot("offline");
   const banner = /offline|غير متصل|no connection|لا يوجد اتصال/i.test(off.t);
   adb("shell", "cmd", "connectivity", "airplane-mode", "disable");
   await sleep(10000);
-  const on = await page.evaluate(() => ({ online: navigator.onLine, t: document.body.innerText }));
+  const on = await ev(() => ({ online: navigator.onLine, t: document.body.innerText }));
   shot("back-online");
   if (off.online) throw new Error("navigator.onLine stayed true in airplane mode");
   if (!on.online) throw new Error("navigator.onLine did not recover");
@@ -212,5 +255,5 @@ await step("10 no page errors, no crash in logcat", async () => {
 fs.writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2));
 const failed = results.filter((r) => r.status === "FAIL").length;
 console.log(`SUMMARY pass=${results.filter((r) => r.status === "PASS").length} fail=${failed} skip=${results.filter((r) => r.status === "SKIP").length}`);
-try { await browser?.disconnect(); } catch (e) { /* ignore */ }
+try { ws?.close(); } catch (e) { /* ignore */ }
 process.exit(failed ? 1 : 0);
