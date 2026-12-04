@@ -33,9 +33,9 @@ jobs:
         run: gradle assembleDebug --console=plain
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
-      - name: Install puppeteer-core (DevTools client only, no browser download)
+      - name: Install ws (WebSocket client for DevTools)
         working-directory: ${{ env.ROOT }}/tools/android-smoke
-        run: npm install --no-save --no-audit --no-fund puppeteer-core@23.11.1
+        run: npm install --no-save --no-audit --no-fund ws@8.18.0
       - name: Smoke on emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
