@@ -63,6 +63,54 @@ def compute_forecast(daily: dict[str, float], today: date, monthly_limit_usd: fl
     }
 
 
+OUTLOOK_TOP_N = 6
+
+
+def compute_outlook(rows: list[tuple[str, str, str, float]], today: date) -> dict[str, Any]:
+    """M11 slice 2: per provider/model spend outlook.
+
+    rows are (provider, model, ISO day, actual cost). Same moving average and basis
+    as compute_forecast, applied per group; the top groups by projected month-end
+    spend are listed and the rest are folded into one "other" row so the table stays
+    short. Shares are of the projected total. Read-only and advisory.
+    """
+    groups: dict[str, dict[str, float]] = {}
+    for provider, model, day, cost in rows:
+        key = f"{provider}/{model}"
+        groups.setdefault(key, {})
+        groups[key][day] = groups[key].get(day, 0.0) + float(cost)
+    items = []
+    for key, daily in groups.items():
+        f = compute_forecast(daily, today, 0.0)
+        items.append({
+            "key": key,
+            "month_to_date_usd": f["month_to_date_usd"],
+            "avg_daily_usd": f["avg_daily_usd"],
+            "projected_month_end_usd": f["projected_month_end_usd"],
+            "days_with_spend": f["basis"]["days_with_spend"],
+        })
+    items.sort(key=lambda i: (-i["projected_month_end_usd"], i["key"]))
+    top, rest = items[:OUTLOOK_TOP_N], items[OUTLOOK_TOP_N:]
+    if rest:
+        top.append({
+            "key": "other",
+            "month_to_date_usd": round(sum(i["month_to_date_usd"] for i in rest), 6),
+            "avg_daily_usd": round(sum(i["avg_daily_usd"] for i in rest), 6),
+            "projected_month_end_usd": round(sum(i["projected_month_end_usd"] for i in rest), 6),
+            "days_with_spend": max(i["days_with_spend"] for i in rest),
+            "groups": len(rest),
+        })
+    total = round(sum(i["projected_month_end_usd"] for i in items), 6)
+    for i in top:
+        i["share_pct"] = round(i["projected_month_end_usd"] / total * 100, 1) if total > 0 else 0.0
+    return {
+        "month": today.strftime("%Y-%m"),
+        "projected_total_usd": total,
+        "items": top,
+        "basis": {"method": "moving_average", "window_days": WINDOW_DAYS, "group_by": "provider/model", "groups": len(items), "advisory": True},
+    }
+
+
 def register_cost_forecast(app) -> None:
     @app.get("/api/v1/usage/forecast", summary="Advisory month-end cost forecast", tags=["Usage"])
     def usage_forecast(request: Request, ctx: TenantContext = Depends(require_perm("usage:read"))):
@@ -81,3 +129,16 @@ def register_cost_forecast(app) -> None:
             daily[day] = daily.get(day, 0.0) + float(r["cost_usd"])
         limit = float(budget["monthly_limit_usd"]) if budget else DEFAULT_MONTHLY_LIMIT_USD
         return ok_response(request, compute_forecast(daily, today, limit))
+
+    @app.get("/api/v1/usage/outlook", summary="Advisory per provider/model spend outlook", tags=["Usage"])
+    def usage_outlook(request: Request, ctx: TenantContext = Depends(require_perm("usage:read"))):
+        today = datetime.now(timezone.utc).date()
+        since = date(today.year, today.month, 1)
+        since = min(since, today - timedelta(days=WINDOW_DAYS - 1)).isoformat()
+        with db_session(tenant_id=ctx.tenant_id) as conn:
+            recs = conn.execute(
+                "SELECT provider, model, cost_usd, created_at FROM usage_records WHERE tenant_id = ? AND is_actual = ? AND created_at >= ?",
+                (ctx.tenant_id, True if conn.dialect == "postgresql" else 1, since),
+            ).fetchall()
+        rows = [(str(r["provider"]), str(r["model"]), str(r["created_at"])[:10], float(r["cost_usd"])) for r in recs]
+        return ok_response(request, compute_outlook(rows, today))
