@@ -127,6 +127,7 @@ from app.session_state_api import register_session_state
 from app.member_roles_api import register_member_roles
 from app.body_size_mw import BodySizeLimitMiddleware
 from app.readiness import llm_key_present, worker_heartbeat_age_seconds
+from app.client_ip import client_ip as client_ip_of, user_key as request_user_key
 from app.route_limits import check_route_limit
 from app.rate_limit import (
     api_rate_limiter,
@@ -360,7 +361,7 @@ async def unhandled_error_handler(request: Request, exc: Exception):
 async def rate_limit_and_trace_middleware(request: Request, call_next):
     trace_id = extract_trace_id(request.headers.get("traceparent"))
     metrics.inc("http_requests_total")
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = client_ip_of(request)
 
     if request.url.path in ("/api/v1/auth/session", "/api/v1/auth/register", "/api/v1/auth/password-reset/request", "/api/v1/auth/password-reset/confirm") and request.method == "POST":
         allowed, retry_after = auth_rate_limiter.allow(f"auth:{client_ip}")
@@ -378,7 +379,7 @@ async def rate_limit_and_trace_middleware(request: Request, call_next):
             return resp
 
     if settings.app_env in ("staging", "production"):
-        route_ok, route_retry, route_name = check_route_limit(request.method, request.url.path, client_ip)
+        route_ok, route_retry, route_name = check_route_limit(request.method, request.url.path, client_ip, request_user_key(request))
         if not route_ok:
             metrics.inc("route_rate_limited_total")
             resp = error_response(request, status_code=429, code="RATE_LIMITED", message="Too many requests for this action", details={"route": route_name})
@@ -546,7 +547,7 @@ def _deliver_registration_code(email: str, code: str, code_id: str) -> None:
 @app.post("/api/v1/auth/register/code", status_code=202, summary="Email a verification code for invite registration", tags=["Auth"])
 def request_registration_code(request: Request, background_tasks: BackgroundTasks, body: RegisterCodeRequest):
     email = body.email.strip().lower()
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = client_ip_of(request)
     generic = {"status": "accepted", "message": "If the invite and email are valid, a verification code will be sent."}
     ip_ok, _ = password_reset_request_limiter.allow(f"regip:{client_ip}", limit=10)
     em_ok, _ = password_reset_request_limiter.allow(f"regem:{hash_token(email)}", limit=5)
@@ -794,7 +795,7 @@ def _email_code_in_cooldown(created_at: Any) -> bool:
 @app.post("/api/v1/auth/email-code/request", status_code=202, summary="Request a one-time email sign-in code", tags=["Auth"])
 def request_email_code(request: Request, background_tasks: BackgroundTasks, body: EmailCodeRequest):
     email = body.email.strip().lower()
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = client_ip_of(request)
     generic = {"status": "accepted", "message": "If the address is registered, a sign-in code will be sent."}
 
     ip_allowed, _ = password_reset_request_limiter.allow(f"ip:{client_ip}", limit=10)
@@ -835,7 +836,7 @@ def verify_email_code(request: Request, body: EmailCodeVerifyRequest):
     email = body.email.strip().lower()
     # Same per-IP throttle as password sign-in: the 5-attempts-per-code cap alone
     # lets an attacker retry unlimited times across many target addresses.
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = client_ip_of(request)
     ip_ok, retry_after = auth_rate_limiter.allow(f"auth:{client_ip}")
     if not ip_ok:
         raise ApiError(429, "RATE_LIMITED", f"Too many sign-in attempts. Retry after {retry_after} seconds.")
@@ -1373,7 +1374,7 @@ def request_password_reset(
     body: PasswordResetRequest,
 ):
     email = body.email.strip().lower()
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = client_ip_of(request)
     generic = {"status": "accepted", "message": "If the address is registered, a password reset link will be sent."}
 
     # Keep abuse controls independent of account existence. Email-key throttling is
@@ -1422,7 +1423,7 @@ def confirm_password_reset(request: Request, body: PasswordResetConfirmRequest):
     if body.password != body.password_confirmation:
         raise ApiError(422, "VALIDATION_ERROR", "Password confirmation does not match")
 
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = client_ip_of(request)
     allowed, retry_after = password_reset_confirm_limiter.allow(f"ip:{client_ip}", limit=10)
     if not allowed:
         raise ApiError(429, "RATE_LIMITED", f"Too many reset attempts. Retry after {retry_after} seconds.")

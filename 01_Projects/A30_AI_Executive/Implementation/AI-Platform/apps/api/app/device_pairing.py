@@ -28,6 +28,7 @@ from app.device_command_policy import (
 from app.deps import ApiError, require_perm
 from app.envelope import ok_response
 from app.helpers import is_past, record_audit_event, utc_after, utc_now
+from app.client_ip import client_ip as client_ip_of
 from app.rate_limit import auth_rate_limiter
 from app.security import hash_token
 from domain import TenantContext
@@ -106,7 +107,7 @@ def create_pairing_code(request: Request, device_id: str, ctx: TenantContext = D
 
 @router.post("/api/v1/devices/pair", summary="Exchange a pairing code for a commands-only device token", tags=["Devices"])
 def pair_device(request: Request, body: PairRequest):
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = client_ip_of(request)
     ok, retry_after = auth_rate_limiter.allow(f"devpair:{client_ip}", limit=10)
     if not ok:
         raise ApiError(429, "RATE_LIMITED", f"Too many pairing attempts, retry in {retry_after}s")
