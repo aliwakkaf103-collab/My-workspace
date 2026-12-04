@@ -49,10 +49,16 @@ def match_route_limit(method: str, path: str) -> RouteLimit | None:
     return None
 
 
-def check_route_limit(method: str, path: str, client_ip: str) -> tuple[bool, int, str | None]:
+# Routes that cost real money or storage are limited per signed-in user, so one
+# account cannot dodge by rotating IPs and a shared NAT does not throttle others.
+USER_KEYED = frozenset({"upload_document", "upload_chat_image", "voice_transcribe", "voice_tts", "chat_send"})
+
+
+def check_route_limit(method: str, path: str, client_ip: str, user: str | None = None) -> tuple[bool, int, str | None]:
     """Return (allowed, retry_after_seconds, route_name). Unlisted routes are always allowed."""
     rl = match_route_limit(method, path)
     if rl is None:
         return True, 0, None
-    allowed, retry_after = route_limiter.allow(f"route:{rl.name}:{client_ip}", limit=rl.per_minute)
+    subject = user if (user and rl.name in USER_KEYED) else client_ip
+    allowed, retry_after = route_limiter.allow(f"route:{rl.name}:{subject}", limit=rl.per_minute)
     return allowed, retry_after, rl.name
