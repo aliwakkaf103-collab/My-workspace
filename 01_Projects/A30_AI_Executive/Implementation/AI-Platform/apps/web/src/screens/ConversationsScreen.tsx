@@ -566,6 +566,9 @@ export function ConversationsScreen({
   function focusComposer() {
     try {
       if (!window.matchMedia("(pointer: fine)").matches) return;
+      // Emulators and hybrid devices can report a fine pointer while being touch-first: a focus()
+      // there opens the soft keyboard and shrinks the viewport on entry.
+      if (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0) return;
       const el = composerRef.current;
       // Never steal focus from a menu or dialog the user just opened (the account menu, the
       // notification panel, ...): the late projects/data load re-runs this, and moving focus

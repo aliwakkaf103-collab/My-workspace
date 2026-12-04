@@ -241,7 +241,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
   );
 
   return (
-    <main id="main-content" tabIndex={-1} className="main-content" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+    <main id="main-content" tabIndex={-1} className="main-content" style={{ minHeight: "calc(var(--vh, 1vh) * 100)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
       <SkipLink />
       <div style={{ width: "100%", maxWidth: 440 }}>
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>

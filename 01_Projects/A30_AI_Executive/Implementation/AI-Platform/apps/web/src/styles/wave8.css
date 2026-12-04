@@ -1,5 +1,5 @@
 /* Wave 8 styles. Kept in its own file so global.css (and its last-rule test) stay untouched. */
-.w8-fullpage { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg); color: var(--text); }
+.w8-fullpage { min-height: calc(var(--vh, 1vh) * 100); display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg); color: var(--text); }
 .w8-fullpage-card { max-width: 460px; width: 100%; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: var(--space-lg); text-align: center; }
 .w8-fullpage-title { margin: 0 0 8px; font-size: 22px; }
 .w8-fullpage-body { color: var(--text-secondary); margin: 0 0 12px; }
@@ -10,9 +10,9 @@
 .w8-status-open .w8-status-dot { background: #1a7f37; }
 .w8-status-frozen .w8-status-dot { background: #b45309; }
 .w8-status-down .w8-status-dot { background: #b42318; }
-.w8-palette-backdrop { align-items: flex-start; padding-top: 12vh; }
+.w8-palette-backdrop { align-items: flex-start; padding-top: calc(var(--vh, 1vh) * 12); }
 .w8-palette { max-width: 520px; }
-.w8-palette-list { list-style: none; margin: 8px 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+.w8-palette-list { list-style: none; margin: 8px 0; padding: 0; max-height: calc(var(--vh, 1vh) * 50); overflow-y: auto; }
 .w8-palette-item { padding: 10px 12px; border-radius: 8px; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 .w8-palette-item.is-active { background: var(--bg-elevated); outline: 2px solid var(--accent-primary); }
 .w8-fab { position: fixed; right: 16px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); z-index: 40; border-radius: 999px; min-height: 40px; padding: 4px 12px; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
