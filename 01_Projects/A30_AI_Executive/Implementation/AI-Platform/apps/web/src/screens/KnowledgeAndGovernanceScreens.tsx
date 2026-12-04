@@ -8,6 +8,7 @@ import { Badge, Button, Card, ConfirmDialog, EmptyState, SkeletonList, StateBann
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
+import { ForecastCard } from "../components/ForecastCard";
 import { SkillFoundryPanel } from "./SkillFoundryPanel";
 import { MemoryBulkDecideBar } from "./MemoryBulkDecideBar";
 import { isPinned, setExpiry, setPinned, tomorrowInput } from "./memoryPinExpiry";
@@ -666,6 +667,7 @@ export function BudgetsUsageScreen({
           </label>
           <div style={{ alignSelf: "flex-end" }}><Button type="submit">{t("save")}</Button></div>
         </form>
+        <ForecastCard reloadKey={usage.length} />
         {series && <UsageChart daily={series.daily} monthly={series.monthly} />}
         <div className="table-wrap" hidden={usage.length === 0}>
           <table className="data-table">
