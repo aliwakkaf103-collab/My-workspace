@@ -58,3 +58,4 @@ admin" instead of skipping silently.
 - `w27-bulk-bar.mjs` seeds two low-confidence memory items (they land in the review queue), proves the bulk bar, and deletes them.
 - `memory-crud.mjs`: create, search, delete through the UI. `chat-send.mjs`: sends ONE chat message and expects a reply; do not loop it (it triggers a model call).
 - Render's free static site can take 5 to 15 s on a cold request; a first-page timeout is not a failure of the app, retry once.
+- `a11y-axe.mjs`: axe-core (MPL-2.0, local only, set AXE_PATH) WCAG 2.0/2.1 A and AA sweep over the logged-in screens. 2026-12-04 on b814d162: login EN and AR 0 violations, 11 logged-in screens 0 violations (English UI only; AR logged-in screens not axe-scanned).
