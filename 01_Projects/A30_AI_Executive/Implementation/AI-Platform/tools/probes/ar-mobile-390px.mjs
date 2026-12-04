@@ -17,7 +17,7 @@ const SCREENS = [
   [/tools|الأدوات والموافقات/i, "tools-approvals"],
   [/budgets|الميزانيات/i, "budgets"],
   [/audit|سجل التدقيق/i, "audit"],
-  [/notifications|الإشعارات/i, "notifications"],
+  [/^(notifications|الإشعارات)$/i, "notifications"],
   [/devices|integrations|الأجهزة/i, "admin-devices"],
   [/account|إعدادات الحساب/i, "account"],
   [/preferences|language|اللغة والمظهر/i, "preferences"],
