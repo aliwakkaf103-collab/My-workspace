@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { SESSION_EXPIRED_EVENT } from "./api/sessionExpiry";
 import { bootTimeoutSignal, isAbortError } from "./api/bootTimeout";
 import { BootRetry } from "./components/BootRetry";
+import { WakingHint } from "./components/WakingHint";
 import { apiFetch, ApiList, clearAuthTokens, friendlyError, ApiClientError, clearSessionHint, hasSessionHint } from "./api/client";
 import { StateBanner, Button } from "./components/ui";
 import { ChunkBoundary } from "./components/lazy";
@@ -338,7 +339,10 @@ function DashboardApp() {
   if (checkingSession) {
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p style={{ color: "var(--text-secondary)" }}>{t("loadingSession")}</p>
+        <div style={{ textAlign: "center" }}>
+          <p style={{ color: "var(--text-secondary)" }}>{t("loadingSession")}</p>
+          <WakingHint active />
+        </div>
       </div>
     );
   }

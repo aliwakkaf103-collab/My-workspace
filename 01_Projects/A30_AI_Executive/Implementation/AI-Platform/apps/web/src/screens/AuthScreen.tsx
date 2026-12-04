@@ -1,3 +1,4 @@
+import { WakingHint } from "../components/WakingHint";
 import React, { useEffect, useState } from "react";
 import { beginGoogleNonce, takeGoogleNonce } from "./googleNonce";
 import { SESSION_EXPIRED_COPY } from "../api/sessionExpiry";
@@ -242,6 +243,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
           {sessionExpired && !expiredDismissed && !error && !success && <StateBanner tone="info" message={SESSION_EXPIRED_COPY[lang === "en" ? "en" : "ar"]} id="auth-session-expired" />}
           {error && <StateBanner tone="error" message={error} id="auth-error" />}
           {success && <StateBanner tone="success" message={success} id="auth-success" />}
+          <WakingHint active={loading} />
 
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {mode === "reset" ? (

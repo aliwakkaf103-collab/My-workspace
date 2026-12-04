@@ -1,3 +1,4 @@
+import { WakingHint } from "../components/WakingHint";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { wrapBidi } from "../components/bidi";
 import { isEscapeDismiss, isPlainEnterSubmit } from "../components/keys";
@@ -1318,6 +1319,7 @@ export function ConversationsScreen({
               <span className="typing-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
             </div>
           )}
+          {sending && <WakingHint active delayMs={12000} />}
           {failedSend && (
               <div className="msg msg-mine msg-failed" {...bubbleLongPressProps("local-failed")}>
                 <span className="msg-who">{t("senderYou")} · {t("sendFailed")}</span>
