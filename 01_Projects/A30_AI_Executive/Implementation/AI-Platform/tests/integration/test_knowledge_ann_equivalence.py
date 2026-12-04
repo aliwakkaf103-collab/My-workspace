@@ -4,6 +4,7 @@ import os
 import random
 import sys
 import unittest
+from unittest.mock import patch
 import uuid
 from pathlib import Path
 
@@ -63,8 +64,11 @@ class TestKnowledgeAnnEquivalence(unittest.TestCase):
         from app.db import db_session
 
         old = (k.FULL_SCAN_MAX_ROWS, k.ANN_CANDIDATES)
-        os.environ["DATABASE_URL"] = TEST_PG_URL  # type: ignore[assignment]
-        os.environ["POSTGRES_ENFORCE_APP_ROLE"] = "false"
+        # B7: restore the environment afterwards. This test used to leave the superuser DATABASE_URL and
+        # POSTGRES_ENFORCE_APP_ROLE=false set for the rest of the process, so every later integration test
+        # (test_postgres_new_sql, test_postgres_rls) ran as superuser and RLS appeared to leak.
+        env_patch = patch.dict(os.environ, {"DATABASE_URL": TEST_PG_URL, "POSTGRES_ENFORCE_APP_ROLE": "false"})  # type: ignore[arg-type]
+        env_patch.start()
         try:
             def run(full_max: int):
                 k.FULL_SCAN_MAX_ROWS, k.ANN_CANDIDATES = full_max, 10
@@ -76,6 +80,7 @@ class TestKnowledgeAnnEquivalence(unittest.TestCase):
             self.assertEqual([r["id"] for r in full[:2]], [r["id"] for r in ann[:2]])
             self.assertTrue(any("needle" in r["snippet"] for r in ann))
         finally:
+            env_patch.stop()
             k.FULL_SCAN_MAX_ROWS, k.ANN_CANDIDATES = old
             with psycopg.connect(TEST_PG_URL) as raw:
                 raw.execute("SET session_replication_role = replica")
