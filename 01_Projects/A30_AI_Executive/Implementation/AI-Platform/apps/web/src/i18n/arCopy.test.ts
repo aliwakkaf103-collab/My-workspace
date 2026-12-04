@@ -72,4 +72,34 @@ describe("Arabic copy: consistency pass", () => {
   it("inviteActiveLabel exists in both languages", () => {
     expect(TRANSLATIONS.en.inviteActiveLabel).toBe("Active");
   });
+
+  it("tanwin orthography is standardized on tanwin-then-alef (ًا) in every ar value", () => {
+    for (const [k, v] of Object.entries(TRANSLATIONS.ar)) {
+      expect(v, `key ${k}`).not.toContain("اً");
+    }
+  });
+
+  it("second-pass wording decisions", () => {
+    expect(ar.uploadingFile).toContain("جارٍ رفع");
+    expect(ar.incidentMarkAs).toContain("تعيين كـ");
+    expect(ar.rateLimitHits).toBe("المحاولات");
+    expect(ar.retryLoad).toBe("إعادة المحاولة");
+    expect(ar.voiceRetry).toBe("إعادة المحاولة");
+    expect(ar.docStatusIndexed).toBe("مفهرس");
+    expect(ar.taskTokens).toBe("التوكنات");
+    expect(ar.socActionNotifySoc).toBe("تنبيه فريق الأمن");
+    expect(ar.healthWorker).toBe("منفّذ المهام");
+    expect(ar.healthWorkerAlarm).toContain("منفّذ المهام");
+    expect(ar.navAgents).toBe("الوكلاء");
+    expect(ar.approvalFilterDecided).toBe("المنتهية");
+    expect(ar.statusQueued).toBe("في قائمة الانتظار");
+    expect(ar.docStatusQueued).toBe("في قائمة الانتظار");
+    expect(ar.emailLogRetryQueued).toContain("قائمة الانتظار");
+    // human approval named with the موافقة family in SOC and the skill factory
+    expect(ar.socExecuteApproved).toContain("الموافق عليها");
+    expect(ar.socResponseExecuted).toContain("الموافق عليه");
+    expect(ar.socSubtitle).toContain("الموافق عليها");
+    expect(ar.sfSaved).toContain("موافقة سابقة");
+    expect(ar.sfEditResets).toContain("يُوافَق عليها");
+  });
 });
