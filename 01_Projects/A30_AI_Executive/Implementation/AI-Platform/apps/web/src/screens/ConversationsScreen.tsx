@@ -575,7 +575,7 @@ export function ConversationsScreen({
       if (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0) return;
       const el = composerRef.current;
       // The composer can mount a moment after this runs (slow first render): retry briefly instead of giving up.
-      if (!el) { if (focusTriesRef.current < 40) { focusTriesRef.current += 1; setTimeout(focusComposer, 50); } return; }
+      if (!el) { if (focusTriesRef.current < 40) { focusTriesRef.current += 1; setTimeout(focusComposer, 50); } else { focusTriesRef.current = 0; } return; }
       focusTriesRef.current = 0;
       // Never steal focus from a menu or dialog the user just opened (the account menu, the
       // notification panel, ...): the late projects/data load re-runs this, and moving focus
