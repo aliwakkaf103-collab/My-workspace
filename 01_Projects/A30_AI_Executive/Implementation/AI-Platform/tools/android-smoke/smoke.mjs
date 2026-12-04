@@ -18,6 +18,7 @@ const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", maxBuffer: 64 *
 const adbq = (...a) => { try { return adb(...a); } catch (e) { return ""; } };
 function rec(step, status, note = "") {
   results.push({ step, status, note });
+  try { fs.writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2)); } catch (e) { /* ignore */ }
   console.log(`${status} ${step}${note ? ": " + note : ""}`);
 }
 let shotN = 0;
@@ -25,8 +26,10 @@ function shot(name) {
   const f = `${OUT}/${String(++shotN).padStart(2, "0")}-${name}.png`;
   try { fs.writeFileSync(f, execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 64 * 1024 * 1024 })); } catch (e) { console.log("screencap failed", name); }
 }
+const STEP_LIMIT_MS = 300000;
+const withLimit = (p, ms, name) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`step timed out after ${ms / 1000}s`)), ms))]);
 async function step(name, fn) {
-  try { const note = await fn(); if (note === "SKIP") return; rec(name, "PASS", typeof note === "string" ? note : ""); }
+  try { const note = await withLimit(fn(), STEP_LIMIT_MS, name); if (note === "SKIP") return; rec(name, "PASS", typeof note === "string" ? note : ""); }
   catch (e) { rec(name, "FAIL", String(e.message || e).split("\n")[0].slice(0, 220)); shot("FAIL-" + name.replace(/\W+/g, "-")); }
 }
 const skip = (name, why) => rec(name, "SKIP", why);
