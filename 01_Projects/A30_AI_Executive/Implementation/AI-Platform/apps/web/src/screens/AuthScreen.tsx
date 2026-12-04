@@ -62,6 +62,12 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
   const [success, setSuccess] = useState<string | null>(null);
   const [expiredDismissed, setExpiredDismissed] = useState(false);
 
+  // Body flag for the stylesheet (replaces body:has(.login-card), unsupported before Chrome 105).
+  useEffect(() => {
+    document.body.classList.add("auth-screen");
+    return () => document.body.classList.remove("auth-screen");
+  }, []);
+
   useEffect(() => {
     const gw = window as GoogleWindow;
     const ticket = gw.__A30_GOOGLE_TICKET__;
