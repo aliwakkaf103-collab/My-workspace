@@ -293,7 +293,16 @@ async def request_context_middleware(request: Request, call_next):
 
 @app.exception_handler(ApiError)
 async def api_error_handler(request: Request, exc: ApiError):
-    return error_response(request, status_code=exc.status_code, code=exc.code, message=exc.message, details=exc.details)
+    resp = error_response(request, status_code=exc.status_code, code=exc.code, message=exc.message, details=exc.details)
+    if exc.status_code == 429 and "Retry-After" not in resp.headers:
+        # Several limiters raise ApiError (reset confirm, email-code verify, pairing); clients need the header too.
+        import re as _re
+
+        hinted = exc.details.get("retry_after_seconds") if isinstance(exc.details, dict) else None
+        found = _re.search(r"(\d+)\s*(?:s\b|seconds)", exc.message)
+        secs = int(hinted) if isinstance(hinted, (int, float)) and hinted > 0 else (int(found.group(1)) if found else 60)
+        resp.headers["Retry-After"] = str(max(1, secs))
+    return resp
 
 
 @app.exception_handler(RequestValidationError)
