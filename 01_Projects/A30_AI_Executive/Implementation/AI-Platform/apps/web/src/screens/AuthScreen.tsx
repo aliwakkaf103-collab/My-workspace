@@ -238,7 +238,9 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
             <LangToggleLabel current={lang === "ar" ? "ar" : "en"} />
           </Button>
         </div>
-        <Card className="login-card" title={mode === "login" ? t("authLoginTitle") : mode === "register" ? t("authRegisterTitle") : t("authResetTitle")}>
+        <Card className="login-card">
+          {/* The page's only h1 (the shared Card title would be an h3). Same look as Card's title row. */}
+          <h1 style={{ margin: "0 0 12px", fontSize: 16 }}>{mode === "login" ? t("authLoginTitle") : mode === "register" ? t("authRegisterTitle") : t("authResetTitle")}</h1>
           {sessionExpired && !expiredDismissed && !error && !success && <StateBanner tone="info" message={SESSION_EXPIRED_COPY[lang === "en" ? "en" : "ar"]} id="auth-session-expired" />}
           {error && <StateBanner tone="error" message={error} id="auth-error" />}
           {success && <StateBanner tone="success" message={success} id="auth-success" />}
