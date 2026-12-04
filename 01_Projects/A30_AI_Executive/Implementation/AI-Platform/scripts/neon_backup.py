@@ -2,6 +2,7 @@
 """Encrypted pg_dump of the live Neon database (read-only on the database).
 
 Usage: neon_backup.py --key-file NEON_API_KEY_FILE --pass-file PASSPHRASE_FILE --out DIR [--pg-bin DIR]
+       [--report-url https://API/api/v1/ops/backup-report --report-token-file FILE]   (optional, see docs/BACKUP_STATUS.md)
 
 Reads the Neon API key and the passphrase from files (never from argv or env, never printed),
 asks the Neon API for the owner connection URI, runs pg_dump -Fc and writes
@@ -35,13 +36,27 @@ def neon(key: str, path: str) -> dict:
     return json.load(urllib.request.urlopen(req, timeout=60))
 
 
+def report(url: str, token_file: str, payload: dict) -> None:
+    """Optional: tell the app how the backup went. Never raises and never changes the exit code."""
+    try:
+        token = open(token_file).read().strip()
+        req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST",
+                                     headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=30).read()
+    except Exception as exc:  # noqa: BLE001
+        print("backup report not delivered:", type(exc).__name__, file=sys.stderr)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--key-file", required=True)
     ap.add_argument("--pass-file", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--pg-bin", default="")
+    ap.add_argument("--report-url", default="")
+    ap.add_argument("--report-token-file", default="")
     a = ap.parse_args()
+    reporting = bool(a.report_url and a.report_token_file)
     key = open(a.key_file).read().strip()
     env = dict(os.environ)
     if a.pg_bin:
@@ -58,6 +73,8 @@ def main() -> int:
     r = subprocess.run(["pg_dump", "-Fc", "--no-owner", "--no-acl", "-f", raw, uri], capture_output=True, text=True, env=env, timeout=600)
     if r.returncode != 0:
         print("pg_dump failed:", r.stderr.replace(uri, "<uri>")[-400:], file=sys.stderr)
+        if reporting:
+            report(a.report_url, a.report_token_file, {"ok": False})
         return 1
     lst = subprocess.run(["pg_restore", "-l", raw], capture_output=True, text=True, env=env).stdout
     tables = sum(1 for l in lst.splitlines() if " TABLE DATA " in l)
@@ -66,6 +83,8 @@ def main() -> int:
     sha = hashlib.sha256(open(enc, "rb").read()).hexdigest()
     os.remove(raw)
     print(json.dumps({"file": enc, "bytes": os.path.getsize(enc), "table_data_entries": tables, "sha256": sha}))
+    if reporting:
+        report(a.report_url, a.report_token_file, {"ok": True, "bytes": os.path.getsize(enc), "table_data_entries": tables, "sha256": sha})
     return 0
 
 
