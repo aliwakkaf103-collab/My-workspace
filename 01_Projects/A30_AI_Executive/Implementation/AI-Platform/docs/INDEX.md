@@ -12,25 +12,29 @@ For a new AI or person. Read in this order, then jump by need.
 |---|---|
 | Know what is live-tested vs not | `AI_STATE.md`, `docs/MATRIX_wave34.md` |
 | Know what is left to finish | `docs/OPEN_ITEMS.md`, `docs/FINISH_LINE.md` (11 yes/no checks) |
+| Verify v1 is complete | `docs/V1_ACCEPTANCE.md` (every v1 feature, exact live check, status) |
+| See what comes after v1 | `docs/POST_V1_PLAN.md` (ordered milestones, libraries, risks, effort ranges) |
 | See the plan for waves 5 to 8 | `docs/ops_plan.md` (100 ops, S/W/P ids, specs) |
 | Run, test, deploy, probe | `docs/RUNBOOK_QUICKSTART.md`, then `docs/OPERATOR_RUNBOOK.md` (Arabic, daily operation) |
 | Deploy to a fresh host | `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` (Docker/self-host path; the live site runs on Render free) |
 | Back up or restore the database | `docs/DISASTER_RECOVERY.md`, `scripts/neon_backup.py` |
+| Operate the live site (health, logs, rollback, key rotation, restore) | `docs/OPERATIONS_RUNBOOK.md` |
 | Understand the architecture | `01_Projects/A30_AI_Executive/ARCHITECTURE.md` (canonical), `MASTER_ARCHITECTURE.md` (25 engines), `docs/images/A30_Project_Map.png` (one-page picture, dated 2026-12-03) |
 | Understand security | `01_Projects/A30_AI_Executive/SECURITY.md`, `docs/SECURITY_SOC_ARCHITECTURE.md`, `docs/SANDBOX_AND_OAUTH.md` |
 | Know the API | `docs/API_REFERENCE.md`, `docs/API_ENDPOINTS.generated.md`, `openapi.yaml` |
 | Know why something was decided | `AI_DECISIONS.md` (U-001.. user decisions, ADR-025.. engineering) |
 | Know product scope | `01_Projects/A30_AI_Executive/REQUIREMENTS.md`, `ROADMAP.md`, `TRACEABILITY.md` |
 | Review Arabic strings | `docs/AR_REVIEW.md` |
-| Work on Android | `apps/android/`, finish-line items 1 to 3 |
+| Work on Android | `apps/android/`, finish-line items 1 to 3, `docs/ANDROID_PHONE_TEST.md` (first-run phone checklist) |
 | Product analytics / browser tests | `docs/POSTHOG_INTEGRATION.md`, `docs/BROWSER_AUTOMATION.md` |
 
 ## Code layout (`Implementation/AI-Platform/`)
 - `apps/api` FastAPI `/api/v1`; `apps/worker` task runner and outbox; `apps/web` React + TypeScript, Arabic RTL; `apps/android` WebView app (v2.1.0); `apps/skill_runner`.
-- `packages/` domain, contracts, policies, providers. `migrations/` Alembic (head on main 4cc4b379: 0033_memory_pin, down_revision 0032_invite_tier). `infra/` containers and monitoring. `scripts/` gate, smoke, backup, deploy helpers. `render.yaml` Render config.
+- `packages/` domain, contracts, policies, providers. `migrations/` Alembic (current head: 0036_contacts_rls). `infra/` containers and monitoring. `scripts/` gate, smoke, backup, deploy helpers. `render.yaml` Render config.
 
 ## Trust order when documents disagree
 Ali's chat words > `AI_STATE.md` > `AI_DECISIONS.md` > everything else. Older docs (P9.x reports, parts of the human docs) were written with aspiration and may describe plans as fact. The archived history is in `07_Archive/A30_AI_Executive/` and is not current state.
 
 ## Housekeeping rules
 Facts go in `AI_STATE.md` with date and method. Decisions go in `AI_DECISIONS.md`. Open work goes in `OPEN_ITEMS.md`. Do not add dated checkpoints to README or this index. Never commit secrets.
+| [RENDER_HEADERS_STEP.md](RENDER_HEADERS_STEP.md) | Optional: paste four security headers in the Render dashboard |

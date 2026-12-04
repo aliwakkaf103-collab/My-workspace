@@ -14,7 +14,7 @@ Honest checklist (live = probed on the deployed build with a qa account or real 
 - Web and API are different origins (both under onrender.com): the API cookies are not sent from the page, the session is the Bearer tokens in localStorage. "Cookie-only auto-login" does not exist in a browser on this deployment.
 - NOT STARTED: S08 owner-only role-change route; ADR-0002 backfill (safe to defer); AI_READ_FIRST merge-policy wording (needs Ali's decision); pages.dev retirement (no Cloudflare credentials, Ali has the manual steps).
 
-Last refresh: 2026-12-03 ~22:45 (owner local time (UTC+3)). Every line says how it was checked. "Live" means checked on the deployed build. "Local" means unit or build tests only. The two are never added together.
+Last refresh: 2026-12-03 ~22:45 (owner local time). Every line says how it was checked. "Live" means checked on the deployed build. "Local" means unit or build tests only. The two are never added together.
 Numbers below were re-checked by the lead at 2026-12-03 ~23:10 +03 against the deployed commit 4cc4b379, the local gate and live probes.
 
 ## Counts (honest)
@@ -30,7 +30,7 @@ Numbers below were re-checked by the lead at 2026-12-03 ~23:10 +03 against the d
 - Production database is Neon (project A30 AI Executive, db a30_ai_platform_migrated). The Render database is an old copy, suspended 2026-12-24, deleted about 2027-01-07.
 - Tenant isolation (RLS) probed live with two disposable accounts: zero overlap, cross-tenant reads return 404.
 - Stale or unknown conversation id returns 404 (malformed id 400), no 500s (live 2026-12-03 22:02).
-- Encrypted Neon dump on Drive (private). Restore proven 2026-12-03 on a throwaway Neon branch: 50 of 50 tables, 47 identical row counts, 3 differ only by rows written after the dump. Branch deleted.
+- Encrypted Neon dump on the owner's cloud drive (private). Restore proven 2026-12-03 on a throwaway Neon branch: 50 of 50 tables, 47 identical row counts, 3 differ only by rows written after the dump. Branch deleted.
 - Worker idle backoff and readyz DB-ping cache are deployed (env 300/300). Backoff is unit-tested only.
 
 ## Failing or not verified (read this before trusting any "done")
@@ -60,7 +60,7 @@ Eleven finish-line items, each with a yes/no check: Implementation/AI-Platform/d
 
 ## Where things live
 
-- Repo: github.com/aliwakkaf103-collab/My-workspace (private). Code root: 01_Projects/A30_AI_Executive/Implementation/AI-Platform. Doc index: Implementation/AI-Platform/docs/INDEX.md.
+- Repo: github.com/aliwakkaf103-collab/My-workspace (public since 2026-12-04 by owner decision). Code root: 01_Projects/A30_AI_Executive/Implementation/AI-Platform. Doc index: Implementation/AI-Platform/docs/INDEX.md.
 - Render free: static site, Docker API service (API + in-container worker), old Postgres. Auto-deploy from main.
 - Roles used in the work so far: one lead agent (only merger to main), builder agents on branches, verify agents that live-probe. Ali's chat messages override every document.
 - Guardrails: free tier only, A30_LOCKDOWN stays false, no model tasks or TTS bursts in prod, no cleanup of existing data, no merge to main without Ali's OK, never claim untested success.

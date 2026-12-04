@@ -2,7 +2,7 @@
 
 ## Scope
 
-This repository is intended to remain private. This policy covers accidental disclosure, exposed credentials, unauthorized access, and security issues affecting the workspace or its contents.
+This repository was made public by owner decision on 2026-12-04. This policy covers accidental disclosure, exposed credentials, unauthorized access, and security issues affecting the workspace or its contents.
 
 ## Protecting the repository
 

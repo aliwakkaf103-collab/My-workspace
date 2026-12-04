@@ -13,8 +13,9 @@ def test_relative_time_plural_keys_in_both_locales():
 
 def test_relative_time_uses_plural_forms_and_western_digits():
     core = (WEB / "screens" / "CoreScreens.tsx").read_text(encoding="utf-8")
+    digits = (WEB / "screens" / "digits.ts").read_text(encoding="utf-8")
     assert "localizeDigits" in core
-    assert "Western digits" in core
+    assert "Western digits" in digits
     assert '"agoMinutesFew"' in core and '"agoMinutesMany"' in core
     assert '"agoHoursFew"' in core and '"agoHoursMany"' in core
     # Old abbreviated forms are gone.

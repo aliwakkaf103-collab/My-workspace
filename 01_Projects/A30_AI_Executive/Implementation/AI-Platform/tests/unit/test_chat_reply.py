@@ -91,6 +91,8 @@ class TestChatReply(unittest.TestCase):
         self.assertEqual(senders, ["user", "agent"])
 
     def test_reply_failure_still_accepts_user_message(self) -> None:
+        # A provider failure (missing key, model down) must not leave a silent
+        # thread: the send is accepted and a bilingual fallback bubble appears.
         import app.main as main_module
 
         c = self.client
@@ -102,9 +104,10 @@ class TestChatReply(unittest.TestCase):
         finally:
             main_module._generate_chat_reply = original
         self.assertEqual(posted.status_code, 202, posted.text)
-        self.assertEqual(posted.json()["data"]["reply_status"], "unavailable")
+        self.assertEqual(posted.json()["data"]["reply_status"], "failed")
         msgs = c.get(f"/api/v1/conversations/{conv_id}/messages", headers=self.headers).json()["data"]["items"]
-        self.assertEqual([m["sender_type"] for m in msgs], ["user"])
+        self.assertEqual([m["sender_type"] for m in msgs], ["user", "agent"])
+        self.assertEqual(msgs[-1]["content"], main_module.CHAT_REPLY_FALLBACK_TEXT)
 
 
 if __name__ == "__main__":

@@ -19,11 +19,14 @@ import sys
 import urllib.request
 from datetime import datetime, timezone
 
-ORG = "org-mute-pond-00980472"
-PROJECT = "proud-frog-96448138"
-BRANCH = "br-proud-flower-bb58us5p"  # main
-DATABASE = "a30_ai_platform_migrated"
-ROLE = "a30_app"
+# This repository is public: Neon identifiers are not committed. Supply them via
+# environment variables NEON_PROJECT and NEON_BRANCH (required); NEON_DATABASE and
+# NEON_ROLE are optional with the defaults below.
+def _env(name: str, default: str = "") -> str:
+    value = os.environ.get(name, default).strip()
+    if not value:
+        raise SystemExit(f"set {name} in the environment (not committed; repo is public)")
+    return value
 
 
 def neon(key: str, path: str) -> dict:
@@ -43,7 +46,11 @@ def main() -> int:
     env = dict(os.environ)
     if a.pg_bin:
         env["PATH"] = a.pg_bin + os.pathsep + env["PATH"]
-    uri = neon(key, f"/projects/{PROJECT}/connection_uri?branch_id={BRANCH}&database_name={DATABASE}&role_name={ROLE}")["uri"]
+    project = _env("NEON_PROJECT")
+    branch = _env("NEON_BRANCH")
+    database = _env("NEON_DATABASE", "a30_ai_platform_migrated")
+    role = _env("NEON_ROLE", "a30_app")
+    uri = neon(key, f"/projects/{project}/connection_uri?branch_id={branch}&database_name={database}&role_name={role}")["uri"]
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%MZ")
     os.makedirs(a.out, exist_ok=True)
     raw = os.path.join(a.out, f"a30-neon-{stamp}.dump")

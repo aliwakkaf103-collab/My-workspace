@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[2] / "apps/web/src"
@@ -8,7 +9,12 @@ def test_rare_screens_are_lazy_and_wrapped():
     for name in ("SubscriberPanels", "SocSecurityScreen", "AdminSecurityPanels"):
         assert f"const {name} = React.lazy(" in a
     assert 'import { SocSecurityScreen }' not in a and 'import { SubscriberPanels }' not in a
-    assert a.count("<ChunkBoundary") == 2 and a.count("<React.Suspense") == 2
+    # The heavy screens load on demand too (perf-lazy-heavy-screens): 2 rare-screen
+    # boundaries plus one shared boundary around the screen switch.
+    for name in ("ConversationsScreen", "DashboardScreen", "MemoryScreen", "KnowledgeScreen", "AuditAndAdminScreens"):
+        assert f"const {name} = React.lazy(" in a
+    assert not re.search(r'^import .* from "\./screens/(ConversationsScreen|CoreScreens|KnowledgeAndGovernanceScreens)"', a, re.M)
+    assert a.count("<ChunkBoundary") == 3 and a.count("<React.Suspense") == 3
     tr = (SRC / "i18n/translations.ts").read_text()
     assert tr.count("chunkLoadFailed:") == 2
 
