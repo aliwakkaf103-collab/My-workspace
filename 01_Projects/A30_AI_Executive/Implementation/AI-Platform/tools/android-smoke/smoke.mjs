@@ -207,6 +207,19 @@ if (!haveCreds) {
       if (!m.h || m.h < 0.7 * m.vh) throw new Error(`drawer height ${m.h} of ${m.vh}px (expected >= 70%)`);
       return `drawer ${m.h}/${m.vh}px`;
     });
+    await step("5c command palette renders with real height (Ctrl+K, no touch entry point exists)", async () => {
+      await openDrawer();
+      await clickByText(/^(dashboard|لوحة المعلومات)$/i);
+      await sleep(2500);
+      await ev(() => { (document.activeElement || document.body).blur && (document.activeElement || document.body).blur(); window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true })); });
+      await waitFor(() => !!document.querySelector(".w8-palette"), null, 10000);
+      await sleep(500);
+      const m = await ev(() => { const card = document.querySelector(".w8-palette").getBoundingClientRect(); const list = document.querySelector(".w8-palette-list").getBoundingClientRect(); return { vh: innerHeight, cardTop: Math.round(card.top), cardH: Math.round(card.height), listH: Math.round(list.height), rows: document.querySelectorAll(".w8-palette-list li").length }; });
+      shot("palette");
+      await ev(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true })));
+      if (m.listH < 100 || m.rows < 3 || m.cardTop + m.cardH > m.vh) throw new Error(`palette list ${m.listH}px high, ${m.rows} rows, card ${m.cardTop}+${m.cardH} in ${m.vh}px`);
+      return `palette list ${m.listH}px, ${m.rows} rows`;
+    });
     await step("6 send one chat message", async () => {
       await openDrawer();
       if (!(await clickByText(/^(conversations|المحادثات)$/i))) throw new Error("no conversations nav | visible: " + (await visibleButtons()).join(" / "));
