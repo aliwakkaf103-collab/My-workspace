@@ -19,6 +19,7 @@ import type { TranslationKey } from "../i18n/translations";
 import { readDraft, writeDraft, removeDraft, attachDraftFlush, DRAFT_AUTOSAVE_MS } from "../drafts";
 import { AttachButton } from "../attachments/AttachButton";
 import { AttachmentChips } from "../attachments/AttachmentChips";
+import { IconSearch } from "../components/icons";
 import { MessageAttachments } from "../attachments/MessageAttachments";
 import { scrollBehavior } from "../motion";
 import { FromChatDraft, setPendingDraft } from "../foundry/pendingDraft";
@@ -1314,7 +1315,7 @@ export function ConversationsScreen({
                       });
                     }}
                   >
-                    🔍
+                    <IconSearch width={18} height={18} />
                   </button>
                 )}
                 {selectedId && (

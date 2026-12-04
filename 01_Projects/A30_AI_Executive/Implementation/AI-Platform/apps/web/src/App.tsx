@@ -455,7 +455,7 @@ function DashboardApp() {
           {updateReady && <StateBanner tone="info" message={t("swUpdateReady")} onRetry={() => window.location.reload()} retryLabel={t("swUpdateReload")} />}
           {qaMode() && <StateBanner tone="info" message={t("qaPreviewBanner").replace("{mode}", String(qaMode()))} />}
           {error && <StateBanner tone="error" message={error} onRetry={() => { manualReloadRef.current = true; void loadAll(); }} retryLabel={t("retry")} />}
-          {loading && <StateBanner tone="info" message={t("loadingData")} />}
+          {loading && !immersive && <StateBanner tone="info" message={t("loadingData")} />}
 
           <PageHeader
             title={screen === "dashboard" ? `${t(greetingKey)}${firstName ? (lang === "ar" ? "، " : ", ") + firstName : ""}` : t(screenTitleKey[screen])}
