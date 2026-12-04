@@ -74,7 +74,10 @@ class TestSpecificConversationOpensThatConversation(unittest.TestCase):
 
     def test_sidebar_recent_chats_call_open_chat_with_the_chat_id(self) -> None:
         self.assertIn("recentChats={recentChats} onOpenChat={openChat}", APP)
-        self.assertIn("onClick={() => onOpenChat(chat.id)}", CHROME)
+        # Ali (2026-12-05): the drawer keeps one "last open chat" row, not the full list.
+        self.assertIn("onClick={() => onOpenChat(recentChats[0].id)}", CHROME)
+        # ... plus "show more", which opens the full history screen.
+        self.assertIn('onClick={() => onSelect("history")}', CHROME)
 
     def test_screen_opens_requested_conversation_and_rows_open_their_own_id(self) -> None:
         self.assertRegex(SCREEN, r"if \(openRequest\) void openConversation\(openRequest\.id\)")

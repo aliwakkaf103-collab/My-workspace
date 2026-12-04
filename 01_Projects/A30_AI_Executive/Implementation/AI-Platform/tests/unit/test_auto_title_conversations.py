@@ -84,13 +84,21 @@ class TestMaybeAutotitle(unittest.TestCase):
         self.assertEqual(got, "خطة التسويق")
         self.assertEqual(conn.title(), "خطة التسويق")
 
-    def test_greeting_only_conversation_waits_for_ten_messages(self) -> None:
+    def test_greeting_only_conversation_waits_for_five_messages(self) -> None:
         conn = _Conn("محادثة جديدة", messages=2)
         called = []
         self.assertIsNone(maybe_autotitle(conn, "t1", CID, lambda m: called.append(1) or "تحية"))
         self.assertEqual(called, [])
         self.assertEqual(conn.title(), "محادثة جديدة")
-        conn.add(8)
+        conn.add(3)
+        self.assertEqual(maybe_autotitle(conn, "t1", CID, lambda m: "خطة السفر"), "خطة السفر")
+
+    def test_four_messages_stay_untitled_five_trigger_the_title(self) -> None:
+        conn = _Conn("محادثة جديدة", messages=4)
+        called = []
+        self.assertIsNone(maybe_autotitle(conn, "t1", CID, lambda m: called.append(1) or "عنوان"))
+        self.assertEqual(called, [])
+        conn.add(1)
         self.assertEqual(maybe_autotitle(conn, "t1", CID, lambda m: "خطة السفر"), "خطة السفر")
 
     def test_title_prompt_uses_first_ten_messages(self) -> None:
@@ -224,15 +232,15 @@ class TestAutoTitleApi(unittest.TestCase):
             self.assertEqual(last.status_code, 202, last.text)
         return last
 
-    def test_create_without_title_uses_default_and_title_comes_after_ten_messages(self) -> None:
+    def test_create_without_title_uses_default_and_title_comes_after_five_messages(self) -> None:
         conv = self._create()
         self.assertEqual(conv["title"], "محادثة جديدة")
         calls = []
-        # 4 exchanges = 8 messages: still the neutral placeholder, no model call
-        self._fill(conv["id"], 4, lambda _p: calls.append(1) or "تحية")
+        # 2 exchanges = 4 messages: still the neutral placeholder, no model call
+        self._fill(conv["id"], 2, lambda _p: calls.append(1) or "تحية")
         self.assertEqual(calls, [])
         self.assertEqual(self._titles()[conv["id"]], "محادثة جديدة")
-        posted = self._send(conv["id"], "ساعدني بخطة السفر لإسطنبول", lambda _p: "رحلة إسطنبول")  # 10 messages
+        posted = self._send(conv["id"], "ساعدني بخطة السفر لإسطنبول", lambda _p: "رحلة إسطنبول")  # 6 messages
         self.assertEqual(posted.status_code, 202, posted.text)
         self.assertEqual(posted.json()["data"]["conversation_title"], "رحلة إسطنبول")
         self.assertEqual(self._titles()[conv["id"]], "رحلة إسطنبول")

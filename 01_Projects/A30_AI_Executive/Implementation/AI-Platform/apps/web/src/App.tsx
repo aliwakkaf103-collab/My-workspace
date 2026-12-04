@@ -421,9 +421,11 @@ function DashboardApp() {
     setScreen("conversations");
     setDrawerOpen(false);
   };
+  // The drawer shows only the single most recent conversation ("last open chat");
+  // the rest is reachable via "show more" -> history screen.
   const recentChats = activeConversations
     .filter((c) => String(c.last_message || "").length > 0)
-    .slice(0, 6)
+    .slice(0, 1)
     .map((c) => ({ id: String(c.id), title: String(c.title || "").trim() || t("newChat") }));
 
   const hour = new Date().getHours();

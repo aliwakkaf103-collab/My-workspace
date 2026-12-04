@@ -1295,9 +1295,11 @@ export function ConversationsScreen({
             </div>
           )}
           <div className="conv-header">
-            <button type="button" className="conv-back" onClick={() => { saveDraft(); setView("list"); }}>
+            {/* Ali (2026-12-05): the title itself is the back control - no separate
+                "back" word; the chevron gives the affordance. */}
+            <button type="button" className="conv-back" onClick={() => { saveDraft(); setView("list"); }} aria-label={t("back")}>
               <IconCaret className="conv-back-icon" />
-              <span>{t("back")}</span>
+              <span className="conv-title" dir="auto">{currentTitle}</span>
             </button>
             {renameTarget && renameTarget.id === selectedId ? (
               <form onSubmit={guardedSubmit("conv:submitRename:1", submitRename)} className="conv-rename-form">
@@ -1307,7 +1309,6 @@ export function ConversationsScreen({
               </form>
             ) : (
               <>
-                <h2 className="conv-title" dir="auto">{currentTitle}</h2>
                 {selectedId && onNewChatRequest && (
                   <button type="button" className="icon-btn conv-new-btn" aria-label={t("newChat")} title={t("newChat")} onClick={onNewChatRequest}>
                     +

@@ -965,11 +965,13 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex: 1;
+  min-width: 0;
   min-height: 36px;
   padding: 0 10px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: transparent;
   color: var(--text);
   font-family: inherit;
   font-size: 13px;

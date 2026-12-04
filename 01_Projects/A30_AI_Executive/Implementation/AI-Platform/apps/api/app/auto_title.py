@@ -1,7 +1,7 @@
 """AI auto-titles for conversations.
 
 A short title (max 3 words, same language as the conversation) is generated with one cheap model
-call once the conversation has about 10 messages (a greeting-only opening gives a useless title).
+call once the conversation has about 5 messages (a greeting-only opening gives a useless title).
 Rules:
   * before FIRST_TITLE_AT messages the default title stays (neutral placeholder);
   * the first title is only set while the title is still the default or empty, and it is tried again
@@ -24,7 +24,7 @@ from typing import Any, Callable
 DEFAULT_TITLES: tuple[str, ...] = ("", "محادثة جديدة", "New conversation", "New Conversation")
 MAX_WORDS = 3
 MAX_CHARS = 40
-FIRST_TITLE_AT = 10
+FIRST_TITLE_AT = 5
 RETRY_UNTIL = 16
 REFRESH_EVERY = 20
 CONTEXT_MESSAGES = 10
