@@ -17,6 +17,15 @@ TEST_PG_URL = os.getenv("TEST_POSTGRES_URL")
 
 @unittest.skipUnless(TEST_PG_URL, "TEST_POSTGRES_URL not set; skipping live PostgreSQL RLS integration test")
 class TestPostgresRLSIsolation(unittest.TestCase):
+    def setUp(self) -> None:
+        # CI sets APP_ENV=production, which turns lockdown and the registration code on by default.
+        # These tests register throwaway tenants, so turn both off for the duration of each test.
+        from unittest.mock import patch
+
+        patcher = patch.dict(os.environ, {"A30_LOCKDOWN": "false", "A30_REQUIRE_REGISTRATION_CODE": "false"})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_ai_app_user_and_force_rls_block_cross_tenant_reads_and_writes(self) -> None:
         import psycopg
         from psycopg.rows import dict_row
