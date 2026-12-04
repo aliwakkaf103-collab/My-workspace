@@ -7,7 +7,8 @@ Nothing here counts as passed until it is seen on the real phone (finish-line it
 > ملخص عربي: نزّل ملف الـ APK من آخر تشغيل ناجح لسير عمل "A30 Android build" في تبويب
 > Actions، ثبّته على الهاتف مع السماح المؤقت بالتثبيت من مصادر غير معروفة، ثم جرّب بالترتيب:
 > تسجيل الدخول، الواجهة العربية من اليمين لليسار، إرسال رسالة، شريط عدم الاتصال، وبقاء
-> الجلسة بعد إغلاق التطبيق. سجّل أي عطل بالرقم والخطوة مع لقطة شاشة.
+> الجلسة بعد إغلاق التطبيق، ثم تفضيلات الإشعارات وساعات الهدوء ولوحة الفائدة وبطاقة توقّع
+> المصروف في صفحة الميزانيات (الفحوصات 7 إلى 12). سجّل أي عطل بالرقم والخطوة مع لقطة شاشة.
 
 ## 1. Download the APK from CI
 
@@ -41,6 +42,12 @@ Nothing here counts as passed until it is seen on the real phone (finish-line it
 | 4 | Send a message | Open a conversation, send a short message | The message sends and a reply arrives (the free API sleeps when idle; the first reply can take up to a minute) |
 | 5 | Offline banner | Turn on airplane mode, watch the screen, then turn it off | While offline a banner appears ("ما في اتصال بالإنترنت. رح تتحدّث البيانات أول ما يرجع الاتصال."); it disappears and data refreshes when the connection returns |
 | 6 | Session persistence | Sign in, kill the app from the recents view, reopen it | The app opens straight into the signed-in screens without asking for the password again |
+| 7 | Notification preferences | Open **الإشعارات** (Notifications), read the preferences list | Five checkboxes, all labels readable and right-aligned: اكتمال المهام، تنبيهات اتصال Gmail، تنبيهات المهام العالقة، تنبيهات تعطل الموقع، تنبيهات النسخ الاحتياطي |
+| 8 | A preference sticks | Untick **تنبيهات تعطل الموقع**, close and reopen the app, open Notifications again | It is still unticked. Tick it back afterwards |
+| 9 | Quiet hours | In the same panel, under **ساعات الهدوء**, tick **فعّل ساعات الهدوء**, set a from and to time, save | The message "انحفظت ساعات الهدوء." appears and the times are still there after reopening. Untick it again at the end |
+| 10 | Relevance panel | Scroll down to **كم الإشعارات مفيدة** | Either the empty line "ما في إشعارات كافية للقياس لسا." or one row per type with a percentage and counts. Nothing is cut off at the screen edge, and it is advice only (nothing gets muted) |
+| 11 | Forecast card | Open **الميزانيات والتكلفة** (Budgets & Usage) | The card **توقّع المصروف لآخر الشهر** shows the projected month-end amount against the monthly limit, a basis line, and the line "تقدير استرشادي ما بيغيّر أي حد." Amounts are left-to-right numbers inside the Arabic text. If the card is simply missing, note it: it hides itself when the forecast cannot load |
+| 12 | Monitors are off | Use the app normally for the test; do not expect any stuck-task, site-down or backup alert | No such alert arrives. The monitors only run when the operator turns on the worker flag `A30_MONITORS_ENABLED`, which is off for v1. Only the preference toggles from checks 7-8 exist |
 
 ## 4. Where to note failures
 
