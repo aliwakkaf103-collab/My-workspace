@@ -286,6 +286,22 @@ html:not(.no-transitions) .nav-item {
   gap: 2px;
   margin-bottom: 6px;
 }
+.nav-caret {
+  margin-inline-start: auto;
+  transform: rotate(90deg);
+  flex-shrink: 0;
+}
+.nav-caret-open {
+  transform: rotate(-90deg);
+}
+.nav-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-sub .nav-item {
+  padding-inline-start: 26px;
+}
 
 .nav-group-label {
   font-size: 11px;

@@ -422,11 +422,12 @@ function DashboardApp() {
     setDrawerOpen(false);
   };
   // The drawer shows only the single most recent conversation ("last open chat");
-  // the rest is reachable via "show more" -> history screen.
+  // the rest unfolds inline under "show more" (allChats).
   const recentChats = activeConversations
     .filter((c) => String(c.last_message || "").length > 0)
     .slice(0, 1)
     .map((c) => ({ id: String(c.id), title: String(c.title || "").trim() || t("newChat") }));
+  const allChats = activeConversations.map((c) => ({ id: String(c.id), title: String(c.title || "").trim() || t("newChat") }));
 
   const hour = new Date().getHours();
   const greetingKey = hour >= 5 && hour < 12 ? "greetingMorning" : hour >= 12 && hour < 18 ? "greetingAfternoon" : "greetingEvening"; // 00:00-04:59 counts as evening/night
@@ -465,7 +466,7 @@ function DashboardApp() {
       />
 
       <div className="workspace-body">
-        <SidebarNav screen={screen} onSelect={selectScreen} open={drawerOpen} onClose={() => setDrawerOpen(false)} recentChats={recentChats} onOpenChat={openChat} onNewChat={startNewChat} />
+        <SidebarNav screen={screen} onSelect={selectScreen} open={drawerOpen} onClose={() => setDrawerOpen(false)} recentChats={recentChats} allChats={allChats} onOpenChat={openChat} onNewChat={startNewChat} />
 
         <main className="main-content" id="main-content" tabIndex={-1}>
           {!online && <StateBanner tone="error" message={t("offlineBanner")} />}

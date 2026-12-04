@@ -287,6 +287,7 @@ export function SidebarNav({
   open,
   onClose,
   recentChats = [],
+  allChats = [],
   onOpenChat,
   onNewChat,
 }: {
@@ -295,11 +296,16 @@ export function SidebarNav({
   open: boolean;
   onClose: () => void;
   recentChats?: RecentChat[];
+  allChats?: RecentChat[];
   onOpenChat?: (id: string) => void;
   onNewChat?: () => void;
 }) {
   const { t } = useI18n();
   const asideRef = React.useRef<HTMLElement>(null);
+  // Ali (2026-12-05): the chat rows nest under "سجل المحادثات" (expand/collapse),
+  // and "show more" unfolds the full conversation list inline, no page navigation.
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   // Mobile drawer: focus moves in, Tab wraps, focus returns to the menu button on close.
   useFocusTrap(open, () => asideRef.current, onClose, ".drawer-head .icon-btn");
   // The fixed PWA install banner sits above the drawer and would cover its last items
@@ -329,6 +335,46 @@ export function SidebarNav({
       <span>{t(item.labelKey)}</span>
     </button>
   );
+  // "سجل المحادثات" is a disclosure parent: tap expands/collapses the chat rows under it.
+  const renderHistory = (item: NavItem, onOpenChat: (id: string) => void, onNewChat: () => void) => (
+    <div key={item.id} className="nav-history-group">
+      <button
+        type="button"
+        className={`nav-item nav-history-toggle ${screen === item.id ? "active" : ""}`}
+        aria-expanded={historyOpen}
+        onClick={() => setHistoryOpen((v) => !v)}
+      >
+        {item.icon}
+        <span>{t(item.labelKey)}</span>
+        <I.IconCaret width={14} height={14} className={`nav-caret ${historyOpen ? "nav-caret-open" : ""}`} />
+      </button>
+      {historyOpen && (
+        <div className="nav-sub" data-testid="recent-chats">
+          <button type="button" className="nav-item nav-new-chat" onClick={onNewChat}>
+            <span aria-hidden="true">+</span>
+            <span>{t("newChat")}</span>
+          </button>
+          {recentChats[0] && (
+            <button type="button" className="nav-item nav-recent" onClick={() => onOpenChat(recentChats[0].id)}>
+              <I.IconChat width={16} height={16} />
+              <span>{t("lastOpenChat")}</span>
+            </button>
+          )}
+          <button type="button" className="nav-item nav-recent" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+            <I.IconAudit width={16} height={16} />
+            <span>{t("showMore")}</span>
+          </button>
+          {showAll &&
+            allChats.map((chat) => (
+              <button key={chat.id} type="button" className="nav-item nav-recent nav-all-chat" onClick={() => onOpenChat(chat.id)}>
+                <I.IconChat width={16} height={16} />
+                <span dir="auto">{chat.title}</span>
+              </button>
+            ))}
+        </div>
+      )}
+    </div>
+  );
   return (
     <>
       {open && <div className="drawer-backdrop" data-testid="drawer-backdrop" onClick={onClose} />}
@@ -348,31 +394,9 @@ export function SidebarNav({
         {NAV_GROUPS.map((group) => (
           <div key={group.labelKey} className="nav-group">
             <div className="nav-group-label">{t(group.labelKey)}</div>
-            {group.items.map(renderItem)}
+            {group.items.map((item) => (item.id === "history" && onOpenChat && onNewChat ? renderHistory(item, onOpenChat, onNewChat) : renderItem(item)))}
           </div>
         ))}
-        {onOpenChat && onNewChat && (
-          <div className="nav-group" data-testid="recent-chats">
-            <div className="nav-group-label">{t("recentChats")}</div>
-            <button type="button" className="nav-item nav-new-chat" onClick={onNewChat}>
-              <span aria-hidden="true">+</span>
-              <span>{t("newChat")}</span>
-            </button>
-            {/* Ali (2026-12-05): the long recent list is noise on the phone drawer.
-                Keep exactly three rows: new chat, the last open chat, and "show more"
-                which opens the full history screen so every conversation stays reachable. */}
-            {recentChats[0] && (
-              <button type="button" className="nav-item nav-recent" onClick={() => onOpenChat(recentChats[0].id)}>
-                <I.IconChat width={16} height={16} />
-                <span>{t("lastOpenChat")}</span>
-              </button>
-            )}
-            <button type="button" className="nav-item nav-recent" onClick={() => onSelect("history")}>
-              <I.IconAudit width={16} height={16} />
-              <span>{t("showMore")}</span>
-            </button>
-          </div>
-        )}
         <div className="nav-pinned">{PINNED_NAV.map(renderItem)}</div>
       </aside>
     </>
