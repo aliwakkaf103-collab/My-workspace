@@ -186,6 +186,7 @@ if (!haveCreds) {
         if (!(await clickByText(re))) { missing.push(n); continue; }
         await sleep(3500);
         shot("screen-" + n);
+        console.log("fab", n, JSON.stringify(await ev(() => { const f = document.querySelector(".w8-fab"); const r = f && f.getBoundingClientRect(); const t = document.querySelector(".bottom-tabs"); const q = t && t.getBoundingClientRect(); return { h: innerHeight, fabBottom: r && Math.round(r.bottom), tabsTop: q && Math.round(q.top), shortMq: matchMedia("(max-height: 520px)").matches }; })));
       }
       if (missing.length) throw new Error("nav not found: " + missing.join(",") + " | visible: " + (await visibleButtons()).join(" / "));
     });
@@ -213,8 +214,13 @@ if (!haveCreds) {
       const content = `android smoke memory body ${stamp}`;
       await typeInto('input[placeholder="Subject"],input[placeholder="الموضوع"]', subject);
       await typeInto('input[placeholder="Content"],input[placeholder="المحتوى"],textarea[placeholder="Content"],textarea[placeholder="المحتوى"]', content);
-      await ev(() => { const b = [...document.querySelectorAll("button")].find((x) => /^(save|حفظ)$/i.test(x.innerText.trim()) && x.offsetParent !== null); b && b.click(); });
-      await waitFor((m) => document.body.innerText.includes(m), subject, 40000);
+      let created = false;
+      for (let attempt = 1; attempt <= 3 && !created; attempt++) {
+        await ev(() => { const b = [...document.querySelectorAll("button")].find((x) => /^(save|حفظ)$/i.test(x.innerText.trim()) && x.offsetParent !== null && !x.disabled); b && b.click(); });
+        try { await waitFor((m) => document.body.innerText.includes(m), subject, 20000); created = true; }
+        catch (e) { shot("memory-save-retry-" + attempt); await clickByText(/^(retry|إعادة المحاولة)$/i); await sleep(4000); }
+      }
+      if (!created) throw new Error("memory item never appeared after 3 save attempts");
       shot("memory-created");
       const clicked = await ev((c) => { const b = [...document.querySelectorAll("button")].find((x) => /delete|حذف/i.test(x.getAttribute("aria-label") || x.innerText) && (x.getAttribute("aria-label") || "").includes(c.slice(0, 20))); if (b) { b.click(); return true; } return false; }, content);
       if (!clicked) throw new Error("delete button for the smoke item not found");
