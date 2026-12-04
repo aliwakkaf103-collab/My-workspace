@@ -235,8 +235,11 @@ if (!haveCreds) {
       await openDrawer();
       if (!(await clickByText(/^(conversations|المحادثات)$/i))) throw new Error("no conversations nav | visible: " + (await visibleButtons()).join(" / "));
       await sleep(2500);
+      const nc = await ev(() => { const r = /new chat|محادثة جديدة/i; const b = [...document.querySelectorAll("button,[role=menuitem],a")].find((x) => r.test((x.innerText || x.getAttribute("aria-label") || "").trim()) && x.offsetParent !== null); return b ? { cls: b.className, txt: (b.innerText || b.getAttribute("aria-label") || "").trim().slice(0, 40), inDrawer: !!b.closest("aside,nav,.drawer,.sidebar") } : null; });
+      console.log("newchat-target", JSON.stringify(nc));
       await clickByText(/new chat|محادثة جديدة/i);
       await sleep(1000);
+      console.log("after-newchat textarea", await ev(() => !!document.querySelector("textarea")), (await visibleButtons()).slice(0, 14).join(" / "));
       const msg = `android smoke ping ${Date.now()}`;
       await waitFor(() => !!document.querySelector("textarea"), null, 30000);
       const before = (await text()).length;
