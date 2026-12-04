@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { TASK_FILTER_ALL, filterTasksByStatus, presentStatuses, readTaskStatusFilter, writeTaskStatusFilter } from "./taskFilter";
 import { statusLabel } from "../i18n/statusLabel";
 import { auditActionLabel } from "../i18n/auditLabels";
-import { apiFetch, ApiList, friendlyError } from "../api/client";
+import { apiFetch, ApiList, friendlyError, newIdempotencyKey } from "../api/client";
 import { isEscapeDismiss } from "../components/keys";
 import { whenVisible } from "../components/polling";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
@@ -50,7 +50,7 @@ export function ProjectsScreen({
     try {
       const created = await apiFetch<{ id: string }>("/projects", {
         method: "POST",
-        headers: { "Idempotency-Key": crypto.randomUUID() },
+        headers: { "Idempotency-Key": newIdempotencyKey() },
         body: JSON.stringify({ key: normalizedKey, name: name.trim(), description: description.trim() }),
       });
       setName("");
@@ -563,7 +563,7 @@ export function TasksScreen({
     try {
       await apiFetch("/tasks", {
         method: "POST",
-        headers: { "Idempotency-Key": crypto.randomUUID() },
+        headers: { "Idempotency-Key": newIdempotencyKey() },
         body: JSON.stringify({ project_id: projectId, title: manualTitle.trim(), task_type: manualType, priority: manualPriority, input: manualInput }),
       });
       setManualTitle("");
