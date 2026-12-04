@@ -926,6 +926,25 @@ def run_supervisor_scan_safely(enabled: bool | None = None) -> int | None:
         if isinstance(exc, (KeyboardInterrupt, SystemExit)):
             raise
         log_event("worker.supervisor_scan_failed", error_type=type(exc).__name__)
+
+MONITORS_ENABLED = os.getenv("A30_MONITORS_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
+MONITORS_INTERVAL_SECONDS = float(os.getenv("A30_MONITORS_INTERVAL_SECONDS", "900"))
+
+
+def run_monitors_safely(enabled: bool | None = None) -> dict | None:
+    """M8: stuck-task and site-down watchers. Off unless A30_MONITORS_ENABLED is set. Never raises."""
+    if not (MONITORS_ENABLED if enabled is None else enabled):
+        return None
+    try:
+        from app.services.monitors import run_monitors
+
+        stats = run_monitors()
+        log_event("worker.monitors", **{k: int(v) for k, v in stats.items()})
+        return stats
+    except BaseException as exc:  # noqa: BLE001 - must never take down the loop
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        log_event("worker.monitors_failed", error_type=type(exc).__name__)
         return None
 
 
@@ -961,6 +980,7 @@ def run_forever() -> None:
     last_retention_sweep = 0.0
     last_budget_warn = 0.0
     last_supervisor_scan = 0.0
+    last_monitors = 0.0
     while True:
         had_work = False
         if time.monotonic() - last_gmail_maintenance >= GMAIL_MAINTENANCE_INTERVAL_SECONDS or last_gmail_maintenance == 0.0:
@@ -975,6 +995,9 @@ def run_forever() -> None:
         if SUPERVISOR_SCAN_ENABLED and (last_supervisor_scan == 0.0 or time.monotonic() - last_supervisor_scan >= SUPERVISOR_SCAN_INTERVAL_SECONDS):
             last_supervisor_scan = time.monotonic()
             run_supervisor_scan_safely()
+        if MONITORS_ENABLED and (last_monitors == 0.0 or time.monotonic() - last_monitors >= MONITORS_INTERVAL_SECONDS):
+            last_monitors = time.monotonic()
+            run_monitors_safely()
         stamp = getattr(q, "record_worker_heartbeat", None)  # tolerate stub queues
         if callable(stamp):
             stamp()
