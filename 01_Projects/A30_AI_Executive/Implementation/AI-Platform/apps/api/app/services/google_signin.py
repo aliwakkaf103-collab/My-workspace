@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -38,22 +39,51 @@ def _sign(payload: str, secret: str) -> str:
     return hmac.new(secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
 
 
-def issue_state(secret: str) -> str:
+_CN_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def is_valid_challenge(cn: str | None) -> bool:
+    """A browser challenge is the lowercase hex sha256 of a secret nonce the web app keeps."""
+    return bool(cn) and bool(_CN_RE.match(cn or ""))
+
+
+def challenge_for(nonce: str) -> str:
+    return hashlib.sha256(nonce.encode()).hexdigest()
+
+
+def nonce_matches(nonce: str | None, cn: str | None) -> bool:
+    if not nonce or not is_valid_challenge(cn):
+        return False
+    return hmac.compare_digest(challenge_for(nonce), cn or "")
+
+
+def issue_state(secret: str, cn: str | None = None) -> str:
+    """Signed state that carries the browser challenge (cn) so the sign-in can only be finished by the browser that started it."""
     nonce = uuid4().hex
     exp = str(int(time.time()) + STATE_TTL_SECONDS)
-    payload = f"{nonce}.{exp}"
+    payload = f"{nonce}.{exp}.{cn or '-'}"
     return f"{payload}.{_sign(payload, secret)}"
 
 
-def verify_state(state: str, secret: str) -> bool:
+def parse_state(state: str, secret: str) -> str | None:
+    """Return the challenge inside a valid, unexpired state, or None. '-' means the state carries none."""
     try:
-        nonce, exp, sig = state.split(".")
+        nonce, exp, cn, sig = state.split(".")
     except ValueError:
-        return False
-    payload = f"{nonce}.{exp}"
+        return None
+    payload = f"{nonce}.{exp}.{cn}"
     if not hmac.compare_digest(_sign(payload, secret), sig):
-        return False
-    return int(exp) >= int(time.time())
+        return None
+    try:
+        if int(exp) < int(time.time()):
+            return None
+    except ValueError:
+        return None
+    return cn
+
+
+def verify_state(state: str, secret: str) -> bool:
+    return parse_state(state, secret) is not None
 
 
 def build_authorization_url(*, client_id: str, redirect_uri: str, state: str) -> str:
