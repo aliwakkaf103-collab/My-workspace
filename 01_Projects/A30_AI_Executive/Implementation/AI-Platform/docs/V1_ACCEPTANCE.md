@@ -50,7 +50,7 @@ or explicitly accepted by Ali as out of scope.** Rules:
 | B16 | Bulk-select bar (W27) + dismissal cards (P28) + admin cards (W30) | Select items in a list, bulk bar appears and acts | Agent | Not yet (no selectable items found in the UI for qa28; W30 needs an admin qa account) |
 | B17 | Service-worker update notice (W18) | Deploy twice; the old tab offers the update | Agent | Not yet (needs two deploys to observe) |
 | B18 | Voice: one single TTS call | One text-to-speech call returns HTTP 200 with audio (no burst) | Agent | Not yet (Google quota 429; finish-line item 10) |
-| B19 | Print + web quality | Print a page; Lighthouse re-run after the PostHog deferral | Agent | Proven live 2026-12-04: print proven (`0188d09d`); Lighthouse 12.8.2 re-run 2026-12-04 ~03:18 against the live URL, mobile: performance 79, accessibility 100, best-practices 100, SEO 100 |
+| B19 | Print + web quality | Print a page; Lighthouse re-run after the PostHog deferral | Agent | Proven live 2026-12-04: print proven (`0188d09d`); Lighthouse 12.8.2 re-run 2026-12-04 ~03:18 against the live URL, mobile: performance 79, accessibility 100, best-practices 100, SEO 100 (B2 setup). Same-day run on a different machine (npm lighthouse, mobile profile, login page, 3 runs): performance 0.65-0.69, LCP about 5 s, TBT 490-620 ms. Numbers are not comparable across setups; compare only within one setup. |
 | B20 | Per-route rate limits (S21) | Trigger the 20/min route rule | Agent | Not provable live: stricter login limiters fire first (documented finding; AI_STATE.md) |
 
 ## C. Android app (Ali's phone)
