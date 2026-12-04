@@ -5,10 +5,10 @@ const browser = await launch();
 const { context } = await newContext(browser);
 const page = await login(context);
 
-if (!(await gotoScreen(page, /my space|مساحة|الأجهزة|devices/i))) { skip("subscriber screen nav button not found"); await shot(page, "no-nav"); await browser.close(); done(); }
+if (!(await gotoScreen(page, /my space|مساحة|الأجهزة|devices/i))) { skip("NOT testable without admin: subscriber screen nav button not found"); await shot(page, "no-nav"); await browser.close(); done(); }
 
 const table = await firstVisible(page, [page.locator("table")], 6000);
-if (!table) { skip("no table on the subscriber screen (needs a QA tenant with the subscriber panel populated)"); await shot(page, "no-table"); await browser.close(); done(); }
+if (!table) { skip("NOT testable without admin: no table on the subscriber screen (needs a QA tenant with the subscriber panel populated)"); await shot(page, "no-table"); await browser.close(); done(); }
 const rowCount = await table.locator("tbody tr").count();
 if (rowCount < 2) { skip(`subscriber table has ${rowCount} row(s); seed >=2 agents/members in the QA tenant to test sort+pager`); await shot(page, "one-row"); await browser.close(); done(); }
 

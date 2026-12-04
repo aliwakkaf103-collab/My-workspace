@@ -1,0 +1,82 @@
+# Operations runbook (owner)
+
+Short, owner-facing procedures for the live deployment. This repository is public, so this
+file names no hostnames, service names, project IDs, or schedule details. The private values
+live in the owner's password manager and in the hosting dashboard, not in this repo.
+
+- Live platform: one API service, one static web app, one Postgres database, one Redis
+  instance, all on the hosting provider's free plan.
+- Daily operation in Arabic: `docs/OPERATOR_RUNBOOK.md`. Backup/restore detail:
+  `docs/DISASTER_RECOVERY.md`. Fresh-host deploy: `docs/PRODUCTION_DEPLOYMENT_GUIDE.md`.
+
+## 1. Check health
+
+1. Open the API's readiness endpoint: `https://<api-host>/api/v1/readyz`. Expect HTTP 200
+   with a ready status. `/api/v1/livez` answers "process is up"; readyz checks the database
+   and dependencies. The free plan sleeps when idle, so the first request can take up to a
+   minute; retry once before treating it as down.
+2. Unauthenticated smoke check, from the `AI-Platform` folder:
+   `python scripts/postdeploy_smoke.py`
+3. Owner-session snapshot: sign in, then check `GET /api/v1/admin/health`.
+4. External monitor: the uptime-monitor GitHub workflow runs daily against the live API;
+   check its latest run under the repo's Actions tab.
+
+## 2. Read logs on the hosting provider
+
+1. Open the provider dashboard and select the API service.
+2. Open its Logs view. The API and the background worker run in the same service (the
+   worker is a supervised subprocess that the entrypoint restarts on exit), so both log
+   streams appear together.
+3. Normal: HTTP access lines and periodic worker activity. Worry when you see repeated
+   5xx responses, repeated worker restart lines, or database connection errors in bursts.
+4. Logs are transient on the free plan. For anything you need to keep, copy the lines out
+   while they are visible.
+
+## 3. Roll back to a previous deploy
+
+1. Provider dashboard -> the API service -> its deploy/events list.
+2. Find the last known-good deploy (each entry names the commit it built).
+3. Use the provider's "redeploy this deploy" action on it. The static web app has its own
+   deploy list; roll it back the same way if the bad change was web-side.
+4. Verify with section 1.
+5. Database caution: a rollback does not undo migrations the bad deploy already applied.
+   If the bad deploy ran a migration, do not roll back blindly - fix forward, or restore
+   from backup (section 5) and then redeploy the good build.
+6. Alternative: `git revert` the offending commit on a branch and merge it; the provider
+   redeploys on push to main. Prefer this when the previous deploy is too old.
+
+## 4. Rotate a key
+
+Secrets are set as environment variables on the API service in the provider dashboard
+(values with `sync: false` in `render.yaml` are dashboard-only). Workflow secrets live in
+the repo's GitHub Secrets. After changing any value, trigger a redeploy/restart of the
+service so it picks the value up.
+
+| Secret | Where it is set | Rotate when | Effect of rotating |
+|---|---|---|---|
+| `GEMINI_API_KEY` | provider env | suspected leak, or provider asks | model calls fail until the new key is valid; nothing else |
+| `APP_SECRET_KEY` | provider env | suspected leak | all existing sessions are invalidated; everyone signs in again |
+| `OAUTH_TOKEN_ENCRYPTION_KEY` | provider env | suspected leak | stored OAuth tokens become unreadable; affected Google accounts must be re-linked |
+| `SMTP_PASSWORD` (and SMTP user/host if changing provider) | provider env | suspected leak or provider rotation | outbound email (invites, reset links, digest) fails until updated |
+| Database credentials / connection URLs (`A30_NEON_MIGRATION_URL`, `MIGRATION_DATABASE_URL`, `DB_*`) | provider env | suspected leak or provider rotation | API and migrations cannot reach the database until updated; rotate at the database provider first, then update here |
+| Google OAuth client ID/secret | provider env | suspected leak or Google console rotation | Google sign-in fails until updated |
+| Workflow secrets (`A30_PROD_DATABASE_URL`, `A30_BACKUP_PASSPHRASE`, `A30_DIGEST_TO`, SMTP secrets) | GitHub Secrets | suspected leak | the digest/backup workflows fail until updated; a rotated backup passphrase does not affect old dumps - keep the old passphrase to decrypt them |
+
+Never paste a secret into a file, issue, or log line. If one is ever committed or logged,
+treat it as compromised: rotate it first, then clean up (see the root `SECURITY.md`).
+
+## 5. Restore from backup
+
+Full detail and the decrypt command are in `docs/DISASTER_RECOVERY.md`. Summary:
+
+1. Take the newest encrypted dump from the owner's cloud drive (a new one is produced
+   weekly by the scheduled backup task running `scripts/neon_backup.py`; that task now
+   reads its Neon identifiers from the `NEON_PROJECT` / `NEON_BRANCH` environment
+   variables).
+2. Decrypt it locally with the documented openssl command and the backup passphrase.
+3. Restore into a throwaway branch at the database provider and compare table and row
+   counts against live.
+4. Only if the counts look right, repoint the API's database environment variables at the
+   restored branch and redeploy. Delete the throwaway branch when done.
+5. A restore was proven end-to-end on 2026-12-03; the exact counts are in
+   `DISASTER_RECOVERY.md`.

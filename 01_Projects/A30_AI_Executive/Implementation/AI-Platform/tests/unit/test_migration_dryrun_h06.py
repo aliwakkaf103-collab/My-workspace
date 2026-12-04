@@ -45,6 +45,20 @@ class TestMigrationCheck(unittest.TestCase):
         out = mod.check([_m("0001_a.py", "a", None), _m("0002_b.py", "b", "a"), _m("0003_c.py", "c", "a")])
         self.assertTrue(any("1 head" in p for p in out))
 
+    def test_docstring_revision_mismatch_detected(self):
+        bad = [_m("0001_a.py", "a", None), {**_m("0002_b.py", "b", "a"), "doc_rev": "0009_wrong", "doc_down": "a"}]
+        out = "\n".join(mod.check(bad))
+        self.assertIn("docstring Revision ID", out)
+
+    def test_docstring_revises_mismatch_detected(self):
+        bad = [_m("0001_a.py", "a", None), {**_m("0002_b.py", "b", "a"), "doc_rev": "b", "doc_down": "0001_other"}]
+        out = "\n".join(mod.check(bad))
+        self.assertIn("docstring Revises", out)
+
+    def test_docstring_match_is_clean(self):
+        good = [{**_m("0001_a.py", "a", None), "doc_rev": "a"}, {**_m("0002_b.py", "b", "a"), "doc_rev": "b", "doc_down": "a"}]
+        self.assertEqual(mod.check(good), [])
+
 
 if __name__ == "__main__":
     unittest.main()

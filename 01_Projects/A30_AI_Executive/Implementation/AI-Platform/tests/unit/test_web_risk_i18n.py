@@ -16,10 +16,14 @@ class TestDashboardRiskLevelI18n(unittest.TestCase):
         # and falls back to the raw value for unknown levels.
         self.assertIn("RISK_KEYS[String(a.risk_level)]", card)
         self.assertNotIn('{String(a.risk_level)}</Badge>', card)
-        self.assertIn('import { RISK_KEYS } from "./KnowledgeAndGovernanceScreens";', screens)
+        self.assertIn('import { RISK_KEYS } from "./riskKeys";', screens)
 
     def test_risk_keys_map_is_exported_from_governance_screen(self) -> None:
         governance = GOVERNANCE.read_text(encoding="utf-8")
+        # RISK_KEYS now lives in screens/riskKeys.ts (so CoreScreens does not pull the governance
+        # screen into the first bundle) and is re-exported from the governance screen.
+        self.assertIn("export { RISK_KEYS }", governance)
+        governance = (GOVERNANCE.parent / "riskKeys.ts").read_text(encoding="utf-8")
         self.assertIn("export const RISK_KEYS", governance)
         self.assertIn('low: "riskLow"', governance)
         self.assertIn('medium: "riskMedium"', governance)

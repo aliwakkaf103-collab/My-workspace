@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from app.db import db_session, utc_now
 from app.deps import TenantContext, require_chat_user_scope
 from app.helpers import record_audit_event
+from policies import contains_secret
 
 MAX_MARKDOWN_CHARS = 10_000
 MAX_ITEMS = 50
@@ -31,8 +32,9 @@ _MD_LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _TAG_RE = re.compile(r"[*_`#]+")
 
 
-def parse_markdown_items(markdown: str) -> list[dict[str, str]]:
-    """Extract candidate {subject, content} pairs from markdown. Pure and bounded."""
+def parse_markdown_items(markdown: str, stats: dict[str, int] | None = None) -> list[dict[str, str]]:
+    """Extract candidate {subject, content} pairs from markdown. Pure and bounded.
+    When stats is given, counts dropped secret-looking bullets under stats["secrets"]."""
     text = markdown[:MAX_MARKDOWN_CHARS]
     items: list[dict[str, str]] = []
     heading = ""
@@ -53,6 +55,12 @@ def parse_markdown_items(markdown: str) -> list[dict[str, str]]:
             continue
         content = b.group(1).strip()
         if _IMAGE_RE.match(content) or _LINK_ONLY_RE.match(content):
+            continue
+        # Check the RAW bullet for secrets here: the markdown tag-stripping below
+        # would mangle token shapes (it eats underscores) before any later filter.
+        if contains_secret(content):
+            if stats is not None:
+                stats["secrets"] = stats.get("secrets", 0) + 1
             continue
         content = _MD_LINK_RE.sub(lambda m: m.group(1), content).strip()
         content = _TAG_RE.sub("", content).strip()
@@ -78,7 +86,15 @@ def register_memory_import(app: FastAPI, *, require_perm, ok_response) -> None:
         body: MemoryImportRequest,
         ctx: TenantContext = Depends(require_perm("memory:write")),
     ):
-        items = parse_markdown_items(body.markdown)
+        stats: dict[str, int] = {}
+        items = parse_markdown_items(body.markdown, stats)
+        # Same guardrail as create_memory_item and chat auto-extraction: imported
+        # bullets that look like secrets are dropped, not stored. parse_markdown_items
+        # already drops them on the raw text; this counts them for the caller and
+        # catches anything that survives parsing.
+        kept = [i for i in items if not contains_secret(i["content"]) and not contains_secret(i["subject"])]
+        skipped_secrets = stats.get("secrets", 0) + (len(items) - len(kept))
+        items = kept
         now = utc_now()
         ids: list[str] = []
         with db_session(tenant_id=ctx.tenant_id) as conn:
@@ -103,4 +119,4 @@ def register_memory_import(app: FastAPI, *, require_perm, ok_response) -> None:
                     correlation_id=ctx.correlation_id,
                     trace_id=ctx.trace_id,
                 )
-        return ok_response(request, {"imported": len(ids), "ids": ids}, status_code=201)
+        return ok_response(request, {"imported": len(ids), "ids": ids, "skipped_secrets": skipped_secrets}, status_code=201)

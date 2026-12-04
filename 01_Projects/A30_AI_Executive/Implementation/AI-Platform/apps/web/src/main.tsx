@@ -2,9 +2,11 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "./styles/global.css";
 import "./styles/wave8.css";
+import "./styles/wave-ar-mobile.css";
 import { Wave8Root } from "./wave8/Root";
 import { initializePostHog } from "./analytics";
 import { registerServiceWorker } from "./pwa/registerServiceWorker";
+import { installGlobalErrorReporting } from "./errorReporting";
 
 function captureResetTokenBeforeAnalytics(): void {
   const fragment = window.location.hash;
@@ -33,6 +35,7 @@ function captureGoogleHandoffBeforeAnalytics(): void {
 captureResetTokenBeforeAnalytics();
 captureGoogleHandoffBeforeAnalytics();
 registerServiceWorker();
+installGlobalErrorReporting();
 
 // PostHog must not block first paint: its config fetch (up to two sequential
 // requests) and the ~126 KiB array.js + surveys.js download used to gate React

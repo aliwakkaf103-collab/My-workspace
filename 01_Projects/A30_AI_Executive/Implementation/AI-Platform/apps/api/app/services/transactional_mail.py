@@ -349,7 +349,9 @@ def _send_with_channels(conn: Any, *, recipient: str, kind: str, build_message: 
 
     if strict and os.getenv("APP_ENV", "development").lower() in {"staging", "production"}:
         raise RuntimeError(f"No transactional mail channel available for {kind} delivery")
-    logger.info("%s for %s: %s (log channel, development only)", kind.upper(), recipient, log_context)
+    # PII: log the recipient's domain only, never the local part (S27 scan + retro finding 1).
+    mail_domain = recipient.rsplit("@", 1)[-1] if "@" in recipient else "unknown"
+    logger.info("%s for ***@%s: %s (log channel, development only)", kind.upper(), mail_domain, log_context)
     return "log"
 
 

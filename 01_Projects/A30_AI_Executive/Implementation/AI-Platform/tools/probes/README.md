@@ -46,3 +46,8 @@ HEADFUL=1 opens a visible browser for debugging.
 | offline-indicator.mjs | offline banner appears when network drops |
 | draft-autosave.mjs | composer draft survives reload, then is cleared |
 | print.mjs | print button invokes window.print, print stylesheet applies (W33) |
+| ar-mobile-390px.mjs | Arabic RTL at 390px: every screen checked for page overflow and clipped elements, screenshots per screen, language restored to en afterward |
+
+Seeded probes (w27, w28) use the QA tenant's own data when present and delete
+anything they seed. Probes that need admin access say "NOT testable without
+admin" instead of skipping silently.

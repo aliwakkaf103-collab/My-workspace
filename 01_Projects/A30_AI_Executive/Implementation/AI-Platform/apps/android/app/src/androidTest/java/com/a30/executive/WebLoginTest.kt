@@ -14,6 +14,8 @@ import org.hamcrest.CoreMatchers.notNullValue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Logs in through the real WebView UI and verifies a logged-in screen renders.
@@ -39,9 +41,14 @@ class WebLoginTest {
         val password = arg("a30Password")
         assumeTrue("a30Email/a30Password instrumentation args not provided; skipping", email != null && password != null)
 
+        // Best-effort warm-up: the free-tier web and API services sleep when idle,
+        // and a cold start can otherwise eat most of the first wait's budget.
+        prewarm(BuildConfig.WEB_URL)
+        prewarm(BuildConfig.API_BASE_URL.trimEnd('/') + "/health")
+
         ActivityScenario.launch(MainActivity::class.java).use {
             // Wait for the login form (cold Render start can take tens of seconds).
-            waitForElement(Locator.ID, "auth-email", timeoutMs = 90_000)
+            waitForElement(Locator.ID, "auth-email", timeoutMs = 150_000)
 
             onWebView()
                 .withElement(findElement(Locator.ID, "auth-email"))
@@ -53,10 +60,23 @@ class WebLoginTest {
 
             // Logged-in markers: the user menu and main content only render for an
             // authenticated session; waitForElement throws if they never appear.
-            waitForElement(Locator.CSS_SELECTOR, "[data-testid='user-menu']", timeoutMs = 90_000)
+            waitForElement(Locator.CSS_SELECTOR, "[data-testid='user-menu']", timeoutMs = 150_000)
             onWebView()
                 .withElement(findElement(Locator.ID, "main-content"))
                 .check(webMatches(getText(), notNullValue(String::class.java)))
+        }
+    }
+
+    private fun prewarm(url: String, timeoutMs: Int = 20_000) {
+        try {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.connectTimeout = timeoutMs
+            conn.readTimeout = timeoutMs
+            conn.instanceFollowRedirects = true
+            conn.inputStream.use { it.readBytes() }
+            conn.disconnect()
+        } catch (t: Throwable) {
+            // Best effort only: a failed warm-up just leaves the cold start to the waits.
         }
     }
 

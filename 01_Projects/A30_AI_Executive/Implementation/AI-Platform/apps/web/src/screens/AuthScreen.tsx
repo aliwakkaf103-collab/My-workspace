@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { SESSION_EXPIRED_COPY } from "../api/sessionExpiry";
 import { apiFetch, ApiClientError, storeAuthTokens, type AuthTokenSet } from "../api/client";
 import { Button, Card, StateBanner } from "../components/ui";
 import { SkipLink } from "../components/SkipLink";
+import { LangToggleLabel } from "../components/LangToggleLabel";
 import { useI18n } from "../i18n/I18nContext";
 
 type AuthMode = "login" | "register" | "reset";
@@ -26,7 +28,14 @@ function readResetToken(): string {
 
 type GoogleWindow = Window & { __A30_GOOGLE_TICKET__?: string; __A30_GOOGLE_ERROR__?: string };
 
-export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void }) {
+/** The Android wrapper appends "A30AndroidApp/<version>" to the WebView user agent.
+ * Google sign-in cannot complete inside the wrapper (the flow leaves the app and the
+ * session lands in the system browser), so the button is hidden there (decision: v1). */
+export function isAndroidAppWebView(): boolean {
+  return typeof navigator !== "undefined" && navigator.userAgent.includes("A30AndroidApp");
+}
+
+export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuthenticated: () => void; sessionExpired?: boolean }) {
   const { t, lang, setLang } = useI18n();
   const [resetToken, setResetToken] = useState(readResetToken);
   const [mode, setMode] = useState<AuthMode>(resetToken ? "reset" : /^\/(register|signup)\/?$/.test(window.location.pathname) ? "register" : "login");
@@ -202,10 +211,11 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
       <div style={{ width: "100%", maxWidth: 440 }}>
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
           <Button variant="secondary" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
-            {lang === "ar" ? "English (LTR)" : "العربية (RTL)"}
+            <LangToggleLabel current={lang === "ar" ? "ar" : "en"} />
           </Button>
         </div>
         <Card className="login-card" title={mode === "login" ? t("authLoginTitle") : mode === "register" ? t("authRegisterTitle") : t("authResetTitle")}>
+          {sessionExpired && !error && !success && <StateBanner tone="info" message={SESSION_EXPIRED_COPY[lang === "en" ? "en" : "ar"]} id="auth-session-expired" />}
           {error && <StateBanner tone="error" message={error} id="auth-error" />}
           {success && <StateBanner tone="success" message={success} id="auth-success" />}
 
@@ -283,7 +293,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
             )}
           </form>
 
-          {mode !== "reset" && (
+          {mode !== "reset" && !isAndroidAppWebView() && (
             <div style={{ marginTop: 14 }}>
               <Button type="button" variant="secondary" disabled={loading} onClick={startGoogle} data-testid="google-signin">
                 {mode === "login" ? t("authGoogleSignIn") : t("authGoogleSignUp")}

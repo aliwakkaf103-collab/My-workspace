@@ -124,6 +124,7 @@ from app.observability import extract_trace_id, log_event, metrics
 from app.security_headers_mw import SecurityHeadersMiddleware
 from app.session_hint_mw import register_session_hint
 from app.session_state_api import register_session_state
+from app.member_roles_api import register_member_roles
 from app.body_size_mw import BodySizeLimitMiddleware
 from app.readiness import llm_key_present, worker_heartbeat_age_seconds
 from app.route_limits import check_route_limit
@@ -649,7 +650,15 @@ def register_account(request: Request, background_tasks: BackgroundTasks, body: 
             ),
         )
         if invite_row:
-            conn.execute("UPDATE invite_codes SET uses = uses + 1 WHERE id = ?", (invite_row["id"],))
+            # Atomic guarded increment: two concurrent registrations with the same
+            # code cannot both pass — the loser's rowcount is 0 and it rolls back
+            # with the same closed-registration response.
+            consumed = conn.execute(
+                "UPDATE invite_codes SET uses = uses + 1 WHERE id = ? AND uses < max_uses AND revoked_at IS NULL",
+                (invite_row["id"],),
+            )
+            if int(consumed.rowcount or 0) != 1:
+                raise ApiError(403, "REGISTRATION_CLOSED", "Registration is temporarily closed")
         conn.set_tenant_context(tenant_id)
         conn.execute(
             "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (?, ?, ?, 'owner', 'active', ?)",
@@ -3658,6 +3667,15 @@ def delete_conversation(
     return ok_response(request, {"id": conversation_id, "deleted": True})
 
 
+# Stored as A30's reply when reply generation fails without a quota signal
+# (missing key, provider down): the user always sees a visible bilingual
+# answer instead of a silent thread. Levantine Arabic first, English second.
+CHAT_REPLY_FALLBACK_TEXT = (
+    "عذراً، صار خلل تقني وما قدرت أرد على رسالتك هلق. جرّب تبعتها مرة ثانية.\n"
+    "Sorry, a technical problem stopped me from replying. Please send your message again."
+)
+
+
 @app.post("/api/v1/conversations/{conversation_id}/messages", status_code=202, summary="Post message", tags=["Conversations"], dependencies=[Depends(require_chat_user_scope("chat"))])
 def post_message(
     request: Request,
@@ -3709,6 +3727,7 @@ def post_message(
 
         # A30 answers right away: generate the reply and store it as the next
         # message so the client's reload after send shows it immediately.
+        reply_failed = False
         try:
             reply_text, grounding_sources = _generate_chat_reply(conn, ctx.tenant_id, conversation_id, ctx.user_id)
         except Exception as reply_exc:
@@ -3716,7 +3735,13 @@ def post_message(
 
             if isinstance(reply_exc, LLMQuotaExhausted):
                 raise  # S34: client gets 503 + Retry-After instead of a silent no-reply
-            reply_text, grounding_sources = "", []
+            # Any other provider failure (missing key, model error, all router
+            # candidates down) must still produce a visible answer: store a
+            # bilingual fallback message so the user never stares at a silent
+            # thread. Log only the error type, never the provider's raw text.
+            log_event("chat.reply_failed", tenant_id=ctx.tenant_id, conversation_id=conversation_id, error_type=type(reply_exc).__name__)
+            reply_text, grounding_sources = CHAT_REPLY_FALLBACK_TEXT, []
+            reply_failed = True
         if reply_text:
             reply_id = str(uuid4())
             conn.execute(
@@ -3734,13 +3759,16 @@ def post_message(
                     utc_now(),
                 ),
             )
-            reply_payload = {"reply_status": "sent", "reply_message_id": reply_id, "reply_content": reply_text, "reply_sources": grounding_sources}
-            new_title = maybe_autotitle(conn, ctx.tenant_id, conversation_id, _generate_title_text)
-            if new_title:
-                reply_payload["conversation_title"] = new_title
-            candidates = _extract_memory_candidates(conn, ctx.tenant_id, ctx.user_id, conversation_id, body.content, reply_text)
-            if candidates:
-                reply_payload["memory_candidates_created"] = candidates
+            reply_payload = {"reply_status": "failed" if reply_failed else "sent", "reply_message_id": reply_id, "reply_content": reply_text, "reply_sources": grounding_sources}
+            if not reply_failed:
+                # Autotitle and memory extraction call the model again; skip both
+                # when the model just failed so the send itself cannot 500.
+                new_title = maybe_autotitle(conn, ctx.tenant_id, conversation_id, _generate_title_text)
+                if new_title:
+                    reply_payload["conversation_title"] = new_title
+                candidates = _extract_memory_candidates(conn, ctx.tenant_id, ctx.user_id, conversation_id, body.content, reply_text)
+                if candidates:
+                    reply_payload["memory_candidates_created"] = candidates
         # Bump activity AFTER the reply/autotitle so the list's activity
         # ordering sees this exchange as the conversation's last activity.
         conn.execute(
@@ -4710,14 +4738,25 @@ def upload_document(
     filename = sanitize_upload_filename(body.filename)
     storage_key = f"tenants/{ctx.tenant_id}/documents/{doc_id}/{filename}"
 
+    project_id = body.project_id
     with db_session(tenant_id=ctx.tenant_id) as conn:
+        if project_id is not None:
+            # The client supplies project_id; without a tenant-scoped existence check a
+            # document could be anchored to another tenant's (or a nonexistent) project.
+            project_id = require_uuid(project_id, "project_id")
+            proj = conn.execute(
+                "SELECT id FROM projects WHERE id = ? AND tenant_id = ? AND status = 'active'",
+                (project_id, ctx.tenant_id),
+            ).fetchone()
+            if not proj:
+                raise ApiError(404, "NOT_FOUND", "Project not found")
         conn.execute(
             """
             INSERT INTO documents
                 (id, tenant_id, project_id, owner_id, filename, storage_key, mime_type, size_bytes, checksum, status, progress_pct, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?)
             """,
-            (doc_id, ctx.tenant_id, body.project_id, ctx.user_id, filename, storage_key, body.mime_type, len(raw_bytes), checksum, now, now),
+            (doc_id, ctx.tenant_id, project_id, ctx.user_id, filename, storage_key, body.mime_type, len(raw_bytes), checksum, now, now),
         )
         record_audit_event(
             conn,
@@ -5647,3 +5686,5 @@ def execute_soc_response(
             outcome="success",
         )
     return ok_response(request, {"id": response_id, "status": "executed", "executed_at": now})
+
+register_member_roles(app)  # S08: platform-owner membership role changes with instant revocation

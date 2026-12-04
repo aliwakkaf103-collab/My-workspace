@@ -1,7 +1,7 @@
 """H05 Log redaction helper: scrub secret-shaped values before they reach logs.
 
-Not yet wired into ``observability.log_event`` (shared file); a follow-up can call
-``redact_fields`` there. ``tests/unit/test_log_redaction_h05.py`` audits that no
+Wired into ``observability.log_event`` (every event field passes through
+``redact_fields``). ``tests/unit/test_log_redaction_h05.py`` audits that no
 log call passes a sensitive-looking keyword today.
 """
 
@@ -12,7 +12,7 @@ from typing import Any
 
 from policies import SECRET_PATTERNS
 
-SENSITIVE_KEY_RE = re.compile(r"(password|passwd|secret|token|api_?key|authorization|cookie|credential|otp|code_hash)", re.IGNORECASE)
+SENSITIVE_KEY_RE = re.compile(r"(password|passwd|secret|token|api_?key|authorization|cookie|credential|otp|code_hash|email|recipient)", re.IGNORECASE)
 REDACTED = "[REDACTED]"
 
 
