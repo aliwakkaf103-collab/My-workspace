@@ -27,6 +27,67 @@ const MEMORY_CATEGORY_KEYS: Record<string, TranslationKey> = {
   reference: "memoryCatReference",
 };
 
+// Phone feedback (Galaxy A30): the pin/expiry/edit/history/delete row per memory item is
+// now a three-dots menu, themed with surface tokens so night mode matches. Approve/reject
+// for candidates stays inline: that is the primary decision, not overflow.
+export function MemoryItemMenu({ items }: { items: { key: string; label: string; danger?: boolean; ariaLabel?: string; onSelect: () => void }[] }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const first = wrapRef.current?.querySelector<HTMLElement>('[role="menuitem"]');
+    first?.focus();
+    const onDown = (event: MouseEvent | TouchEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault(); // the menu owns this Escape; close and refocus the trigger
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  if (items.length === 0) return null;
+  return (
+    <div className="mem-more-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        ref={triggerRef}
+        className="icon-btn"
+        aria-label={t("memoryItemActions")}
+        title={t("memoryItemActions")}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        ⋯
+      </button>
+      {open && (
+        <div className="mem-more-menu" role="menu">
+          {items.map((it) => (
+            <button key={it.key} type="button" role="menuitem" className={it.danger ? "danger" : undefined} aria-label={it.ariaLabel} onClick={() => { setOpen(false); it.onSelect(); }}>
+              {it.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MemoryScreen({
   projectId,
   memories,
@@ -158,20 +219,20 @@ export function MemoryScreen({
             {(() => { const prov = m.provenance as Record<string, unknown> | undefined; const cur = prov?.auto_curation as Record<string, unknown> | undefined; return cur ? <span title={cur.reason ? `${t("memoryCurationReason")}: ${String(cur.reason)}` : undefined}><Badge>{t("memoryAutoCurated")}: {MEMORY_DECISION_KEYS[String(cur.decision)] ? t(MEMORY_DECISION_KEYS[String(cur.decision)]) : String(cur.decision)}</Badge></span> : null; })()}
             <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{String(m.content)}</div>
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
             {m.status === "candidate" && (
               <>
                 <Button onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "active" }) }); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{t("approve")}</Button>
                 <Button variant="secondary" onClick={async () => { setError(null); try { await apiFetch(`/memory/items/${m.id}/approve`, { method: "POST", body: JSON.stringify({ decision: "rejected" }) }); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{t("reject")}</Button>
               </>
             )}
-            {m.status !== "candidate" && (
-              <Button variant="secondary" onClick={async () => { setError(null); try { await setPinned(String(m.id), !isPinned(m)); await onReload(); } catch (err) { setError(friendlyError(err)); } }}>{isPinned(m) ? t("memoryUnpin") : t("memoryPin")}</Button>
-            )}
-            <Button variant="secondary" onClick={() => { setExpiryId(expiryId === String(m.id) ? null : String(m.id)); setExpiryDay(""); }}>{t("memoryExpiryButton")}</Button>
-            <Button variant="secondary" onClick={() => { setEditId(String(m.id)); setEditText(String(m.content)); }}>{t("memoryEdit")}</Button>
-            <Button variant="secondary" onClick={() => (historyId === String(m.id) ? setHistoryId(null) : void loadHistory(String(m.id)))}>{historyId === String(m.id) ? t("memoryHideHistory") : t("memoryHistory")}</Button>
-            <Button variant="danger" aria-label={`${t("delete")}: ${String(m.content).slice(0, 60)}`} onClick={() => setDeleteId(String(m.id))}>{t("delete")}</Button>
+            <MemoryItemMenu items={[
+              ...(m.status !== "candidate" ? [{ key: "pin", label: isPinned(m) ? t("memoryUnpin") : t("memoryPin"), onSelect: async () => { setError(null); try { await setPinned(String(m.id), !isPinned(m)); await onReload(); } catch (err) { setError(friendlyError(err)); } } }] : []),
+              { key: "expiry", label: t("memoryExpiryButton"), onSelect: () => { setExpiryId(expiryId === String(m.id) ? null : String(m.id)); setExpiryDay(""); } },
+              { key: "edit", label: t("memoryEdit"), onSelect: () => { setEditId(String(m.id)); setEditText(String(m.content)); } },
+              { key: "history", label: historyId === String(m.id) ? t("memoryHideHistory") : t("memoryHistory"), onSelect: () => (historyId === String(m.id) ? setHistoryId(null) : void loadHistory(String(m.id))) },
+              { key: "delete", label: t("delete"), danger: true, ariaLabel: `${t("delete")}: ${String(m.content).slice(0, 60)}`, onSelect: () => setDeleteId(String(m.id)) },
+            ]} />
           </div>
           {expiryId === String(m.id) && (
             <form style={{ flex: "1 1 100%", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }} onSubmit={guardedSubmit("kg:memory-expiry", async (e) => { e.preventDefault(); setError(null); try { await setExpiry(String(m.id), expiryDay); setExpiryId(null); await onReload(); } catch (err) { setError(friendlyError(err)); } })}>

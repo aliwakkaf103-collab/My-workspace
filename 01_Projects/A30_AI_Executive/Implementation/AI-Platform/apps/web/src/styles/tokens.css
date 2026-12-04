@@ -27,6 +27,12 @@
   --tint-warning: rgba(217, 119, 6, 0.14);
   --tint-danger: rgba(214, 69, 65, 0.12);
   --tint-info: rgba(30, 58, 95, 0.08);
+  /* Popover/menu surfaces and text: --card was referenced across global.css but never
+     defined, so every menu fell back to white in night mode (Ali's Galaxy A30 report). */
+  --card: #ffffff;
+  --ink: #1c2333;
+  --line: #d8dbe2;
+  --tint: #eef2ff;
   color-scheme: light;
 }
 
@@ -57,6 +63,10 @@
   --tint-warning: rgba(217, 160, 63, 0.16);
   --tint-danger: rgba(242, 109, 109, 0.16);
   --tint-info: rgba(201, 162, 39, 0.12);
+  --card: #141a23;
+  --ink: #f0eee9;
+  --line: #262e3b;
+  --tint: #1f2733;
   color-scheme: dark;
 }
 

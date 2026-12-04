@@ -2572,6 +2572,52 @@ body.auth-screen .pwa-install-banner {
   html.vh-short .app-shell.chat-immersive .conv-chat { overflow: hidden; }
 }
 
+/* Phone feedback (Galaxy A30, dark AR): the topbar showed a plain "A30" brand next to the
+   workspace selector that also reads "A30". Keep only the selector on phones. */
+@media (max-width: 480px) {
+  .topbar-brand { display: none; }
+}
+
+/* Phone feedback: in an open chat the header action buttons (+, search, overflow) sat next
+   to Back; move the group to the far end of the header (left in RTL) on phones. */
+@media (max-width: 480px) {
+  .conv-header .conv-new-btn { margin-inline-start: auto; }
+}
+
+/* Phone feedback: per-memory actions (pin, expiry, edit, history, delete) live in a
+   three-dots menu instead of a button row. Themed with --surface so night mode matches. */
+.mem-more-wrap { position: relative; flex: none; }
+.mem-more-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 30;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+}
+[dir="rtl"] .mem-more-menu { left: 0; right: auto; }
+.mem-more-menu [role="menuitem"] {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+.mem-more-menu [role="menuitem"]:hover,
+.mem-more-menu [role="menuitem"]:focus-visible { background: var(--tint, #eef2ff); }
+.mem-more-menu [role="menuitem"].danger { color: var(--danger); }
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
