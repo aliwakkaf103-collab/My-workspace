@@ -8,6 +8,19 @@ async function openAuthed(page: Page, state: MockState) {
   await page.goto("/");
 }
 
+test.describe("account menu", () => {
+  test("stays open when projects finish loading after it was opened (no focus steal)", async ({ page }) => {
+    const state = newMockState({ delays: { "/projects": 1500 } });
+    await openAuthed(page, state);
+    await page.getByTestId("user-menu").click();
+    await expect(page.locator(".user-menu-panel")).toBeVisible();
+    // Wait for the delayed /projects response and the re-render it triggers.
+    await page.waitForResponse((r) => r.url().includes("/projects"));
+    await page.waitForTimeout(500);
+    await expect(page.locator(".user-menu-panel")).toBeVisible();
+  });
+});
+
 test.describe("signed-in Arabic flow (mocked API)", () => {
   test("login with email and password reaches the app", async ({ page }) => {
     const state = newMockState();
@@ -28,6 +41,7 @@ test.describe("signed-in Arabic flow (mocked API)", () => {
     await openAuthed(page, state);
     await page.getByRole("button", { name: "المحادثات" }).first().click();
     const box = page.getByLabel("اكتب رسالتك هنا...");
+    await expect(box).toBeFocused(); // fine pointer: composer autofocus still works
     await box.fill("مرحبا");
     await page.getByRole("button", { name: "إرسال", exact: true }).click();
     await expect(page.getByText("تمام، وصلتني رسالتك.")).toBeVisible();

@@ -10,6 +10,8 @@ export interface MockState {
   conversations: Record<string, unknown>[];
   messages: Record<string, unknown>[];
   approvals: Record<string, unknown>[];
+  /** Artificial latency per API path (ms), to open UI before data arrives. */
+  delays: Record<string, number>;
   calls: { method: string; path: string; body: unknown }[];
 }
 
@@ -20,6 +22,7 @@ export function newMockState(over: Partial<MockState> = {}): MockState {
     conversations: [],
     messages: [],
     approvals: [],
+    delays: {},
     calls: [],
     ...over,
   };
@@ -43,6 +46,7 @@ export async function installMockApi(page: Page, state: MockState): Promise<void
     let body: unknown = null;
     try { body = req.postDataJSON(); } catch { body = null; }
     state.calls.push({ method, path, body });
+    if (state.delays[path]) await new Promise((r) => setTimeout(r, state.delays[path]));
 
     if (path === "/auth/session-state") return ok(route, { authenticated: state.authenticated });
     if (path === "/auth/session" && method === "POST") {
