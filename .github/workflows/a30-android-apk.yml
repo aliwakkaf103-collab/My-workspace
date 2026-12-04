@@ -51,3 +51,4 @@ jobs:
           path: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android/app/build/reports/tests
           retention-days: 7
 # rebuilt on demand 2026-12-04 to refresh the 14-day debug APK artifact
+# v0.1 release candidate build: 2026-12-04
