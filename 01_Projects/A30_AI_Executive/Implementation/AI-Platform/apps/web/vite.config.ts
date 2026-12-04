@@ -4,7 +4,7 @@ import { cspMeta } from "./vite-csp";
 import { i18nSplit } from "./vite-i18n-split";
 
 export default defineConfig({
-  plugins: [react(), cspMeta(), i18nSplit()],
+  plugins: [react(), i18nSplit(), cspMeta()],
   test: {
     setupFiles: ["./src/test-setup.ts"],
     // Playwright specs live in tests/e2e and run via `npm run test:e2e`, not vitest.

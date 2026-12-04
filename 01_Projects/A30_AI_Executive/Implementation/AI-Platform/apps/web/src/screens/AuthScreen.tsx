@@ -7,6 +7,7 @@ import { Button, Card, StateBanner } from "../components/ui";
 import { SkipLink } from "../components/SkipLink";
 import { LangToggleLabel } from "../components/LangToggleLabel";
 import { useI18n } from "../i18n/I18nContext";
+import { isGoogleAuthorizationUrl } from "./safeNav";
 
 type AuthMode = "login" | "register" | "reset";
 
@@ -96,6 +97,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
     try {
       const cn = await beginGoogleNonce();
       const res = await apiFetch<{ authorization_url: string }>(`/auth/google/start?cn=${cn}`);
+      if (!isGoogleAuthorizationUrl(res.authorization_url)) throw new Error("unexpected authorization url");
       window.location.assign(res.authorization_url);
     } catch {
       setError(t("authGoogleFailed"));
