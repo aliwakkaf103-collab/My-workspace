@@ -566,19 +566,21 @@ export function ConversationsScreen({
   }
 
   // Focus the composer when it won't pop the mobile keyboard (fine pointers only).
-  function focusComposer() {
+  function focusComposer(tries = 0) {
     try {
       if (!window.matchMedia("(pointer: fine)").matches) return;
       // Emulators and hybrid devices can report a fine pointer while being touch-first: a focus()
       // there opens the soft keyboard and shrinks the viewport on entry.
       if (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0) return;
       const el = composerRef.current;
+      // The composer can mount a moment after this runs (slow first render): retry briefly instead of giving up.
+      if (!el) { if (tries < 40) setTimeout(() => focusComposer(tries + 1), 50); return; }
       // Never steal focus from a menu or dialog the user just opened (the account menu, the
       // notification panel, ...): the late projects/data load re-runs this, and moving focus
       // closed the open menu. A nav button or <body> focus is still replaced by the composer.
       const active = document.activeElement;
       if (active && active.closest('[role="menu"], [role="dialog"], [role="listbox"], [aria-modal="true"]')) return;
-      el?.focus();
+      el.focus();
     } catch { /* matchMedia unavailable */ }
   }
 
