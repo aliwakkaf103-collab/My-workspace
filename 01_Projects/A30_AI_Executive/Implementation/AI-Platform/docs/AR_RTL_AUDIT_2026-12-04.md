@@ -23,3 +23,6 @@ Method: `scripts/ar_copy_audit.py` (read-only, prints findings) over translation
 
 ## Next in this front
 Rendered AR pass at 390 and 1280 px (needs the lead's qa session or the QA preview `?qa=` mode, which uses local data), screen by screen.
+
+
+**Update:** the later finding supersedes the `100vh` fallback above: in the Chrome 83 WebView every `vh`/`dvh` unit measures 0px. The app now uses a `--vh` shim and fixed anchoring and has no vh units. Smoke steps 3b, 5b, 6a guard it.
