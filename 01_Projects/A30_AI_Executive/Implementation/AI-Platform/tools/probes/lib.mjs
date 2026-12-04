@@ -28,7 +28,7 @@ export function done() {
 export function base() { return BASE; }
 
 export async function launch() {
-  return chromium.launch({ headless: !process.env.HEADFUL });
+  return chromium.launch({ headless: !process.env.HEADFUL, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ["--no-sandbox"] } : {}) });
 }
 
 export async function newContext(browser, opts = {}) {

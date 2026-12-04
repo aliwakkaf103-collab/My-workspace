@@ -86,11 +86,19 @@ for (const lang of ["ar", "en"]) for (const width of (process.env.WIDTHS || "390
         const px = parseFloat(cs.fontSize), big = px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700);
         if (ratio < (big ? 3 : 4.5)) { lowc++; if (lowEx.length < 3) lowEx.push(`${(el.className || el.tagName).toString().slice(0, 24)}:${ratio.toFixed(1)}`); }
       }
-      return { lowc, lowEx, out, ex, over: de.scrollWidth - de.clientWidth, dir: de.dir, lang: de.lang, latin: [...new Set(latin)].slice(0, 6) };
+      // Flex containers that rely on gap (matters on Chrome < 84, where flex gap is ignored).
+      let gapFlex = 0; const gapEx = [];
+      for (const el of document.querySelectorAll("main *")) {
+        const cs = getComputedStyle(el); if (!/flex/.test(cs.display)) continue;
+        const kids = [...el.children].filter((k) => k.getBoundingClientRect().width > 0);
+        if (kids.length < 2) continue;
+        if ((cs.columnGap !== "normal" && cs.columnGap !== "0px") || (cs.rowGap !== "normal" && cs.rowGap !== "0px")) { gapFlex++; if (gapEx.length < 3) gapEx.push((el.className || el.tagName).toString().slice(0, 28)); }
+      }
+      return { gapFlex, gapEx, lowc, lowEx, out, ex, over: de.scrollWidth - de.clientWidth, dir: de.dir, lang: de.lang, latin: [...new Set(latin)].slice(0, 6) };
     });
     const label = labels[i].replace(/\s+/g, " ").slice(0, 28);
     const bad = r.over > 1 || r.out > 0 || (lang === "ar" && r.dir !== "rtl");
-    console.log(`${bad ? "BAD " : "ok  "} ${tag} [${label}] contrast<AA=${r.lowc}${r.lowEx.length ? "(" + r.lowEx.join(",") + ")" : ""} overflow=${r.over} escaped=${r.out}${r.ex.length ? "(" + r.ex.join(",") + ")" : ""} dir=${r.dir} lang=${r.lang}${lang === "ar" && r.latin.length ? " latin=" + r.latin.join(",") : ""}`);
+    console.log(`${bad ? "BAD " : "ok  "} ${tag} [${label}] gapflex=${r.gapFlex}${r.gapEx.length ? "(" + r.gapEx.join(",") + ")" : ""} contrast<AA=${r.lowc}${r.lowEx.length ? "(" + r.lowEx.join(",") + ")" : ""} overflow=${r.over} escaped=${r.out}${r.ex.length ? "(" + r.ex.join(",") + ")" : ""} dir=${r.dir} lang=${r.lang}${lang === "ar" && r.latin.length ? " latin=" + r.latin.join(",") : ""}`);
     if (bad) fail(`${tag} ${label}`);
     if (width === 390 || bad) await shot(page, `${tag}-${i}`);
   }
