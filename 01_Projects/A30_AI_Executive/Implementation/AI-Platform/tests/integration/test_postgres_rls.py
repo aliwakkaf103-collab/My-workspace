@@ -85,16 +85,6 @@ class TestPostgresRLSIsolation(unittest.TestCase):
         import psycopg
         from psycopg.rows import dict_row
 
-        tenant_tables = (
-            "tenant_memberships", "projects", "agent_definitions", "agent_instances", "tasks",
-            "task_dependencies", "conversations", "messages", "memory_items",
-            "tool_connections", "approval_requests", "audit_events",
-            "outbox_events", "idempotency_records", "refresh_tokens", "devices",
-            "documents", "document_chunks", "skills", "notifications",
-            "usage_records", "tenant_budgets", "skill_runs", "oauth_states",
-            "oauth_tokens", "authorized_assets", "detection_rules",
-            "security_events", "security_incidents", "incident_responses",
-        )
         with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as conn:
             rows = conn.execute(
                 """
@@ -117,14 +107,47 @@ class TestPostgresRLSIsolation(unittest.TestCase):
                 """,
             ).fetchall()
 
+        # B7: derived from the live schema, not a hand-kept list. The old list went stale (16 tenant tables
+        # missing), so new tables could have shipped without RLS and nobody would notice.
         by_name = {row["relname"]: row for row in rows}
-        self.assertEqual(set(by_name), set(tenant_tables), "A tenant-scoped table is missing from the migrated schema")
-        for table_name in tenant_tables:
+        self.assertGreaterEqual(len(by_name), 40, "tenant_id table discovery returned too few tables")
+        for core in ("tenant_memberships", "projects", "messages", "memory_items", "documents", "document_chunks", "oauth_tokens", "refresh_tokens", "audit_events"):
+            self.assertIn(core, by_name)
+        for table_name in sorted(by_name):
             with self.subTest(table=table_name):
                 row = by_name[table_name]
                 self.assertTrue(row["relrowsecurity"], f"{table_name} must have RLS enabled")
                 self.assertTrue(row["relforcerowsecurity"], f"{table_name} must FORCE RLS")
                 self.assertTrue(row["has_tenant_policy"], f"{table_name} must have tenant_isolation policy")
+
+    # Tables that legitimately have no tenant_id and no RLS: identity/bootstrap rows read before a tenant is
+    # selected (login, invites, reset) and the migration bookkeeping table. Adding a table here is a security
+    # decision: anything else in the public schema must have FORCE RLS.
+    NON_RLS_ALLOWLIST = frozenset({
+        "alembic_version", "users", "tenants", "email_login_codes", "invite_codes",
+        "mail_deliveries", "password_reset_tokens",
+    })
+
+    def test_every_public_table_is_force_rls_or_explicitly_allowlisted(self) -> None:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(TEST_PG_URL, row_factory=dict_row) as conn:
+            rows = conn.execute(
+                """
+                SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity,
+                       (SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid) AS policies
+                FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relkind = 'r'
+                """
+            ).fetchall()
+        for row in rows:
+            name = row["relname"]
+            with self.subTest(table=name):
+                if name in self.NON_RLS_ALLOWLIST:
+                    continue
+                self.assertTrue(row["relrowsecurity"] and row["relforcerowsecurity"], f"{name} has no FORCE RLS and is not allowlisted")
+                self.assertGreaterEqual(row["policies"], 1, f"{name} has RLS but no policy (deny-all or forgotten)")
 
 
     def test_project_management_and_knowledge_search_are_project_scoped(self) -> None:
