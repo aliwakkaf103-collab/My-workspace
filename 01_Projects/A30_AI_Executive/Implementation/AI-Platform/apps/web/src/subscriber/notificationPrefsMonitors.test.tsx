@@ -7,7 +7,7 @@ import { NOTIF_TYPE_LABEL_KEYS, NotificationPrefsPanel } from "./SubscriberNotif
 
 describe("monitor notification types in preferences", () => {
   it("maps both monitor types to ar and en labels", () => {
-    for (const type of ["monitor_stuck_tasks", "monitor_site_down"]) {
+    for (const type of ["monitor_stuck_tasks", "monitor_site_down", "monitor_backup"]) {
       const key = NOTIF_TYPE_LABEL_KEYS[type];
       expect(key).toBeTruthy();
       expect(TRANSLATIONS.ar[key]).toBeTruthy();

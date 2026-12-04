@@ -17,7 +17,7 @@ from app.envelope import ok_response
 from app.helpers import record_audit_event
 
 # notification_type values that the platform creates today.
-NOTIFICATION_TYPES: tuple[str, ...] = ("task", "gmail_token_maintenance", "monitor_stuck_tasks", "monitor_site_down")
+NOTIFICATION_TYPES: tuple[str, ...] = ("task", "gmail_token_maintenance", "monitor_stuck_tasks", "monitor_site_down", "monitor_backup")
 
 
 def notification_enabled(conn: Any, *, tenant_id: str, user_id: str, notification_type: str) -> bool:
