@@ -8,6 +8,7 @@ import { ChunkBoundary } from "./components/lazy";
 import { BottomTabBar, PageHeader, ScreenId, SidebarNav, Topbar } from "./components/chrome";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 import { AuthScreen } from "./screens/AuthScreen";
+import { probeWithShellDeadline } from "./api/bootShell";
 import { localizeDigitsText } from "./screens/digits";
 
 import { PwaInstallPrompt } from "./pwa/InstallPrompt";
@@ -200,7 +201,10 @@ function DashboardApp() {
         // One quiet always-200 probe covers that case; anything else goes
         // straight to the login screen with zero 401s.
         if (!hasSessionHint()) {
-          const state = await apiFetch<{ authenticated?: boolean }>("/auth/session-state", undefined, false).catch(() => null);
+          const state = await probeWithShellDeadline(
+            () => apiFetch<{ authenticated?: boolean }>("/auth/session-state", undefined, false).catch(() => null),
+            () => setCheckingSession(false),
+          );
           if (!state?.authenticated) {
             setAuthenticated(false);
             return;
