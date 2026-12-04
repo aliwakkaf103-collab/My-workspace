@@ -22,7 +22,7 @@ function row(i, lang) {
 const browser = await launch();
 for (const lang of ["ar", "en"]) for (const width of (process.env.WIDTHS || "390,1280").split(",").map(Number)) {
   const context = await browser.newContext({ viewport: { width, height: width < 600 ? 800 : 900 }, locale: lang === "ar" ? "ar" : "en-US" });
-  await context.addInitScript(([l]) => { localStorage.setItem("ai_pref_lang", l); localStorage.setItem("a30_access_token", "mock"); localStorage.setItem("a30_refresh_token", "mock"); }, [lang]);
+  await context.addInitScript(([l, t]) => { localStorage.setItem("ai_pref_lang", l); if (t) localStorage.setItem("ai_pref_theme", t); localStorage.setItem("a30_access_token", "mock"); localStorage.setItem("a30_refresh_token", "mock"); }, [lang, process.env.THEME || ""]);
   const errors = [];
   await context.route("**/api/v1/**", (route) => {
     const u = new URL(route.request().url()); const p = u.pathname.replace(/^.*\/api\/v1/, "");
@@ -71,11 +71,26 @@ for (const lang of ["ar", "en"]) for (const width of (process.env.WIDTHS || "390
         const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility === "hidden") continue;
         if (r.right > vw + 1 || r.left < -1) { let a = el.parentElement, scroll = false; while (a && a !== document.body) { const o = getComputedStyle(a).overflowX; if (o === "auto" || o === "scroll" || o === "hidden") { scroll = true; break; } a = a.parentElement; } if (!scroll) { out++; if (ex.length < 2) ex.push((el.className || el.tagName).toString().slice(0, 40)); } }
       }
-      return { out, ex, over: de.scrollWidth - de.clientWidth, dir: de.dir, lang: de.lang, latin: [...new Set(latin)].slice(0, 6) };
+      const lum = (c) => { const v = c.slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const parse = (s) => { const m = s.match(/[\d.]+/g); return m ? m.map(Number) : [0, 0, 0, 0]; };
+      const bgOf = (el) => { let a = el; while (a) { if (getComputedStyle(a).backgroundImage !== "none") return null; const c = parse(getComputedStyle(a).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.9)) return c; a = a.parentElement; } return [255, 255, 255, 1]; };
+      let lowc = 0; const lowEx = [];
+      for (const el of document.querySelectorAll("main *")) {
+        if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+        const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+        const cs = getComputedStyle(el); if (cs.visibility === "hidden" || el.closest("[disabled]") || el.disabled) continue;
+        const fg = parse(cs.color), bg = bgOf(el); if (!bg) continue; // gradient/image background: not measurable here
+        const a = fg[3] === undefined ? 1 : fg[3];
+        const mix = fg.slice(0, 3).map((x, i) => x * a + bg[i] * (1 - a));
+        const L1 = lum(mix), L2 = lum(bg); const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+        const px = parseFloat(cs.fontSize), big = px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700);
+        if (ratio < (big ? 3 : 4.5)) { lowc++; if (lowEx.length < 3) lowEx.push(`${(el.className || el.tagName).toString().slice(0, 24)}:${ratio.toFixed(1)}`); }
+      }
+      return { lowc, lowEx, out, ex, over: de.scrollWidth - de.clientWidth, dir: de.dir, lang: de.lang, latin: [...new Set(latin)].slice(0, 6) };
     });
     const label = labels[i].replace(/\s+/g, " ").slice(0, 28);
     const bad = r.over > 1 || r.out > 0 || (lang === "ar" && r.dir !== "rtl");
-    console.log(`${bad ? "BAD " : "ok  "} ${tag} [${label}] overflow=${r.over} escaped=${r.out}${r.ex.length ? "(" + r.ex.join(",") + ")" : ""} dir=${r.dir} lang=${r.lang}${lang === "ar" && r.latin.length ? " latin=" + r.latin.join(",") : ""}`);
+    console.log(`${bad ? "BAD " : "ok  "} ${tag} [${label}] contrast<AA=${r.lowc}${r.lowEx.length ? "(" + r.lowEx.join(",") + ")" : ""} overflow=${r.over} escaped=${r.out}${r.ex.length ? "(" + r.ex.join(",") + ")" : ""} dir=${r.dir} lang=${r.lang}${lang === "ar" && r.latin.length ? " latin=" + r.latin.join(",") : ""}`);
     if (bad) fail(`${tag} ${label}`);
     if (width === 390 || bad) await shot(page, `${tag}-${i}`);
   }
