@@ -22,6 +22,10 @@ MAX_PDF_PAGES = 500
 # millions of rows in memory.
 MAX_OOXML_DECOMPRESSED_BYTES = 64 * 1024 * 1024  # 64 MB
 MAX_XLSX_ROWS = 100_000
+# Per-entry caps alone let one container declare many entries that add up to gigabytes, so the
+# container as a whole is capped too (declared sizes, checked before anything is read).
+MAX_OOXML_TOTAL_DECOMPRESSED_BYTES = 128 * 1024 * 1024  # 128 MB
+MAX_OOXML_ENTRIES = 5_000
 
 EXECUTABLE_MAGIC_PREFIXES = (
     b"MZ",              # Windows PE/EXE/DLL
@@ -121,7 +125,12 @@ def validate_uploaded_bytes(raw: bytes, *, mime_type: str, filename: str) -> Non
                     raise DocumentSecurityError("Corrupted DOCX: missing word/document.xml")
                 if mime_type.endswith("sheet") and not any(n.startswith("xl/") for n in names):
                     raise DocumentSecurityError("Corrupted XLSX: missing xl/ entries")
-                for info in zf.infolist():
+                infos = zf.infolist()
+                if len(infos) > MAX_OOXML_ENTRIES:
+                    raise DocumentSecurityError(f"Office container has too many entries ({len(infos)})")
+                if sum(i.file_size for i in infos) > MAX_OOXML_TOTAL_DECOMPRESSED_BYTES:
+                    raise DocumentSecurityError("Office container decompresses to more than the allowed total size")
+                for info in infos:
                     if info.file_size > MAX_OOXML_DECOMPRESSED_BYTES:
                         raise DocumentSecurityError(
                             f"Office entry {info.filename!r} decompresses to {info.file_size} bytes (limit {MAX_OOXML_DECOMPRESSED_BYTES})"
