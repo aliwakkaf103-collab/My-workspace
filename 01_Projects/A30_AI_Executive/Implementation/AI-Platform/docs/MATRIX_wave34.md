@@ -50,3 +50,9 @@ Owner probes through Ali's session in the site UI (2026-12-03 ~22:32): login, he
 - Lang-split revert conflicted with the CSP and error-reporting work (main.tsx, ErrorScreens.tsx, vite.config.ts); re-applied keeping both sides. The original revert reason is not recorded.
 - PASS live: EN and AR cold login load only their own dictionary chunk, 0 console errors; w29 language switch in a logged-in session and fresh-session sync; command palette (19 options); offline indicator; draft autosave; quick capture; print; upload progress and cancel; AR 390 px probe; W26 chip URL; P31 shortcuts; W14 login error rendered in AR and EN.
 - NOT tested: subscriber table and W30 admin cards (qa28 not admin); W27 bulk bar (probe cannot seed memory items, GET /memory/items is 405 and the seed response gave no ids; probe or UI selector needs a fix); Android WebView with lang-split.
+
+## Update 2026-12-04 13:52 (prod 4b6bbc70, M11 slice 2: spend outlook)
+- New read-only `GET /api/v1/usage/outlook`: per provider/model month-to-date, 7-day moving-average projection to month end, share of projected total, top 6 plus "other". Same basis as the forecast (advisory, actual rows only, tenant-scoped). No new flags, secrets or tables.
+- PASS live (qa28): API 200 with 2 groups, projected total 0.020439 equals the forecast's projected month end; logged-out 401; table renders on Budgets & Usage in EN and AR (screenshot checked, Western digits, model keys kept LTR); 0 page errors.
+- Gate: web 466, API 885 + 845. Tests: outlook math (3), route tenant scoping and estimate-row exclusion, auth, web render (2).
+- Caveat: amounts at this tenant's usage level round to $0.00 or $0.01 in the table (2 decimals); the forecast card has the same format.
