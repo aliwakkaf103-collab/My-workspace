@@ -886,6 +886,24 @@ def run_retention_sweep_safely() -> dict | None:
         if isinstance(exc, (KeyboardInterrupt, SystemExit)):
             raise
         log_event("worker.conversation_retention_failed", error_type=type(exc).__name__)
+CREDENTIAL_SWEEP_INTERVAL_SECONDS = float(os.getenv("A30_CREDENTIAL_SWEEP_INTERVAL_SECONDS", "86400"))
+
+
+def run_credential_sweep_safely() -> dict | None:
+    """Delete long-expired token/replay rows (margin in credential_sweep). Never raises."""
+    try:
+        from app.services.credential_sweep import sweep_expired_credentials
+
+        report = sweep_expired_credentials(dry_run=False)
+        log_event("worker.credential_sweep", total=int(report.get("total", 0)))
+        return report
+    except BaseException as exc:  # noqa: BLE001 - must never take down the loop
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        log_event("worker.credential_sweep_failed", error_type=type(exc).__name__)
+        return None
+
+
 BUDGET_WARN_INTERVAL_SECONDS = float(os.getenv("A30_BUDGET_WARN_INTERVAL_SECONDS", "3600"))
 
 
@@ -980,6 +998,7 @@ def run_forever() -> None:
     delay = settings.worker_poll_interval
     last_retention_sweep = 0.0
     last_budget_warn = 0.0
+    last_credential_sweep = 0.0
     last_supervisor_scan = 0.0
     last_monitors = 0.0
     while True:
@@ -990,6 +1009,9 @@ def run_forever() -> None:
         if time.monotonic() - last_retention_sweep >= RETENTION_SWEEP_INTERVAL_SECONDS or last_retention_sweep == 0.0:
             last_retention_sweep = time.monotonic()
             run_retention_sweep_safely()
+        if time.monotonic() - last_credential_sweep >= CREDENTIAL_SWEEP_INTERVAL_SECONDS or last_credential_sweep == 0.0:
+            last_credential_sweep = time.monotonic()
+            run_credential_sweep_safely()
         if time.monotonic() - last_budget_warn >= BUDGET_WARN_INTERVAL_SECONDS or last_budget_warn == 0.0:
             last_budget_warn = time.monotonic()
             run_budget_warnings_safely()
