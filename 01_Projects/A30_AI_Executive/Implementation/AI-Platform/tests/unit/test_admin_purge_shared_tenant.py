@@ -68,6 +68,10 @@ class FakeRLSConn:
             (column,) = params
             tables = {"tenant_id": ["projects"], "user_id": [], "owner_id": [], "created_by": []}
             return _Result([{"table_name": t} for t in tables.get(column, [])])
+        if "from pg_constraint" in s:
+            return _Result([])  # no extra user-referencing columns in this fake schema
+        if s.startswith("select count(*) as n from audit_events"):
+            return _Result([{"n": 0}])
         if s.startswith("select id from tenants"):
             return _Result(list(self.tenants))
         if s.startswith("select 1 as x from tenant_memberships"):
