@@ -241,9 +241,32 @@ async function safeFetch(input: string, init: RequestInit): Promise<Response> {
   }
 }
 
+// B033: GET /me is asked for three times in one boot (session check, loadAll, a subscriber panel
+// summary). Keep the last good answer for 30 s. Any write clears it, so a profile or security change
+// is never hidden; errors are never cached.
+export const ME_CACHE_TTL_MS = 30_000;
+let meCache: { at: number; value: unknown } | null = null;
+
+export function clearMeCache(): void {
+  meCache = null;
+}
+
+export function primeMeCache(value: unknown, now = Date.now()): void {
+  meCache = { at: now, value };
+}
+
+export async function apiFetchMe<T>(opts: { force?: boolean; now?: number } = {}): Promise<T> {
+  const now = opts.now ?? Date.now();
+  if (!opts.force && meCache && now - meCache.at < ME_CACHE_TTL_MS) return meCache.value as T;
+  const value = await apiFetch<T>("/me");
+  primeMeCache(value, opts.now ?? Date.now());
+  return value;
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit, allowRetry = true): Promise<T> {
   const method = (init?.method || "GET").toUpperCase();
   const isMutating = !["GET", "HEAD", "OPTIONS"].includes(method);
+  if (isMutating) meCache = null;
   const csrf = isMutating ? getCookie("ai_csrf_token") : "";
   const accessToken = getStoredAccessToken();
 

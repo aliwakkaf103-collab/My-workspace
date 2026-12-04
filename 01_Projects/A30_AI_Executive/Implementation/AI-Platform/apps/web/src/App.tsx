@@ -3,7 +3,7 @@ import { SESSION_EXPIRED_EVENT } from "./api/sessionExpiry";
 import { bootTimeoutSignal, isAbortError } from "./api/bootTimeout";
 import { BootRetry } from "./components/BootRetry";
 import { WakingHint } from "./components/WakingHint";
-import { apiFetch, ApiList, clearAuthTokens, friendlyError, ApiClientError, clearSessionHint, hasSessionHint } from "./api/client";
+import { apiFetch, apiFetchMe, primeMeCache, ApiList, clearAuthTokens, friendlyError, ApiClientError, clearSessionHint, hasSessionHint } from "./api/client";
 import { StateBanner, Button } from "./components/ui";
 import { ChunkBoundary } from "./components/lazy";
 import { BottomTabBar, PageHeader, ScreenId, SidebarNav, Topbar } from "./components/chrome";
@@ -148,7 +148,7 @@ function DashboardApp() {
       if (core) {
         jobs.push(
           Promise.all([
-            apiFetch<Record<string, unknown>>("/me"),
+            apiFetchMe<Record<string, unknown>>({ force: manual }),
             apiFetch<ApiList>("/projects"),
             apiFetch<ApiList>("/conversations?limit=100"),
             apiFetch<ApiList>("/notifications"),
@@ -216,7 +216,7 @@ function DashboardApp() {
         }
         const boot = bootTimeoutSignal();
         try {
-          await apiFetch("/me", { signal: boot.signal });
+          primeMeCache(await apiFetch("/me", { signal: boot.signal }));
         } finally {
           boot.clear();
         }

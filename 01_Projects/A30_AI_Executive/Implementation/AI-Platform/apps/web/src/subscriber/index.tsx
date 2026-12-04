@@ -1,5 +1,5 @@
 import React from "react";
-import { apiFetch, ApiList } from "../api/client";
+import { apiFetch, apiFetchMe, ApiList } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { SubscriberAgentsList } from "./SubscriberAgentsList";
@@ -49,7 +49,7 @@ async function usageSummary(): Promise<string> {
 }
 
 async function profileSummary(): Promise<string> {
-  const res = await apiFetch<{ user?: { email?: string } | null }>("/me");
+  const res = await apiFetchMe<{ user?: { email?: string } | null }>();
   return res.user?.email || "";
 }
 
