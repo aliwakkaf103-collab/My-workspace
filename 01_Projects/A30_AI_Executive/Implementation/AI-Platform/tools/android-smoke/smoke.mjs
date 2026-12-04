@@ -197,11 +197,11 @@ if (!haveCreds) {
       await sleep(1000);
       const msg = `android smoke ping ${Date.now()}`;
       await waitFor(() => !!document.querySelector("textarea"), null, 30000);
+      const before = (await text()).length;
       await typeInto("textarea", msg);
       await ev(() => { const b = [...document.querySelectorAll("button")].find((x) => /^(send|إرسال)$/i.test(x.innerText.trim())); b && b.click(); });
       await waitFor((m) => document.body.innerText.includes(m), msg, 30000);
-      const before = (await text()).length;
-      await waitFor((n) => document.body.innerText.length > n + 60, before, 90000);
+      await waitFor((n) => document.body.innerText.length > n + 60 + 40, before, 90000);
       shot("chat-reply");
     });
   }
