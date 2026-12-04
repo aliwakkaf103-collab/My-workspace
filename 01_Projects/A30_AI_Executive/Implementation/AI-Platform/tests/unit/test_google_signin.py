@@ -102,7 +102,8 @@ class TestGoogleSignIn(unittest.TestCase):
 
     def test_05_second_login_uses_linked_identity(self) -> None:
         with patch.dict(os.environ, GOOGLE_ENV):
-            state = issue_state(os.environ.get("APP_SECRET_KEY", "dev-secret-change-in-production"))
+            # State comes from /start so the browser-binding cookie is set (login-CSRF fix).
+            state = self.client.get("/api/v1/auth/google/start").json()["data"]["state"]
 
             def fake_post(url, fields):
                 return {"id_token": "header.payload.sig"}
@@ -126,7 +127,8 @@ class TestGoogleSignIn(unittest.TestCase):
 
     def test_06_unknown_google_account_cannot_enter(self) -> None:
         with patch.dict(os.environ, GOOGLE_ENV):
-            state = issue_state(os.environ.get("APP_SECRET_KEY", "dev-secret-change-in-production"))
+            # State comes from /start so the browser-binding cookie is set (login-CSRF fix).
+            state = self.client.get("/api/v1/auth/google/start").json()["data"]["state"]
 
             def fake_post(url, fields):
                 return {"id_token": "header.payload.sig"}

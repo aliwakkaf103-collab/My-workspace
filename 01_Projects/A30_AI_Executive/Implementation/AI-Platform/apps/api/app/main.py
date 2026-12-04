@@ -916,11 +916,18 @@ def google_signin_redirect(request: Request, code: str | None = None, state: str
     from fastapi.responses import RedirectResponse
 
     def back(**params: str) -> RedirectResponse:
-        return RedirectResponse(f"{_web_url()}/?{urllib.parse.urlencode(params)}", status_code=302)
+        # Every exit consumes the state cookie so it cannot be replayed.
+        resp = RedirectResponse(f"{_web_url()}/?{urllib.parse.urlencode(params)}", status_code=302)
+        resp.delete_cookie(key="ai_gstate", path="/api/v1/auth/google")
+        return resp
 
     config = google_signin_config()
     if error or not config or not code or not state:
         return back(google_error="cancelled" if error else "not_configured")
+    # Login-CSRF binding: the state must match the httpOnly cookie /start set in this browser.
+    cookie_state = request.cookies.get("ai_gstate", "")
+    if not cookie_state or not hmac.compare_digest(cookie_state, state):
+        return back(google_error="state")
     if not verify_google_state(state, settings.secret_key):
         return back(google_error="state")
     try:
@@ -981,7 +988,7 @@ def google_signin_start(request: Request):
     if not config:
         raise ApiError(501, "GOOGLE_SIGNIN_NOT_CONFIGURED", "Sign in with Google is not configured yet")
     state = issue_google_state(settings.secret_key)
-    return ok_response(
+    response = ok_response(
         request,
         {
             "authorization_url": build_google_authorization_url(client_id=config["client_id"], redirect_uri=config["redirect_uri"], state=state),
@@ -989,6 +996,18 @@ def google_signin_start(request: Request):
             "expires_in": GOOGLE_STATE_TTL_SECONDS,
         },
     )
+    # Bind the state to this browser (login-CSRF): the callbacks below reject a
+    # state that does not match this short-lived httpOnly cookie.
+    response.set_cookie(
+        key="ai_gstate",
+        value=state,
+        httponly=True,
+        secure=settings.effective_cookie_secure,
+        samesite=settings.cookie_samesite,
+        max_age=GOOGLE_STATE_TTL_SECONDS,
+        path="/api/v1/auth/google",
+    )
+    return response
 
 
 @app.post("/api/v1/auth/google/callback", summary="Finish Sign in with Google", tags=["Auth"])
@@ -996,7 +1015,8 @@ def google_signin_callback(request: Request, body: GoogleSignInCallbackRequest):
     config = google_signin_config()
     if not config:
         raise ApiError(501, "GOOGLE_SIGNIN_NOT_CONFIGURED", "Sign in with Google is not configured yet")
-    if not verify_google_state(body.state, settings.secret_key):
+    cookie_state = request.cookies.get("ai_gstate", "")
+    if not verify_google_state(body.state, settings.secret_key) or not cookie_state or not hmac.compare_digest(cookie_state, body.state):
         raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired Google sign-in state")
     try:
         tokens = exchange_google_code(code=body.code, config=config)
