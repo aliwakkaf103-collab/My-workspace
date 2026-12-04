@@ -88,8 +88,8 @@ export function SkillFoundryPanel() {
 
   const loadHistory = useCallback(async () => {
     const h = await apiFetch<{ items: SkillRun[]; quota: Quota }>("/skill-runs?limit=20");
-    setRuns(h.items);
-    setQuota(h.quota);
+    setRuns(Array.isArray(h.items) ? h.items : []);
+    setQuota(h.quota ?? null);
   }, []);
 
   useEffect(() => {
@@ -97,8 +97,8 @@ export function SkillFoundryPanel() {
     apiFetch<{ items: SkillTemplate[]; quota: Quota }>("/skill-templates")
       .then((g) => {
         if (!alive) return;
-        setTemplates(g.items);
-        setQuota(g.quota);
+        setTemplates(Array.isArray(g.items) ? g.items : []);
+        setQuota(g.quota ?? null);
       })
       .catch(() => alive && setLoadError(true));
     loadHistory().catch(() => undefined);

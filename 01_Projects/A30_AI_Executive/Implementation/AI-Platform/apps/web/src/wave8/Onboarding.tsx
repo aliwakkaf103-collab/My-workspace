@@ -24,12 +24,13 @@ export function isDismissed(userId: string, storage: Pick<Storage, "getItem"> = 
 /** Pure view of the checklist so it can be tested without a network. */
 export function OnboardingView({ status, onGo, onDismiss }: { status: Status; onGo: (screen: ScreenId) => void; onDismiss: () => void }) {
   const { t } = useI18n();
-  const progress = t("w8OnbProgress").replace("{done}", String(Number(status.done) || 0)).replace("{total}", String(Number(status.total) || status.steps.length));
+  const steps = Array.isArray(status.steps) ? status.steps : [];
+  const progress = t("w8OnbProgress").replace("{done}", String(Number(status.done) || 0)).replace("{total}", String(Number(status.total) || steps.length));
   return (
     <Card title={t("w8OnbTitle")} className="w8-onboarding" actions={<Button variant="secondary" onClick={onDismiss}>{t("w8OnbDismiss")}</Button>}>
       <p className="muted-text" role="status" data-testid="onb-progress">{status.complete ? t("w8OnbComplete") : progress}</p>
       <ul className="w8-onb-list">
-        {status.steps.map((s) => (
+        {steps.map((s) => (
           <li key={s.key} className={s.done ? "w8-onb-step is-done" : "w8-onb-step"}>
             <span aria-hidden="true" className="w8-onb-mark">{s.done ? "✓" : "○"}</span>
             <span dir="auto" style={{ flex: 1 }}>{STEP_LABEL[s.key] ? t(STEP_LABEL[s.key]) : s.key}</span>
