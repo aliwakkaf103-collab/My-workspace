@@ -18,6 +18,7 @@ import { qaItems, qaMode } from "./qaPreview";
 import { SCREEN_TITLE_KEY, documentTitleFor } from "./screenTitle";
 import { purgeDrafts, setDraftScope } from "./drafts";
 import { SW_UPDATE_EVENT } from "./pwa/registerServiceWorker";
+import { useViewportHeightVars } from "./viewportHeight";
 import { Wave8Extras, Wave8Global, Wave8Top } from "./wave8/Wave8";
 
 // Old builds stored drafts under unscoped keys shared by every account on this
@@ -43,6 +44,7 @@ const AdminSecurityPanels = React.lazy(() => import("./admin/security").then((m)
 
 function DashboardApp() {
   const { t, lang } = useI18n();
+  useViewportHeightVars();
   const [authenticated, setAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [bootFailed, setBootFailed] = useState(false);
@@ -338,7 +340,7 @@ function DashboardApp() {
 
   if (checkingSession) {
     return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ minHeight: "calc(var(--vh, 1vh) * 100)", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ textAlign: "center" }}>
           <p style={{ color: "var(--text-secondary)" }}>{t("loadingSession")}</p>
           <WakingHint active />

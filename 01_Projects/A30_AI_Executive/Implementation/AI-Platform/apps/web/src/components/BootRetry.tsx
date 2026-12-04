@@ -13,7 +13,7 @@ export function BootRetry({ onRetry }: { onRetry: () => void }) {
   const { lang } = useI18n();
   const c = BOOT_RETRY_COPY[lang === "en" ? "en" : "ar"];
   return (
-    <main id="main-content" role="alert" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: 24, textAlign: "center" }}>
+    <main id="main-content" role="alert" style={{ minHeight: "calc(var(--vh, 1vh) * 100)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: 24, textAlign: "center" }}>
       <h1 style={{ fontSize: 20 }}>{c.title}</h1>
       <p style={{ color: "var(--text-secondary)", maxWidth: 360 }}>{c.body}</p>
       <Button onClick={onRetry}>{c.retry}</Button>

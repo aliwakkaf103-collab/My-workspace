@@ -8,7 +8,8 @@ def test_focus_composer_helper_present():
     tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
     assert "function focusComposer()" in tsx
     assert 'window.matchMedia("(pointer: fine)").matches' in tsx
-    assert "el?.focus()" in tsx
+    assert "composerRef.current" in tsx and "el?.focus()" in tsx
+    assert "navigator.maxTouchPoints > 0" in tsx  # touch-first devices never autofocus
 
 
 def test_focus_called_on_open_and_new_chat():
