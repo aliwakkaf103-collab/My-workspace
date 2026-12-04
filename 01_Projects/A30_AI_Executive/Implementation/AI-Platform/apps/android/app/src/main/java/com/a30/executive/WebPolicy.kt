@@ -23,6 +23,9 @@ object WebPolicy {
         return host == "accounts.google.com" || host.endsWith(".accounts.google.com")
     }
 
+    /** Drops the query and fragment so reset codes, OAuth state and ids never reach logcat. */
+    fun redactUrl(url: String?): String = (url ?: "").substringBefore('#').substringBefore('?')
+
     fun versionLabel(name: String, code: Int): String = "v$name ($code)"
 
     fun extensionFor(mime: String?): String = when (mime?.lowercase()?.substringBefore(';')) {
