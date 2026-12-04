@@ -88,13 +88,13 @@ export function BudgetOverviewPanel() {
           <div>
             <strong>{t("budgetDaily")}</strong>
             <div role="progressbar" aria-valuenow={pct(dailyUsed, dailyLimit)} aria-valuemin={0} aria-valuemax={100}>
-              {dailyUsed.toFixed(4)} / {dailyLimit ? dailyLimit.toFixed(2) : "-"} {t("unitUsd")} ({pct(dailyUsed, dailyLimit)}%)
+              <bdi dir="ltr">{dailyUsed.toFixed(4)} / {dailyLimit ? dailyLimit.toFixed(2) : "-"}</bdi> {t("unitUsd")} ({pct(dailyUsed, dailyLimit)}%)
             </div>
           </div>
           <div>
             <strong>{t("budgetMonthly")}</strong>
             <div role="progressbar" aria-valuenow={pct(monthlyUsed, monthlyLimit)} aria-valuemin={0} aria-valuemax={100}>
-              {monthlyUsed.toFixed(4)} / {monthlyLimit ? monthlyLimit.toFixed(2) : "-"} {t("unitUsd")} ({pct(monthlyUsed, monthlyLimit)}%)
+              <bdi dir="ltr">{monthlyUsed.toFixed(4)} / {monthlyLimit ? monthlyLimit.toFixed(2) : "-"}</bdi> {t("unitUsd")} ({pct(monthlyUsed, monthlyLimit)}%)
             </div>
           </div>
         </div>
