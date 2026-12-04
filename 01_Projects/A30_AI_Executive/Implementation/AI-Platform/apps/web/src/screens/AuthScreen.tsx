@@ -230,6 +230,14 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
     e.currentTarget.setCustomValidity("");
   }
 
+  // b7: in register the email sits above "send code" so it is typed before the button is pressed.
+  const emailField = (
+      <label htmlFor="auth-email">
+        <span>{t("email")}</span>
+        <input id="auth-email" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      </label>
+  );
+
   return (
     <main id="main-content" tabIndex={-1} className="main-content" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
       <SkipLink />
@@ -287,12 +295,14 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
                     </label>
                     <label htmlFor="auth-slug">
                       <span>{t("workspaceSlug")}</span>
-                      <input id="auth-slug" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" required minLength={2} maxLength={64} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={tenantSlug} onChange={(e) => setTenantSlug(toWorkspaceSlug(e.target.value))} />
+                      <input id="auth-slug" aria-describedby={error ? "auth-error auth-slug-hint" : "auth-slug-hint"} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" required minLength={2} maxLength={64} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={tenantSlug} onChange={(e) => setTenantSlug(toWorkspaceSlug(e.target.value))} />
                     </label>
+                    <small id="auth-slug-hint" className="muted-text" dir="auto">{t("authSlugHint")}</small>
                     <label htmlFor="auth-invite">
                       <span>{t("authInviteCode")}</span>
                       <input id="auth-invite" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} placeholder={t("authInviteCodeHint")} />
                     </label>
+                    {emailField}
                     {(
                       <>
                         <Button type="button" disabled={loading} onClick={sendRegistrationCode}>
@@ -306,10 +316,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
                     )}
                   </>
                 )}
-                <label htmlFor="auth-email">
-                  <span>{t("email")}</span>
-                  <input id="auth-email" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                </label>
+                {mode !== "register" && emailField}
                 <label htmlFor="auth-password">
                   <span>{t("password")}</span>
                   <input id="auth-password" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" type="password" name="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
