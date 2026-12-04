@@ -37,3 +37,4 @@ Ali's chat words > `AI_STATE.md` > `AI_DECISIONS.md` > everything else. Older do
 
 ## Housekeeping rules
 Facts go in `AI_STATE.md` with date and method. Decisions go in `AI_DECISIONS.md`. Open work goes in `OPEN_ITEMS.md`. Do not add dated checkpoints to README or this index. Never commit secrets.
+| [RENDER_HEADERS_STEP.md](RENDER_HEADERS_STEP.md) | Optional: paste four security headers in the Render dashboard |
