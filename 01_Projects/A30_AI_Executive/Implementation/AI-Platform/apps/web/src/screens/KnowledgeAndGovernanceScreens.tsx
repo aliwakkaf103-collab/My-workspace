@@ -869,7 +869,7 @@ export function AuditAndAdminScreens({
               <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                 <strong dir="auto">{String(inv.note || "-")}</strong>{" "}
                 <Badge>{String(inv.uses)}/{String(inv.max_uses)}</Badge>{" "}
-                {inv.status === "expired" ? <Badge>{t("inviteExpired")}</Badge> : inv.status === "used_up" ? <Badge>{t("inviteUsedUp")}</Badge> : inv.revoked_at ? <Badge>{t("inviteRevoked")}</Badge> : <Badge>{t("memoryActiveLabel")}</Badge>}
+                {inv.status === "expired" ? <Badge>{t("inviteExpired")}</Badge> : inv.status === "used_up" ? <Badge>{t("inviteUsedUp")}</Badge> : inv.revoked_at ? <Badge>{t("inviteRevoked")}</Badge> : <Badge>{t("inviteActiveLabel")}</Badge>}
                 <div style={{ color: "var(--text-secondary)", fontSize: 13 }} dir="auto">{formatDateTime(inv.created_at, lang)}</div>
               </div>
               {!inv.revoked_at && (
