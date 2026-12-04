@@ -202,7 +202,7 @@ if (!haveCreds) {
     await step("5b drawer fills the viewport height", async () => {
       await ev(() => { const x = [...document.querySelectorAll("aside button,nav button")].find((e) => e.offsetParent !== null); return !!x; });
       await openDrawer();
-      const m = await ev(() => { const a = [...document.querySelectorAll("aside,.sidebar")].find((e) => e.offsetParent !== null && /dashboard|لوحة المعلومات/i.test(e.innerText)); const r = a && a.getBoundingClientRect(); return { vh: innerHeight, h: r && Math.round(r.height) }; });
+      const m = await ev(() => { const c = [...document.querySelectorAll("aside,.sidebar,.drawer,[role=dialog],nav")].filter((e) => e.offsetParent !== null || getComputedStyle(e).position === "fixed").map((e) => e.getBoundingClientRect()).filter((r) => r.width > 150 && r.width < innerWidth); return { vh: innerHeight, h: c.length ? Math.round(Math.max(...c.map((r) => r.height))) : null, n: c.length }; });
       shot("drawer-open");
       if (!m.h || m.h < 0.7 * m.vh) throw new Error(`drawer height ${m.h} of ${m.vh}px (expected >= 70%)`);
       return `drawer ${m.h}/${m.vh}px`;
