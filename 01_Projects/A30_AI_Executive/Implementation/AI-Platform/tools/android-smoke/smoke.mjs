@@ -375,6 +375,28 @@ await step("10 no page errors, no crash in logcat", async () => {
   if (consoleErrors.length) throw new Error(`${consoleErrors.length} page errors: ${consoleErrors[0]}`);
 });
 
+// Last on purpose: a real adb tap on the composer, so a keyboard problem cannot disturb the other steps.
+await step("11 soft keyboard: composer and last message stay visible", async () => {
+  adbq("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1");
+  const g = await ev(() => { const t = document.querySelector("textarea"); if (!t) return null; t.blur(); const r = t.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, dpr: devicePixelRatio, inner: innerHeight }; });
+  if (!g) return "no composer on this screen, not asserted";
+  const size = String(adbq("shell", "wm", "size")).match(/(\d+)x(\d+)\s*$/m);
+  const sh = size ? Number(size[2]) : 0;
+  const off = sh ? Math.max(0, Math.round((sh - g.inner * g.dpr) / 2)) : 0;
+  const px = Math.round(g.x * g.dpr), py = Math.round(g.y * g.dpr + off);
+  adbq("shell", "input", "tap", String(px), String(py));
+  await sleep(3000);
+  const ime = String(adbq("shell", "dumpsys", "input_method") || "");
+  const imeShown = /mInputShown=true|isInputShown=true/i.test(ime);
+  const m = await ev(() => { const t = document.querySelector("textarea"); const r = t.getBoundingClientRect(); const v = window.visualViewport; const bs = [...document.querySelectorAll(".msg, .message, [class*=bubble]")]; const last = bs.length ? bs[bs.length - 1].getBoundingClientRect() : null; return { inner: innerHeight, vv: Math.round(v.height), top: Math.round(r.top), bottom: Math.round(r.bottom), lastBottom: last && Math.round(last.bottom), focused: document.activeElement === t }; });
+  shot("keyboard-open");
+  console.log("keyboard", JSON.stringify({ px, py, sh, imeShown, ...m }));
+  if (!m.focused && !imeShown) return `tap at ${px},${py} did not focus the composer or open the keyboard; not asserted`;
+  if (m.bottom > m.vv + 2) throw new Error(`composer bottom ${m.bottom} below visible height ${m.vv}`);
+  if (m.lastBottom != null && m.lastBottom > m.top + 2) throw new Error(`last message bottom ${m.lastBottom} is behind the composer top ${m.top}`);
+  return `imeShown=${imeShown} focused=${m.focused} composer ${m.top}-${m.bottom}, visual ${m.vv}/${m.inner}, last message bottom ${m.lastBottom}`;
+});
+
 fs.writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2));
 const failed = results.filter((r) => r.status === "FAIL").length;
 console.log(`SUMMARY pass=${results.filter((r) => r.status === "PASS").length} fail=${failed} skip=${results.filter((r) => r.status === "SKIP").length}`);
