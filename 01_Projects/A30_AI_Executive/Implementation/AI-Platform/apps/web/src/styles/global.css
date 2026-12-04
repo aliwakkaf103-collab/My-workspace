@@ -977,6 +977,8 @@ a {
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  /* Buttons center their text; the title must sit at the inline start (right in RTL). */
+  text-align: start;
 }
 
 .conv-back-icon {
