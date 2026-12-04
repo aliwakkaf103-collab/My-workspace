@@ -3,6 +3,7 @@ import { apiFetch, ApiList } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { SubscriberAgentsList } from "./SubscriberAgentsList";
+import { AgentOversightPanel } from "./AgentOversightPanel";
 import { SubscriberChangelog, changelogTitle } from "./SubscriberChangelog";
 import { latestChangelogSummary } from "./changelog";
 import { SubscriberBudgetCard } from "./SubscriberBudgetCard";
@@ -82,6 +83,7 @@ export function SubscriberPanels() {
       </CollapsibleSection>
       <CollapsibleSection title={t("subAgentsTitle")} loadSummary={() => countItems("/agents/instances?limit=100")}>
         <SubscriberAgentsList />
+        <AgentOversightPanel />
       </CollapsibleSection>
       <CollapsibleSection title={t("subProfileTitle")} loadSummary={profileSummary}>
         <SubscriberProfileSettings />

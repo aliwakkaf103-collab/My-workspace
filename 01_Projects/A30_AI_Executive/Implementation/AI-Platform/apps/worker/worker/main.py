@@ -904,6 +904,31 @@ def run_budget_warnings_safely() -> dict | None:
         return None
 
 
+SUPERVISOR_SCAN_ENABLED = os.getenv("A30_SUPERVISOR_SCAN_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
+SUPERVISOR_SCAN_INTERVAL_SECONDS = float(os.getenv("A30_SUPERVISOR_SCAN_INTERVAL_SECONDS", "300"))
+
+
+def run_supervisor_scan_safely(enabled: bool | None = None) -> int | None:
+    """M7: record supervisor findings for every active tenant. Off unless A30_SUPERVISOR_SCAN_ENABLED is set.
+    Only records findings (never touches tasks). Never raises. Returns findings opened, or None when off/failed."""
+    if not (SUPERVISOR_SCAN_ENABLED if enabled is None else enabled):
+        return None
+    try:
+        from app.agent_registry import supervisor_scan
+
+        opened = 0
+        for tenant_id in _active_tenant_ids():
+            with db_session(tenant_id=tenant_id) as conn:
+                opened += len(supervisor_scan(conn, tenant_id))
+        log_event("worker.supervisor_scan", opened=opened)
+        return opened
+    except BaseException as exc:  # noqa: BLE001 - must never take down the loop
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        log_event("worker.supervisor_scan_failed", error_type=type(exc).__name__)
+        return None
+
+
 WORKER_IDLE_MAX_SECONDS = float(os.getenv("WORKER_IDLE_MAX_SECONDS", "60"))
 WORKER_IDLE_MIN_SECONDS = float(os.getenv("WORKER_IDLE_MIN_SECONDS", "5"))
 
@@ -935,6 +960,7 @@ def run_forever() -> None:
     delay = settings.worker_poll_interval
     last_retention_sweep = 0.0
     last_budget_warn = 0.0
+    last_supervisor_scan = 0.0
     while True:
         had_work = False
         if time.monotonic() - last_gmail_maintenance >= GMAIL_MAINTENANCE_INTERVAL_SECONDS or last_gmail_maintenance == 0.0:
@@ -946,6 +972,9 @@ def run_forever() -> None:
         if time.monotonic() - last_budget_warn >= BUDGET_WARN_INTERVAL_SECONDS or last_budget_warn == 0.0:
             last_budget_warn = time.monotonic()
             run_budget_warnings_safely()
+        if SUPERVISOR_SCAN_ENABLED and (last_supervisor_scan == 0.0 or time.monotonic() - last_supervisor_scan >= SUPERVISOR_SCAN_INTERVAL_SECONDS):
+            last_supervisor_scan = time.monotonic()
+            run_supervisor_scan_safely()
         stamp = getattr(q, "record_worker_heartbeat", None)  # tolerate stub queues
         if callable(stamp):
             stamp()
