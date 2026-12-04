@@ -37,6 +37,8 @@ const KnowledgeScreen = React.lazy(() => import("./screens/KnowledgeScreen").the
 const MemoryScreen = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.MemoryScreen })));
 const ToolsAndApprovalsScreen = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.ToolsAndApprovalsScreen })));
 const AgentsScreen = React.lazy(() => import("./screens/CoreScreens").then((m) => ({ default: m.AgentsScreen })));
+const GuideScreen = React.lazy(() => import("./screens/GuideScreens").then((m) => ({ default: m.GuideScreen })));
+const SupportScreen = React.lazy(() => import("./screens/GuideScreens").then((m) => ({ default: m.SupportScreen })));
 const DashboardScreen = React.lazy(() => import("./screens/CoreScreens").then((m) => ({ default: m.DashboardScreen })));
 const ProjectsScreen = React.lazy(() => import("./screens/CoreScreens").then((m) => ({ default: m.ProjectsScreen })));
 const TasksScreen = React.lazy(() => import("./screens/CoreScreens").then((m) => ({ default: m.TasksScreen })));
@@ -462,6 +464,7 @@ function DashboardApp() {
         displayName={displayName}
         email={email}
         onAccount={() => selectScreen("account")}
+        onNavigate={(id) => selectScreen(id)}
         onLogout={handleLogout}
       />
 
@@ -530,6 +533,8 @@ function DashboardApp() {
               </React.Suspense>
             </ChunkBoundary>
           )}
+          {screen === "guide" && <GuideScreen />}
+          {screen === "support" && <SupportScreen />}
           {screen === "tasks" && <TasksScreen projectId={activeProjectId} tasks={activeTasks} onReload={loadAll} loading={loading} />}
           {screen === "agents" && <AgentsScreen catalog={activeAgentCatalog} instances={activeAgentInstances} />}
           {screen === "memory" && <MemoryScreen projectId={activeProjectId} memories={activeMemories} onReload={loadAll} loading={loading} />}
