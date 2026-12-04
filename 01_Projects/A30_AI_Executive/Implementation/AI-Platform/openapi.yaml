@@ -5384,6 +5384,18 @@ paths:
           content:
             application/json:
               schema: {}
+  /api/v1/notifications/relevance:
+    get:
+      tags:
+      - Notifications
+      summary: Read rate per notification type
+      operationId: m8_get_notification_relevance
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /api/v1/notifications/read-all:
     post:
       tags:
