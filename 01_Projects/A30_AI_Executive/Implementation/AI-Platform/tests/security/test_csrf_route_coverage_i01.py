@@ -40,6 +40,11 @@ PUBLIC_MUTATING = {
     "/api/v1/auth/logout",
     "/api/v1/auth/password-reset/request",
     "/api/v1/auth/password-reset/confirm",
+    # Not cookie-session routes: each authenticates with its own credential (pairing code,
+    # device token, backup bearer token). See test_token_routes_reject_session_cookie below.
+    "/api/v1/devices/pair",
+    "/api/v1/device/commands/{command_id}/result",
+    "/api/v1/ops/backup-report",
 }
 MUTATING = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -91,3 +96,18 @@ class TestCsrfCoverage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_token_routes_reject_session_cookie(self):
+        """The allowlisted token-auth routes must not be reachable with only a cookie session."""
+        c = TestClient(app)
+        login = c.post("/api/v1/auth/session", json={"email": "owner@ai-platform.local", "password": "Admin123!"})
+        self.assertEqual(login.status_code, 200)
+        csrf = login.json()["data"]["csrf_token"]
+        res = c.post(
+            "/api/v1/device/commands/00000000-0000-4000-8000-000000000001/result",
+            json={"status": "completed", "result": {}},
+            headers={"X-CSRF-Token": csrf},
+        )
+        self.assertEqual(res.status_code, 401)
+        res = c.post("/api/v1/ops/backup-report", json={"ok": True}, headers={"X-CSRF-Token": csrf})
+        self.assertIn(res.status_code, (401, 404))
