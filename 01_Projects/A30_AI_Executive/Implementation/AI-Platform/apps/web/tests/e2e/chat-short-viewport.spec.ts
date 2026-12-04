@@ -19,7 +19,8 @@ for (const height of [200, 260, 340]) {
       await page.waitForLoadState("networkidle");
       const burger = page.getByRole("button", { name: "القائمة", exact: true });
       if (await burger.isVisible()) await burger.click();
-      await page.getByRole("button", { name: "سجل المحادثات" }).first().click();
+      await page.getByRole("button", { name: "سجل المحادثات" }).first().click(); // expands the nested group
+      await page.getByRole("button", { name: "عرض المزيد" }).click(); // unfolds the full list inline
       await page.getByText("محادثة قصيرة").first().click();
       await expect(page.getByText("مرحبا")).toBeVisible();
       await page.waitForTimeout(300);
