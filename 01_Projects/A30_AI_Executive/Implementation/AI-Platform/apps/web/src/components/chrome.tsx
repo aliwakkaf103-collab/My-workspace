@@ -25,7 +25,9 @@ export type ScreenId =
   | "admin"
   | "account"
   | "soc"
-  | "preferences";
+  | "preferences"
+  | "guide"
+  | "support";
 
 type NavItem = { id: ScreenId; labelKey: TranslationKey; icon: React.ReactNode };
 type NavGroup = { labelKey: TranslationKey; items: NavItem[] };
@@ -75,12 +77,14 @@ export function UserMenu({
   displayName,
   email,
   onAccount,
+  onNavigate,
   onLogout,
   compactOnMobile = true,
 }: {
   displayName: string;
   email: string;
   onAccount: () => void;
+  onNavigate?: (id: ScreenId) => void;
   onLogout: () => void;
   compactOnMobile?: boolean;
 }) {
@@ -189,6 +193,14 @@ export function UserMenu({
             <I.IconUser />
             <span className="user-menu-label">{t("navAccount")}</span>
           </button>
+          <button type="button" role="menuitem" className="user-menu-item" onClick={() => { setOpen(false); onNavigate?.("guide"); }}>
+            <I.IconKnowledge />
+            <span className="user-menu-label">{t("navGuide")}</span>
+          </button>
+          <button type="button" role="menuitem" className="user-menu-item" onClick={() => { setOpen(false); onNavigate?.("support"); }}>
+            <I.IconChat />
+            <span className="user-menu-label">{t("navSupport")}</span>
+          </button>
           <div className="user-menu-sep" />
           <button
             type="button"
@@ -219,6 +231,7 @@ export function Topbar({
   displayName,
   email,
   onAccount,
+  onNavigate,
   onLogout,
 }: {
   projects: Record<string, unknown>[];
@@ -231,6 +244,7 @@ export function Topbar({
   displayName: string;
   email: string;
   onAccount: () => void;
+  onNavigate?: (id: ScreenId) => void;
   onLogout: () => void;
 }) {
   const { t, lang } = useI18n();
@@ -268,7 +282,7 @@ export function Topbar({
           <I.IconBell width={18} height={18} />
           {unreadCount > 0 && <span className="bell-badge" aria-hidden="true">{bellBadgeText(unreadCount, lang)}</span>}
         </button>
-        <UserMenu displayName={displayName} email={email} onAccount={onAccount} onLogout={onLogout} />
+        <UserMenu displayName={displayName} email={email} onAccount={onAccount} onNavigate={onNavigate} onLogout={onLogout} />
       </div>
     </header>
   );

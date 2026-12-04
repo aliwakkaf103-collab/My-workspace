@@ -19,6 +19,8 @@ export const SCREEN_TITLE_KEY: Record<ScreenId, TranslationKey> = {
   admin: "navAdmin",
   account: "navAccount",
   preferences: "navPreferences",
+  guide: "navGuide",
+  support: "navSupport",
 };
 
 export function screenTitleKeyFor(id: ScreenId): TranslationKey {
