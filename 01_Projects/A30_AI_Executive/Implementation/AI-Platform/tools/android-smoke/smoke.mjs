@@ -206,6 +206,25 @@ if (!haveCreds) {
       await waitFor((n) => document.body.innerText.length > n + 60 + 40, before, 90000);
       shot("chat-reply");
     });
+    await step("6a conversation layout (composer low, bubbles visible)", async () => {
+      // Seeded by step 6: the thread now holds our message plus the reply.
+      const m = await ev(() => {
+        const vh = innerHeight;
+        const ta = document.querySelector("textarea");
+        const tr = ta && ta.getBoundingClientRect();
+        const bubbles = [...document.querySelectorAll(".msg")].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 8 && r.bottom > 0 && r.top < vh);
+        return { vh, composerBottom: tr && Math.round(tr.bottom), composerTop: tr && Math.round(tr.top), bubbles: bubbles.length, lastBubbleBottom: bubbles.length ? Math.round(Math.max(...bubbles.map((r) => r.bottom))) : null };
+      });
+      console.log("layout", JSON.stringify(m));
+      shot("conversation-layout");
+      const bad = [];
+      if (!m.composerBottom || m.composerBottom < 0.6 * m.vh) bad.push(`composer bottom ${m.composerBottom} is not below 60% of ${m.vh}`);
+      if (m.bubbles < 1) bad.push("no message bubble visible in the viewport");
+      if (m.lastBubbleBottom && m.composerTop && m.lastBubbleBottom > m.composerTop + 2) bad.push(`last bubble bottom ${m.lastBubbleBottom} is under the composer top ${m.composerTop}`);
+      // The tab bar is hidden in immersive chat on purpose; only require the way back (header back button) here.
+      if (bad.length) throw new Error(bad.join("; "));
+      return `composer bottom ${m.composerBottom}/${m.vh}, ${m.bubbles} bubbles visible`;
+    });
     await step("6b memory item create and delete in the app", async () => {
       await openDrawer();
       if (!(await clickByText(/^(long-term memory|الذاكرة طويلة الأمد)$/i))) throw new Error("no memory nav");
