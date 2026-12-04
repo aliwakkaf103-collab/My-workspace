@@ -14,7 +14,7 @@ Single list of open work, newest first by priority. Owner column: Lead = merging
 | 3 | Waves 6 to 8 (35 ops) unassigned (`ops_plan.md`) | Lead | Each op: gated + live-probed + matrix row |
 | 4 | Ops built but not live-counted: S14, S15 (not wired), S16, S17, P25 retry, P26 owner, S13 owner, owner POST /admin/invites, op 10 retry | Lead + Ali (owner elevation needed) | Probed live or explicitly accepted as unit-only by Ali |
 | 5 | S21: Retry-After + per-route limits shipped on main (route_limits.py + middleware, unit-tested). Open: how to count S21 - unit-only by design, or a cheap low-limit live probe | Lead | Counting decision recorded in AI_STATE.md |
-| 6 | W14 rendered-UI check | Verify agent | Rendered browser check recorded |
+| 6 | W14 rendered-UI check: DONE 2026-12-04 on b814d162 (wrong-password login renders Arabic text in AR and "Invalid credentials" in EN, headless Chrome). Only the one login code was rendered; other codes are in the served table only | Lead | Closed for the login code |
 | 7 | GitHub Actions: failures 2026-11-30 to 12-03 were a billing block on the private repo; repo is public since 2026-12-04 and runs are green (Android build, emulator). Open: on-device login run needs QA secrets in GitHub (Ali) | Ali | Optional: secrets added, or accept no on-device login run |
 | 8 | Voice TTS: one single live call once Google quota recovers | Lead | HTTP 200 with audio |
 
@@ -39,4 +39,4 @@ Neon migration and restore proof; RLS live probe; owner-session live probes; 404
 ## Live-proven 2026-12-04 (prod f2e6578e, qa28)
 - s08 owner-only 403, logged-out 401; login and wrong-password error; memory import skips key-shaped text; B1 chat send and reply (API); AR 390 px probe 16 of 16 screens (34 PASS); command palette; CSP meta with 0 browser violations; prod alembic head 0036_contacts_rls; emulator cold start, 0 FATAL, language button fixed.
 - Deployed but unit-only: chat reply fallback, worker task failure path, error reporting events, invite uses race, documents project tenant check, session expiry notice, boot retry and timeout, Google button hidden in the app.
-- Not live: security response headers (render.yaml ignored; dashboard step in `RENDER_HEADERS_STEP.md`, Ali, optional), lang-split (reverted), weekly digest, owner paths.
+- Not live: security response headers (render.yaml ignored; dashboard step in `RENDER_HEADERS_STEP.md`, Ali, optional), lang-split (re-merged and live in b814d162; EN and AR cold login and EN to AR toggle probed on prod), weekly digest, owner paths.
