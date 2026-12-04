@@ -54,10 +54,12 @@ class TestPurgeUserSolo(unittest.TestCase):
         ])
         conn.execute.return_value.fetchone.side_effect = lambda: next(fetchone_results)
         with patch.object(admin_purge, "purge_tenant") as pt, \
+             patch.object(admin_purge, "detach_user_references") as det, \
              patch.object(admin_purge, "_tables_with_column", return_value=[]):
             admin_purge.purge_user(conn, "u1", "u@example.com")
         purged = [str(c.args[1]) for c in pt.call_args_list]
         self.assertEqual(purged, ["t1"])
+        self.assertEqual(det.call_count, 1, "only the shared tenant needs references detached")
 
 
 if __name__ == "__main__":

@@ -41,16 +41,73 @@ def _delete_where(conn: Any, tables: list[str], column: str, value: str) -> list
     return pending
 
 
+# Columns purge_user already deletes by value (see purge_user). Every other column that
+# references users(id) is detached inside each shared tenant so the final DELETE FROM users
+# is not blocked by a foreign key (found 2026-12-04: 12 such columns, e.g. task_comments.author_id).
+_DELETED_BY_VALUE = ("user_id", "owner_id", "created_by")
+# Personal data owned by the user: removed, not just detached.
+_OWNED_ROWS = (("memory_items", "owner_user_id"),)
+
+
+def user_reference_columns(conn: Any) -> list[dict[str, Any]]:
+    """Foreign-key columns that point at users(id), with nullability, from the live catalog."""
+    rows = conn.execute(
+        """
+        SELECT cl.relname AS tbl, a.attname AS col, a.attnotnull AS notnull
+        FROM pg_constraint c
+        JOIN pg_class cl ON cl.oid = c.conrelid
+        JOIN pg_namespace n ON n.oid = cl.relnamespace AND n.nspname = 'public'
+        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+        WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass AND array_length(c.conkey, 1) = 1
+        """
+    ).fetchall()
+    return sorted(
+        ({"table": str(r["tbl"]), "column": str(r["col"]), "notnull": bool(r["notnull"])} for r in rows),
+        key=lambda d: (d["table"], d["column"]),
+    )
+
+
+def detach_user_references(conn: Any, user_id: str) -> None:
+    """In the current tenant context: delete the user's personal rows, delete rows whose
+    NOT NULL author column is the user, and set nullable reviewer/approver columns to NULL."""
+    for ref in user_reference_columns(conn):
+        table, column = ref["table"], ref["column"]
+        if column in _DELETED_BY_VALUE:
+            continue
+        if (table, column) in _OWNED_ROWS or ref["notnull"]:
+            sql = f'DELETE FROM "{table}" WHERE "{column}" = ?'
+        else:
+            sql = f'UPDATE "{table}" SET "{column}" = NULL WHERE "{column}" = ?'
+        conn.execute("SAVEPOINT detach_sp")
+        try:
+            conn.execute(sql, (user_id,))
+            conn.execute("RELEASE SAVEPOINT detach_sp")
+        except Exception:
+            conn.execute("ROLLBACK TO SAVEPOINT detach_sp")
+            conn.execute("RELEASE SAVEPOINT detach_sp")
+            logger.warning("purge: could not detach %s.%s", table, column, exc_info=True)
+
+
 def purge_tenant(conn: Any, tenant_id: str) -> None:
     conn.set_tenant_context(tenant_id)
-    tables = [t for t in _tables_with_column(conn, "tenant_id") if t != "tenants"]
+    # audit_events is append-only: the app role has no DELETE (and a trigger forbids it), so it is
+    # never purged. If audit rows exist the tenant row must stay (FK RESTRICT): it is tombstoned.
+    tables = [t for t in _tables_with_column(conn, "tenant_id") if t not in ("tenants", "audit_events")]
     for _ in range(MAX_PASSES):
         tables = _delete_where(conn, tables, "tenant_id", tenant_id)
         if not tables:
             break
     if tables:
         raise RuntimeError(f"could not purge tenant tables: {','.join(tables)}")
-    conn.execute("DELETE FROM tenants WHERE id = ?", (tenant_id,))
+    audit = conn.execute("SELECT COUNT(*) AS n FROM audit_events WHERE tenant_id = ?", (tenant_id,)).fetchone()
+    if int(audit["n"]) > 0:
+        tag = str(tenant_id).replace("-", "")[:12]
+        conn.execute(
+            "UPDATE tenants SET name = ?, slug = ?, status = 'deleted', updated_at = now() WHERE id = ?",
+            (f"deleted-{tag}", f"deleted-{tag}", tenant_id),
+        )
+    else:
+        conn.execute("DELETE FROM tenants WHERE id = ?", (tenant_id,))
 
 
 def purge_user(conn: Any, user_id: str, email: str) -> None:
@@ -70,6 +127,8 @@ def purge_user(conn: Any, user_id: str, email: str) -> None:
             solo.append(tid)
     for m in memberships:
         conn.set_tenant_context(str(m["tenant_id"]))
+        if m["tenant_id"] not in solo:
+            detach_user_references(conn, user_id)
         conn.execute("DELETE FROM tenant_memberships WHERE user_id = ?", (user_id,))
     conn.set_user_context(user_id)
     for tid in solo:
