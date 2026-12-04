@@ -2512,6 +2512,47 @@ body:has(.login-card) .pwa-install-banner {
   }
 }
 
+/* Chat header overflow: desktop keeps the inline buttons, phones keep back / title / new / search
+   and fold the secondary actions into one menu. Written for Chrome 83 (no :has, no logical inset). */
+.conv-more-wrap { position: relative; display: none; }
+.conv-more-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 30;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, #d8dbe2);
+  background: var(--card, #fff);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+}
+[dir="rtl"] .conv-more-menu { left: 0; right: auto; }
+.conv-more-menu [role="menuitem"] {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+.conv-more-menu [role="menuitem"]:hover,
+.conv-more-menu [role="menuitem"]:focus-visible { background: var(--tint, #eef2ff); }
+@media (max-width: 480px) {
+  .conv-header { gap: 6px; }
+  .conv-header .conv-secondary,
+  .conv-skill-row.conv-secondary { display: none; }
+  .conv-more-wrap { display: block; }
+  /* Room under the last message for the floating Remember bubble (fixed, bottom corner). */
+  .conv-messages { padding-bottom: 56px; }
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
@@ -2565,3 +2606,4 @@ body:has(.login-card) .pwa-install-banner {
 
 /* Tap target: a label around a small checkbox gives it a 44px hit area without enlarging the box. */
 .hit44 { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+
