@@ -53,7 +53,7 @@ def post_backup_report(request: Request, body: BackupReport, authorization: str 
             raise ApiError(404, "NOT_FOUND", "Not found")
         record_audit_event(
             conn, tenant_id=tenant_id, actor_type="system", actor_id=None, action=ACTION, resource_type="backup",
-            resource_id=None, outcome="success" if body.ok else "failure",
+            resource_id=None, outcome="success" if body.ok else "failed",
             metadata={"bytes": body.bytes, "table_data_entries": body.table_data_entries, "sha256": body.sha256.lower()},
         )
     return ok_response(request, {"recorded": True}, status_code=201)
