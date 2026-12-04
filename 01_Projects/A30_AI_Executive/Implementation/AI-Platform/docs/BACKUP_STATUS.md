@@ -18,5 +18,4 @@ To turn on: generate a long random token, put it in a file for the backup task a
 on the API service, set the tenant id, then add the two report flags to the scheduled command.
 Risks: anyone holding the token can post a fake "ok" report (it cannot read or change anything else); rotate it by
 changing both places. A report proves the script finished, not that a dump is restorable: keep the periodic restore proof from
-`docs/DISASTER_RECOVERY.md`. Not included: a preferences toggle for `monitor_backup` (add to `NOTIFICATION_TYPES` once the
-monitor toggles are merged) and a web view.
+`docs/DISASTER_RECOVERY.md`. `monitor_backup` is a notification preference, so each user can mute it. Not included: a web view of backup reports.
