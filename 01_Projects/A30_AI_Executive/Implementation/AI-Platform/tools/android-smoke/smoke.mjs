@@ -333,7 +333,7 @@ if (!haveCreds) {
         for (const h of holders) {
           let p = h;
           for (let d = 0; d < 8 && p; d++, p = p.parentElement) {
-            const t = p.querySelector('button[aria-haspopup="menu"]');
+            const t = p.querySelector('button[aria-label="Memory actions"],button[aria-label="خيارات الذاكرة"]');
             if (t) { t.click(); return true; }
           }
         }
@@ -370,7 +370,7 @@ if (!haveCreds) {
       await openDrawer();
       if (await clickByText(/^(long-term memory|الذاكرة طويلة الأمد)$/i)) {
         await sleep(3500);
-        const opened = await ev(() => { const t = [...document.querySelectorAll('button[aria-haspopup="menu"]')].find((b) => b.offsetParent !== null); if (!t) return false; t.click(); return true; });
+        const opened = await ev(() => { const t = [...document.querySelectorAll('button[aria-label="Memory actions"],button[aria-label="خيارات الذاكرة"]')].find((b) => b.offsetParent !== null); if (!t) return false; t.click(); return true; });
         await sleep(700);
         if (opened) {
           const geo = await ev(() => { const m = document.querySelector(".mem-more-menu"); if (!m) return null; const r = m.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), w: innerWidth, h: innerHeight, up: m.classList.contains("up") }; });
