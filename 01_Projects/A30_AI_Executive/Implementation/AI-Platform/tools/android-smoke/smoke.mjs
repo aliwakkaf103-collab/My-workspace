@@ -110,14 +110,21 @@ async function clickByText(re) {
     return false;
   }, re.source);
 }
+async function visibleButtons() {
+  return ev(() => [...document.querySelectorAll("button,[role=menuitem],a")].filter((x) => x.offsetParent !== null).map((x) => (x.innerText || x.getAttribute("aria-label") || x.className || "").trim().replace(/\s+/g, " ").slice(0, 28)).slice(0, 24));
+}
+// On a phone the sidebar is a drawer behind the hamburger (first button of the top bar).
 async function openDrawer() {
-  await ev(() => {
-    const open = document.querySelector("aside .drawer-head .icon-btn");
-    if (open && open.offsetParent !== null) return;
-    const burger = document.querySelector("header.topbar button.icon-btn.mobile-only");
-    if (burger && burger.offsetParent !== null) burger.click();
-  });
-  await sleep(500);
+  const hasNav = () => ev(() => [...document.querySelectorAll("aside button,nav button")].some((x) => x.offsetParent !== null && /dashboard|لوحة المعلومات/i.test(x.innerText)));
+  if (await hasNav()) return;
+  await ev(() => { const b = [...document.querySelectorAll("header button, header [role=button]")].find((x) => x.offsetParent !== null); if (b) b.click(); });
+  await sleep(700);
+}
+function rotate(n) {
+  adbq("shell", "settings", "put", "system", "accelerometer_rotation", "0");
+  adbq("shell", "cmd", "window", "user-rotation", "lock", String(n));
+  adbq("shell", "wm", "user-rotation", "lock", String(n));
+  adbq("shell", "settings", "put", "system", "user_rotation", String(n));
 }
 
 console.log("device:", adbq("shell", "getprop ro.build.version.release"), "sdk", adbq("shell", "getprop ro.build.version.sdk"));
@@ -180,11 +187,11 @@ if (!haveCreds) {
         await sleep(3500);
         shot("screen-" + n);
       }
-      if (missing.length) throw new Error("nav not found: " + missing.join(","));
+      if (missing.length) throw new Error("nav not found: " + missing.join(",") + " | visible: " + (await visibleButtons()).join(" / "));
     });
     await step("6 send one chat message", async () => {
       await openDrawer();
-      if (!(await clickByText(/^(conversations|المحادثات)$/i))) throw new Error("no conversations nav");
+      if (!(await clickByText(/^(conversations|المحادثات)$/i))) throw new Error("no conversations nav | visible: " + (await visibleButtons()).join(" / "));
       await sleep(2500);
       await clickByText(/new chat|محادثة جديدة/i);
       await sleep(1000);
@@ -201,11 +208,11 @@ if (!haveCreds) {
 }
 
 await step("7 rotate to landscape and back", async () => {
-  adb("shell", "settings", "put", "system", "user_rotation", "1");
+  rotate(1);
   await sleep(3000);
   const land = await ev(() => ({ w: innerWidth, h: innerHeight, over: document.scrollingElement.scrollWidth > innerWidth + 4 }));
   shot("landscape");
-  adb("shell", "settings", "put", "system", "user_rotation", "0");
+  rotate(0);
   await sleep(3000);
   const port = await ev(() => ({ w: innerWidth, h: innerHeight }));
   shot("portrait-again");
