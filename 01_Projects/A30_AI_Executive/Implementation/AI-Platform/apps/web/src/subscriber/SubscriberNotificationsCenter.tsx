@@ -56,7 +56,7 @@ export function NotificationPrefsPanel({ initial }: { initial?: NotifPref[] } = 
 
   return (
     <section aria-label={t("notifPrefsTitle")} data-testid="notif-prefs" style={{ marginBottom: 12 }}>
-      <strong>{t("notifPrefsTitle")}</strong>
+      <strong role="heading" aria-level={3}>{t("notifPrefsTitle")}</strong>
       <p className="muted-text" style={{ margin: "4px 0 8px" }}>{t("notifPrefsHint")}</p>
       {error && <p className="text-danger" role="alert">{error}</p>}
       {prefs === null && !error && <span>{t("notifPrefsLoading")}</span>}
