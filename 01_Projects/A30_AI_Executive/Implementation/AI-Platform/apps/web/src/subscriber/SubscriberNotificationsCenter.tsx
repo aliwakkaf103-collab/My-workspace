@@ -4,6 +4,7 @@ import { Badge, Button, Card, EmptyState } from "../components/ui";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
+import { QuietHoursPanel } from "./QuietHoursPanel";
 
 export type NotifPref = { type: string; enabled: boolean };
 
@@ -126,6 +127,7 @@ export function SubscriberNotificationsCenter() {
       }
     >
       <NotificationPrefsPanel />
+      <QuietHoursPanel />
       {error && <p className="text-danger" role="alert">{error}</p>}
       {items.length === 0 && !loading && <EmptyState message={t("subNotificationsEmpty")} />}
       {items.length > 0 && (
