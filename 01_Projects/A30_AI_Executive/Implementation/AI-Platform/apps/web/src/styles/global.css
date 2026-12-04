@@ -2619,6 +2619,35 @@ body.auth-screen .pwa-install-banner {
 .mem-more-menu [role="menuitem"]:focus-visible { background: var(--tint, #eef2ff); }
 .mem-more-menu [role="menuitem"].danger { color: var(--danger); }
 
+/* Ali (60652841): phones drop the shortcut-help (?) and refresh buttons from the top
+   bar; desktop keeps them. Auto-update (below) replaces the manual refresh. */
+@media (max-width: 480px) {
+  .topbar .refresh-btn,
+  .topbar [aria-haspopup="dialog"] { display: none; }
+}
+
+/* One-shot auto-update note shown while the app reloads onto a new build. Centered via
+   a full-width flex wrapper: physical left/right would break the W11 RTL guard. */
+.update-toast-wrap {
+  position: fixed;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 70;
+}
+.update-toast {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {

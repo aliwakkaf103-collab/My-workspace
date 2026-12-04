@@ -18,6 +18,7 @@ import { qaItems, qaMode } from "./qaPreview";
 import { SCREEN_TITLE_KEY, documentTitleFor } from "./screenTitle";
 import { purgeDrafts, setDraftScope } from "./drafts";
 import { SW_UPDATE_EVENT } from "./pwa/registerServiceWorker";
+import { clearShellCaches, readLastReload, shouldAutoReload, stampReload } from "./pwa/autoUpdate";
 import { useViewportHeightVars } from "./viewportHeight";
 import { Wave8Extras, Wave8Global, Wave8Top } from "./wave8/Wave8";
 
@@ -290,10 +291,24 @@ function DashboardApp() {
     document.title = documentTitleFor(authenticated, screen, t);
   }, [authenticated, screen, t]);
 
-  // W18: a new service worker took over, so this page runs a stale bundle: offer a reload.
+  // W18 + auto-update (v2 marker): a new build was detected (new worker took over, or the server's
+  // index.html points at a newer bundle). Reload once with a short "updating" note,
+  // loop-protected by a sessionStorage cooldown; inside the cooldown fall back to the
+  // manual banner so a bad deploy cannot loop the phone.
   const [updateReady, setUpdateReady] = useState(false);
+  const [autoUpdating, setAutoUpdating] = useState(false);
   useEffect(() => {
-    const on = () => setUpdateReady(true);
+    const on = () => {
+      if (shouldAutoReload(Date.now(), readLastReload(window.sessionStorage))) {
+        stampReload(window.sessionStorage);
+        setAutoUpdating(true);
+        void clearShellCaches().finally(() => {
+          window.setTimeout(() => window.location.reload(), 700);
+        });
+      } else {
+        setUpdateReady(true);
+      }
+    };
     window.addEventListener(SW_UPDATE_EVENT, on);
     return () => window.removeEventListener(SW_UPDATE_EVENT, on);
   }, []);
@@ -453,6 +468,7 @@ function DashboardApp() {
         <main className="main-content" id="main-content" tabIndex={-1}>
           {!online && <StateBanner tone="error" message={t("offlineBanner")} />}
           {updateReady && <StateBanner tone="info" message={t("swUpdateReady")} onRetry={() => window.location.reload()} retryLabel={t("swUpdateReload")} />}
+          {autoUpdating && <div className="update-toast-wrap"><div className="update-toast" role="status">{t("updatingApp")}</div></div>}
           {qaMode() && <StateBanner tone="info" message={t("qaPreviewBanner").replace("{mode}", String(qaMode()))} />}
           {error && <StateBanner tone="error" message={error} onRetry={() => { manualReloadRef.current = true; void loadAll(); }} retryLabel={t("retry")} />}
           {loading && !immersive && <StateBanner tone="info" message={t("loadingData")} />}

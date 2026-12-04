@@ -53,11 +53,15 @@ export function registerServiceWorker(): void {
     navigator.serviceWorker
       .register("/sw.js")
       .then((reg) => {
+        const check = () => void newBuildAvailable().then((yes) => { if (yes) window.dispatchEvent(new Event(SW_UPDATE_EVENT)); });
+        // First open after a deploy: the just-loaded shell may already be stale, so
+        // check once shortly after load, not only on foregrounding.
+        window.setTimeout(check, 4000);
         // Look for a new build whenever the tab comes back to the foreground.
         document.addEventListener("visibilitychange", () => {
           if (document.visibilityState !== "visible") return;
           void reg.update().catch(() => {});
-          void newBuildAvailable().then((yes) => { if (yes) window.dispatchEvent(new Event(SW_UPDATE_EVENT)); });
+          check();
         });
       })
       .catch(() => {
