@@ -28,8 +28,8 @@ for (const lastIsUser of [false, true]) test(`chat at 390px (last message from $
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: info.outputPath("00-home.png") });
   await page.getByRole("button", { name: "القائمة", exact: true }).click(); // hamburger
-  await page.getByRole("button", { name: "سجل المحادثات" }).first().click();
-  await page.screenshot({ path: info.outputPath("01-history.png") });
+  await page.getByRole("button", { name: "سجل المحادثات" }).first().click(); // expands the nested group
+  await page.getByRole("button", { name: "عرض المزيد" }).click(); // unfolds the full list inline
   await page.getByText("محادثة طويلة").first().click();
   await expect(page.getByText("آخر رسالة في المحادثة")).toBeVisible();
   await page.waitForTimeout(600);

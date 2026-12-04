@@ -32,7 +32,8 @@ async function openLongChat(page: Page, lastIsUser: boolean) {
   await page.waitForLoadState("networkidle");
   const burger = page.getByRole("button", { name: "القائمة", exact: true });
   if (await burger.isVisible()) await burger.click();
-  await page.getByRole("button", { name: "سجل المحادثات" }).first().click();
+  await page.getByRole("button", { name: "سجل المحادثات" }).first().click(); // expands the nested group
+  await page.getByRole("button", { name: "عرض المزيد" }).click(); // unfolds the full list inline
   await page.getByText("محادثة طويلة").first().click();
   await expect(page.getByText("آخر رسالة في المحادثة")).toBeVisible();
   await page.waitForTimeout(700);
@@ -68,8 +69,8 @@ for (const vp of VIEWPORTS) {
       });
       expect(g.docOverflow).toBe(false);
       expect(g.gap).toBeLessThanOrEqual(2); // scrolled to the bottom
-      // Header: back + title row + new + search + overflow only (no export/rename/copy/download inline).
-      expect(g.visibleIcons).toEqual(["محادثة جديدة", "بحث في المحادثة", "المزيد من خيارات المحادثة"]);
+      // Ali (2026-12-05): header keeps only the title/back control and the overflow trigger.
+      expect(g.visibleIcons).toEqual(["المزيد من خيارات المحادثة"]);
       expect(g.headerH).toBeLessThanOrEqual(120);
       // Not covered: no part of the last message (text, sender, time) overlaps the floating bubble.
       for (const p of g.parts) {
@@ -80,15 +81,20 @@ for (const vp of VIEWPORTS) {
       expect(g.composerTop).toBeGreaterThan(vp.height * 0.6);
     });
 
-    test("overflow menu lists the secondary actions, 44px targets, closes on Escape", async ({ page }, info) => {
+    test("overflow menu: search + share group, 44px targets, closes on Escape", async ({ page }, info) => {
       await openLongChat(page, false);
       const trigger = page.getByRole("button", { name: "المزيد من خيارات المحادثة" });
       await trigger.click();
       const menu = page.getByRole("menu");
       await expect(menu).toBeVisible();
       await page.screenshot({ path: info.outputPath(`chat-menu-${vp.name}.png`) });
+      // Top level: search, rename, and the Share group (Ali 2026-12-05).
+      await expect(menu.getByRole("menuitem")).toHaveText(["بحث في المحادثة", "تعديل العنوان", "مشاركة"]);
+      // Share unfolds the output actions as a sub-list.
+      await menu.getByRole("menuitem", { name: "مشاركة" }).click();
       const items = menu.getByRole("menuitem");
-      await expect(items).toHaveText(["تعديل العنوان", "نسخ المحادثة", "تنزيل المحادثة", "تصدير المحادثة (Markdown)", "تصدير المحادثة (JSON)", "حوّل هذا إلى مهارة"]);
+      await expect(items).toHaveText(["رجوع", "نسخ المحادثة", "تنزيل المحادثة", "تصدير المحادثة (Markdown)", "تصدير المحادثة (JSON)", "حوّل هذا إلى مهارة"]);
+      await page.screenshot({ path: info.outputPath(`chat-menu-share-${vp.name}.png`) });
       const box = await menu.boundingBox();
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(vp.width);

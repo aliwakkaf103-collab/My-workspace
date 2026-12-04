@@ -61,7 +61,9 @@ class TestExplicitNewChat(unittest.TestCase):
         self.assertIn("onNewChat={startNewChat}", APP)
         self.assertIn("onNewChatRequest={startNewChat}", APP)
         self.assertIn("onClick={onNewChat}", CHROME)  # sidebar
-        self.assertIn("onClick={onNewChatRequest}", SCREEN)  # chat header +
+        # Ali (2026-12-05): no "+" in the chat header; the list view keeps its own new-chat button.
+        self.assertNotIn("onClick={onNewChatRequest}", SCREEN)
+        self.assertIn("if (onNewChatRequest) onNewChatRequest()", SCREEN)  # list view + empty state
 
 
 class TestSpecificConversationOpensThatConversation(unittest.TestCase):
@@ -73,11 +75,15 @@ class TestSpecificConversationOpensThatConversation(unittest.TestCase):
         self.assertIn('setScreen("conversations")', open_chat)
 
     def test_sidebar_recent_chats_call_open_chat_with_the_chat_id(self) -> None:
-        self.assertIn("recentChats={recentChats} onOpenChat={openChat}", APP)
-        # Ali (2026-12-05): the drawer keeps one "last open chat" row, not the full list.
+        self.assertIn("recentChats={recentChats}", APP)
+        self.assertIn("allChats={allChats}", APP)
+        self.assertIn("onOpenChat={openChat}", APP)
+        # Ali (2026-12-05): one "last open chat" row, nested under the history item.
         self.assertIn("onClick={() => onOpenChat(recentChats[0].id)}", CHROME)
-        # ... plus "show more", which opens the full history screen.
-        self.assertIn('onClick={() => onSelect("history")}', CHROME)
+        # ... and "show more" unfolds the full list inline (no navigation away).
+        self.assertIn("onClick={() => onOpenChat(chat.id)}", CHROME)
+        self.assertIn("aria-expanded={showAll}", CHROME)
+        self.assertNotIn('onSelect("history")', CHROME)
 
     def test_screen_opens_requested_conversation_and_rows_open_their_own_id(self) -> None:
         self.assertRegex(SCREEN, r"if \(openRequest\) void openConversation\(openRequest\.id\)")

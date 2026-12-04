@@ -213,23 +213,27 @@ function MessageActions({
 
 // Phone-only overflow for the chat header's secondary actions (rename, copy, download, export,
 // make-skill). The desktop header keeps its inline buttons; CSS shows one set or the other.
-function ConvOverflowMenu({ items }: { items: { key: string; label: string; onSelect: () => void }[] }) {
+type ConvMenuItem = { key: string; label: string; onSelect?: () => void; children?: ConvMenuItem[] };
+
+function ConvOverflowMenu({ items }: { items: ConvMenuItem[] }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const [sub, setSub] = useState<ConvMenuItem | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const close = () => { setOpen(false); setSub(null); };
 
   useEffect(() => {
     if (!open) return undefined;
     const first = wrapRef.current?.querySelector<HTMLElement>('[role="menuitem"]');
     first?.focus();
     const onDown = (event: MouseEvent | TouchEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) close();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault(); // handled here: the screen-level back-out skips this event
-        setOpen(false);
+        close();
         triggerRef.current?.focus();
       }
     };
@@ -260,11 +264,24 @@ function ConvOverflowMenu({ items }: { items: { key: string; label: string; onSe
       </button>
       {open && (
         <div className="conv-more-menu" role="menu">
-          {items.map((it) => (
-            <button key={it.key} type="button" role="menuitem" onClick={() => { setOpen(false); it.onSelect(); }}>
-              {it.label}
-            </button>
-          ))}
+          {sub ? (
+            <>
+              <button type="button" role="menuitem" className="conv-more-back" onClick={() => setSub(null)}>
+                {t("back")}
+              </button>
+              {(sub.children ?? []).map((it) => (
+                <button key={it.key} type="button" role="menuitem" onClick={() => { close(); it.onSelect?.(); }}>
+                  {it.label}
+                </button>
+              ))}
+            </>
+          ) : (
+            items.map((it) => (
+              <button key={it.key} type="button" role="menuitem" aria-haspopup={it.children ? "menu" : undefined} onClick={() => { if (it.children) setSub(it); else { close(); it.onSelect?.(); } }}>
+                {it.label}
+              </button>
+            ))
+          )}
         </div>
       )}
     </div>
@@ -1347,11 +1364,18 @@ export function ConversationsScreen({
                       { key: "rename", label: t("renameConv"), onSelect: () => setRenameTarget({ id: selectedId, value: String(current?.title || "") }) },
                       ...(messages.length > 0
                         ? [
-                            { key: "copy", label: t("copyTranscript"), onSelect: () => void copyTranscript() },
-                            { key: "download", label: t("downloadTranscript"), onSelect: downloadTranscript },
-                            { key: "md", label: t("exportConvMd"), onSelect: () => void exportConversation("md") },
-                            { key: "json", label: t("exportConvJson"), onSelect: () => void exportConversation("json") },
-                            ...(onMakeSkill ? [{ key: "skill", label: skillBusy ? t("makeSkillBusy") : t("makeSkill"), onSelect: () => void makeSkill() }] : []),
+                            // Ali (2026-12-05): output actions grouped under one "Share" entry.
+                            {
+                              key: "share",
+                              label: t("share"),
+                              children: [
+                                { key: "copy", label: t("copyTranscript"), onSelect: () => void copyTranscript() },
+                                { key: "download", label: t("downloadTranscript"), onSelect: downloadTranscript },
+                                { key: "md", label: t("exportConvMd"), onSelect: () => void exportConversation("md") },
+                                { key: "json", label: t("exportConvJson"), onSelect: () => void exportConversation("json") },
+                                ...(onMakeSkill ? [{ key: "skill", label: skillBusy ? t("makeSkillBusy") : t("makeSkill"), onSelect: () => void makeSkill() }] : []),
+                              ],
+                            },
                           ]
                         : []),
                     ]}

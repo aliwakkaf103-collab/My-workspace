@@ -15,15 +15,18 @@ async function boot(page: import("@playwright/test").Page) {
   await page.waitForLoadState("networkidle");
 }
 
-test("chat header search button is an SVG icon, not an emoji", async ({ page }) => {
+test("in-conversation search lives in the overflow menu and opens the search box", async ({ page }) => {
   await boot(page);
   await page.evaluate(() => (document.querySelectorAll(".bottom-tabs .tab")[2] as HTMLElement).click());
   await page.getByRole("button", { name: "Back" }).dispatchEvent("click");
   await page.locator(".conv-row-btn").first().dispatchEvent("click");
-  const btn = page.getByRole("button", { name: "Search in conversation" });
-  await expect(btn).toBeVisible();
-  await expect(btn.locator("svg")).toHaveCount(1);
-  expect(((await btn.textContent()) || "").trim()).toBe("");
+  // Ali (2026-12-05): no search button in the header; it is an overflow menu item.
+  await expect(page.getByRole("button", { name: "Search in conversation" })).toHaveCount(0);
+  await page.getByRole("button", { name: "More conversation actions" }).click();
+  const item = page.getByRole("menuitem", { name: "Search in conversation" });
+  await expect(item).toBeVisible();
+  await item.click();
+  await expect(page.locator(".conv-chat-search")).toBeVisible();
   await page.screenshot({ path: "test-results/chat-search-icon.png" });
 });
 
