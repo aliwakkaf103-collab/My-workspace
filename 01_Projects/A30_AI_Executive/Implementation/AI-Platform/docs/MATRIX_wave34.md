@@ -56,3 +56,8 @@ Owner probes through Ali's session in the site UI (2026-12-03 ~22:32): login, he
 - PASS live (qa28): API 200 with 2 groups, projected total 0.020439 equals the forecast's projected month end; logged-out 401; table renders on Budgets & Usage in EN and AR (screenshot checked, Western digits, model keys kept LTR); 0 page errors.
 - Gate: web 466, API 885 + 845. Tests: outlook math (3), route tenant scoping and estimate-row exclusion, auth, web render (2).
 - Caveat: amounts at this tenant's usage level round to $0.00 or $0.01 in the table (2 decimals); the forecast card has the same format.
+
+## Update 2026-12-04 13:58 (v0.1-rc1 smoke, prod code 4b6bbc70, qa28)
+- Full probe pack: 75 PASS, 0 FAIL after one re-run. First pack run had one FAIL in w27-bulk-bar ("login form did not close", transient, a re-run alone passed 3 of 3 checks). SKIP: subscriber table and W30 admin cards (qa28 not admin), W27 cancel step (bar has no cancel control).
+- Pack: language sync, command palette, offline indicator, draft autosave, quick capture, print, upload progress, AR 390 px, bulk bar, B3 chip and shortcuts, memory CRUD, chat send (one message), spend outlook, axe-core (11 screens).
+- Tag `v0.1-rc1` on 6f8f3c8f (a candidate tag only; no GitHub Release published). APK: run 47319994660, artifact A30-debug-apk, expires 2026-12-18 10:53 UTC.
