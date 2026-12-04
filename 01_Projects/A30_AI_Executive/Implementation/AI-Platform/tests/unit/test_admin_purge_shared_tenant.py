@@ -101,6 +101,8 @@ class FakeRLSConn:
             (email,) = params
             self.email_login_codes = [r for r in self.email_login_codes if r["email"] != email]
             return _Result([])
+        if s.startswith("delete from mail_deliveries"):
+            return _Result([])
         if s.startswith("delete from users"):
             (uid,) = params
             self.users = [u for u in self.users if u["id"] != uid]
