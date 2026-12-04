@@ -41,6 +41,8 @@ test.describe("signed-in Arabic flow (mocked API)", () => {
     await openAuthed(page, state);
     await page.getByRole("button", { name: "المحادثات" }).first().click();
     const box = page.getByLabel("اكتب رسالتك هنا...");
+    const diag = await page.evaluate(() => JSON.stringify({ fine: matchMedia("(pointer: fine)").matches, hover: matchMedia("(hover: hover)").matches, touch: navigator.maxTouchPoints, ua: navigator.userAgent, active: document.activeElement && document.activeElement.tagName + "." + String(document.activeElement.className).slice(0, 40), hasFocus: document.hasFocus() }));
+    console.log("AUTOFOCUS_DIAG " + diag);
     await expect(box).toBeFocused(); // fine pointer: composer autofocus still works
     await box.fill("مرحبا");
     await page.getByRole("button", { name: "إرسال", exact: true }).click();
