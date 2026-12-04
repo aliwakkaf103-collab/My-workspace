@@ -327,6 +327,21 @@ if (!haveCreds) {
       }
       if (!created) throw new Error("memory item never appeared after 3 save attempts");
       shot("memory-created");
+      // Memory item actions live in a three-dots menu: open the one on the smoke item's row first.
+      const opened = await ev((subj) => {
+        const holders = [...document.querySelectorAll("*")].filter((e) => e.children.length === 0 && (e.textContent || "").includes(subj));
+        for (const h of holders) {
+          let p = h;
+          for (let d = 0; d < 8 && p; d++, p = p.parentElement) {
+            const t = p.querySelector('button[aria-haspopup="menu"]');
+            if (t) { t.click(); return true; }
+          }
+        }
+        return false;
+      }, subject);
+      console.log("memory-menu-opened", opened);
+      await sleep(600);
+      shot("memory-menu");
       const clicked = await ev((c) => { const b = [...document.querySelectorAll("button")].find((x) => /delete|حذف/i.test(x.getAttribute("aria-label") || x.innerText) && (x.getAttribute("aria-label") || "").includes(c.slice(0, 20))); if (b) { b.click(); return true; } return false; }, content);
       if (!clicked) throw new Error("delete button for the smoke item not found");
       await sleep(800);
