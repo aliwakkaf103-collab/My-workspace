@@ -164,6 +164,14 @@ await step("3 login screen English (LTR)", async () => {
   return google ? "Google button still visible in app (expected hidden)" : "Google button hidden in app";
 });
 
+await step("3b login card vertically centered (vh-independent layout)", async () => {
+  const m = await ev(() => { const c = document.querySelector(".login-card"); const r = c && c.getBoundingClientRect(); return { vh: innerHeight, top: r && Math.round(r.top), bottom: r && Math.round(r.bottom) }; });
+  if (!m.top && m.top !== 0) throw new Error("no .login-card");
+  const mid = (m.top + m.bottom) / 2 / m.vh;
+  if (mid < 0.3 || mid > 0.7) throw new Error(`login card centre at ${(mid * 100).toFixed(0)}% of ${m.vh}px (top ${m.top}, bottom ${m.bottom}); expected 30-70%`);
+  return `centre ${(mid * 100).toFixed(0)}% of ${m.vh}px`;
+});
+
 const haveCreds = !!(EMAIL && PASSWORD);
 let loggedIn = false;
 if (!haveCreds) {
@@ -190,6 +198,14 @@ if (!haveCreds) {
         console.log("fab", n, JSON.stringify(await ev(() => { const f = document.querySelector(".w8-fab"); const r = f && f.getBoundingClientRect(); const t = document.querySelector(".bottom-tabs"); const q = t && t.getBoundingClientRect(); const cs = f && getComputedStyle(f); return { lang: document.documentElement.lang, dir: document.documentElement.dir, fabLeft: r && Math.round(r.left), fabRight: r && Math.round(r.right), cssLeft: cs && cs.left, cssRight: cs && cs.right, w: innerWidth, h: innerHeight, fabBottom: r && Math.round(r.bottom), tabsTop: q && Math.round(q.top), shortMq: matchMedia("(max-height: 520px)").matches }; })));
       }
       if (missing.length) throw new Error("nav not found: " + missing.join(",") + " | visible: " + (await visibleButtons()).join(" / "));
+    });
+    await step("5b drawer fills the viewport height", async () => {
+      await ev(() => { const x = [...document.querySelectorAll("aside button,nav button")].find((e) => e.offsetParent !== null); return !!x; });
+      await openDrawer();
+      const m = await ev(() => { const a = [...document.querySelectorAll("aside,.sidebar")].find((e) => e.offsetParent !== null && /dashboard|لوحة المعلومات/i.test(e.innerText)); const r = a && a.getBoundingClientRect(); return { vh: innerHeight, h: r && Math.round(r.height) }; });
+      shot("drawer-open");
+      if (!m.h || m.h < 0.7 * m.vh) throw new Error(`drawer height ${m.h} of ${m.vh}px (expected >= 70%)`);
+      return `drawer ${m.h}/${m.vh}px`;
     });
     await step("6 send one chat message", async () => {
       await openDrawer();
