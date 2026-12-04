@@ -1,11 +1,75 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 from app.db import DBConnection
 from app.helpers import is_past, iso_ts, parse_json_field
 from providers.embeddings import EmbeddingProvider, cosine_similarity, get_embedding_provider
+
+
+# Large tenants: scoring every chunk in Python needs about 40 KB of RAM per 1536-d chunk (measured), which
+# does not fit Render Free (512 MB) past roughly 10k chunks. Above this many eligible rows, score only
+# candidates: the nearest vectors (pgvector HNSW) plus rows containing a query term. At or below it the
+# original full scan runs unchanged, so small tenants see identical results.
+FULL_SCAN_MAX_ROWS = int(os.getenv("KNOWLEDGE_FULL_SCAN_MAX", "2000"))
+ANN_CANDIDATES = int(os.getenv("KNOWLEDGE_ANN_CANDIDATES", "200"))
+EMBEDDING_COLUMN_DIM = 1536
+
+
+def _like_escape(term: str) -> str:
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _fetch_rows(
+    conn: DBConnection,
+    sql: str,
+    params: list[Any],
+    *,
+    q_vec: list[float],
+    q_terms: list[str],
+    vec_col: str,
+    text_exprs: list[str],
+    order_col: str,
+) -> list[Any]:
+    """Rows to score. Full scan unless PostgreSQL, a 1536-d query vector and more than FULL_SCAN_MAX_ROWS rows."""
+    dialect = getattr(conn, "dialect", "sqlite")
+    if dialect != "postgresql" or len(q_vec) != EMBEDDING_COLUMN_DIM or FULL_SCAN_MAX_ROWS <= 0:
+        return conn.execute(sql, params).fetchall()
+    conn.execute("SAVEPOINT knowledge_ann")
+    try:
+        n = conn.execute(f"SELECT COUNT(*) AS n FROM ({sql} LIMIT {FULL_SCAN_MAX_ROWS + 1}) x", params).fetchone()["n"]
+        if n <= FULL_SCAN_MAX_ROWS:
+            conn.execute("RELEASE SAVEPOINT knowledge_ann")
+            return conn.execute(sql, params).fetchall()
+        vec = "[" + ",".join(repr(float(x)) for x in q_vec) + "]"
+        rows = list(
+            conn.execute(
+                f"{sql} AND {vec_col} IS NOT NULL ORDER BY {vec_col} <=> ?::vector LIMIT {ANN_CANDIDATES}", [*params, vec]
+            ).fetchall()
+        )
+        terms = [t for t in q_terms if t][:8]
+        if terms:
+            cond = " OR ".join(f"LOWER({e}) LIKE ? ESCAPE '\\'" for e in text_exprs for _ in terms)
+            like = [f"%{_like_escape(t)}%" for _ in text_exprs for t in terms]
+            rows += conn.execute(
+                f"{sql} AND ({cond}) ORDER BY {order_col} DESC LIMIT {ANN_CANDIDATES}", [*params, *like]
+            ).fetchall()
+        seen: set[str] = set()
+        out = []
+        for r in rows:
+            k = str(r["id"])
+            if k not in seen:
+                seen.add(k)
+                out.append(r)
+        conn.execute("RELEASE SAVEPOINT knowledge_ann")
+        return out
+    except Exception:
+        # pgvector missing or the column is not vector(1536): behave exactly as before.
+        # A savepoint keeps the transaction (and its tenant/role settings) alive after the failed statement.
+        conn.execute("ROLLBACK TO SAVEPOINT knowledge_ann")
+        return conn.execute(sql, params).fetchall()
 
 
 def hybrid_knowledge_search(
@@ -46,7 +110,7 @@ def hybrid_knowledge_search(
         doc_sql += " AND d.owner_id = ?"
         doc_params.append(owner_user_id)
 
-    for row in conn.execute(doc_sql, doc_params).fetchall():
+    for row in _fetch_rows(conn, doc_sql, doc_params, q_vec=q_vec, q_terms=q_terms, vec_col="dc.embedding", text_exprs=["dc.content"], order_col="d.created_at"):
         content = str(row["content"])
         kw_hits = sum(1 for t in q_terms if t in content.lower())
         kw_score = (kw_hits / len(q_terms)) if q_terms else 0.0
@@ -90,7 +154,7 @@ def hybrid_knowledge_search(
             mem_sql += " AND (owner_user_id = ? OR owner_user_id IS NULL)"
             mem_params.append(owner_user_id)
 
-        for row in conn.execute(mem_sql, mem_params).fetchall():
+        for row in _fetch_rows(conn, mem_sql, mem_params, q_vec=q_vec, q_terms=q_terms, vec_col="embedding", text_exprs=["content", "subject"], order_col="created_at"):
             content = str(row["content"])
             kw_hits = sum(1 for t in q_terms if t in content.lower() or t in str(row["subject"]).lower())
             kw_score = (kw_hits / len(q_terms)) if q_terms else 0.0
@@ -138,14 +202,20 @@ def recall_memories(
     q_vec = provider.embed_text(query).vector if query.strip() else []
     q_terms = [t.lower() for t in query.split() if t.strip()]
 
-    rows = conn.execute(
+    rows = _fetch_rows(
+        conn,
         """
         SELECT id, subject, memory_type, category, content, confidence, embedding, expires_at
         FROM memory_items
         WHERE tenant_id = ? AND status = 'active'
         """,
         [tenant_id],
-    ).fetchall()
+        q_vec=q_vec,
+        q_terms=q_terms,
+        vec_col="embedding",
+        text_exprs=["content", "subject"],
+        order_col="created_at",
+    )
 
     results: list[dict[str, Any]] = []
     for row in rows:

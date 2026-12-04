@@ -66,3 +66,26 @@ Not fixed, needs a design decision:
    extension (check it is allowed on Neon free before relying on it). Linear cost: about 125 ms per 150k messages.
 3. load_pinned (memory_pins.py) has no LIMIT. It is fast now with the index, but returns all active rows.
 4. Tasks list with a rare status can scan far on idx_tasks_tenant_created; fine until tenants have 100k+ tasks.
+
+## Retrieval memory and time, measured (services/knowledge.py)
+Local PG16, 1536-d vectors (the production dimension), one tenant per size, chunks plus 10% as many memories.
+Peak RSS of the process doing hybrid_knowledge_search + recall_memories (baseline 48 MB):
+
+| Chunks | Before: time / peak RAM | After: time / peak RAM |
+| --- | --- | --- |
+| 1,000 | 0.47 s / 85 MB | same path (full scan below 2000 rows) |
+| 10,000 | 4.5 s / 404 MB | 1.8 s / 90 MB |
+| 50,000 | process killed (out of memory on a 2 GB box; about 2 GB extrapolated) | 2.1 s / 69 MB |
+
+Cause: about 40 KB of RAM per 1536-d chunk (the vector arrives as text, then is parsed to a Python list).
+Render Free has 512 MB, so the old path fails at roughly 10k chunks per tenant.
+Fix: `_fetch_rows` scores only candidates when the tenant has more than KNOWLEDGE_FULL_SCAN_MAX (default 2000)
+eligible rows: the KNOWLEDGE_ANN_CANDIDATES (default 200) nearest vectors from the pgvector HNSW index, plus up to 200
+rows containing a query term. Scoring, thresholds and output are unchanged. At or below 2000 rows, on SQLite, or when the
+query vector is not 1536-d, the original full scan runs, so small tenants get identical results. If the pgvector query
+fails, it rolls back to a savepoint and falls back to the full scan.
+Known differences for large tenants only: a row that matches by keyword but ranks outside the 200 newest keyword matches,
+or a vector hit outside the 200 nearest, is no longer scored. HNSW with a tenant filter can return fewer than 200 rows
+(post-filtering); the keyword candidates cover part of that gap.
+Storage note (Neon Free, 1 GB): a 1536-d vector is about 6 KB, so 100k chunks is already about 600 MB before the HNSW index
+(150 MB at 61k vectors locally).
