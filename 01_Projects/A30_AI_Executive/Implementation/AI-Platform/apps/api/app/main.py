@@ -217,6 +217,9 @@ from policies.password_policy import check_signup_password
 async def lifespan(_: FastAPI):
     validate_security_config()
     init_db()
+    from app.services.credential_sweep import start_in_api_sweeper
+
+    start_in_api_sweeper()
     try:
         yield
     finally:
