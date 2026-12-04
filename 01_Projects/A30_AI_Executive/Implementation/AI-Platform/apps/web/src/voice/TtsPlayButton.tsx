@@ -85,7 +85,8 @@ export function TtsPlayButton({ text, autoplay = false }: { text: string; autopl
       disabled={phase === "loading"}
       title={error ? t("voiceRetry") : t("voicePlay")}
     >
-      {phase === "loading" ? <span className="voice-spinner" aria-hidden>…</span> : phase === "playing" ? <IconPause width={14} height={14} /> : error ? "↻" : <IconSpeaker width={14} height={14} />}
+      {phase === "loading" ? <span className="voice-spinner" aria-hidden>…</span> : phase === "playing" ? <IconPause width={14} height={14} /> : error ? <span aria-hidden>↻</span> : <IconSpeaker width={14} height={14} />}
+      <span className="voice-play-label">{phase === "playing" ? t("voicePauseLabel") : error ? t("voiceRetry") : t("voicePlayLabel")}</span>
     </button>
   );
 }

@@ -426,6 +426,8 @@ export function ConversationsScreen({
   const forceScrollRef = useRef(false);
   const scrollSnapRef = useRef<ScrollSnapshot | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
+  // True while the reader sits at the bottom of the thread (kept by the scroll handler).
+  const pinnedBottomRef = useRef(true);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const listScrollRef = useRef<{ el: HTMLElement | null; top: number } | null>(null);
@@ -816,8 +818,38 @@ export function ConversationsScreen({
     const dist = box.scrollHeight - box.scrollTop - box.clientHeight;
     setShowScrollBottom(scrolledUpMoreThanScreen(box.scrollHeight, box.scrollTop, box.clientHeight));
     scrollSnapRef.current = messages.length ? { firstId: String(messages[0].id), scrollHeight: box.scrollHeight, scrollTop: box.scrollTop } : null;
+    pinnedBottomRef.current = dist < 80;
     if (dist < 80) setNewBelow(false);
   }
+
+  // The soft keyboard opening/closing resizes the WebView (innerHeight / visualViewport). The thread
+  // shrinks or grows under a fixed scrollTop, which left the last message hidden behind the composer.
+  // While the reader is at the bottom, keep the thread pinned through the resize.
+  useEffect(() => {
+    let raf = 0;
+    const onResize = () => {
+      if (!pinnedBottomRef.current) return;
+      let frames = 0;
+      cancelAnimationFrame(raf);
+      const pin = () => {
+        const box = messagesRef.current;
+        if (!box || !pinnedBottomRef.current) return;
+        box.scrollTop = box.scrollHeight;
+        pinnedBottomRef.current = true;
+        frames += 1;
+        if (frames < 20) raf = requestAnimationFrame(pin);
+      };
+      raf = requestAnimationFrame(pin);
+    };
+    window.addEventListener("resize", onResize);
+    const vv = window.visualViewport;
+    if (vv) vv.addEventListener("resize", onResize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", onResize);
+      if (vv) vv.removeEventListener("resize", onResize);
+    };
+  }, []);
 
   // Drag-and-drop file attachments onto the chat. The depth counter keeps the
   // overlay steady while dragging across child elements.
