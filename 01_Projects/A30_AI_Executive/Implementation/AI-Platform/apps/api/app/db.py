@@ -953,6 +953,47 @@ def init_db(db_url: str | None = None) -> None:
                 PRIMARY KEY (user_id, key)
             )'''
         )
+        # M7 slice 1 (0037): evaluations, structured agent messages, supervisor findings.
+        conn.execute(
+            '''CREATE TABLE IF NOT EXISTS agent_evaluations (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id),
+                definition_id TEXT NOT NULL REFERENCES agent_definitions(id),
+                definition_version INTEGER NOT NULL,
+                suite TEXT NOT NULL,
+                score REAL NOT NULL,
+                passed INTEGER NOT NULL,
+                evidence TEXT NOT NULL DEFAULT '{}',
+                created_by TEXT NOT NULL REFERENCES users(id),
+                created_at TEXT NOT NULL
+            )'''
+        )
+        conn.execute(
+            '''CREATE TABLE IF NOT EXISTS agent_messages (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id),
+                task_id TEXT NOT NULL REFERENCES tasks(id),
+                correlation_id TEXT NOT NULL,
+                sender_instance_id TEXT,
+                recipient_instance_id TEXT,
+                kind TEXT NOT NULL,
+                payload TEXT NOT NULL DEFAULT '{}',
+                confidence REAL,
+                created_at TEXT NOT NULL
+            )'''
+        )
+        conn.execute(
+            '''CREATE TABLE IF NOT EXISTS supervisor_findings (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL REFERENCES tenants(id),
+                task_id TEXT NOT NULL REFERENCES tasks(id),
+                kind TEXT NOT NULL,
+                detail TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                resolved_at TEXT
+            )'''
+        )
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_supervisor_open ON supervisor_findings (task_id, kind) WHERE resolved_at IS NULL")
         if os.getenv("APP_ENV", settings.app_env).lower() in {"development", "test"}:
             _seed_defaults(conn)
 
