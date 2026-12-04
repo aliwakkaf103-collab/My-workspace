@@ -9,7 +9,10 @@ or explicitly accepted by Ali as out of scope.** Rules:
 - "Who": **Agent** = an Instinct agent can run the check against the live deployment.
   **Ali** = needs Ali, his account, or his phone.
 - Statuses pulled from `AI_STATE.md` (2026-12-04 ~01:55 update), `MATRIX_wave34.md`, and
-  `OPEN_ITEMS.md` on 2026-12-04. Hardening waves 1-4 (51 ops) are tracked as a block in
+  `OPEN_ITEMS.md` on 2026-12-04.
+- Read-only re-audit 2026-12-04 ~03:17 (+03) by builder B2: public endpoints, rendered
+  pages in headless Chrome, no credentials and no authenticated calls. Rows touched: A1, A5,
+  A7, B19. Everything else was out of read-only reach and is unchanged. Hardening waves 1-4 (51 ops) are tracked as a block in
   `MATRIX_wave34.md` (41 live-probed, 4 partial, the rest owner-only/unit-only) and are not
   repeated row by row here.
 
@@ -17,13 +20,13 @@ or explicitly accepted by Ali as out of scope.** Rules:
 
 | # | Feature | Exact live check | Who | Status |
 |---|---|---|---|---|
-| A1 | Site and API serve | Open the web URL, see the Arabic RTL shell; `GET /api/v1/readyz` returns ready | Agent | Proven live 2026-12-03 (`4cc4b379`), re-confirmed 2026-12-04 (`0188d09d`) |
+| A1 | Site and API serve | Open the web URL, see the Arabic RTL shell; `GET /api/v1/readyz` returns ready | Agent | Proven live 2026-12-03 (`4cc4b379`), re-confirmed 2026-12-04 (`0188d09d`), re-confirmed read-only 2026-12-04 ~03:17: web 200 with `lang="ar" dir="rtl"` and Arabic title, rendered login shell in headless Chrome (EN and AR toggle both render); readyz 200 `ready`, db ok, worker heartbeat 130 s, `llm_key_present: true`, degraded empty; livez 200. Deployed commit not exposed on public endpoints |
 | A2 | Email/password registration + login code mail | Register a fresh account through the UI; the code mail actually arrives | Agent | Proven live 2026-12-04 (`0188d09d`, code mail sent after the env move) |
 | A3 | Owner sign-in through the real UI | Sign in with the owner account; `/admin/health` card loads with real numbers | Agent | Proven live 2026-12-03 ~22:31 (`4cc4b379`) |
 | A4 | Session persistence + logout | Reload stays signed in; logout returns to the login screen; session hint cookie set and cleared | Agent | Proven live 2026-12-04 (`0188d09d`) |
-| A5 | Google sign-in in a browser | Complete the Google flow from the login page in a desktop browser and land signed in | Agent | Not yet. (In the Android app the button is hidden by v1 decision 2026-12-04; in-app completion is post-v1, see `OPEN_ITEMS.md`) |
+| A5 | Google sign-in in a browser | Complete the Google flow from the login page in a desktop browser and land signed in | Agent | Not yet; completion needs a real Google account. Initiation proven read-only 2026-12-04 ~03:17: button renders on the login page in headless Chrome (EN + AR), `GET /api/v1/auth/google/start` returns 200 with a well-formed `authorization_url` (client_id, API callback redirect_uri, state, 600 s expiry), and following it Google 302s to its account sign-in page with no `invalid_client` error. (In the Android app the button is hidden by v1 decision 2026-12-04; in-app completion is post-v1, see `OPEN_ITEMS.md`) |
 | A6 | Tenant isolation | Two disposable accounts see zero of each other's data; cross-tenant reads 404 | Agent | Proven live 2026-12-03 (`4cc4b379`), contacts RLS forced and re-proven 2026-12-04 |
-| A7 | Stale conversation handling | Open an old/unknown conversation link: 404, no 500 | Agent | Proven live 2026-12-03 22:02 (`4cc4b379`) |
+| A7 | Stale conversation handling | Open an old/unknown conversation link: 404, no 500 | Agent | Proven live 2026-12-03 22:02 (`4cc4b379`); supporting read-only signal 2026-12-04 ~03:18: SPA route serves 200 shell, `GET /api/v1/conversations/{zero-uuid}/messages` without a token returns clean 401 UNAUTHENTICATED (no 500) |
 
 ## B. Product features
 
@@ -47,7 +50,7 @@ or explicitly accepted by Ali as out of scope.** Rules:
 | B16 | Bulk-select bar (W27) + dismissal cards (P28) + admin cards (W30) | Select items in a list, bulk bar appears and acts | Agent | Not yet (no selectable items found in the UI for qa28; W30 needs an admin qa account) |
 | B17 | Service-worker update notice (W18) | Deploy twice; the old tab offers the update | Agent | Not yet (needs two deploys to observe) |
 | B18 | Voice: one single TTS call | One text-to-speech call returns HTTP 200 with audio (no burst) | Agent | Not yet (Google quota 429; finish-line item 10) |
-| B19 | Print + web quality | Print a page; Lighthouse re-run after the PostHog deferral | Agent | Print proven 2026-12-04 (`0188d09d`); Lighthouse ran 2026-12-04 (perf 78, a11y/BP/SEO 100), post-deferral re-run open |
+| B19 | Print + web quality | Print a page; Lighthouse re-run after the PostHog deferral | Agent | Proven live 2026-12-04: print proven (`0188d09d`); Lighthouse 12.8.2 re-run 2026-12-04 ~03:18 against the live URL, mobile: performance 79, accessibility 100, best-practices 100, SEO 100 |
 | B20 | Per-route rate limits (S21) | Trigger the 20/min route rule | Agent | Not provable live: stricter login limiters fire first (documented finding; AI_STATE.md) |
 
 ## C. Android app (Ali's phone)
