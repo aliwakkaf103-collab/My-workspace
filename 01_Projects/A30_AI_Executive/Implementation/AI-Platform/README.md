@@ -83,3 +83,10 @@ PostHog integration, event taxonomy, privacy settings and deployment variables a
 ## Browser automation (developer tooling)
 
 The web package uses Playwright Test for deterministic end-to-end checks. The root My-workspace workflow owns the CI run; `apps/web/playwright.config.ts` starts and stops Vite automatically, and the E2E tests use the configured base URL. For interactive AI browser control, use the separately configured Microsoft Playwright MCP server. See [docs/BROWSER_AUTOMATION.md](docs/BROWSER_AUTOMATION.md). MCP is not an A30 runtime dependency and is not deployed with the application.
+
+## Known limits (2026-12-04)
+
+- The command palette is desktop-only (Ctrl/Cmd+K); there is no touch entry point.
+- Old Android WebViews (Chrome 83) measure every `vh` unit as 0px, so layouts must not use vh/dvh. See `docs/AR_RTL_AUDIT_2026-12-04.md`.
+- Render does not auto-deploy on push; see `docs/RUNBOOK_QUICKSTART.md`.
+- The soft-keyboard case and the chat image lightbox are not covered by the emulator smoke (the emulator did not open its keyboard; the lightbox needs a model-triggering message).

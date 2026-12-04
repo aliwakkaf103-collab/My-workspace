@@ -13,12 +13,12 @@ Short version. Details: `OPERATOR_RUNBOOK.md` (Arabic), `PRODUCTION_DEPLOYMENT_G
 - Migrations: `alembic -c migrations/alembic.ini upgrade head` with `DATABASE_URL` set.
 
 ## Test (the standing gate before every merge)
-- `bash scripts/pre_push_gate.sh` runs tsc, vitest and the pytest halves, locally. GitHub Actions is failing for an unconfirmed reason and no external CI is available, so this local gate is the check. It runs `npx tsc --noEmit` and `npx vitest run` in `apps/web`, then `pytest -q` on two halves of `tests/unit/test_*.py` (even and odd files, `-p no:cacheprovider`), and prints GATE_OK.
+- `bash scripts/pre_push_gate.sh` runs tsc, vitest and the pytest halves, locally. The PR-only workflow `a30-source-validation.yml` (e2e, RLS integration, python, Bandit security gate) never runs on direct pushes to `main`; it ran green on a throwaway PR on 2026-12-04. The local gate stays the check before every push. It runs `npx tsc --noEmit` and `npx vitest run` in `apps/web`, then `pytest -q` on two halves of `tests/unit/test_*.py` (even and odd files, `-p no:cacheprovider`), and prints GATE_OK.
 - Isolated unit runs: `bash scripts/run_tests_isolated.sh` or `bash scripts/run_unit_sharded.sh 4 0` (then 1, 2, 3).
 - Other checks: `python scripts/migration_dryrun_check.py`, `python scripts/openapi_contract_check.py`, `python scripts/rls_probe.py`.
 
 ## Deploy
-- Render auto-deploys from `main`. No merge to `main` without Ali's explicit OK. Only the lead agent merges.
+- Render does NOT auto-deploy on push to `main`. Deploy by API (`scripts/render_deploy.py --go`) or the dashboard, web and API separately. Only the lead agent merges, after a green local gate. Never run migrations on the production Neon branch by hand; the API applies them on start.
 - Manual deploy: Render dashboard, or `RENDER_API_KEY=... python scripts/render_deploy.py --service srv-XXXX` (prints only; `--go` executes).
 - After deploy: `python scripts/postdeploy_smoke.py`, then read the "Deployed commit" on `/admin/health` and compare with the merge commit.
 
