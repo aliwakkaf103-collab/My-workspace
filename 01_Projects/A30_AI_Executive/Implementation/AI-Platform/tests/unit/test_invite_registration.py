@@ -280,7 +280,8 @@ class TestInviteRegistration(unittest.TestCase):
         try:
             from urllib.parse import parse_qs, urlparse
             from app.services.google_signin import issue_state
-            state = issue_state(m.settings.secret_key)
+            # /start binds state to the browser cookie jar (login-CSRF fix).
+            state = self.client.get("/api/v1/auth/google/start").json()["data"]["state"]
             r = self.client.get(f"/api/v1/auth/google/callback?code=abc&state={state}", follow_redirects=False)
             self.assertEqual(r.status_code, 302, r.text)
             loc = urlparse(r.headers["location"])
@@ -301,7 +302,8 @@ class TestInviteRegistration(unittest.TestCase):
             # under lockdown an unknown Google identity is refused
             os.environ["A30_LOCKDOWN"] = "true"
             m.verify_google_id_token = lambda **kw: {"sub": "g-sub-999", "email": "stranger.google@example.test", "name": "S"}
-            closed = self.client.get(f"/api/v1/auth/google/callback?code=abc&state={issue_state(m.settings.secret_key)}", follow_redirects=False)
+            locked_state = self.client.get("/api/v1/auth/google/start").json()["data"]["state"]
+            closed = self.client.get(f"/api/v1/auth/google/callback?code=abc&state={locked_state}", follow_redirects=False)
             self.assertIn("google_error=closed", closed.headers["location"])
         finally:
             m.exchange_google_code, m.verify_google_id_token = orig
