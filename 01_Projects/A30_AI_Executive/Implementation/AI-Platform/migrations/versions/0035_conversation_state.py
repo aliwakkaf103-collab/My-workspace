@@ -3,8 +3,8 @@
 Additive and idempotent; existing rows get pinned = FALSE and deleted_at = NULL
 (visible, unpinned - current behavior preserved).
 
-Revision ID: 0034_conversation_state
-Revises: 0033_memory_pin
+Revision ID: 0035_conversation_state
+Revises: 0034_task_collab
 """
 from __future__ import annotations
 
