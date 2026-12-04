@@ -24,7 +24,7 @@ export function isDismissed(userId: string, storage: Pick<Storage, "getItem"> = 
 /** Pure view of the checklist so it can be tested without a network. */
 export function OnboardingView({ status, onGo, onDismiss }: { status: Status; onGo: (screen: ScreenId) => void; onDismiss: () => void }) {
   const { t } = useI18n();
-  const progress = t("w8OnbProgress").replace("{done}", String(status.done)).replace("{total}", String(status.total));
+  const progress = t("w8OnbProgress").replace("{done}", String(Number(status.done) || 0)).replace("{total}", String(Number(status.total) || status.steps.length));
   return (
     <Card title={t("w8OnbTitle")} className="w8-onboarding" actions={<Button variant="secondary" onClick={onDismiss}>{t("w8OnbDismiss")}</Button>}>
       <p className="muted-text" role="status" data-testid="onb-progress">{status.complete ? t("w8OnbComplete") : progress}</p>
