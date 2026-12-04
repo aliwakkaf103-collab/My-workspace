@@ -139,6 +139,7 @@ await step("1 launch app, site loads", async () => {
   await connect();
   await waitFor(() => !!document.querySelector("#auth-email, [data-testid=user-menu]"), null, 180000);
   shot("login-screen");
+  console.log("webview", JSON.stringify(await ev(() => ({ ua: navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0], randomUUID: typeof crypto.randomUUID, has: CSS.supports("selector(:has(a))") }))));
   const t = await text();
   if (!/v2\.1\.0|دخول|Sign in/i.test(t)) throw new Error("no login text");
 });

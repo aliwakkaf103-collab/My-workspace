@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { auditActionLabel, auditResourceLabel, toolNameLabel, toolDescLabel } from "../i18n/auditLabels";
 import { ATTACH_ACCEPT, precheckFile, resolveDocMime } from "../attachments/attachmentsApi";
 import { UploadCancelledError, uploadDocumentWithProgress } from "../attachments/uploadWithProgress";
-import { ApiClientError, apiFetch, ApiList, friendlyError } from "../api/client";
+import { ApiClientError, apiFetch, ApiList, friendlyError, newIdempotencyKey } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, SkeletonList, StateBanner } from "../components/ui";
 import { formatDateTime } from "../i18n/formatTime";
@@ -95,7 +95,7 @@ export function MemoryScreen({
       setRejectedNotice(false);
       const saved = await apiFetch<{ id: string; status?: string }>("/memory/items", {
         method: "POST",
-        headers: { "Idempotency-Key": crypto.randomUUID() },
+        headers: { "Idempotency-Key": newIdempotencyKey() },
         body: JSON.stringify({ project_id: projectId, subject: subject.trim(), memory_type: "semantic", category, content: content.trim(), source: "web_ui" }),
       });
       if (saved && saved.status === "rejected") {

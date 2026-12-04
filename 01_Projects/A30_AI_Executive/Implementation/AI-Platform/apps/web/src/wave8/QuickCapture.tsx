@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { apiFetch, friendlyError } from "../api/client";
+import { apiFetch, friendlyError, newIdempotencyKey } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
 import { useFocusTrap } from "../components/focus";
 import { Button, StateBanner } from "../components/ui";
@@ -20,7 +20,7 @@ export function isCaptureKey(e: { key: string; altKey?: boolean; shiftKey?: bool
   return !!e.altKey && !!e.shiftKey && !e.ctrlKey && !e.metaKey && (e.code === "KeyR" || e.key.toLowerCase() === "r");
 }
 
-export function QuickCapture({ projectId, open, onOpenChange, onSaved }: { projectId: string; open: boolean; onOpenChange: (v: boolean) => void; onSaved: () => void }) {
+export function QuickCapture({ projectId, open, onOpenChange, onSaved, raised }: { projectId: string; open: boolean; raised?: boolean; onOpenChange: (v: boolean) => void; onSaved: () => void }) {
   const { t } = useI18n();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export function QuickCapture({ projectId, open, onOpenChange, onSaved }: { proje
     try {
       const saved = await apiFetch<{ status?: string }>("/memory/items", {
         method: "POST",
-        headers: { "Idempotency-Key": crypto.randomUUID() },
+        headers: { "Idempotency-Key": newIdempotencyKey() },
         body: JSON.stringify({ ...(projectId ? { project_id: projectId } : {}), subject: subjectFromText(content), memory_type: "semantic", category: "fact", content, source: "quick_capture" }),
       });
       const outcome = outcomeFromStatus(saved?.status);
@@ -69,7 +69,7 @@ export function QuickCapture({ projectId, open, onOpenChange, onSaved }: { proje
 
   return (
     <>
-      <button type="button" className="w8-fab btn btn-secondary" onClick={() => onOpenChange(true)} aria-haspopup="dialog">{t("w8CaptureButton")}</button>
+      <button type="button" className={"w8-fab btn btn-secondary" + (raised ? " w8-fab-raised" : "")} onClick={() => onOpenChange(true)} aria-haspopup="dialog">{t("w8CaptureButton")}</button>
       {open && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="w8-capture-title" onMouseDown={(e) => { if (e.target === e.currentTarget) onOpenChange(false); }}>
           <div className="modal-card" ref={cardRef}>

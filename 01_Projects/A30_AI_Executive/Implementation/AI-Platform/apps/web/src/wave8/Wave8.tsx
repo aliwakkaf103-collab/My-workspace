@@ -15,7 +15,7 @@ export function Wave8Global({ screen, projectId, onSelect, onNewChat, onSaved }:
   return (
     <>
       <CommandPalette screen={screen} onSelect={onSelect} onNewChat={onNewChat} onRemember={openCapture} />
-      <QuickCapture projectId={projectId} open={captureOpen} onOpenChange={setCaptureOpen} onSaved={onSaved} />
+      <QuickCapture raised={screen === "conversations"} projectId={projectId} open={captureOpen} onOpenChange={setCaptureOpen} onSaved={onSaved} />
     </>
   );
 }
