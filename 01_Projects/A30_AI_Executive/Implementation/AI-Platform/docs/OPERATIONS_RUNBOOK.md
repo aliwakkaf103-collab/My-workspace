@@ -42,8 +42,8 @@ live in the owner's password manager and in the hosting dashboard, not in this r
 5. Database caution: a rollback does not undo migrations the bad deploy already applied.
    If the bad deploy ran a migration, do not roll back blindly - fix forward, or restore
    from backup (section 5) and then redeploy the good build.
-6. Alternative: `git revert` the offending commit on a branch and merge it; the provider
-   redeploys on push to main. Prefer this when the previous deploy is too old.
+6. Alternative: `git revert` the offending commit on a branch and merge it; the deploy
+   must then be triggered (observed 2026-12-04: a push to main alone did not start a Render deploy). Prefer this when the previous deploy is too old.
 
 ## 4. Rotate a key
 
