@@ -34,4 +34,14 @@ describe("old WebView CSS guard", () => {
     }
     expect(bad).toEqual([]);
   });
+
+  it("does not use one-sided inset-inline-start/end (esbuild lowers them to a :not(:-webkit-any(:lang(..))) rule that Chrome 83 drops, so LTR loses the offset)", () => {
+    const bad: string[] = [];
+    for (const { f, text } of css) {
+      text.split("\n").forEach((line: string, i: number) => {
+        if (/inset-inline-(start|end)\s*:/.test(line.replace(/\/\*.*?\*\//g, ""))) bad.push(`${f}:${i + 1}`);
+      });
+    }
+    expect(bad).toEqual([]);
+  });
 });
