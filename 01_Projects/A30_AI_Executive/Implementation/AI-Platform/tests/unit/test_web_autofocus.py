@@ -8,7 +8,7 @@ def test_focus_composer_helper_present():
     tsx = (WEB / "screens" / "ConversationsScreen.tsx").read_text(encoding="utf-8")
     assert "function focusComposer()" in tsx
     assert 'window.matchMedia("(pointer: fine)").matches' in tsx
-    assert "composerRef.current?.focus()" in tsx
+    assert "el?.focus()" in tsx
 
 
 def test_focus_called_on_open_and_new_chat():
