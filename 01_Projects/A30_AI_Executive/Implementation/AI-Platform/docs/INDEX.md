@@ -15,6 +15,7 @@ For a new AI or person. Read in this order, then jump by need.
 | Verify v1 is complete | `docs/V1_ACCEPTANCE.md` (every v1 feature, exact live check, status) |
 | See what comes after v1 | `docs/POST_V1_PLAN.md` (ordered milestones, libraries, risks, effort ranges) |
 | See the plan for waves 5 to 8 | `docs/ops_plan.md` (100 ops, S/W/P ids, specs) |
+| Give a first non-technical user a start (Arabic, 10 minutes) | `docs/QUICKSTART_AR.md`, then `docs/USER_GUIDE_AR.md` |
 | Run, test, deploy, probe | `docs/RUNBOOK_QUICKSTART.md`, then `docs/OPERATOR_RUNBOOK.md` (Arabic, daily operation) |
 | Deploy to a fresh host | `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` (Docker/self-host path; the live site runs on Render free) |
 | Back up or restore the database | `docs/DISASTER_RECOVERY.md`, `scripts/neon_backup.py` |
@@ -30,7 +31,7 @@ For a new AI or person. Read in this order, then jump by need.
 
 ## Code layout (`Implementation/AI-Platform/`)
 - `apps/api` FastAPI `/api/v1`; `apps/worker` task runner and outbox; `apps/web` React + TypeScript, Arabic RTL; `apps/android` WebView app (v2.1.0); `apps/skill_runner`.
-- `packages/` domain, contracts, policies, providers. `migrations/` Alembic (current head: 0036_contacts_rls). `infra/` containers and monitoring. `scripts/` gate, smoke, backup, deploy helpers. `render.yaml` Render config.
+- `packages/` domain, contracts, policies, providers. `migrations/` Alembic (current head: the newest numbered file in `migrations/versions/`). `infra/` containers and monitoring. `scripts/` gate, smoke, backup, deploy helpers. `render.yaml` Render config.
 
 ## Trust order when documents disagree
 Ali's chat words > `AI_STATE.md` > `AI_DECISIONS.md` > everything else. Older docs (P9.x reports, parts of the human docs) were written with aspiration and may describe plans as fact. The archived history is in `07_Archive/A30_AI_Executive/` and is not current state.
