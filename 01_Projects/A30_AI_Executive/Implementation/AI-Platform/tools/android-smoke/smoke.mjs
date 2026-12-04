@@ -341,6 +341,45 @@ if (!haveCreds) {
       await ev(() => { const b = [...document.querySelectorAll("button")].find((x) => x.offsetParent !== null && /^(close menu|إغلاق القائمة)$/i.test((x.getAttribute("aria-label") || x.innerText || "").trim())); b && b.click(); });
       await sleep(500);
     });
+    await step("6a4 thread overflow menu lists search and share group", async () => {
+      const opened = await ev(() => { const b = document.querySelector(".conv-more-btn"); if (!b || b.offsetParent === null) return false; b.click(); return true; });
+      if (!opened) throw new Error("no thread overflow button | visible: " + (await visibleButtons()).join(" / "));
+      await sleep(600);
+      const items = await ev(() => [...document.querySelectorAll(".conv-more-menu [role=menuitem]")].map((b) => ({ t: (b.innerText || "").trim().slice(0, 40), r: (() => { const x = b.getBoundingClientRect(); return [Math.round(x.top), Math.round(x.bottom), Math.round(x.left), Math.round(x.right)]; })() })));
+      console.log("thread-menu", JSON.stringify(items));
+      shot("thread-menu");
+      const names = items.map((i) => i.t).join(" | ");
+      await ev(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+      await sleep(300);
+      if (items.length < 2) throw new Error("thread menu has <2 items: " + names);
+      if (!/search|بحث/i.test(names)) throw new Error("no search item: " + names);
+      if (!/share|مشاركة|مجموعة/i.test(names)) throw new Error("no share group item: " + names);
+    });
+    await step("6a5 update modal: simulated new build + resume event (fetch of index.html stubbed in the page)", async () => {
+      await ev(() => {
+        sessionStorage.removeItem("__smoke_modal");
+        const orig = window.fetch.bind(window);
+        window.fetch = (u, o) => /index\.html/.test(String(u)) ? Promise.resolve(new Response('<html><script type="module" crossorigin src="/assets/index-SMOKEFAKE9.js"></script></html>', { status: 200 })) : orig(u, o);
+        new MutationObserver(() => { const m = document.querySelector(".update-modal"); if (m) { const r = m.getBoundingClientRect(); sessionStorage.setItem("__smoke_modal", JSON.stringify({ l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: innerWidth, h: innerHeight, txt: (m.innerText || "").slice(0, 60) })); } }).observe(document.body, { childList: true, subtree: true });
+        window.dispatchEvent(new Event("a30:app-resume"));
+      });
+      let shotDone = false;
+      for (let i = 0; i < 40 && !shotDone; i++) {
+        await sleep(150);
+        try { if (await ev(() => !!document.querySelector(".update-modal"))) { shot("update-modal"); shotDone = true; } } catch (e) { /* page reloading */ }
+      }
+      await sleep(4000);
+      let rec = null;
+      try { rec = await ev(() => sessionStorage.getItem("__smoke_modal")); } catch (e) { await sleep(3000); rec = await ev(() => sessionStorage.getItem("__smoke_modal")); }
+      let banner = false;
+      try { banner = await ev(() => /reload|تحديث/i.test(document.body.innerText) && !!document.querySelector("[role=status],[role=alert],.state-banner")); } catch (e) { /* ignore */ }
+      console.log("update-modal", rec, "shot", shotDone, "bannerFallback", banner);
+      if (!rec) throw new Error("no update modal appeared after the resume event (shot=" + shotDone + ", banner=" + banner + ")");
+      const m = JSON.parse(rec);
+      const cx = (m.l + m.r) / 2, cy = (m.t + m.b) / 2;
+      if (Math.abs(cx - m.w / 2) > m.w * 0.12 || Math.abs(cy - m.h / 2) > m.h * 0.2) throw new Error("modal not centered: " + rec);
+      await waitFor(() => !!document.querySelector("[data-testid=user-menu]"), null, 90000);
+    });
     await step("6b memory item create and delete in the app", async () => {
       await openDrawer();
       if (!(await clickByText(/^(long-term memory|الذاكرة طويلة الأمد)$/i))) throw new Error("no memory nav");
