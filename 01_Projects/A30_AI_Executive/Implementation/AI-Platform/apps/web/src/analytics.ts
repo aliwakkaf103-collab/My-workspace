@@ -93,7 +93,7 @@ export function ensurePostHogStub(): PostHogQueue | null {
 function installPostHog(projectToken: string, host: string): void {
   const queue = ensurePostHogStub();
   if (!queue || queue.__loaded) return;
-  queue.init(projectToken, { api_host: host, defaults: "2026-08-30" });
+  queue.init(projectToken, { api_host: host, defaults: "2026-08-30", disable_surveys: true });
 }
 
 export async function initializePostHog(): Promise<void> {
