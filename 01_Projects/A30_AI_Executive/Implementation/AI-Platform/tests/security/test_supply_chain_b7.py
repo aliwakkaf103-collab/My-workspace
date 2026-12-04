@@ -60,3 +60,9 @@ def test_ci_pip_audit_covers_the_pinned_tree():
         floating = text.replace("requirements-constraints.txt", "")
         assert "pip-audit -r requirements.txt" not in floating, f"{wf.name} audits floating requirements"
     assert audited, "no live workflow runs pip-audit; the dependency audit is gone"
+
+
+def test_no_shadow_workflow_directory_inside_the_project():
+    """GitHub only runs <repo-root>/.github/workflows. A .github/workflows directory inside
+    AI-Platform never executes but looks authoritative, so it must not exist."""
+    assert not (AI / ".github" / "workflows").exists(), "dead shadow workflows reappeared under AI-Platform/.github"

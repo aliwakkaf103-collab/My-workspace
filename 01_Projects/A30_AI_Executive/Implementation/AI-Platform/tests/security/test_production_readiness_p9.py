@@ -78,7 +78,9 @@ class TestProductionReadinessP9(unittest.TestCase):
             auth_rate_limiter.reset()
 
     def test_03_ci_cd_compose_monitoring_and_backup_files_present_and_hardened(self) -> None:
-        ci = (ROOT_DIR / ".github" / "workflows" / "ci-cd.yml").read_text(encoding="utf-8")
+        # The live CI is the repo-root workflow; an inner .github/workflows directory never runs on GitHub.
+        repo_root = next(p for p in ROOT_DIR.parents if (p / ".github" / "workflows").is_dir())
+        ci = (repo_root / ".github" / "workflows" / "a30-source-validation.yml").read_text(encoding="utf-8")
         self.assertIn("pip-audit", ci)
         self.assertIn("gitleaks", ci)
         self.assertIn("aquasec/trivy:0.76.2", ci)
