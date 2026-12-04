@@ -41,12 +41,27 @@ interface WebHostCallbacks {
 class DownloadBridge(private val context: Context) {
     @JavascriptInterface
     fun save(name: String?, mime: String?, base64: String?) {
-        val bytes = runCatching { Base64.decode(base64 ?: "", Base64.DEFAULT) }.getOrNull()
         val fileName = WebPolicy.safeFileName(name, mime)
+        // Cap before decoding: a hostile or broken page could otherwise hand the bridge a
+        // multi-GB base64 string and OOM the app. base64 inflates ~4/3x, so the encoded
+        // length is checked before any allocation happens.
+        val tooLarge = (base64?.length ?: 0) > MAX_DOWNLOAD_BASE64_CHARS
+        val bytes = if (tooLarge) null else runCatching { Base64.decode(base64 ?: "", Base64.DEFAULT) }.getOrNull()
         val ok = bytes != null && bytes.isNotEmpty() && runCatching { write(fileName, mime ?: "application/octet-stream", bytes) }.getOrDefault(false)
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
-            Toast.makeText(context, if (ok) "Saved to Downloads: $fileName" else "Download failed", Toast.LENGTH_LONG).show()
+        val message = when {
+            tooLarge -> "File too large (max 64 MB)"
+            ok -> "Saved to Downloads: $fileName"
+            else -> "Download failed"
         }
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    companion object {
+        /** Decoded payload cap for bridge downloads, matching the web export size budget. */
+        const val MAX_DOWNLOAD_BYTES = 64 * 1024 * 1024
+        const val MAX_DOWNLOAD_BASE64_CHARS = (MAX_DOWNLOAD_BYTES / 3) * 4 + 8
     }
 
     private fun write(name: String, mime: String, bytes: ByteArray): Boolean {
