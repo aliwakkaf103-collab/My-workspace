@@ -10,6 +10,7 @@ Per screen it records horizontal overflow, html dir/lang, Latin words in Arabic 
 |---|---|---|---|
 | empty (all 18 sidebar screens) | 390 and 1280 | AR, EN | 0 horizontal overflow, dir=rtl on every AR screen, dir=ltr on EN. No page errors |
 | error (every API call 500) | 390 | AR, EN | FOUND: boot showed the plain login form with no message (a 5xx on /me dropped a signed-in user to login). Fixed: now shows the "Can't reach the server / Try again" card. Checked after fix |
+| full (12 rows per list, long AR/EN names, 90-char unbroken emails) | 390 and 1280 (1280 before the CSS fix only) | AR, EN | FOUND: long unbroken strings were clipped at the card edge (Memory, Tasks, Projects, Documents). FOUND: brand "A30" in the 390 px header was ellipsized to "A..." while a long project name kept its width. Both fixed (see below). 0 overflow after |
 | offline (after boot) | 390 | AR, EN | offline banner shows, screens show "Could not load this screen ... Retry" card, 0 overflow |
 
 Eyeballed screenshots: AR Tasks, Memory, SOC, Budgets (empty), AR+EN boot retry, AR Memory offline, EN My Space offline. No RTL layout bug seen. Not eyeballed: the other 14 screens (automated checks only).
@@ -21,3 +22,9 @@ Eyeballed screenshots: AR Tasks, Memory, SOC, Budgets (empty), AR+EN boot retry,
 
 ## Not covered
 Populated rows, long Arabic names wrapping inside table cards, Chrome 83 flex-gap spacing (see docs/AR_RTL_AUDIT_2026-12-04.md), real-device checks, dark theme.
+
+## Fixes from the populated pass (global.css, placed before the W09 block, which must stay last)
+1. `.main-content { overflow-wrap: anywhere }` so emails, URLs, identifiers and file names wrap inside cards (inherited, one rule). Buttons, selects, inputs and th keep normal breaking, because the first try split the "Search" button into two lines.
+2. At 480 px and below `.topbar-brand` no longer shrinks, so "A30" stays whole and the project pill is the flexible part.
+Mock artifacts not confirmed on real data: a literal "undefined" badge on Memory rows (the mock lacks the field the badge reads; worth checking that real rows always carry it), and a reversed ".pdf" tail on Arabic file names in Documents (standard bidi behaviour, not changed).
+Harness: `mock-render.mjs full` also reports elements that escape the viewport.
