@@ -27,8 +27,11 @@ describe("W11 logical properties in CSS", () => {
   it("has no physical corner radii", () => {
     expect(count(/border-(?:top|bottom)-(?:left|right)-radius/g)).toBe(0);
   });
-  it("keeps physical left:/right: at the one documented centering rule", () => {
-    expect(count(/(?:^|[\s;{])(?:left|right)\s*:/g)).toBe(1);
+  it("keeps physical left:/right: only at the centering rule and in LTR+[dir=rtl] pairs", () => {
+    // Chrome 83 drops the :lang()-lowered inset-inline-start/end, so one-sided offsets are written as
+    // `right: X` plus `[dir="rtl"] sel { left: X; right: auto }` (3 declarations per pair) instead.
+    const pairs = count(/\[dir="rtl"\][^{}]*\{\s*(?:left|right)\s*:/g);
+    expect(count(/(?:^|[\s;{])(?:left|right)\s*:/g)).toBe(1 + 3 * pairs);
   });
   it("has no asymmetric four-value margin/padding shorthands", () => {
     const bad: string[] = [];
