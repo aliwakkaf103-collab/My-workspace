@@ -22,12 +22,15 @@ def test_failed_bubble_renders_message_attachments() -> None:
 
 def test_send_failure_hands_attachments_to_the_bubble() -> None:
     """On failure the composer chips clear (the failed bubble owns the
-    attachments and retry resends them) while the text draft stays."""
+    attachments and retry resends them). The text moves into the bubble too, so
+    the composer clears (no duplicate Send next to Retry) and Dismiss restores it."""
     tsx = (SRC / "screens/ConversationsScreen.tsx").read_text(encoding="utf-8")
     send = tsx[tsx.index("async function handleSend"):tsx.index("async function retryFailedSend")]
     fail_branch = send[send.index("setFailedSend({ text: body, attachments });"):send.index("} finally {")]
     assert "setPendingAtts([]);" in fail_branch
     assert "URL.revokeObjectURL" in fail_branch  # previews released with the chips
-    assert 'setContent("");' not in fail_branch  # the text draft survives a failure
+    assert 'setContent("");' in fail_branch  # the bubble owns the text; composer clears
+    assert "if (text) {" in fail_branch  # attachment-only sends have no text to move
+    assert "setContent(failedSend.text)" in tsx  # Dismiss gives the text back, nothing is lost
     # Chips only clear on the success and failure branches, never mid-upload.
     assert send.count("setPendingAtts([]);") == 2
