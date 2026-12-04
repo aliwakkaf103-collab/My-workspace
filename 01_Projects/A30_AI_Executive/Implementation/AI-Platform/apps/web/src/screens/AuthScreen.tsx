@@ -57,6 +57,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [expiredDismissed, setExpiredDismissed] = useState(false);
 
   useEffect(() => {
     const gw = window as GoogleWindow;
@@ -205,6 +206,27 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
     }
   }
 
+  // Localized HTML5 validation: native bubbles follow the browser UI locale, so an
+  // English browser shows English messages on the Arabic UI (found in the 2026-12-04
+  // live Arabic UX audit). Replace them with app-locale messages; clear on input so
+  // the field can become valid again.
+  function validityMessage(v: ValidityState): string {
+    if (v.valueMissing) return t("fieldRequired");
+    if (v.typeMismatch) return t("fieldEmailInvalid");
+    if (v.tooShort) return t("fieldTooShort");
+    if (v.patternMismatch) return t("fieldPatternInvalid");
+    return "";
+  }
+
+  function handleInvalid(e: React.FormEvent<HTMLInputElement>) {
+    const msg = validityMessage(e.currentTarget.validity);
+    if (msg) e.currentTarget.setCustomValidity(msg);
+  }
+
+  function clearCustomValidity(e: React.FormEvent<HTMLInputElement>) {
+    e.currentTarget.setCustomValidity("");
+  }
+
   return (
     <main id="main-content" tabIndex={-1} className="main-content" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
       <SkipLink />
@@ -215,7 +237,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
           </Button>
         </div>
         <Card className="login-card" title={mode === "login" ? t("authLoginTitle") : mode === "register" ? t("authRegisterTitle") : t("authResetTitle")}>
-          {sessionExpired && !error && !success && <StateBanner tone="info" message={SESSION_EXPIRED_COPY[lang === "en" ? "en" : "ar"]} id="auth-session-expired" />}
+          {sessionExpired && !expiredDismissed && !error && !success && <StateBanner tone="info" message={SESSION_EXPIRED_COPY[lang === "en" ? "en" : "ar"]} id="auth-session-expired" />}
           {error && <StateBanner tone="error" message={error} id="auth-error" />}
           {success && <StateBanner tone="success" message={success} id="auth-success" />}
 
@@ -226,18 +248,18 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
                 {!resetToken && (
                   <label htmlFor="auth-reset-email">
                     <span>{t("email")}</span>
-                    <input id="auth-reset-email" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} className="input" dir="ltr" type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                    <input id="auth-reset-email" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
                   </label>
                 )}
                 {resetToken && (
                   <>
                     <label htmlFor="auth-reset-password">
                       <span>{t("authResetPassword")}</span>
-                      <input id="auth-reset-password" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} className="input" dir="ltr" type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} />
+                      <input id="auth-reset-password" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} />
                     </label>
                     <label htmlFor="auth-reset-confirm">
                       <span>{t("authResetConfirmPassword")}</span>
-                      <input id="auth-reset-confirm" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} className="input" dir="ltr" type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={confirmResetPassword} onChange={(e) => setConfirmResetPassword(e.target.value)} />
+                      <input id="auth-reset-confirm" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={confirmResetPassword} onChange={(e) => setConfirmResetPassword(e.target.value)} />
                     </label>
                   </>
                 )}
@@ -251,19 +273,19 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
                   <>
                     <label htmlFor="auth-name">
                       <span>{t("displayName")}</span>
-                      <input id="auth-name" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} className="input" name="name" autoComplete="name" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+                      <input id="auth-name" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" name="name" autoComplete="name" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
                     </label>
                     <label htmlFor="auth-organization">
                       <span>{t("workspaceName")}</span>
-                      <input id="auth-organization" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} className="input" name="organization" autoComplete="organization" required value={tenantName} onChange={(e) => { setTenantName(e.target.value); setTenantSlug(toWorkspaceSlug(e.target.value)); }} />
+                      <input id="auth-organization" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" name="organization" autoComplete="organization" required value={tenantName} onChange={(e) => { setTenantName(e.target.value); setTenantSlug(toWorkspaceSlug(e.target.value)); }} />
                     </label>
                     <label htmlFor="auth-slug">
                       <span>{t("workspaceSlug")}</span>
-                      <input id="auth-slug" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} className="input" dir="ltr" required minLength={2} maxLength={64} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={tenantSlug} onChange={(e) => setTenantSlug(toWorkspaceSlug(e.target.value))} />
+                      <input id="auth-slug" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" required minLength={2} maxLength={64} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={tenantSlug} onChange={(e) => setTenantSlug(toWorkspaceSlug(e.target.value))} />
                     </label>
                     <label htmlFor="auth-invite">
                       <span>{t("authInviteCode")}</span>
-                      <input id="auth-invite" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} className="input" dir="ltr" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} placeholder={t("authInviteCodeHint")} />
+                      <input id="auth-invite" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} placeholder={t("authInviteCodeHint")} />
                     </label>
                     {(
                       <>
@@ -272,7 +294,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
                         </Button>
                         <label htmlFor="auth-email-code">
                           <span>{t("authEmailCode")}</span>
-                          <input id="auth-email-code" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} className="input" dir="ltr" name="one-time-code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/[^0-9]/g, ""))} placeholder="123456" />
+                          <input id="auth-email-code" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" name="one-time-code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/[^0-9]/g, ""))} placeholder="123456" />
                         </label>
                       </>
                     )}
@@ -280,11 +302,11 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
                 )}
                 <label htmlFor="auth-email">
                   <span>{t("email")}</span>
-                  <input id="auth-email" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} className="input" dir="ltr" type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input id="auth-email" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
                 </label>
                 <label htmlFor="auth-password">
                   <span>{t("password")}</span>
-                  <input id="auth-password" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} className="input" dir="ltr" type="password" name="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <input id="auth-password" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" type="password" name="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
                 </label>
                 <Button type="submit" disabled={loading}>
                   {mode === "login" ? t("signIn") : t("register")}
@@ -302,11 +324,11 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
           )}
 
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, fontSize: 13 }}>
-            <button type="button" className="nav-item" style={{ width: "auto", padding: 4 }} onClick={() => { setError(null); setSuccess(null); setMode(mode === "login" ? "register" : "login"); }}>
+            <button type="button" className="nav-item" style={{ width: "auto", padding: 4 }} onClick={() => { setError(null); setSuccess(null); setExpiredDismissed(true); setMode(mode === "login" ? "register" : "login"); }}>
               {mode === "login" ? t("authRegisterTitle") : t("authLoginTitle")}
             </button>
             {mode !== "reset" && (
-              <button type="button" className="nav-item" style={{ width: "auto", padding: 4 }} onClick={() => { setError(null); setSuccess(null); setMode("reset"); }}>
+              <button type="button" className="nav-item" style={{ width: "auto", padding: 4 }} onClick={() => { setError(null); setSuccess(null); setExpiredDismissed(true); setMode("reset"); }}>
                 {t("authResetTitle")}
               </button>
             )}
