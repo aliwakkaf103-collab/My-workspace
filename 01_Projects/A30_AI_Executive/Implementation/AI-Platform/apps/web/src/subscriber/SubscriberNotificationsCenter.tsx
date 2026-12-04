@@ -12,6 +12,8 @@ export type NotifPref = { type: string; enabled: boolean };
 export const NOTIF_TYPE_LABEL_KEYS: Record<string, TranslationKey> = {
   task: "notifPrefsTypeTask",
   gmail_token_maintenance: "notifPrefsTypeGmail",
+  monitor_stuck_tasks: "notifPrefsTypeStuck",
+  monitor_site_down: "notifPrefsTypeSiteDown",
 };
 
 /** P04: on/off toggle per notification type (GET/PUT /notifications/preferences). */
