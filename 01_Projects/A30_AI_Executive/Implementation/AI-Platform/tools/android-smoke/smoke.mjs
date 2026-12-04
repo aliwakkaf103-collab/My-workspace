@@ -366,6 +366,26 @@ if (!haveCreds) {
         if (over) missing.push(n + "(h-overflow)");
       }
       if (missing.length) throw new Error("AR problems: " + missing.join(",") + " | visible: " + (await visibleButtons()).join(" / "));
+      // Memory three-dots menu in Arabic (RTL), then in night theme: stays on screen and uses dark surface colours.
+      await openDrawer();
+      if (await clickByText(/^(long-term memory|الذاكرة طويلة الأمد)$/i)) {
+        await sleep(3500);
+        const opened = await ev(() => { const t = [...document.querySelectorAll('button[aria-haspopup="menu"]')].find((b) => b.offsetParent !== null); if (!t) return false; t.click(); return true; });
+        await sleep(700);
+        if (opened) {
+          const geo = await ev(() => { const m = document.querySelector(".mem-more-menu"); if (!m) return null; const r = m.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), w: innerWidth, h: innerHeight, up: m.classList.contains("up") }; });
+          shot("ar-memory-menu");
+          await ev(() => document.documentElement.setAttribute("data-theme", "night"));
+          await sleep(500);
+          const night = await ev(() => { const m = document.querySelector(".mem-more-menu"); if (!m) return null; const c = getComputedStyle(m).backgroundColor.match(/\d+/g).map(Number); return { bg: c.slice(0, 3), lum: (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 }; });
+          shot("ar-memory-menu-night");
+          await ev(() => document.documentElement.setAttribute("data-theme", "day"));
+          console.log("memory-menu-ar", JSON.stringify({ geo, night }));
+          if (geo && (geo.left < 0 || geo.right > geo.w + 1)) throw new Error("memory menu leaves the screen horizontally in Arabic: " + JSON.stringify(geo));
+          if (geo && geo.bottom > geo.h - 60) throw new Error("memory menu runs into the bottom nav: " + JSON.stringify(geo));
+          if (night && night.lum > 0.4) throw new Error("memory menu is not dark in night theme: bg " + night.bg.join(","));
+        } else console.log("memory-menu-ar: no memory rows to open a menu on, not asserted");
+      }
       await ev(() => localStorage.setItem("ai_pref_lang", "en"));
       await reload();
     });
