@@ -171,6 +171,7 @@ from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest
 from app.skill_versions import register as register_skill_versions, snapshot_skill
 from app.notification_prefs import register_notification_prefs
 from app.quiet_hours import annotate_silenced, register_quiet_hours
+from app.notification_relevance import register_notification_relevance
 from app.contacts_tags import register_contact_tags
 from app.memory_versions import register_memory_versions
 from app.task_templates import register_task_templates
@@ -5156,6 +5157,7 @@ def list_skill_runs(request: Request, skill_id: str, ctx: TenantContext = Depend
 register_skill_versions(app)
 register_notification_prefs(app)
 register_quiet_hours(app)
+register_notification_relevance(app)
 register_contact_tags(app)
 register_memory_versions(app)
 register_task_templates(app)

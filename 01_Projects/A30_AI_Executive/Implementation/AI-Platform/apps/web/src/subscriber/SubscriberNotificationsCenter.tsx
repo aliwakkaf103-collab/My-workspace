@@ -5,12 +5,15 @@ import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { QuietHoursPanel } from "./QuietHoursPanel";
+import { NotificationRelevancePanel } from "./NotificationRelevancePanel";
 
 export type NotifPref = { type: string; enabled: boolean };
 
 export const NOTIF_TYPE_LABEL_KEYS: Record<string, TranslationKey> = {
   task: "notifPrefsTypeTask",
   gmail_token_maintenance: "notifPrefsTypeGmail",
+  monitor_stuck_tasks: "notifPrefsTypeStuck",
+  monitor_site_down: "notifPrefsTypeSiteDown",
 };
 
 /** P04: on/off toggle per notification type (GET/PUT /notifications/preferences). */
@@ -128,6 +131,7 @@ export function SubscriberNotificationsCenter() {
     >
       <NotificationPrefsPanel />
       <QuietHoursPanel />
+        <NotificationRelevancePanel />
       {error && <p className="text-danger" role="alert">{error}</p>}
       {items.length === 0 && !loading && <EmptyState message={t("subNotificationsEmpty")} />}
       {items.length > 0 && (
