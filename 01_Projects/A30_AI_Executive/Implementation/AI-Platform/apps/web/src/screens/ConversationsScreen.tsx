@@ -720,6 +720,25 @@ export function ConversationsScreen({
     if (forceScrollRef.current || nearBottom) {
       box.scrollTop = box.scrollHeight;
       setNewBelow(false);
+      // The thread can still change size after this assignment (older Chromium/WebView finishes
+      // laying out the header toolbar and bubbles a frame later, and clamps scrollTop), which left
+      // it ~80px short of the bottom with the last message cut off. Re-pin for about half a second
+      // unless the reader touched or scrolled it meanwhile.
+      let userMoved = false;
+      const stop = () => { userMoved = true; };
+      const evs = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+      evs.forEach((ev) => box.addEventListener(ev, stop, { passive: true }));
+      let frames = 0;
+      const repin = () => {
+        frames += 1;
+        if (userMoved || !document.contains(box) || frames > 30) {
+          evs.forEach((ev) => box.removeEventListener(ev, stop));
+          return;
+        }
+        if (box.scrollHeight - box.clientHeight - box.scrollTop > 1) box.scrollTop = box.scrollHeight;
+        requestAnimationFrame(repin);
+      };
+      requestAnimationFrame(repin);
     } else {
       setNewBelow(true);
     }
