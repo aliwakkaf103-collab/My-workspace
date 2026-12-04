@@ -37,7 +37,7 @@ def _lock_suffix(conn: DBConnection) -> str:
 
 def _get_task(conn: DBConnection, task_id: str, tenant_id: str, *, lock: bool = False) -> dict[str, Any]:
     row = conn.execute(
-        "SELECT * FROM tasks WHERE id = ? AND tenant_id = ?" + (_lock_suffix(conn) if lock else ""),
+        "SELECT * FROM tasks WHERE id = ? AND tenant_id = ?" + (_lock_suffix(conn) if lock else ""),  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
         (task_id, tenant_id),
     ).fetchone()
     if not row:
@@ -56,14 +56,14 @@ def cancel_plan_rows(conn: DBConnection, *, parent: dict[str, Any], tenant_id: s
     now = utc_now()
     pid = str(parent["id"])
     kids = conn.execute(
-        "SELECT id, status FROM tasks WHERE parent_task_id = ? AND tenant_id = ?" + _lock_suffix(conn),
+        "SELECT id, status FROM tasks WHERE parent_task_id = ? AND tenant_id = ?" + _lock_suffix(conn),  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
         (pid, tenant_id),
     ).fetchall()
     live = [str(k["id"]) for k in kids if k["status"] not in TERMINAL]
     detail = json.dumps({"reason": reason or "plan cancelled", "cancelled_with_plan": pid})
     if live:
         conn.execute(
-            f"UPDATE tasks SET status = 'cancelled', cancel_requested_at = ?, locked_by = NULL, lock_expires_at = NULL, "
+            f"UPDATE tasks SET status = 'cancelled', cancel_requested_at = ?, locked_by = NULL, lock_expires_at = NULL, "  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
             f"error_detail = ?, updated_at = ? WHERE tenant_id = ? AND id IN ({_placeholders(len(live))}) "
             f"AND status NOT IN ('completed','failed','cancelled','expired')",
             (now, detail, now, tenant_id, *live),

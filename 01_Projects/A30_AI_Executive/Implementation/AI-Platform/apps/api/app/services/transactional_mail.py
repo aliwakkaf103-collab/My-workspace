@@ -68,7 +68,7 @@ def _refresh_gmail_token(conn: Any, row: Any) -> str | None:
         GMAIL_TOKEN_URL, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"}
     )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed Google host
+        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed Google host  # nosec B310 - fixed https host constant, no user-supplied scheme or host
             payload = json.loads(resp.read().decode())
     except Exception:
         logger.exception("gmail token refresh request failed")
@@ -188,7 +188,7 @@ def _send_via_gmail_api(access_token: str, message: EmailMessage) -> bool:
         headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed Google host
+        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed Google host  # nosec B310 - fixed https host constant, no user-supplied scheme or host
             return 200 <= resp.status < 300
     except urllib.error.HTTPError as exc:
         try:

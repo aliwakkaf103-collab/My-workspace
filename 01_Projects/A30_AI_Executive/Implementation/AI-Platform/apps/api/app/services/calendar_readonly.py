@@ -86,7 +86,7 @@ def list_upcoming_events(conn: Any, *, hours_ahead: int = 24, max_results: int =
         headers={"Authorization": f"Bearer {token}"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed Google host
+        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed Google host  # nosec B310 - fixed https host constant, no user-supplied scheme or host
             payload = json.loads(resp.read().decode())
     except Exception:
         logger.exception("calendar events fetch failed")

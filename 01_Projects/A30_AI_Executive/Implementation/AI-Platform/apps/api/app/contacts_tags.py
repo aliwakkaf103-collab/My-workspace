@@ -29,7 +29,7 @@ def _tags_for(conn: Any, user_id: str, contact_ids: list[str]) -> dict[str, list
         return out
     marks = ",".join("?" for _ in contact_ids)
     rows = conn.execute(
-        f"SELECT contact_id, tag FROM contact_tags WHERE user_id = ? AND contact_id IN ({marks}) ORDER BY tag",
+        f"SELECT contact_id, tag FROM contact_tags WHERE user_id = ? AND contact_id IN ({marks}) ORDER BY tag",  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
         (user_id, *contact_ids),
     ).fetchall()
     for r in rows:
@@ -59,7 +59,7 @@ def search_contacts(
         params += [like, like, like, like, ctx.user_id, like]
     with db_session() as conn:
         conn.set_user_context(ctx.user_id)
-        rows = conn.execute(f"SELECT c.* FROM contacts c WHERE {' AND '.join(where)} ORDER BY lower(c.name), c.id LIMIT ?", (*params, limit)).fetchall()
+        rows = conn.execute(f"SELECT c.* FROM contacts c WHERE {' AND '.join(where)} ORDER BY lower(c.name), c.id LIMIT ?", (*params, limit)).fetchall()  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
         ids = [str(r["id"]) for r in rows]
         tags = _tags_for(conn, ctx.user_id, ids)
     items = [

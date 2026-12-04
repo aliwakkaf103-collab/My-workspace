@@ -31,7 +31,7 @@ def _tags_for(conn: Any, tenant_id: str, doc_ids: list[str]) -> dict[str, list[s
         return out
     marks = ",".join("?" for _ in doc_ids)
     rows = conn.execute(
-        f"SELECT document_id, tag FROM document_tags WHERE tenant_id = ? AND document_id IN ({marks}) ORDER BY tag",
+        f"SELECT document_id, tag FROM document_tags WHERE tenant_id = ? AND document_id IN ({marks}) ORDER BY tag",  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
         (tenant_id, *doc_ids),
     ).fetchall()
     for r in rows:
@@ -59,7 +59,7 @@ def search_documents(
         )
         params += [like, ctx.tenant_id, like]
     with db_session(tenant_id=ctx.tenant_id) as conn:
-        rows = [dict(r) for r in conn.execute(f"SELECT d.* FROM documents d WHERE {' AND '.join(where)} ORDER BY d.created_at DESC, d.id LIMIT ?", (*params, limit)).fetchall()]
+        rows = [dict(r) for r in conn.execute(f"SELECT d.* FROM documents d WHERE {' AND '.join(where)} ORDER BY d.created_at DESC, d.id LIMIT ?", (*params, limit)).fetchall()]  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
         tags = _tags_for(conn, ctx.tenant_id, [str(r["id"]) for r in rows])
     for r in rows:
         r["tags"] = tags.get(str(r["id"]), [])

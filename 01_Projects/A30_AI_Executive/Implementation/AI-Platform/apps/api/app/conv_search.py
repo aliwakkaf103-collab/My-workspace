@@ -107,7 +107,7 @@ def _fetch(conn: Any, tenant_id: str, project_id: str | None, terms: list[str]) 
             FROM messages m JOIN conversations c ON c.id = m.conversation_id AND c.tenant_id = m.tenant_id
             WHERE m.tenant_id = ?{proj_sql} AND c.deleted_at IS NULL AND ({msg_where})
             ORDER BY m.created_at DESC LIMIT ?
-            """,
+            """,  # nosec B608 - fixed fragments and placeholders only; every value is a bound parameter
             params,
         ).fetchall()
     ]
@@ -125,7 +125,7 @@ def _fetch(conn: Any, tenant_id: str, project_id: str | None, terms: list[str]) 
             FROM conversations c
             WHERE c.tenant_id = ?{proj_sql} AND c.deleted_at IS NULL AND ({title_where})
             ORDER BY c.created_at DESC LIMIT ?
-            """,
+            """,  # nosec B608 - fixed fragments and placeholders only; every value is a bound parameter
             tparams,
         ).fetchall()
     ]

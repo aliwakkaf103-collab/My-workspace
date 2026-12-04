@@ -104,12 +104,12 @@ def build_authorization_url(*, client_id: str, redirect_uri: str, state: str) ->
 def _http_post_form(url: str, fields: dict[str, str], timeout: float = 10.0) -> dict[str, Any]:
     body = urllib.parse.urlencode(fields).encode()
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - fixed Google hosts only
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - fixed Google hosts only  # nosec B310 - fixed https host constant, no user-supplied scheme or host
         return json.loads(resp.read().decode())
 
 
 def _http_get_json(url: str, timeout: float = 10.0) -> dict[str, Any]:
-    with urllib.request.urlopen(url, timeout=timeout) as resp:  # noqa: S310 - fixed Google hosts only
+    with urllib.request.urlopen(url, timeout=timeout) as resp:  # noqa: S310 - fixed Google hosts only  # nosec B310 - fixed https host constant, no user-supplied scheme or host
         return json.loads(resp.read().decode())
 
 

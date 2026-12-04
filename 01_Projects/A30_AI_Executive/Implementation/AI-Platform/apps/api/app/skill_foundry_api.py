@@ -144,7 +144,7 @@ def quota_state(conn: Any, tenant_id: str, now: datetime | None = None) -> dict[
     start, resets_at = _day_window(now)
     marks = ",".join("?" for _ in COUNTED_STATUSES)
     row = conn.execute(
-        f"SELECT COUNT(*) AS n FROM skill_runs WHERE tenant_id = ? AND created_at >= ? AND status IN ({marks})",
+        f"SELECT COUNT(*) AS n FROM skill_runs WHERE tenant_id = ? AND created_at >= ? AND status IN ({marks})",  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
         (tenant_id, start, *COUNTED_STATUSES),
     ).fetchone()
     used = int(row["n"]) if row else 0

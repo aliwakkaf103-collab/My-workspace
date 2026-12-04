@@ -76,7 +76,7 @@ def register_member_roles(app) -> None:
                 # Lock the owner rows on PG so two concurrent demotions cannot both
                 # pass the last-owner check. SQLite serializes writes already.
                 owner_rows = conn.execute(
-                    "SELECT user_id FROM tenant_memberships WHERE tenant_id = ? AND role = 'owner' AND status = 'active'"
+                    "SELECT user_id FROM tenant_memberships WHERE tenant_id = ? AND role = 'owner' AND status = 'active'"  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
                     + (" FOR UPDATE" if conn.dialect == "postgresql" else ""),
                     (ctx.tenant_id,),
                 ).fetchall()

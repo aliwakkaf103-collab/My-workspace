@@ -39,7 +39,7 @@ def _fetch_rows(
         return conn.execute(sql, params).fetchall()
     conn.execute("SAVEPOINT knowledge_ann")
     try:
-        n = conn.execute(f"SELECT COUNT(*) AS n FROM ({sql} LIMIT {FULL_SCAN_MAX_ROWS + 1}) x", params).fetchone()["n"]
+        n = conn.execute(f"SELECT COUNT(*) AS n FROM ({sql} LIMIT {FULL_SCAN_MAX_ROWS + 1}) x", params).fetchone()["n"]  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
         if n <= FULL_SCAN_MAX_ROWS:
             conn.execute("RELEASE SAVEPOINT knowledge_ann")
             return conn.execute(sql, params).fetchall()

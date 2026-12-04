@@ -61,7 +61,7 @@ def _inbound_connection_token(conn: Any) -> str | None:
 def _get_json(token: str, url: str) -> dict[str, Any] | None:
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed Google host
+        with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - fixed Google host  # nosec B310 - fixed https host constant, no user-supplied scheme or host
             return json.loads(resp.read().decode())
     except Exception:
         logger.exception("gmail api get failed: %s", url.split("?")[0])
