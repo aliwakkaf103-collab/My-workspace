@@ -1559,7 +1559,12 @@ a {
   font-size: 14px;
   margin-top: 4px;
   background: transparent;
+  /* .msg is a flex column: without align-self the button stretched to a full-width bar. */
+  align-self: flex-start;
+  gap: 6px;
+  padding: 0 14px;
 }
+.voice-play-label { font-size: 13px; font-weight: 600; white-space: nowrap; }
 @keyframes voice-pulse {
   0%, 100% { box-shadow: 0 0 0 0 var(--tint-danger); }
   50% { box-shadow: 0 0 0 6px var(--tint-danger); }
