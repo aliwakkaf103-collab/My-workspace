@@ -233,11 +233,15 @@ async def lifespan(_: FastAPI):
 
 from fastapi.responses import PlainTextResponse
 
+# Interactive docs and the schema are off in production (reduces the public surface);
+# the same schema is in the repo as openapi.yaml. APP_ENV=development/test keep them on.
+_DOCS_ON = os.getenv("APP_ENV", settings.app_env).lower() != "production"
 app = FastAPI(
     title="A30 AI Executive API",
     version="2.0.0",
-    openapi_url="/api/v1/openapi.json",
-    docs_url="/api/v1/docs",
+    openapi_url="/api/v1/openapi.json" if _DOCS_ON else None,
+    docs_url="/api/v1/docs" if _DOCS_ON else None,
+    redoc_url=None,
     lifespan=lifespan,
 )
 app.openapi = lambda: build_openapi_schema(app)  # type: ignore[method-assign]
