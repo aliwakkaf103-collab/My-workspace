@@ -135,6 +135,9 @@ def purge_user(conn: Any, user_id: str, email: str) -> None:
         purge_tenant(conn, tid)
         conn.set_user_context(user_id)
     conn.execute("DELETE FROM email_login_codes WHERE email = ?", (email,))
+    # mail_deliveries has no user or tenant key, only the recipient address (and an error text
+    # that can echo it): it is personal data and must go with the account.
+    conn.execute("DELETE FROM mail_deliveries WHERE lower(recipient) = lower(?)", (email,))
     for column in ("user_id", "owner_id", "created_by"):
         tables = [t for t in _tables_with_column(conn, column) if t not in ("users",)]
         for _ in range(MAX_PASSES):

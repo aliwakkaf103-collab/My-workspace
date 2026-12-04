@@ -90,10 +90,33 @@ export function ensurePostHogStub(): PostHogQueue | null {
   return queue;
 }
 
+type CapturedEvent = { properties?: Record<string, unknown> } & Record<string, unknown>;
+
+/** PostHog before_send: drop query strings, hashes and referrers so tokens or ids in URLs never leave. */
+export function scrubEvent(event: CapturedEvent | null): CapturedEvent | null {
+  const props = event?.properties;
+  if (!props) return event;
+  for (const key of ["$current_url", "$referrer", "$initial_referrer", "$initial_current_url"]) {
+    const val = props[key];
+    if (typeof val === "string") props[key] = val.split("?")[0].split("#")[0];
+  }
+  return event;
+}
+
 function installPostHog(projectToken: string, host: string): void {
   const queue = ensurePostHogStub();
   if (!queue || queue.__loaded) return;
-  queue.init(projectToken, { api_host: host, defaults: "2026-08-30", disable_surveys: true });
+  queue.init(projectToken, {
+    api_host: host,
+    defaults: "2026-08-30",
+    disable_surveys: true,
+    // Privacy: no click/text autocapture and no session replay, because chat content is on screen.
+    autocapture: false,
+    disable_session_recording: true,
+    mask_all_text: true,
+    mask_all_element_attributes: true,
+    before_send: scrubEvent,
+  });
 }
 
 export async function initializePostHog(): Promise<void> {

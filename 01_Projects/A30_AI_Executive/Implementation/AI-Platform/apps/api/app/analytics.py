@@ -12,6 +12,27 @@ posthog_host = os.getenv("POSTHOG_HOST", "https://us.i.posthog.com").strip() or 
 posthog_client = None
 PosthogASGIMiddleware = None
 
+_DROP_PROPS = ("$ip", "$exception_values", "$raw_user_agent")
+
+
+def scrub_event(msg: dict[str, Any]) -> dict[str, Any]:
+    """PostHog before_send: no client IP, no query strings or fragments in URLs, and no
+    exception message text (it can echo request content, emails or tokens). Exception
+    types, stack frames and function names stay, so errors remain diagnosable."""
+    props = msg.get("properties")
+    if not isinstance(props, dict):
+        return msg
+    for key in _DROP_PROPS:
+        props.pop(key, None)
+    for key in ("$current_url", "$request_path"):
+        val = props.get(key)
+        if isinstance(val, str):
+            props[key] = val.split("?", 1)[0].split("#", 1)[0]
+    for exc in props.get("$exception_list") or []:
+        if isinstance(exc, dict) and "value" in exc:
+            exc["value"] = ""
+    return msg
+
 if project_token:
     try:
         from posthog import Posthog
@@ -21,6 +42,8 @@ if project_token:
             project_api_key=project_token,
             host=posthog_host,
             enable_exception_autocapture=True,
+            before_send=scrub_event,
+            disable_geoip=True,
         )
         PosthogASGIMiddleware = _PosthogASGIMiddleware
     except Exception:
