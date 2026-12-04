@@ -50,3 +50,29 @@ class TestLogRedactionB7(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAccessLogQueryRedaction(unittest.TestCase):
+    def test_oauth_code_and_state_are_blanked_in_access_log_lines(self):
+        import io
+        import logging
+
+        import app.main  # noqa: F401  (installs the filter)
+
+        buf = io.StringIO()
+        handler = logging.StreamHandler(buf)
+        handler.setFormatter(logging.Formatter("%(message)s"))
+        lg = logging.getLogger("uvicorn.access")
+        lg.addHandler(handler)
+        old_level = lg.level
+        lg.setLevel(logging.INFO)
+        try:
+            lg.info('%s - "%s %s HTTP/%s" %d', "1.2.3.4:5", "GET", "/api/v1/auth/google/callback?code=4/0AXsecretcode&state=abc123&lang=ar", "1.1", 302)
+        finally:
+            lg.removeHandler(handler)
+            lg.setLevel(old_level)
+        line = buf.getvalue()
+        self.assertNotIn("secretcode", line)
+        self.assertNotIn("abc123", line)
+        self.assertIn("lang=ar", line)
+        self.assertIn("/api/v1/auth/google/callback", line)

@@ -152,6 +152,9 @@ from app.services.transactional_mail import (
 )
 
 logger = logging.getLogger("a30.api")
+from app.log_redaction import install_access_log_redaction  # noqa: E402
+
+install_access_log_redaction()
 from app.services.google_signin import (
     STATE_TTL_SECONDS as GOOGLE_STATE_TTL_SECONDS,
 )

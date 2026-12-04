@@ -7,6 +7,7 @@ log call passes a sensitive-looking keyword today.
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any
 
@@ -56,3 +57,32 @@ def redact_fields(fields: dict[str, Any]) -> dict[str, Any]:
         else:
             clean[key] = _redact_value(value)
     return clean
+
+
+_SENSITIVE_QUERY_RE = re.compile(
+    r"(?i)([?&](?:code|state|nonce|token|access_token|refresh_token|id_token|password|secret|api_?key|key|reset_token|invite)=)[^&\s\"]*"
+)
+
+
+def redact_query_string(path: str) -> str:
+    """Blank the values of secret-bearing query parameters (OAuth code/state, tokens) in a request target."""
+    return _SENSITIVE_QUERY_RE.sub(lambda m: m.group(1) + REDACTED, path)
+
+
+class AccessLogQueryRedactor(logging.Filter):
+    """uvicorn.access logs the full request target. OAuth redirects put one-time codes and state in the
+    query string, so scrub them before the line reaches any log sink."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+            record.args = (*args[:2], redact_query_string(args[2]), *args[3:])
+        elif isinstance(record.msg, str):
+            record.msg = redact_query_string(record.msg)
+        return True
+
+
+def install_access_log_redaction() -> None:
+    lg = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, AccessLogQueryRedactor) for f in lg.filters):
+        lg.addFilter(AccessLogQueryRedactor())
