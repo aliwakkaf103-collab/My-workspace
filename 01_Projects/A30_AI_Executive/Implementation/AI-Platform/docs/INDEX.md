@@ -15,6 +15,7 @@ For a new AI or person. Read in this order, then jump by need.
 | Verify v1 is complete | `docs/V1_ACCEPTANCE.md` (every v1 feature, exact live check, status) |
 | See what comes after v1 | `docs/POST_V1_PLAN.md` (ordered milestones, libraries, risks, effort ranges) |
 | See the plan for waves 5 to 8 | `docs/ops_plan.md` (100 ops, S/W/P ids, specs) |
+| Saturday phone test (14 steps) and honest works/off list | `docs/release/V0_1_PHONE_TEST_AR.md`, `docs/release/V0_1_WORKS_AND_OFF_AR.md` |
 | Give a first non-technical user a start (Arabic, 10 minutes) | `docs/QUICKSTART_AR.md`, then `docs/USER_GUIDE_AR.md` |
 | Run, test, deploy, probe | `docs/RUNBOOK_QUICKSTART.md`, then `docs/OPERATOR_RUNBOOK.md` (Arabic, daily operation) |
 | Deploy to a fresh host | `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` (Docker/self-host path; the live site runs on Render free) |
