@@ -6,7 +6,6 @@ import "./styles/wave-ar-mobile.css";
 import { Wave8Root } from "./wave8/Root";
 import { initializePostHog } from "./analytics";
 import { registerServiceWorker } from "./pwa/registerServiceWorker";
-import { loadDictionary, savedLang } from "./i18n/dictionaries";
 
 function captureResetTokenBeforeAnalytics(): void {
   const fragment = window.location.hash;
@@ -32,8 +31,6 @@ function captureGoogleHandoffBeforeAnalytics(): void {
   window.history.replaceState(null, document.title, window.location.pathname + window.location.hash);
 }
 
-// Start the active-language dictionary download before React renders.
-void loadDictionary(savedLang()).catch(() => undefined);
 captureResetTokenBeforeAnalytics();
 captureGoogleHandoffBeforeAnalytics();
 registerServiceWorker();

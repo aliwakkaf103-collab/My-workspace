@@ -9,12 +9,3 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
-
-declare module "virtual:i18n-ar" {
-  const dictionary: Record<string, string>;
-  export default dictionary;
-}
-declare module "virtual:i18n-en" {
-  const dictionary: Record<string, string>;
-  export default dictionary;
-}
