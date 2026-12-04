@@ -15,7 +15,6 @@ pgvector>=0.3.5
 defusedxml>=0.7.1
 posthog~=8.0
 # PWA icon generation script + its unit test (apps/web/scripts/generate_pwa_icons.py, tests/unit/test_web_pwa.py):
-Pillow>=10.0.0
 
 # Document text extraction (apps/worker/worker/documents.py; DOCX uses stdlib zipfile + defusedxml):
 pypdf>=4.0.0
