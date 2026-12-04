@@ -59,4 +59,5 @@ jobs:
         with:
           name: android-smoke
           path: /tmp/smoke
+          retention-days: 1
           if-no-files-found: warn
