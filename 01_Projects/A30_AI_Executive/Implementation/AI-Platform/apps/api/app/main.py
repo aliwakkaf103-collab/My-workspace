@@ -5280,10 +5280,13 @@ def google_oauth_browser_callback(code: str | None = None, state: str | None = N
     from fastapi.responses import HTMLResponse
 
     def _page(title: str, detail: str, ok: bool) -> HTMLResponse:
+        import html as _html
+
         color = "#1a7f37" if ok else "#b42318"
+        # title/detail can carry attacker-chosen text (the ?error= query value), so escape both.
         return HTMLResponse(
             f"<html><body style='font-family:sans-serif;text-align:center;padding:60px'>"
-            f"<h2 style='color:{color}'>{title}</h2><p>{detail}</p></body></html>",
+            f"<h2 style='color:{color}'>{_html.escape(str(title))}</h2><p>{_html.escape(str(detail))}</p></body></html>",
             status_code=200 if ok else 400,
         )
 
