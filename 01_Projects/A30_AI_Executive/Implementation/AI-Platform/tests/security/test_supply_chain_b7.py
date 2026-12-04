@@ -45,3 +45,18 @@ def test_dockerignore_excludes_secrets_and_db():
     text = (AI / ".dockerignore").read_text()
     for entry in (".env", "*.db", "**/node_modules"):
         assert entry in text
+
+
+def test_ci_pip_audit_covers_the_pinned_tree():
+    """Every live CI dependency audit must run against requirements-constraints.txt (the
+    exact versions the images install), not the floating ranges in requirements.txt."""
+    audited = 0
+    for wf in WORKFLOWS:
+        text = wf.read_text(encoding="utf-8")
+        if "pip-audit" not in text:
+            continue
+        audited += 1
+        assert "pip-audit -r requirements-constraints.txt" in text, f"{wf.name} audits unpinned requirements"
+        floating = text.replace("requirements-constraints.txt", "")
+        assert "pip-audit -r requirements.txt" not in floating, f"{wf.name} audits floating requirements"
+    assert audited, "no live workflow runs pip-audit; the dependency audit is gone"

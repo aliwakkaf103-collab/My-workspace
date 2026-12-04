@@ -103,7 +103,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install pip-audit bandit
-          pip-audit -r requirements.txt
+          # Audit the exact pinned tree the images install. Ranges in requirements.txt would
+          # resolve to the latest versions here, which can differ from what ships.
+          pip-audit -r requirements-constraints.txt
       - name: Static security analysis (Bandit)
         run: bandit -r apps/api apps/worker apps/skill_runner packages -ll
       - name: Secret scanning (Gitleaks)
