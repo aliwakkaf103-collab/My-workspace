@@ -1,0 +1,14 @@
+import { launch, newContext, login, check, shot, gotoScreen, done } from "./lib.mjs";
+const browser = await launch();
+const { context, errors } = await newContext(browser);
+const page = await login(context);
+const ok = await gotoScreen(page, /budget|usage|الميزانية|الاستخدام/i);
+console.log("nav", ok);
+const card = page.locator(".forecast-card");
+await card.waitFor({ state: "visible", timeout: 20000 }).catch(() => {});
+check(await card.isVisible(), "forecast card visible");
+console.log((await card.innerText().catch(() => "")).slice(0, 300));
+await card.scrollIntoViewIfNeeded().catch(() => {});
+await shot(page, "forecast-card");
+check(errors.length === 0, `errors ${errors.length}`);
+await browser.close(); done();
