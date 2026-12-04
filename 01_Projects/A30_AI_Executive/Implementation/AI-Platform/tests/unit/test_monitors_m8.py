@@ -98,6 +98,22 @@ class TestMonitors(unittest.TestCase):
             row = conn.execute("SELECT payload FROM notifications WHERE tenant_id = ? AND payload LIKE ?", (self.tid, "%quiet.invalid%")).fetchone()
         self.assertTrue(json.loads(row["payload"])["quiet"])
 
+    def test_03b_muted_type_is_not_created(self) -> None:
+        self.c.put("/api/v1/notifications/preferences", json={"preferences": {"monitor_site_down": False}}, headers=self.h)
+        try:
+            before = self._count("monitor_site_down")
+            with db_session(tenant_id=self.tid) as conn:
+                r = monitors.check_sites(conn, self.tid, ["https://muted.invalid/"], fetch=lambda u: 0, now=NOW)
+            self.assertEqual((r["down"], r["notified"]), (1, 0))
+            self.assertEqual(self._count("monitor_site_down"), before)
+            # the other monitor type is unaffected
+            self._task("running", 72)
+            with db_session(tenant_id=self.tid) as conn:
+                monitors.check_stuck_tasks(conn, self.tid, now=NOW + timedelta(days=30))
+            self.assertGreaterEqual(self._count("monitor_stuck_tasks"), 1)
+        finally:
+            self.c.put("/api/v1/notifications/preferences", json={"preferences": {"monitor_site_down": True}}, headers=self.h)
+
     def test_04_default_fetch_rejects_non_http(self) -> None:
         self.assertEqual(monitors.default_fetch("file:///etc/passwd"), 0)
         self.assertEqual(monitors.default_fetch("ftp://x/"), 0)

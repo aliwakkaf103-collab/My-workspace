@@ -49,8 +49,12 @@ def _notify(conn: Any, tenant_id: str, user_id: str, ntype: str, title: str, bod
         (tenant_id, user_id, ntype, needle),
     ).fetchone():
         return False
-    payload = dict(marker)
+    from app.notification_prefs import notification_enabled
     from app.quiet_hours import quiet_now
+
+    if not notification_enabled(conn, tenant_id=tenant_id, user_id=user_id, notification_type=ntype):
+        return False  # the user muted this type
+    payload = dict(marker)
 
     if quiet_now(conn, tenant_id=tenant_id, user_id=user_id, now_utc=now):
         payload["quiet"] = True

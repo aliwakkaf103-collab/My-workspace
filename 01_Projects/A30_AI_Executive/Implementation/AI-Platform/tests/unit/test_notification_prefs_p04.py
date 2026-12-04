@@ -77,10 +77,10 @@ class TestNotificationPrefs(unittest.TestCase):
         self.assertEqual(self.client.put(URL, json={"preferences": {"task": False}}).status_code, 401)
 
     def test_default_all_on_then_put_and_get(self) -> None:
-        self.assertEqual(self._types(self.a), {"task": True, "gmail_token_maintenance": True})
+        self.assertEqual(self._types(self.a), {"task": True, "gmail_token_maintenance": True, "monitor_stuck_tasks": True, "monitor_site_down": True})
         r = self.client.put(URL, json={"preferences": {"task": False}}, headers=self.a)
         self.assertEqual(r.status_code, 200, r.text)
-        self.assertEqual(self._types(self.a), {"task": False, "gmail_token_maintenance": True})
+        self.assertEqual(self._types(self.a), {"task": False, "gmail_token_maintenance": True, "monitor_stuck_tasks": True, "monitor_site_down": True})
         # idempotent upsert, and turning back on
         self.assertEqual(self.client.put(URL, json={"preferences": {"task": False}}, headers=self.a).status_code, 200)
         self.assertEqual(self.client.put(URL, json={"preferences": {"task": True}}, headers=self.a).status_code, 200)
