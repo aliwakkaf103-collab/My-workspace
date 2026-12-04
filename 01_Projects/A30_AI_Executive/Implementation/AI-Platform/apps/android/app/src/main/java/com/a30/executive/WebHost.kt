@@ -111,7 +111,8 @@ object WebHost {
             }
 
             override fun onConsoleMessage(m: ConsoleMessage?): Boolean {
-                Log.w("A30Web", "console " + m?.messageLevel() + " " + m?.sourceId()?.takeLast(40) + ":" + m?.lineNumber() + " " + m?.message()?.take(200))
+                // Page console text can echo user content or tokens: debug builds only.
+                if (BuildConfig.DEBUG) Log.w("A30Web", "console " + m?.messageLevel() + " " + m?.sourceId()?.takeLast(40) + ":" + m?.lineNumber() + " " + m?.message()?.take(200))
                 return super.onConsoleMessage(m)
             }
 
@@ -134,29 +135,29 @@ object WebHost {
             }
 
             override fun onPageCommitVisible(view: WebView?, url: String?) {
-                Log.w("A30Web", "commitVisible url=$url")
+                Log.w("A30Web", "commitVisible url=" + WebPolicy.redactUrl(url))
             }
 
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
-                Log.w("A30Web", "ssl error " + error?.primaryError + " " + error?.url)
+                Log.w("A30Web", "ssl error " + error?.primaryError + " " + WebPolicy.redactUrl(error?.url))
                 handler?.cancel()
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                Log.w("A30Web", "pageFinished url=$url title=" + view?.title + " progress=" + view?.progress)
+                Log.w("A30Web", "pageFinished url=" + WebPolicy.redactUrl(url) + " progress=" + view?.progress)
                 CookieManager.getInstance().flush()
                 cb.onLoading(false, 100)
             }
 
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
-                Log.w("A30Web", "recvError main=" + request?.isForMainFrame + " " + request?.url?.toString()?.takeLast(80) + " " + error?.errorCode + " " + error?.description)
+                Log.w("A30Web", "recvError main=" + request?.isForMainFrame + " " + WebPolicy.redactUrl(request?.url?.toString()).takeLast(80) + " " + error?.errorCode + " " + error?.description)
                 if (request?.isForMainFrame == true) {
                     cb.onError("${error?.description ?: "Network error"} (${error?.errorCode ?: 0})")
                 }
             }
 
             override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?) {
-                Log.w("A30Web", "http " + errorResponse?.statusCode + " " + request?.url?.toString()?.takeLast(80))
+                Log.w("A30Web", "http " + errorResponse?.statusCode + " " + WebPolicy.redactUrl(request?.url?.toString()).takeLast(80))
                 if (request?.isForMainFrame == true && (errorResponse?.statusCode ?: 0) >= 500) {
                     cb.onError("Server error (HTTP ${errorResponse?.statusCode})")
                 }

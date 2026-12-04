@@ -19,6 +19,11 @@ class WebPolicyTest {
         assertFalse(WebPolicy.isInApp("intent://x"))
         assertFalse(WebPolicy.isInApp(null))
     }
+    @Test fun redactUrlDropsQueryAndFragment() {
+        assertEquals("https://ai-platform-0f4e.onrender.com/reset", WebPolicy.redactUrl("https://ai-platform-0f4e.onrender.com/reset?token=abc#x"))
+        assertEquals("https://a.example/p", WebPolicy.redactUrl("https://a.example/p#frag?x"))
+        assertEquals("", WebPolicy.redactUrl(null))
+    }
     @Test fun googleAuthIsExternal() {
         assertTrue(WebPolicy.isExternalAuth("https://accounts.google.com/o/oauth2/v2/auth"))
         assertFalse(WebPolicy.isExternalAuth("https://ai-platform-0f4e.onrender.com/"))

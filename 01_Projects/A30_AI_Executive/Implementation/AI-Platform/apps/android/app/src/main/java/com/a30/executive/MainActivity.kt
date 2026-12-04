@@ -224,6 +224,8 @@ class MainActivity : ComponentActivity(), WebHostCallbacks {
 
     override fun requestMic(request: PermissionRequest) {
         if (!request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) { request.deny(); return }
+        // Only our own origin may use the microphone, never a page that slipped into the WebView.
+        if (!WebPolicy.isInApp(request.origin?.toString())) { request.deny(); return }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
         } else {
