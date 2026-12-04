@@ -314,6 +314,21 @@ if (!haveCreds) {
       if (m.lastBottom != null && m.lastBottom > m.top + 2) throw new Error(`last message bottom ${m.lastBottom} is behind the composer top ${m.top}`);
       return `imeShown=${imeShown} focused=${m.focused} composer ${m.top}-${m.bottom}, visual ${m.vv}/${m.inner}, last message bottom ${m.lastBottom}`;
     });
+    await step("6a3 drawer: recent chats nested, show more reachable (scrolled)", async () => {
+      await ev(() => { document.querySelector("[data-testid=recent-chats]")?.scrollIntoView({ block: "center" }); });
+      await openDrawer();
+      await sleep(500);
+      await ev(() => { document.querySelector("[data-testid=recent-chats]")?.scrollIntoView({ block: "center" }); });
+      await sleep(700);
+      const m = await ev(() => { const g = document.querySelector("[data-testid=recent-chats]"); if (!g) return null; const rows = [...g.querySelectorAll("button")].filter((b) => b.offsetParent !== null).map((b) => ({ t: (b.innerText || "").trim().slice(0, 30), top: Math.round(b.getBoundingClientRect().top), bottom: Math.round(b.getBoundingClientRect().bottom) })); return { rows, vh: innerHeight }; });
+      console.log("drawer-recent", JSON.stringify(m));
+      shot("drawer-recent-rows");
+      if (!m || !m.rows.length) throw new Error("no recent-chats group visible in the drawer");
+      if (!m.rows.some((r) => /show more|عرض المزيد/i.test(r.t))) throw new Error("no show-more row: " + JSON.stringify(m.rows));
+      if (m.rows.some((r) => r.bottom > m.vh || r.top < 0)) throw new Error("recent rows not fully on screen: " + JSON.stringify(m));
+      await ev(() => { const b = [...document.querySelectorAll("button")].find((x) => x.offsetParent !== null && /^(close menu|إغلاق القائمة)$/i.test((x.getAttribute("aria-label") || x.innerText || "").trim())); b && b.click(); });
+      await sleep(500);
+    });
     await step("6b memory item create and delete in the app", async () => {
       await openDrawer();
       if (!(await clickByText(/^(long-term memory|الذاكرة طويلة الأمد)$/i))) throw new Error("no memory nav");
@@ -365,6 +380,11 @@ if (!haveCreds) {
         await openDrawer();
         if (!(await clickByText(re))) { missing.push(n); continue; }
         await sleep(3500);
+        if (n === "conversations") {
+          const g = await ev(() => { const t = document.querySelector(".conv-back .conv-title"); if (!t) return null; const r = t.getBoundingClientRect(); return { right: Math.round(r.right), left: Math.round(r.left), w: innerWidth }; });
+          console.log("ar-title-geom", JSON.stringify(g));
+          if (g && g.right < g.w * 0.5) missing.push("title-not-at-right(" + JSON.stringify(g) + ")");
+        }
         const over = await ev(() => document.scrollingElement.scrollWidth > innerWidth + 4);
         shot("ar-screen-" + n);
         if (over) missing.push(n + "(h-overflow)");
