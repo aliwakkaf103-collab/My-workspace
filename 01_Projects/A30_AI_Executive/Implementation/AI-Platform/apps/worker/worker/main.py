@@ -927,6 +927,7 @@ def run_supervisor_scan_safely(enabled: bool | None = None) -> int | None:
             raise
         log_event("worker.supervisor_scan_failed", error_type=type(exc).__name__)
 
+
 MONITORS_ENABLED = os.getenv("A30_MONITORS_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
 MONITORS_INTERVAL_SECONDS = float(os.getenv("A30_MONITORS_INTERVAL_SECONDS", "900"))
 
