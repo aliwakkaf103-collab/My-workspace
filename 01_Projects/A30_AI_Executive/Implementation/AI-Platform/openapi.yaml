@@ -5302,6 +5302,88 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/agents/definitions/{definition_id}/evaluations:
+    get:
+      tags:
+      - Agents
+      summary: List evaluations for an agent definition
+      operationId: m7_get_api_v1_agents_definitions_definition_id_evaluations
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+    post:
+      tags:
+      - Agents
+      summary: Record an evaluation for an agent definition
+      operationId: m7_post_api_v1_agents_definitions_definition_id_evaluations
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /api/v1/agents/messages:
+    get:
+      tags:
+      - Agents
+      summary: List agent messages for a task
+      operationId: m7_get_api_v1_agents_messages
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+    post:
+      tags:
+      - Agents
+      summary: Post a structured agent message
+      operationId: m7_post_api_v1_agents_messages
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /api/v1/agents/supervisor/scan:
+    post:
+      tags:
+      - Agents
+      summary: Run the supervisor scan
+      operationId: m7_post_api_v1_agents_supervisor_scan
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /api/v1/agents/supervisor/findings:
+    get:
+      tags:
+      - Agents
+      summary: List supervisor findings
+      operationId: m7_get_api_v1_agents_supervisor_findings
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /api/v1/agents/supervisor/findings/{finding_id}/resolve:
+    post:
+      tags:
+      - Agents
+      summary: Resolve a supervisor finding
+      operationId: m7_post_api_v1_agents_supervisor_findings_finding_id_resolve
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /api/v1/notifications/read-all:
     post:
       tags:
