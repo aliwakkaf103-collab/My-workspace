@@ -2158,6 +2158,7 @@ input[type="search"] {
 }
 
 /* W4 nit: the install banner must not cover the bottom of the open mobile drawer. */
+body[data-drawer-open] .w8-fab,
 body[data-drawer-open] .pwa-install-banner {
   display: none !important;
 }

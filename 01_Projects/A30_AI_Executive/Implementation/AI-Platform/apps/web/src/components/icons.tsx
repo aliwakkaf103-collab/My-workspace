@@ -107,3 +107,7 @@ export const IconSpeaker = (p: IconProps) => (
 export const IconPause = (p: IconProps) => (
   <Svg {...p}><rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none" /><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none" /></Svg>
 );
+
+export const IconSearch = (p: IconProps) => (
+  <Svg {...p}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></Svg>
+);

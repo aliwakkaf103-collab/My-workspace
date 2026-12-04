@@ -1,0 +1,37 @@
+import { expect, test } from "@playwright/test";
+import { installMockApi, newMockState } from "./helpers/mockApi";
+
+test.use({ viewport: { width: 393, height: 751 }, hasTouch: true, isMobile: true });
+
+async function boot(page: import("@playwright/test").Page) {
+  const state = newMockState({
+    authenticated: true,
+    conversations: [{ id: "c1", title: "Chat one", project_id: "p1", created_at: "2026-12-04T09:00:00Z", updated_at: "2026-12-04T10:00:00Z", unread_count: 0, last_message: "hi" }],
+    messages: [{ id: "m1", sender_type: "agent", content: "hello", created_at: "2026-12-04T09:00:00Z" }],
+  });
+  await page.addInitScript(() => { localStorage.setItem("a30_access_token", "e2e-access"); localStorage.setItem("ai_pref_lang", "en"); });
+  await installMockApi(page, state);
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+}
+
+test("chat header search button is an SVG icon, not an emoji", async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => (document.querySelectorAll(".bottom-tabs .tab")[2] as HTMLElement).click());
+  await page.getByRole("button", { name: "Back" }).dispatchEvent("click");
+  await page.locator(".conv-row-btn").first().dispatchEvent("click");
+  const btn = page.getByRole("button", { name: "Search in conversation" });
+  await expect(btn).toBeVisible();
+  await expect(btn.locator("svg")).toHaveCount(1);
+  expect(((await btn.textContent()) || "").trim()).toBe("");
+  await page.screenshot({ path: "test-results/chat-search-icon.png" });
+});
+
+test("Remember bubble is hidden while the mobile drawer is open", async ({ page }) => {
+  await boot(page);
+  await expect(page.locator(".w8-fab")).toBeVisible();
+  await page.getByRole("button", { name: "Menu", exact: true }).first().click();
+  await expect(page.locator("aside.sidebar.drawer-open")).toBeVisible();
+  await expect(page.locator(".w8-fab")).toBeHidden();
+  await page.screenshot({ path: "test-results/drawer-no-fab.png" });
+});
