@@ -19,6 +19,7 @@ Single list of open work, newest first by priority. Owner column: Lead = merging
 | 8 | Voice TTS: one single live call once Google quota recovers | Lead | HTTP 200 with audio |
 
 ## Post-v1
+- Google OAuth login-CSRF (state not bound to a browser cookie, INFO): parked 2026-12-04. Branch `fix-google-oauth-state-cookie` (f755743b) is not merged. Web and API are different sites on onrender.com, so a state cookie set from the cross-site fetch is dropped (SameSite=Lax) or blocked by Safari ITP and third-party cookie limits (SameSite=None), which would break Google sign-in. Cleaner path: serve web and API from one registrable domain, or move the callback to the web origin.
 - Google sign-in inside the Android wrapper: today the flow opens the system browser and the session lands there, not in the app, so the button is hidden in the app's WebView (v1 decision 2026-12-04, `fix-web-google-btn-android`). Proper fix: custom-tab + deep-link back into the app, wiring the unused `WebPolicy.isExternalAuth`.
 
 ## Needs Ali
