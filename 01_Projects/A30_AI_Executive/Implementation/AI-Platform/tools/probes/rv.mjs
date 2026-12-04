@@ -1,0 +1,15 @@
+import { launch, newContext, login, check, shot, gotoScreen, done } from "./lib.mjs";
+const browser = await launch();
+const { context, errors } = await newContext(browser);
+const page = await login(context);
+console.log("nav", await gotoScreen(page, /^my space$/i));
+const hdr = page.locator("main").getByRole("button", { name: /notifications|إشعارات/i }).first();
+await hdr.click({ timeout: 8000 }).catch((e) => console.log("noheader"));
+const p = page.locator('[data-testid="notification-relevance"]');
+await p.waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
+check(await p.isVisible(), "relevance panel visible");
+console.log((await p.innerText().catch(() => "")).slice(0, 300));
+await page.waitForTimeout(4000); console.log("loading-visible", await page.getByText(/loading preferences/i).count()); await p.scrollIntoViewIfNeeded().catch(() => {});
+await shot(page, "relevance");
+check(errors.length === 0, `errors ${errors.length}`);
+await browser.close(); done();

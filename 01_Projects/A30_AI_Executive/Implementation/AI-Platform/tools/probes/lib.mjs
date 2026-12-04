@@ -43,8 +43,12 @@ export async function newContext(browser, opts = {}) {
 export async function login(context, email = process.env.QA_EMAIL, password = process.env.QA_PASSWORD) {
   if (!email || !password) { fail("QA_EMAIL/QA_PASSWORD not set"); done(); }
   const page = await context.newPage();
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
-  await page.fill("#auth-email", email);
+  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
+  // Render's free static site can answer slowly on a cold request: wait, reload once.
+  if (!(await page.locator("#auth-email").first().waitFor({ timeout: 25000 }).then(() => true).catch(() => false))) {
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
+  }
+  await page.fill("#auth-email", email, { timeout: 60000 });
   await page.fill("#auth-password", password);
   await page.getByRole("button", { name: /^(sign in|log in|دخول)$/i }).first().click();
   await page.waitForSelector("#auth-email", { state: "detached", timeout: 20000 }).catch(() => fail("login form did not close - wrong credentials or not a QA account"));

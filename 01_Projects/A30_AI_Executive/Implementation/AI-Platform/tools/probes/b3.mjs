@@ -1,0 +1,15 @@
+import { launch, newContext, login, check, shot, gotoScreen, done, base } from "./lib.mjs";
+const browser = await launch(); const { context, errors } = await newContext(browser); const page = await login(context);
+await gotoScreen(page, /tasks & planner|tasks/i); await page.waitForTimeout(1000);
+const u0 = page.url();
+const chips = page.locator("button.filter-chip"); console.log("chips", await chips.count());
+await chips.nth(1).click(); await page.waitForTimeout(500);
+const u1 = page.url(); console.log("W26 url", u0, "->", u1); check(u1 !== u0 && /status/.test(u1), "W26 filter chip puts status in URL");
+await shot(page, "w26-chip");
+await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2000);
+const pressed = await page.locator('button.filter-chip[aria-pressed="true"]').allInnerTexts(); console.log("W26 after reload active chip", JSON.stringify(pressed), page.url());
+await page.locator("h1,h2").first().click().catch(() => {}); await page.keyboard.type("?"); await page.waitForTimeout(600);
+const dlg = page.getByRole("dialog").first(); const vis = await dlg.isVisible().catch(() => false);
+check(vis, "P31 ? opens shortcut overlay"); if (vis) console.log("P31", (await dlg.innerText()).slice(0, 160).replace(/\n/g, " | ")); await shot(page, "p31-shortcuts");
+await page.keyboard.press("Escape"); check(!(await dlg.isVisible().catch(() => false)), "P31 Escape closes overlay");
+check(errors.length === 0, `errors ${errors.length}`); await browser.close(); done();
