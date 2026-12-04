@@ -48,7 +48,7 @@ class TestAccessTier(unittest.TestCase):
             d = re.search(r'^down_revision = "([^"]+)"', t, re.M)
             if d:
                 downs.add(d.group(1))
-        self.assertEqual(revs - downs, {"0037_agent_registry_m7"})  # single head after M7 registry tables
+        self.assertEqual(revs - downs, {"0038_drop_duplicate_indexes"})  # single head after duplicate-index drop
 
     def test_migration_promotes_only_allowlisted_owner(self):
         m = _load()
