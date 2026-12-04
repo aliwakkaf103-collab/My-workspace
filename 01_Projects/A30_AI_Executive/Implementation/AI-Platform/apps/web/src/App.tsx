@@ -470,7 +470,15 @@ function DashboardApp() {
         <main className="main-content" id="main-content" tabIndex={-1}>
           {!online && <StateBanner tone="error" message={t("offlineBanner")} />}
           {updateReady && <StateBanner tone="info" message={t("swUpdateReady")} onRetry={() => window.location.reload()} retryLabel={t("swUpdateReload")} />}
-          {autoUpdating && <div className="update-toast-wrap"><div className="update-toast" role="status">{t("updatingApp")}</div></div>}
+          {autoUpdating && (
+            <div className="update-modal-wrap">
+              <div className="update-modal-backdrop" aria-hidden="true" />
+              <div className="update-modal" role="alertdialog" aria-label={t("newUpdate")}>
+                <strong className="update-modal-title">{t("newUpdate")}</strong>
+                <span>{t("updatingApp")}</span>
+              </div>
+            </div>
+          )}
           {qaMode() && <StateBanner tone="info" message={t("qaPreviewBanner").replace("{mode}", String(qaMode()))} />}
           {error && <StateBanner tone="error" message={error} onRetry={() => { manualReloadRef.current = true; void loadAll(); }} retryLabel={t("retry")} />}
           {loading && !immersive && <StateBanner tone="info" message={t("loadingData")} />}

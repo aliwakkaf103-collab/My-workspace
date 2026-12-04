@@ -2654,24 +2654,39 @@ body.auth-screen .pwa-install-banner {
 
 /* One-shot auto-update note shown while the app reloads onto a new build. Centered via
    a full-width flex wrapper: physical left/right would break the W11 RTL guard. */
-.update-toast-wrap {
+.update-modal-wrap {
   position: fixed;
-  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  top: 0;
+  bottom: 0;
   width: 100%;
   display: flex;
+  align-items: center;
   justify-content: center;
-  pointer-events: none;
-  z-index: 70;
+  z-index: 80;
 }
-.update-toast {
-  padding: 8px 16px;
-  border-radius: 999px;
+.update-modal-backdrop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  background: rgb(0 0 0 / 0.55);
+}
+.update-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 28px;
+  border-radius: 14px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+  font-size: 14px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.35);
+}
+.update-modal-title {
+  font-size: 16px;
 }
 
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
