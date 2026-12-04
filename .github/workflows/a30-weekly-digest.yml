@@ -33,7 +33,7 @@ jobs:
           python-version: '3.11'
       - name: Install dependencies
         working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt -c requirements-constraints.txt
       - name: Send the weekly digest
         working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
         env:
