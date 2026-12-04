@@ -162,6 +162,9 @@ from app.services.google_signin import (
     issue_state as issue_google_state,
     verify_id_token as verify_google_id_token,
     verify_state as verify_google_state,
+    parse_state as parse_google_state,
+    is_valid_challenge as is_valid_google_challenge,
+    nonce_matches as google_nonce_matches,
 )
 from providers.oauth import OAUTH_PROVIDERS, generate_pkce_pair, get_oauth_adapter
 from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest_security_event
@@ -923,7 +926,10 @@ def google_signin_redirect(request: Request, code: str | None = None, state: str
     config = google_signin_config()
     if error or not config or not code or not state:
         return back(google_error="cancelled" if error else "not_configured")
-    if not verify_google_state(state, settings.secret_key):
+    # Login-CSRF binding: the state carries the browser challenge; the ticket we mint below
+    # can only be redeemed with the matching secret nonce, which never leaves that browser.
+    state_cn = parse_google_state(state, settings.secret_key)
+    if not is_valid_google_challenge(state_cn):
         return back(google_error="state")
     try:
         tokens = exchange_google_code(code=code, config=config)
@@ -953,7 +959,7 @@ def google_signin_redirect(request: Request, code: str | None = None, state: str
                 user_id = str(_provision_google_account(conn, email=email, name=str(identity.get("name") or ""), sub=str(identity["sub"]))["id"])
             conn.execute(
                 "INSERT INTO email_login_codes (id, email, code_hash, attempts, expires_at, consumed_at, created_at) VALUES (?, ?, ?, 0, ?, NULL, ?)",
-                (str(uuid4()), _google_ticket_key(ticket), user_id, (datetime.now(timezone.utc) + timedelta(minutes=2)).isoformat().replace("+00:00", "Z"), utc_now()),
+                (str(uuid4()), _google_ticket_key(ticket), f"{user_id}|{state_cn}", (datetime.now(timezone.utc) + timedelta(minutes=2)).isoformat().replace("+00:00", "Z"), utc_now()),
             )
     except Exception:
         logger.exception("google sign-in provisioning failed")
@@ -971,18 +977,24 @@ def google_signin_exchange(request: Request, body: GoogleTicketRequest):
         if not row or is_past(row["expires_at"]):
             raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired sign-in ticket")
         conn.execute("UPDATE email_login_codes SET consumed_at = ? WHERE id = ?", (utc_now(), row["id"]))
-        user = conn.execute("SELECT * FROM users WHERE id = ?", (str(row["code_hash"]),)).fetchone()
+        stored_user_id, _, stored_cn = str(row["code_hash"]).partition("|")
+        if not google_nonce_matches(body.nonce, stored_cn):
+            # Return (not raise) so the burn above commits: a wrong or missing nonce cannot be retried.
+            return error_response(request, status_code=401, code="UNAUTHENTICATED", message="Invalid or expired sign-in ticket")
+        user = conn.execute("SELECT * FROM users WHERE id = ?", (stored_user_id,)).fetchone()
         if not user or user["status"] != "active":
             raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired sign-in ticket")
         return _issue_session(request, conn, dict(user), tenant_slug=None, device_id=body.device_id, auth_method="google")
 
 
 @app.get("/api/v1/auth/google/start", summary="Start Sign in with Google", tags=["Auth"])
-def google_signin_start(request: Request):
+def google_signin_start(request: Request, cn: str | None = None):
     config = google_signin_config()
     if not config:
         raise ApiError(501, "GOOGLE_SIGNIN_NOT_CONFIGURED", "Sign in with Google is not configured yet")
-    state = issue_google_state(settings.secret_key)
+    if not is_valid_google_challenge(cn):
+        raise ApiError(400, "VALIDATION_ERROR", "cn must be the 64-character hex sha256 of a browser-held nonce")
+    state = issue_google_state(settings.secret_key, cn)
     return ok_response(
         request,
         {
@@ -998,7 +1010,7 @@ def google_signin_callback(request: Request, body: GoogleSignInCallbackRequest):
     config = google_signin_config()
     if not config:
         raise ApiError(501, "GOOGLE_SIGNIN_NOT_CONFIGURED", "Sign in with Google is not configured yet")
-    if not verify_google_state(body.state, settings.secret_key):
+    if not google_nonce_matches(body.nonce, parse_google_state(body.state, settings.secret_key)):
         raise ApiError(401, "UNAUTHENTICATED", "Invalid or expired Google sign-in state")
     try:
         tokens = exchange_google_code(code=body.code, config=config)
