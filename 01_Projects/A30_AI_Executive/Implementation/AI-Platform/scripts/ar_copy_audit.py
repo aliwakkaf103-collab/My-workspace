@@ -12,7 +12,11 @@ def block(a, b):
             try: d[m.group(1)] = (json.loads(m.group(2)) if m.group(2)[0] == '"' else m.group(2)[1:-1], i + 1)
             except Exception: d[m.group(1)] = (m.group(2), i + 1)
     return d
-ar = block(3, 959); en = block(959, 1915)
+# Block boundaries move as keys are added; find them instead of hardcoding lines.
+ar_start = next(i for i, l in enumerate(src) if l.startswith("  ar: {"))
+en_start = next(i for i, l in enumerate(src) if l.startswith("  en: {"))
+en_end = next(i for i in range(en_start + 1, len(src)) if src[i].startswith("  },"))
+ar = block(ar_start, en_start); en = block(en_start, en_end)
 ALLOW = set("A30 AI API URL PDF CSV JSON Markdown Gmail Google Android iOS Wi-Fi PWA OK ID USD HTTP HTTPS SMS TTS LLM RLS SOC MCP QR Docs PNG JPG JPEG TXT MD GB MB KB WebView Chrome Safari Firefox Edge GitHub OAuth Slack Notion Linear GPT Claude Gemini Ctrl Cmd Esc Enter Tab Shift Alt".split())
 out = {"missing_in_ar": [k for k in en if k not in ar], "missing_in_en": [k for k in ar if k not in en], "same_as_en": [], "latin": [], "eastern_digits": [], "placeholder_mismatch": [], "spacing": [], "empty": []}
 for k, (v, ln) in ar.items():
