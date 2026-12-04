@@ -1,5 +1,6 @@
 import { ERROR_COPY_BY_CODE, errorCopyFor } from "./errorCopy";
 import { notifySessionExpired } from "./sessionExpiry";
+import { reportApiFailure } from "../errorReporting";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
 
@@ -231,7 +232,10 @@ async function safeFetch(input: string, init: RequestInit): Promise<Response> {
       return await fetch(input, init);
     } catch (err) {
       if ((err as { name?: string } | null)?.name === "AbortError") throw err;
-      if (attempt >= attempts) throw networkError();
+      if (attempt >= attempts) {
+        reportApiFailure(method, input, 0, "NETWORK_ERROR");
+        throw networkError();
+      }
       await new Promise((resolve) => setTimeout(resolve, 700));
     }
   }
@@ -275,6 +279,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit, allowRetry =
   if (!res.ok) {
     const code = payload?.error?.code || "INTERNAL_ERROR";
     const msg = payload?.error?.message || payload?.message || "Request failed";
+    reportApiFailure(method, path, res.status, code);
     throw new ApiClientError(code, localizeApiMessage(code, msg, res.status), res.status);
   }
   if (!payload) throw new ApiClientError("INTERNAL_ERROR", localizeApiMessage("INTERNAL_ERROR", "Request failed", 500), 500);
@@ -323,6 +328,7 @@ export async function apiFetchBlob(path: string, init?: RequestInit, allowRetry 
     } catch {
       // Non-JSON error body; keep defaults.
     }
+    reportApiFailure(method, path, res.status, code);
     throw new ApiClientError(code, localizeApiMessage(code, msg, res.status), res.status);
   }
 
