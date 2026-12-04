@@ -280,13 +280,15 @@ class TestInviteRegistration(unittest.TestCase):
         try:
             from urllib.parse import parse_qs, urlparse
             from app.services.google_signin import issue_state
-            state = issue_state(m.settings.secret_key)
+            from app.services.google_signin import challenge_for
+            nonce = "invite-test-nonce"
+            state = issue_state(m.settings.secret_key, challenge_for(nonce))
             r = self.client.get(f"/api/v1/auth/google/callback?code=abc&state={state}", follow_redirects=False)
             self.assertEqual(r.status_code, 302, r.text)
             loc = urlparse(r.headers["location"])
             self.assertEqual(f"{loc.scheme}://{loc.netloc}", "https://web.test")
             ticket = parse_qs(loc.query)["gt"][0]
-            ex = self.client.post("/api/v1/auth/google/exchange", json={"ticket": ticket})
+            ex = self.client.post("/api/v1/auth/google/exchange", json={"ticket": ticket, "nonce": nonce})
             self.assertEqual(ex.status_code, 200, ex.text)
             hdr = {"Authorization": f"Bearer {ex.json()['data']['access_token']}"}
             me = self.client.get("/api/v1/me", headers=hdr).json()["data"]
@@ -294,14 +296,14 @@ class TestInviteRegistration(unittest.TestCase):
             self.assertEqual(me["user"]["display_name"], "Gina Google")
             self.assertEqual(len(self.client.get("/api/v1/projects", headers=hdr).json()["data"]["items"]), 1)
             # ticket cannot be replayed
-            self.assertEqual(self.client.post("/api/v1/auth/google/exchange", json={"ticket": ticket}).status_code, 401)
+            self.assertEqual(self.client.post("/api/v1/auth/google/exchange", json={"ticket": ticket, "nonce": nonce}).status_code, 401)
             # bad state is rejected and never mints a ticket
             bad = self.client.get("/api/v1/auth/google/callback?code=abc&state=bogus", follow_redirects=False)
             self.assertIn("google_error=state", bad.headers["location"])
             # under lockdown an unknown Google identity is refused
             os.environ["A30_LOCKDOWN"] = "true"
             m.verify_google_id_token = lambda **kw: {"sub": "g-sub-999", "email": "stranger.google@example.test", "name": "S"}
-            closed = self.client.get(f"/api/v1/auth/google/callback?code=abc&state={issue_state(m.settings.secret_key)}", follow_redirects=False)
+            closed = self.client.get(f"/api/v1/auth/google/callback?code=abc&state={issue_state(m.settings.secret_key, challenge_for(nonce))}", follow_redirects=False)
             self.assertIn("google_error=closed", closed.headers["location"])
         finally:
             m.exchange_google_code, m.verify_google_id_token = orig
