@@ -45,7 +45,7 @@ def _notify(conn: Any, tenant_id: str, user_id: str, ntype: str, title: str, bod
     """Insert once per (user, type, marker). Returns True when a row was created."""
     needle = "%" + json.dumps(marker, ensure_ascii=False)[1:-1] + "%"
     if conn.execute(
-        "SELECT id FROM notifications WHERE tenant_id = ? AND user_id = ? AND notification_type = ? AND payload LIKE ?",
+        "SELECT id FROM notifications WHERE tenant_id = ? AND user_id = ? AND notification_type = ? AND CAST(payload AS TEXT) LIKE ?",
         (tenant_id, user_id, ntype, needle),
     ).fetchone():
         return False

@@ -46,7 +46,7 @@ def check_tenant_budget(conn: Any, tenant_id: str, *, now: datetime | None = Non
     for m in members:
         uid = str(m["user_id"])
         existing = conn.execute(
-            "SELECT id FROM notifications WHERE tenant_id = ? AND user_id = ? AND notification_type = 'budget_warning' AND payload LIKE ?",
+            "SELECT id FROM notifications WHERE tenant_id = ? AND user_id = ? AND notification_type = 'budget_warning' AND CAST(payload AS TEXT) LIKE ?",
             (tenant_id, uid, f'%"period": "{period}"%'),
         ).fetchone()
         if existing:
