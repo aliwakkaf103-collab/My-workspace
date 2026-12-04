@@ -21,7 +21,7 @@ add('أهلاً! اسألني عن هذا العمل (ساعات، خدمات، 
 async function ask(t){add(t,'u');msgs.push({role:'user',content:t});const w=add('…','b');
 for(let n=0;n<3;n++){try{const r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai',messages:[{role:'system',content:SYS}].concat(msgs.slice(-12))})});
 if(r.status==402||r.status==429){w.textContent='… (free service is busy, retrying / الخدمة مشغولة، نعيد المحاولة)';await new Promise(s=>setTimeout(s,47000));continue}
-const j=await r.json();const a=j.choices[0].message.content.replace(/LEAD:\{.*?\}/g,'').trim();w.textContent=a;msgs.push({role:'assistant',content:a});return}catch(x){}}
+const j=await r.json();const a=j.choices[0].message.content.replace(/LEAD:\{.*?\}/g,'').replace(/\*\*|__|`/g,'').trim();w.textContent=a;msgs.push({role:'assistant',content:a});return}catch(x){}}
 w.textContent='Sorry, the free service is not answering now. Please try again in a minute. / حاول بعد دقيقة.'}
 document.getElementById('f').onsubmit=e=>{e.preventDefault();const i=document.getElementById('i'),t=i.value.trim();if(!t)return;i.value='';ask(t)};
 document.getElementById('chips').onclick=e=>{if(e.target.tagName=='BUTTON'){ask(e.target.textContent);document.getElementById('chips').style.display='none'}};const q=new URLSearchParams(location.search).get('q');if(q)ask(q);</script></body></html>
