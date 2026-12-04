@@ -44,6 +44,14 @@ export const ERROR_COPY_BY_CODE: Record<string, ErrorCopy> = {
   TENANT_BUDGET_EXCEEDED: { ar: "وصلت للحد المسموح من الميزانية.", en: "The workspace budget limit has been reached." },
   QUOTA_EXCEEDED: { ar: "وصلت للحد المسموح، جرّب لاحقاً.", en: "A usage limit has been reached. Try again later." },
   NETWORK_ERROR: { ar: "تعذّر الاتصال بالخادم. تأكد من الإنترنت وأعد المحاولة.", en: "Unable to reach the server. Check your connection and retry." },
+  // b7 error-copy audit: codes the API really emits that fell through to a wrong or generic line.
+  // INVALID_CREDENTIALS is a 403 (wrong current password) and used to read "not allowed for your account".
+  // AR wording is mine (Levantine), pending Ali's review.
+  INVALID_CREDENTIALS: { ar: "كلمة المرور الحالية مو صحيحة، جرّب مرة تانية.", en: "The current password is incorrect. Try again." },
+  REQUEST_TIMEOUT: { ar: "الطلب أخد وقت طويل، أعد المحاولة.", en: "The request took too long. Please retry." },
+  UPSTREAM_TIMEOUT: { ar: "الخادم تأخر بالرد، أعد المحاولة.", en: "The server took too long to answer, retry." },
+  UNSUPPORTED_MEDIA_TYPE: { ar: "نوع الملف هاد مو مدعوم.", en: "This file type is not supported." },
+  METHOD_NOT_ALLOWED: { ar: "هالإجراء مو متاح، حدّث الصفحة وجرّب مرة تانية.", en: "This action is not available. Refresh and try again." },
   // Wave 7 (S34 web side): LLM quota exhausted -> 503 + Retry-After. AR is a placeholder for Ali's review.
   LLM_QUOTA_EXHAUSTED: { ar: "المساعد مو متاح مؤقتاً، جرّب بعد لحظة.", en: "The assistant is temporarily unavailable. Try again in a moment." },
 };
@@ -53,6 +61,7 @@ export const ERROR_COPY_BY_STATUS: Record<number, ErrorCopy> = {
   401: { ar: "انتهت الجلسة، سجّل الدخول من جديد.", en: "Your session expired. Sign in again." },
   403: { ar: "هذا الإجراء غير مسموح لحسابك.", en: "This action is not allowed for your account." },
   404: { ar: "العنصر المطلوب غير موجود.", en: "The requested item was not found." },
+  408: { ar: "الطلب أخد وقت طويل، أعد المحاولة.", en: "The request took too long. Please retry." },
   409: { ar: "في تعارض مع بيانات موجودة، حدّث الصفحة وأعد المحاولة.", en: "This conflicts with existing data. Refresh and retry." },
   413: { ar: "الطلب كبير كتير، صغّره وجرّب مرة تانية.", en: "The request is too large. Reduce it and retry." },
   422: { ar: "في قيمة غير صحيحة بالمدخلات، راجعها وأعد المحاولة.", en: "Some input is invalid. Check it and retry." },
