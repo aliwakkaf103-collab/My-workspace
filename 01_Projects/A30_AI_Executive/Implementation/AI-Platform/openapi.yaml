@@ -4945,6 +4945,17 @@ paths:
           description: Successful Response
       security:
       - HTTPBearer: []
+  /api/v1/usage/forecast:
+    get:
+      tags:
+      - Usage
+      summary: Advisory month-end cost forecast
+      operationId: usage_forecast_api_v1_usage_forecast_get
+      responses:
+        '200':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
   /api/v1/notifications:
     get:
       tags:
