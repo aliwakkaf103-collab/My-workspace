@@ -22,11 +22,11 @@ Status (updated 2026-12-03 ~23:10): app v2.1.0 (3) installs and launches on a Fi
 Anything else (messages.*, calls.*, payments.*, device.ping, unknown) is never executed. It is acked
 `failed` with `result.error = "refused:not_supported_on_device"` (the server only accepts done or failed).
 
-## Server gap
-`apps/api/app/device_command_policy.py` COMMAND_ALLOWLIST does not contain the three kinds above, so
-`POST /devices/{id}/commands` returns 400 COMMAND_NOT_ALLOWED for them today. A server change (out of
-scope here) must add them before they can be queued. Until then the phone can only receive allowlisted
-kinds, all of which it refuses.
+## Server side
+Closed. `apps/api/app/device_command_policy.py` COMMAND_ALLOWLIST lists `device.open_app`, `device.notify` and
+`device.torch` (risk low), and `validate_command_payload` checks their payloads (package name, notify text/title
+limits, torch `on` boolean) before a command is queued in `device_pairing.py`. Covered by
+`tests/unit/test_device_command_policy_op13_14.py`. Not yet proven on Ali's device (needs his phone).
 
 ## Tests
 `cd apps/android && gradle testDebugUnitTest` (JDK 17, Android SDK 35).
