@@ -55,6 +55,24 @@ class TestBackup(unittest.TestCase):
         for table in ("refresh_tokens", "oauth_tokens", "password_reset_tokens", "email_login_codes", "invite_codes"):
             self.assertNotIn(table, payload["tables"])
 
+    def test_every_table_is_exported_or_explicitly_excluded(self):
+        names = {r["name"] for r in self.conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        names -= {n for n in names if n.startswith("sqlite_")}
+        covered = set(mod.EXPORT_TABLES) | set(mod.EXPORT_EXCLUDED)
+        self.assertEqual(sorted(names - covered), [], "new table: add it to EXPORT_TABLES or EXPORT_EXCLUDED (with a reason)")
+        self.assertEqual(sorted(set(mod.EXPORT_TABLES) & set(mod.EXPORT_EXCLUDED)), [])
+
+    def test_new_tables_export_and_credentials_stay_out(self):
+        payload = mod.export(self.conn)
+        for table in ("contacts", "task_comments", "user_settings"):
+            self.assertIn(table, payload["tables"])
+        self.assertTrue(all(t not in payload["tables"] for t in ("tool_connections", "device_tokens")))
+
+    def test_user_scoped_tables_filtered_by_tenant_membership(self):
+        tid = self.conn.execute("SELECT id FROM tenants LIMIT 1").fetchone()["id"]
+        payload = mod.export(self.conn, tid)
+        self.assertIn("contacts", payload["tables"])
+
     def test_tenant_filter(self):
         tid = self.conn.execute("SELECT id FROM tenants LIMIT 1").fetchone()["id"]
         payload = mod.export(self.conn, tid)
