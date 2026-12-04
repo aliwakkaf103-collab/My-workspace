@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { beginGoogleNonce, takeGoogleNonce } from "./googleNonce";
 import { SESSION_EXPIRED_COPY } from "../api/sessionExpiry";
 import { apiFetch, ApiClientError, storeAuthTokens, type AuthTokenSet } from "../api/client";
 import { Button, Card, StateBanner } from "../components/ui";
@@ -77,7 +78,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
     }
     if (!ticket) return;
     setLoading(true);
-    apiFetch<AuthTokenSet>("/auth/google/exchange", { method: "POST", body: JSON.stringify({ ticket }) })
+    apiFetch<AuthTokenSet>("/auth/google/exchange", { method: "POST", body: JSON.stringify({ ticket, nonce: takeGoogleNonce() }) })
       .then((session) => {
         storeAuthTokens(session);
         onAuthenticated();
@@ -92,7 +93,8 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
     setSuccess(null);
     setLoading(true);
     try {
-      const res = await apiFetch<{ authorization_url: string }>("/auth/google/start");
+      const cn = await beginGoogleNonce();
+      const res = await apiFetch<{ authorization_url: string }>(`/auth/google/start?cn=${cn}`);
       window.location.assign(res.authorization_url);
     } catch {
       setError(t("authGoogleFailed"));

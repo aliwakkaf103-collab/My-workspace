@@ -22,7 +22,7 @@ os.environ["A30_LOCKDOWN"] = "false"
 from fastapi.testclient import TestClient  # noqa: E402
 from app.db import init_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.services.google_signin import issue_state  # noqa: E402
+from app.services.google_signin import challenge_for, issue_state  # noqa: E402
 
 GOOGLE_ENV = {
     "GOOGLE_SIGNIN_CLIENT_ID": "test-client-id.apps.googleusercontent.com",
@@ -31,6 +31,8 @@ GOOGLE_ENV = {
 }
 
 OWNER_EMAIL = "owner@ai-platform.local"
+NONCE = "test-browser-nonce"
+CN = challenge_for(NONCE)
 
 
 class TestGoogleSignIn(unittest.TestCase):
@@ -48,13 +50,13 @@ class TestGoogleSignIn(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=False):
             for key in GOOGLE_ENV:
                 os.environ.pop(key, None)
-            res = self.client.get("/api/v1/auth/google/start")
+            res = self.client.get(f"/api/v1/auth/google/start?cn={CN}")
             self.assertEqual(res.status_code, 501)
             self.assertEqual(res.json()["error"]["code"], "GOOGLE_SIGNIN_NOT_CONFIGURED")
 
     def test_02_start_returns_authorization_url(self) -> None:
         with patch.dict(os.environ, GOOGLE_ENV):
-            res = self.client.get("/api/v1/auth/google/start")
+            res = self.client.get(f"/api/v1/auth/google/start?cn={CN}")
             self.assertEqual(res.status_code, 200)
             data = res.json()["data"]
             self.assertIn("accounts.google.com", data["authorization_url"])
@@ -69,7 +71,7 @@ class TestGoogleSignIn(unittest.TestCase):
 
     def test_04_full_flow_links_and_logs_in(self) -> None:
         with patch.dict(os.environ, GOOGLE_ENV):
-            start = self.client.get("/api/v1/auth/google/start").json()["data"]
+            start = self.client.get(f"/api/v1/auth/google/start?cn={CN}").json()["data"]
             state = start["state"]
 
             def fake_post(url, fields):
@@ -93,7 +95,7 @@ class TestGoogleSignIn(unittest.TestCase):
                 # needed: the service module calls its own defaults through
                 # exchange_code/verify_id_token parameters, so patch at source.
                 res = self.client.post(
-                    "/api/v1/auth/google/callback", json={"code": "google-auth-code", "state": state}
+                    "/api/v1/auth/google/callback", json={"code": "google-auth-code", "state": state, "nonce": NONCE}
                 )
             self.assertEqual(res.status_code, 200, res.text)
             data = res.json()["data"]
@@ -102,7 +104,7 @@ class TestGoogleSignIn(unittest.TestCase):
 
     def test_05_second_login_uses_linked_identity(self) -> None:
         with patch.dict(os.environ, GOOGLE_ENV):
-            state = issue_state(os.environ.get("APP_SECRET_KEY", "dev-secret-change-in-production"))
+            state = issue_state(os.environ.get("APP_SECRET_KEY", "dev-secret-change-in-production"), CN)
 
             def fake_post(url, fields):
                 return {"id_token": "header.payload.sig"}
@@ -120,13 +122,13 @@ class TestGoogleSignIn(unittest.TestCase):
                 "app.services.google_signin._http_get_json", side_effect=fake_get
             ):
                 res = self.client.post(
-                    "/api/v1/auth/google/callback", json={"code": "google-auth-code-2", "state": state}
+                    "/api/v1/auth/google/callback", json={"code": "google-auth-code-2", "state": state, "nonce": NONCE}
                 )
             self.assertEqual(res.status_code, 200, res.text)
 
     def test_06_unknown_google_account_cannot_enter(self) -> None:
         with patch.dict(os.environ, GOOGLE_ENV):
-            state = issue_state(os.environ.get("APP_SECRET_KEY", "dev-secret-change-in-production"))
+            state = issue_state(os.environ.get("APP_SECRET_KEY", "dev-secret-change-in-production"), CN)
 
             def fake_post(url, fields):
                 return {"id_token": "header.payload.sig"}
@@ -144,7 +146,7 @@ class TestGoogleSignIn(unittest.TestCase):
                 "app.services.google_signin._http_get_json", side_effect=fake_get
             ):
                 res = self.client.post(
-                    "/api/v1/auth/google/callback", json={"code": "google-auth-code-3", "state": state}
+                    "/api/v1/auth/google/callback", json={"code": "google-auth-code-3", "state": state, "nonce": NONCE}
                 )
             self.assertEqual(res.status_code, 403)
             self.assertEqual(res.json()["error"]["code"], "REGISTRATION_CLOSED")
