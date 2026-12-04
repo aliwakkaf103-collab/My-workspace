@@ -1,8 +1,9 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { cspMeta } from "./vite-csp";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), cspMeta()],
   test: {
     // Playwright specs live in tests/e2e and run via `npm run test:e2e`, not vitest.
     exclude: ["**/node_modules/**", "**/dist/**", "tests/e2e/**"],
