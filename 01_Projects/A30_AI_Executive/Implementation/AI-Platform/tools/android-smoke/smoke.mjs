@@ -235,11 +235,12 @@ if (!haveCreds) {
       await openDrawer();
       if (!(await clickByText(/^(conversations|المحادثات)$/i))) throw new Error("no conversations nav | visible: " + (await visibleButtons()).join(" / "));
       await sleep(2500);
-      const nc = await ev(() => { const r = /new chat|محادثة جديدة/i; const b = [...document.querySelectorAll("button,[role=menuitem],a")].find((x) => r.test((x.innerText || x.getAttribute("aria-label") || "").trim()) && x.offsetParent !== null); return b ? { cls: b.className, txt: (b.innerText || b.getAttribute("aria-label") || "").trim().slice(0, 40), inDrawer: !!b.closest("aside,nav,.drawer,.sidebar") } : null; });
-      console.log("newchat-target", JSON.stringify(nc));
-      await clickByText(/new chat|محادثة جديدة/i);
-      await sleep(1000);
-      console.log("after-newchat textarea", await ev(() => !!document.querySelector("textarea")), (await visibleButtons()).slice(0, 14).join(" / "));
+      // The title in an open thread is now the back control and its text is "New chat" for a draft:
+      // only press a "new chat" button when no composer is on screen yet.
+      if (!(await ev(() => !!document.querySelector("textarea")))) {
+        await ev(() => { const r = /new chat|محادثة جديدة/i; const b = [...document.querySelectorAll("button,[role=menuitem],a")].find((x) => !x.classList.contains("conv-back") && r.test((x.innerText || x.getAttribute("aria-label") || "").trim()) && x.offsetParent !== null); b && b.click(); });
+        await sleep(1000);
+      }
       const msg = `android smoke ping ${Date.now()}`;
       await waitFor(() => !!document.querySelector("textarea"), null, 30000);
       const before = (await text()).length;
