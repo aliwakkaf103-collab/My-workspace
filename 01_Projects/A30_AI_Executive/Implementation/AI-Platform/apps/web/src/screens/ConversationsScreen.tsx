@@ -1309,11 +1309,6 @@ export function ConversationsScreen({
               </form>
             ) : (
               <>
-                {selectedId && onNewChatRequest && (
-                  <button type="button" className="icon-btn conv-new-btn" aria-label={t("newChat")} title={t("newChat")} onClick={onNewChatRequest}>
-                    +
-                  </button>
-                )}
                 {selectedId && (
                   <button type="button" className="icon-btn conv-secondary" aria-label={t("renameConv")} title={t("renameConv")} onClick={() => setRenameTarget({ id: selectedId, value: String(current?.title || "") })}>
                     ✎
@@ -1339,26 +1334,16 @@ export function ConversationsScreen({
                     JSON
                   </button>
                 )}
-                {selectedId && messages.length > 0 && (
-                  <button
-                    type="button"
-                    className={`icon-btn ${chatSearchOpen ? "icon-btn-on" : ""}`}
-                    aria-label={t("searchInConv")}
-                    title={t("searchInConv")}
-                    aria-pressed={chatSearchOpen}
-                    onClick={() => {
-                      setChatSearchOpen((v) => {
-                        if (v) setChatQuery("");
-                        return !v;
-                      });
-                    }}
-                  >
-                    <IconSearch width={18} height={18} />
-                  </button>
-                )}
                 {selectedId && (
                   <ConvOverflowMenu
                     items={[
+                      ...(messages.length > 0
+                        ? [
+                            // Ali (2026-12-05): search lives inside the overflow menu,
+                            // not as a header button; the header keeps only title/back + "...".
+                            { key: "search", label: t("searchInConv"), onSelect: () => setChatSearchOpen((v) => { if (v) setChatQuery(""); return !v; }) },
+                          ]
+                        : []),
                       { key: "rename", label: t("renameConv"), onSelect: () => setRenameTarget({ id: selectedId, value: String(current?.title || "") }) },
                       ...(messages.length > 0
                         ? [
