@@ -124,6 +124,7 @@ from app.observability import extract_trace_id, log_event, metrics
 from app.security_headers_mw import SecurityHeadersMiddleware
 from app.session_hint_mw import register_session_hint
 from app.session_state_api import register_session_state
+from app.support_api import register_support_contact
 from app.member_roles_api import register_member_roles
 from app.body_size_mw import BodySizeLimitMiddleware
 from app.readiness import llm_key_present, worker_heartbeat_age_seconds
@@ -424,6 +425,7 @@ app.add_middleware(BodySizeLimitMiddleware)  # S20: 413 on oversized bodies (ins
 app.add_middleware(SecurityHeadersMiddleware)
 register_session_hint(app)  # W12: JS-readable a30_session_hint mirrors ai_access_token set/clear
 register_session_state(app)  # W12: always-200 session probe for cross-origin boots without stored tokens
+register_support_contact(app)  # P17: support email/WhatsApp from env, owner session only
 
 
 @app.get("/api/v1/analytics/config", summary="Public browser analytics configuration", tags=["Analytics"])
