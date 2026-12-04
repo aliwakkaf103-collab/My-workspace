@@ -164,7 +164,7 @@ def _prior(conn: DBConnection, task_id: str, tenant_id: str) -> tuple[int, int, 
 
 def _load_reviewable(conn: DBConnection, task_id: str, tenant_id: str, *, lock: bool = False) -> dict[str, Any]:
     suffix = " FOR UPDATE" if lock and conn.dialect == "postgresql" else ""
-    row = conn.execute("SELECT * FROM tasks WHERE id = ? AND tenant_id = ?" + suffix, (task_id, tenant_id)).fetchone()
+    row = conn.execute("SELECT * FROM tasks WHERE id = ? AND tenant_id = ?" + suffix, (task_id, tenant_id)).fetchone()  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
     if not row:
         raise ApiError(404, "NOT_FOUND", "Task not found")
     task = dict(row)

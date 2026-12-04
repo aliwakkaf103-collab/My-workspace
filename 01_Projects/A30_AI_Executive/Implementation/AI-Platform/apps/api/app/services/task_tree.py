@@ -57,7 +57,7 @@ def _lock_suffix(conn: DBConnection) -> str:
 
 def _get_task(conn: DBConnection, task_id: str, tenant_id: str, *, lock: bool = False) -> dict[str, Any]:
     row = conn.execute(
-        "SELECT * FROM tasks WHERE id = ? AND tenant_id = ?" + (_lock_suffix(conn) if lock else ""),
+        "SELECT * FROM tasks WHERE id = ? AND tenant_id = ?" + (_lock_suffix(conn) if lock else ""),  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
         (task_id, tenant_id),
     ).fetchone()
     if not row:

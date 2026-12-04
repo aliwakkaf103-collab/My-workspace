@@ -25,11 +25,11 @@ GLOBAL_TABLES = ("email_login_codes", "password_reset_tokens")
 
 def _sweep_table(conn: Any, table: str, cutoff: str, dry_run: bool) -> int:
     if dry_run:
-        row = conn.execute(f"SELECT COUNT(*) AS n FROM {table} WHERE expires_at < ?", (cutoff,)).fetchone()
+        row = conn.execute(f"SELECT COUNT(*) AS n FROM {table} WHERE expires_at < ?", (cutoff,)).fetchone()  # nosec B608 - table is one of the fixed TENANT_TABLES/GLOBAL_TABLES constants; limit is an int constant
         return min(int(row["n"]), BATCH_LIMIT)
     return int(
         conn.execute(
-            f"DELETE FROM {table} WHERE id IN (SELECT id FROM {table} WHERE expires_at < ? LIMIT {BATCH_LIMIT})",
+            f"DELETE FROM {table} WHERE id IN (SELECT id FROM {table} WHERE expires_at < ? LIMIT {BATCH_LIMIT})",  # nosec B608 - table is one of the fixed TENANT_TABLES/GLOBAL_TABLES constants; limit is an int constant
             (cutoff,),
         ).rowcount
     )

@@ -32,7 +32,7 @@ def _delete_where(conn: Any, tables: list[str], column: str, value: str) -> list
     for table in tables:
         conn.execute("SAVEPOINT purge_sp")
         try:
-            conn.execute(f'DELETE FROM "{table}" WHERE "{column}" = ?', (value,))
+            conn.execute(f'DELETE FROM "{table}" WHERE "{column}" = ?', (value,))  # nosec B608 - table/column come from information_schema/pg_catalog and are double-quoted
             conn.execute("RELEASE SAVEPOINT purge_sp")
         except Exception:
             conn.execute("ROLLBACK TO SAVEPOINT purge_sp")
@@ -75,9 +75,9 @@ def detach_user_references(conn: Any, user_id: str) -> None:
         if column in _DELETED_BY_VALUE:
             continue
         if (table, column) in _OWNED_ROWS or ref["notnull"]:
-            sql = f'DELETE FROM "{table}" WHERE "{column}" = ?'
+            sql = f'DELETE FROM "{table}" WHERE "{column}" = ?'  # nosec B608 - table/column come from information_schema/pg_catalog and are double-quoted
         else:
-            sql = f'UPDATE "{table}" SET "{column}" = NULL WHERE "{column}" = ?'
+            sql = f'UPDATE "{table}" SET "{column}" = NULL WHERE "{column}" = ?'  # nosec B608 - table/column come from information_schema/pg_catalog and are double-quoted
         conn.execute("SAVEPOINT detach_sp")
         try:
             conn.execute(sql, (user_id,))

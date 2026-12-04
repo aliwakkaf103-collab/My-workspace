@@ -83,7 +83,7 @@ def sweep_soft_deleted_conversations(*, dry_run: bool = True, retention_days: in
                 marks = ",".join("?" for _ in ids)
                 msg_count = int(
                     conn.execute(
-                        f"SELECT COUNT(*) AS n FROM messages WHERE tenant_id = ? AND conversation_id IN ({marks})",
+                        f"SELECT COUNT(*) AS n FROM messages WHERE tenant_id = ? AND conversation_id IN ({marks})",  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
                         [tid, *ids],
                     ).fetchone()["n"]
                 )

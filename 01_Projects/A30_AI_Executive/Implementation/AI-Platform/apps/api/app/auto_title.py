@@ -150,7 +150,7 @@ def maybe_autotitle(
 
         order = "DESC" if refresh else "ASC"
         rows = conn.execute(
-            f"SELECT sender_type, content FROM messages WHERE tenant_id = ? AND conversation_id = ? ORDER BY sequence_no {order} LIMIT ?",
+            f"SELECT sender_type, content FROM messages WHERE tenant_id = ? AND conversation_id = ? ORDER BY sequence_no {order} LIMIT ?",  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
             (tenant_id, conversation_id, CONTEXT_MESSAGES),
         ).fetchall()
         if refresh:
@@ -177,7 +177,7 @@ def maybe_autotitle(
             placeholders = ",".join("?" for _ in DEFAULT_TITLES)
             # The guard repeats in SQL so a manual rename made meanwhile is never overwritten.
             conn.execute(
-                f"UPDATE conversations SET title = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND title IN ({placeholders})",
+                f"UPDATE conversations SET title = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND title IN ({placeholders})",  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
                 (title, _now(), conversation_id, tenant_id, *DEFAULT_TITLES),
             )
         check = conn.execute(

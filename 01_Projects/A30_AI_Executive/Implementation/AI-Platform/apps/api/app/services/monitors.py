@@ -83,7 +83,7 @@ def check_stuck_tasks(conn: Any, tenant_id: str, *, now: datetime | None = None)
     now = now or datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=STUCK_HOURS)
     marks = ",".join("?" for _ in STUCK_STATUSES)
-    rows = conn.execute(f"SELECT updated_at FROM tasks WHERE tenant_id = ? AND status IN ({marks})", (tenant_id, *STUCK_STATUSES)).fetchall()
+    rows = conn.execute(f"SELECT updated_at FROM tasks WHERE tenant_id = ? AND status IN ({marks})", (tenant_id, *STUCK_STATUSES)).fetchall()  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
     stuck = sum(1 for r in rows if (d := _dt(r["updated_at"])) is not None and d < cutoff)
     out = {"stuck": stuck, "notified": 0}
     if not stuck:
@@ -102,7 +102,7 @@ def default_fetch(url: str) -> int:
         return 0
     try:
         req = urllib.request.Request(url, method="GET", headers={"User-Agent": "a30-monitor"})
-        with urllib.request.urlopen(req, timeout=SITE_TIMEOUT_SECONDS) as r:  # noqa: S310 - operator-set URLs only
+        with urllib.request.urlopen(req, timeout=SITE_TIMEOUT_SECONDS) as r:  # noqa: S310 - operator-set URLs only  # nosec B310 - scheme checked above (http/https only), operator-set URLs
             return int(r.status)
     except urllib.error.HTTPError as e:
         return int(e.code)

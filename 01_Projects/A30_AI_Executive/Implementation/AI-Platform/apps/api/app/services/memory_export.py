@@ -17,7 +17,7 @@ _FIELDS = (
 def export_memory(conn: DBConnection, *, tenant_id: str, include_sensitive: bool = False) -> dict[str, Any]:
     marks = ", ".join("?" * len(EXPORT_STATUSES))
     rows = conn.execute(
-        f"SELECT {', '.join(_FIELDS)} FROM memory_items WHERE tenant_id = ? AND status IN ({marks}) ORDER BY created_at, id",
+        f"SELECT {', '.join(_FIELDS)} FROM memory_items WHERE tenant_id = ? AND status IN ({marks}) ORDER BY created_at, id",  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
         (tenant_id, *EXPORT_STATUSES),
     ).fetchall()
     items: list[dict[str, Any]] = []

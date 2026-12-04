@@ -2794,8 +2794,8 @@ def list_conversations(
         if ids:
             marks = ",".join("?" for _ in ids)
             for m in conn.execute(
-                "SELECT m.conversation_id, m.content, m.sender_type, m.created_at FROM messages m "
-                "WHERE m.tenant_id = ? AND m.conversation_id IN (" + marks + ") "
+                "SELECT m.conversation_id, m.content, m.sender_type, m.created_at FROM messages m "  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
+                "WHERE m.tenant_id = ? AND m.conversation_id IN (" + marks + ") "  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
                 "AND m.sequence_no = (SELECT MAX(m2.sequence_no) FROM messages m2 "
                 "WHERE m2.tenant_id = m.tenant_id AND m2.conversation_id = m.conversation_id)",
                 [ctx.tenant_id, *ids],
@@ -2804,7 +2804,7 @@ def list_conversations(
             # Per-user read marker: no marker row means 0 unread (baseline for
             # conversations that existed before read-state shipped).
             for u in conn.execute(
-                "SELECT m.conversation_id, COUNT(*) AS n FROM messages m "
+                "SELECT m.conversation_id, COUNT(*) AS n FROM messages m "  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
                 "JOIN conversation_reads r ON r.tenant_id = m.tenant_id AND r.conversation_id = m.conversation_id "
                 "AND r.user_id = ? "
                 "WHERE m.tenant_id = ? AND m.conversation_id IN (" + marks + ") "
