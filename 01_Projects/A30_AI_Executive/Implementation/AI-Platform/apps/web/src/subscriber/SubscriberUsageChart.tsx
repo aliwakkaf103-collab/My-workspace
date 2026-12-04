@@ -90,7 +90,7 @@ export function SubscriberUsageChart() {
     >
       {error && <p className="text-danger" role="alert">{error}</p>}
       <div style={{ marginBottom: 8 }}>
-        {t("subUsageTotal")}: ${total.toFixed(4)}
+        {t("subUsageTotal")}: <bdi dir="ltr">${total.toFixed(4)}</bdi>
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 120, marginBottom: 16 }}>
         {daily.map((b) => (
@@ -121,7 +121,7 @@ export function SubscriberUsageChart() {
             {tc.pageItems.map(([model, cost]) => (
               <tr key={model}>
                 <td data-label={t("subUsageColModel")}>{model}</td>
-                <td data-label={t("subUsageColCost")}>${cost.toFixed(4)}</td>
+                <td data-label={t("subUsageColCost")}><bdi dir="ltr">${cost.toFixed(4)}</bdi></td>
               </tr>
             ))}
           </tbody>

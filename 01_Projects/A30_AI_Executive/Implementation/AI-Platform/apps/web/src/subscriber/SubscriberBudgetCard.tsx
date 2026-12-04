@@ -74,7 +74,7 @@ export function SubscriberBudgetCard() {
               <Badge tone={tone(pct(daily, dailyLimit))}>{t("subBudgetDaily")}</Badge>
             </div>
             <div>
-              {fmt(daily)} / {fmt(dailyLimit)} ({pct(daily, dailyLimit).toFixed(0)}%)
+              <bdi dir="ltr">{fmt(daily)} / {fmt(dailyLimit)} ({pct(daily, dailyLimit).toFixed(0)}%)</bdi>
             </div>
             <progress value={pct(daily, dailyLimit)} max={100} style={{ width: 200 }} />
           </div>
@@ -83,7 +83,7 @@ export function SubscriberBudgetCard() {
               <Badge tone={tone(pct(monthly, monthlyLimit))}>{t("subBudgetMonthly")}</Badge>
             </div>
             <div>
-              {fmt(monthly)} / {fmt(monthlyLimit)} ({pct(monthly, monthlyLimit).toFixed(0)}%)
+              <bdi dir="ltr">{fmt(monthly)} / {fmt(monthlyLimit)} ({pct(monthly, monthlyLimit).toFixed(0)}%)</bdi>
             </div>
             <progress value={pct(monthly, monthlyLimit)} max={100} style={{ width: 200 }} />
           </div>
