@@ -39,7 +39,7 @@ from app.config import settings, validate_security_config
 from app.email import is_email_configured, send_password_reset_email  # noqa: F401  (import names kept patchable for tests)
 from app.analytics import PosthogASGIMiddleware, capture_event, posthog_client, project_token, posthog_host
 from app.db import close_pools, db_session, init_db
-from app.deps import ApiError, get_current_context, require_chat_user_scope, require_perm, require_tier, verify_csrf_if_cookie_auth
+from app.deps import ApiError, enforce_prometheus_access, get_current_context, require_chat_user_scope, require_perm, require_tier, verify_csrf_if_cookie_auth
 from app.envelope import build_openapi_schema, error_response, get_request_id, ok_response, sanitize_request_id
 from app.lockdown import allowed_emails, email_allowed, lockdown_enabled
 from app.tiers import set_access_tier
@@ -4690,7 +4690,9 @@ def get_runtime_metrics(request: Request, ctx: TenantContext = Depends(require_p
 
 
 @app.get("/api/v1/metrics/prometheus", summary="Prometheus text exposition metrics", tags=["Observability"])
-def get_prometheus_metrics():
+def get_prometheus_metrics(request: Request):
+    # Public by default (Render scrapes it); A30_PROMETHEUS_PUBLIC=0 requires a session with usage:read.
+    enforce_prometheus_access(request)
     return PlainTextResponse(metrics.to_prometheus_text(), media_type="text/plain; version=0.0.4")
 
 
