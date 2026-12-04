@@ -1,5 +1,5 @@
 import React from "react";
-import { TRANSLATIONS } from "../i18n/translations";
+import { getDictionary } from "../i18n/dictionaries";
 import { useI18n } from "../i18n/I18nContext";
 import { CHANGELOG, sortedChangelog } from "./changelog";
 
@@ -26,5 +26,5 @@ export function SubscriberChangelog() {
 }
 
 export function changelogTitle(lang: "ar" | "en"): string {
-  return TRANSLATIONS[lang].subChangelogTitle;
+  return getDictionary(lang)?.subChangelogTitle ?? "";
 }
