@@ -1,0 +1,42 @@
+name: A30 ZAP baseline (staging or local only)
+
+# Manual only. OWASP ZAP baseline is a passive scan (no attacks), but it still
+# sends many requests, so it never targets the production hosts.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Staging URL to scan (production hosts are refused)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse production hosts
+        env:
+          TARGET: ${{ github.event.inputs.target }}
+        run: |
+          python3 -c '
+          import os, sys
+          sys.path.insert(0, "01_Projects/A30_AI_Executive/Implementation/AI-Platform/tests/load")
+          from target_guard import assert_safe_target
+          print("target host:", assert_safe_target(os.environ["TARGET"]))
+          '
+      - name: ZAP baseline scan
+        env:
+          TARGET: ${{ github.event.inputs.target }}
+        run: |
+          mkdir -p zap-out && chmod 777 zap-out
+          docker run --rm -v "$PWD/zap-out:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t "$TARGET" -r report.html -J report.json -I
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-baseline-report
+          path: zap-out/
