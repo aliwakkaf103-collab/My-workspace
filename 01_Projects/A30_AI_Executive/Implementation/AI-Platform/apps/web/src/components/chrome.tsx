@@ -358,12 +358,19 @@ export function SidebarNav({
               <span aria-hidden="true">+</span>
               <span>{t("newChat")}</span>
             </button>
-            {recentChats.map((chat) => (
-              <button key={chat.id} type="button" className="nav-item nav-recent" onClick={() => onOpenChat(chat.id)}>
+            {/* Ali (2026-12-05): the long recent list is noise on the phone drawer.
+                Keep exactly three rows: new chat, the last open chat, and "show more"
+                which opens the full history screen so every conversation stays reachable. */}
+            {recentChats[0] && (
+              <button type="button" className="nav-item nav-recent" onClick={() => onOpenChat(recentChats[0].id)}>
                 <I.IconChat width={16} height={16} />
-                <span dir="auto">{chat.title}</span>
+                <span>{t("lastOpenChat")}</span>
               </button>
-            ))}
+            )}
+            <button type="button" className="nav-item nav-recent" onClick={() => onSelect("history")}>
+              <I.IconAudit width={16} height={16} />
+              <span>{t("showMore")}</span>
+            </button>
           </div>
         )}
         <div className="nav-pinned">{PINNED_NAV.map(renderItem)}</div>
