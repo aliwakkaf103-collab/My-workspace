@@ -74,12 +74,15 @@ def _notify_once_daily(conn: Any, *, user_id: str, tenant_id: str, title: str, b
         return False
     import json as _json
 
+    from app.quiet_hours import quiet_now
+
+    extra = {"quiet": True} if quiet_now(conn, tenant_id=tenant_id, user_id=user_id) else {}
     conn.execute(
         """
         INSERT INTO notifications (id, tenant_id, user_id, notification_type, title, body, payload, read_at, created_at)
         VALUES (?, ?, ?, 'gmail_token_maintenance', ?, ?, ?, NULL, ?)
         """,
-        (str(uuid4()), tenant_id, user_id, title, body, _json.dumps({"kind": kind, "maintenance_date": today}), utc_now()),
+        (str(uuid4()), tenant_id, user_id, title, body, _json.dumps({"kind": kind, "maintenance_date": today, **extra}), utc_now()),
     )
     return True
 

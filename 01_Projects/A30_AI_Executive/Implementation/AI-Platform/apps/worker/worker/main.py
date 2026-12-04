@@ -701,15 +701,19 @@ def _insert_task_notification(conn: DBConnection, *, tenant_id: str, user_id: st
     """Create an in-app notification row; never breaks the worker loop."""
     try:
         from app.notification_prefs import notification_enabled
+        from app.quiet_hours import quiet_now
 
         if not notification_enabled(conn, tenant_id=tenant_id, user_id=user_id, notification_type="task"):
             return  # the user switched task notifications off
+        payload = {"task_id": task_id}
+        if quiet_now(conn, tenant_id=tenant_id, user_id=user_id):
+            payload["quiet"] = True  # M8: stored, but silenced (no bell badge) until the quiet window ends
         conn.execute(
             """
             INSERT INTO notifications (id, tenant_id, user_id, notification_type, title, body, payload, created_at)
             VALUES (?, ?, ?, 'task', ?, ?, ?, ?)
             """,
-            (str(uuid4()), tenant_id, user_id, title, body, json.dumps({"task_id": task_id}, ensure_ascii=False), now),
+            (str(uuid4()), tenant_id, user_id, title, body, json.dumps(payload, ensure_ascii=False), now),
         )
     except Exception:
         log_event("task.notification_failed", tenant_id=tenant_id, task_id=task_id)

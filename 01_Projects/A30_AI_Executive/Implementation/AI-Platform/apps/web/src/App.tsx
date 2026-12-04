@@ -362,7 +362,7 @@ function DashboardApp() {
   setDraftScope(String(meUser.id || ""));
   const displayName = String(meUser.display_name || meUser.email || "");
   const email = String(meUser.email || "");
-  const unreadCount = notifications.filter((n) => !n.read_at).length;
+  const unreadCount = notifications.filter((n) => !n.read_at && !n.silenced).length; // M8: quiet-hours items do not count
   const activeProject = activeProjects.find((project) => String(project.id) === activeProjectId);
 
   const selectScreen = (id: ScreenId) => {
