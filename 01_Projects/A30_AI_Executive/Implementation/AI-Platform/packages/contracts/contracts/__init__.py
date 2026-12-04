@@ -85,12 +85,14 @@ class EmailCodeVerifyRequest(BaseModel):
 
 class GoogleTicketRequest(BaseModel):
     ticket: str = Field(min_length=10, max_length=200)
+    nonce: str | None = Field(default=None, max_length=200)
     device_id: str | None = None
 
 
 class GoogleSignInCallbackRequest(BaseModel):
     code: str = Field(min_length=1)
     state: str = Field(min_length=1)
+    nonce: str | None = Field(default=None, max_length=200)
     device_id: str | None = None
 
 
