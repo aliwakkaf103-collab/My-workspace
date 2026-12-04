@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hmac
+import os
 from dataclasses import dataclass
 from typing import Any
 from uuid import uuid4
@@ -98,6 +99,31 @@ def get_current_context(
         access_tier=str(row["access_tier"] or "chat_user"),
     )
 
+
+
+def prometheus_public() -> bool:
+    """N2: /api/v1/metrics/prometheus is public by default so existing Render health/metrics
+    checks keep working; set A30_PROMETHEUS_PUBLIC=0 to require a session with usage:read.
+    Read at request time so a deploy-time env change takes effect without code changes."""
+    return os.getenv("A30_PROMETHEUS_PUBLIC", "1").strip().lower() not in {"0", "false", "off", "no"}
+
+
+def enforce_prometheus_access(request: Request) -> None:
+    """Gate for the Prometheus exposition route when A30_PROMETHEUS_PUBLIC=0.
+
+    Reuses get_current_context so token revocation, membership status and the owner
+    allowlist behave exactly as on every other authenticated route."""
+    if prometheus_public():
+        return
+    auth = request.headers.get("Authorization", "")
+    credentials = (
+        HTTPAuthorizationCredentials(scheme="Bearer", credentials=auth[7:].strip())
+        if auth.lower().startswith("bearer ")
+        else None
+    )
+    ctx = get_current_context(request, credentials, None, None)
+    if not has_permission(ctx.role, "usage:read"):
+        raise ApiError(403, "POLICY_DENIED", "Missing required permission: usage:read")
 
 def require_perm(permission: str):
     def _checker(ctx: TenantContext = Depends(get_current_context)) -> TenantContext:
