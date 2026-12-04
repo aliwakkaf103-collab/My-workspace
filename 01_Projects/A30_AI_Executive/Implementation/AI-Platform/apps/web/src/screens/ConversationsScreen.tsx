@@ -209,6 +209,66 @@ function MessageActions({
   );
 }
 
+// Phone-only overflow for the chat header's secondary actions (rename, copy, download, export,
+// make-skill). The desktop header keeps its inline buttons; CSS shows one set or the other.
+function ConvOverflowMenu({ items }: { items: { key: string; label: string; onSelect: () => void }[] }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const first = wrapRef.current?.querySelector<HTMLElement>('[role="menuitem"]');
+    first?.focus();
+    const onDown = (event: MouseEvent | TouchEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault(); // handled here: the screen-level back-out skips this event
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  if (items.length === 0) return null;
+  return (
+    <div className="conv-more-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        ref={triggerRef}
+        className="icon-btn conv-more-btn"
+        aria-label={t("convMoreActions")}
+        title={t("convMoreActions")}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        ⋯
+      </button>
+      {open && (
+        <div className="conv-more-menu" role="menu">
+          {items.map((it) => (
+            <button key={it.key} type="button" role="menuitem" onClick={() => { setOpen(false); it.onSelect(); }}>
+              {it.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Day-divider label for the message thread: اليوم / أمس / full date (with year when it differs).
 export function dayLabel(iso: unknown, nowMs: number, t: (key: TranslationKey) => string, lang: string): string {
   const d = new Date(String(iso || ""));
@@ -1213,27 +1273,27 @@ export function ConversationsScreen({
                   </button>
                 )}
                 {selectedId && (
-                  <button type="button" className="icon-btn" aria-label={t("renameConv")} title={t("renameConv")} onClick={() => setRenameTarget({ id: selectedId, value: String(current?.title || "") })}>
+                  <button type="button" className="icon-btn conv-secondary" aria-label={t("renameConv")} title={t("renameConv")} onClick={() => setRenameTarget({ id: selectedId, value: String(current?.title || "") })}>
                     ✎
                   </button>
                 )}
                 {selectedId && messages.length > 0 && (
-                  <button type="button" className="icon-btn icon-btn-auto" aria-label={t("copyTranscript")} title={t("copyTranscript")} onClick={() => void copyTranscript()}>
+                  <button type="button" className="icon-btn icon-btn-auto conv-secondary" aria-label={t("copyTranscript")} title={t("copyTranscript")} onClick={() => void copyTranscript()}>
                     {transcriptCopied ? t("copiedMsg") : "⧉"}
                   </button>
                 )}
                 {selectedId && messages.length > 0 && (
-                  <button type="button" className="icon-btn" aria-label={t("downloadTranscript")} title={t("downloadTranscript")} onClick={downloadTranscript}>
+                  <button type="button" className="icon-btn conv-secondary" aria-label={t("downloadTranscript")} title={t("downloadTranscript")} onClick={downloadTranscript}>
                     ⬇
                   </button>
                 )}
                 {selectedId && messages.length > 0 && (
-                  <button type="button" className="icon-btn" aria-label={t("exportConvMd")} title={t("exportConvMd")} onClick={() => void exportConversation("md")}>
+                  <button type="button" className="icon-btn conv-secondary" aria-label={t("exportConvMd")} title={t("exportConvMd")} onClick={() => void exportConversation("md")}>
                     MD
                   </button>
                 )}
                 {selectedId && messages.length > 0 && (
-                  <button type="button" className="icon-btn" aria-label={t("exportConvJson")} title={t("exportConvJson")} onClick={() => void exportConversation("json")}>
+                  <button type="button" className="icon-btn conv-secondary" aria-label={t("exportConvJson")} title={t("exportConvJson")} onClick={() => void exportConversation("json")}>
                     JSON
                   </button>
                 )}
@@ -1254,11 +1314,27 @@ export function ConversationsScreen({
                     🔍
                   </button>
                 )}
+                {selectedId && (
+                  <ConvOverflowMenu
+                    items={[
+                      { key: "rename", label: t("renameConv"), onSelect: () => setRenameTarget({ id: selectedId, value: String(current?.title || "") }) },
+                      ...(messages.length > 0
+                        ? [
+                            { key: "copy", label: t("copyTranscript"), onSelect: () => void copyTranscript() },
+                            { key: "download", label: t("downloadTranscript"), onSelect: downloadTranscript },
+                            { key: "md", label: t("exportConvMd"), onSelect: () => void exportConversation("md") },
+                            { key: "json", label: t("exportConvJson"), onSelect: () => void exportConversation("json") },
+                            ...(onMakeSkill ? [{ key: "skill", label: skillBusy ? t("makeSkillBusy") : t("makeSkill"), onSelect: () => void makeSkill() }] : []),
+                          ]
+                        : []),
+                    ]}
+                  />
+                )}
               </>
             )}
           </div>
           {selectedId && messages.length > 0 && onMakeSkill && (
-            <div className="conv-skill-row">
+            <div className="conv-skill-row conv-secondary">
               <Button type="button" variant="secondary" className="btn btn-secondary btn-mini" disabled={skillBusy} onClick={() => void makeSkill()}>
                 {skillBusy ? t("makeSkillBusy") : t("makeSkill")}
               </Button>
