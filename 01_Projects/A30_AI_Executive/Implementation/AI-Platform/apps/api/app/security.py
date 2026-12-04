@@ -147,6 +147,12 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
         if len(parts) != 3:
             return None
         header_b64, body_b64, sig_b64 = parts
+        # A refresh token ("r1.<body>.<sig>") is signed over the same "<a>.<b>" shape with the same
+        # key, so without this header check it would verify here and act as a 30-day access token
+        # that survives logout and rotation. Require a real HS256 JWT header.
+        header = json.loads(_b64url_decode(header_b64).decode("utf-8"))
+        if not isinstance(header, dict) or header.get("alg") != "HS256":
+            return None
         secret = os.getenv("APP_SECRET_KEY", settings.secret_key)
         signing_input = f"{header_b64}.{body_b64}".encode("ascii")
         expected_sig = hmac.new(secret.encode("utf-8"), signing_input, hashlib.sha256).digest()
