@@ -44,7 +44,7 @@ export function QuietHoursPanel({ initial }: { initial?: QuietHours } = {}) {
 
   return (
     <section aria-label={t("quietHoursTitle")} data-testid="quiet-hours" style={{ marginBottom: 12 }}>
-      <strong>{t("quietHoursTitle")}</strong>
+      <strong role="heading" aria-level={3}>{t("quietHoursTitle")}</strong>
       <p className="muted-text" style={{ margin: "4px 0 8px" }}>{t("quietHoursHint")}</p>
       {error && <p className="text-danger" role="alert">{error}</p>}
       {q && (
