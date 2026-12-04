@@ -113,12 +113,12 @@ def scenario(scratch_postgres: bool) -> int:
         email = f"{slug}@example.test"
         r = c.post("/api/v1/auth/register", json={"email": email, "password": pw, "display_name": slug, "tenant_name": slug, "tenant_slug": slug})
         check("register throwaway tenant", r.status_code == 201, str(r.status_code))
-        tok = c.post("/api/v1/auth/session", json={"email": email, "password": pw}).json()["data"]["access_token"]
+        sess = c.post("/api/v1/auth/session", json={"email": email, "password": pw}).json()["data"]
+        tok = sess["access_token"]
         h = {"Authorization": f"Bearer {tok}"}
         pid = c.post("/api/v1/projects", json={"key": "dry", "name": "Dry"}, headers=h).json()["data"]["id"]
-        with db_session() as conn:
-            p = conn.execute("SELECT tenant_id, owner_id FROM projects WHERE id = ?", (pid,)).fetchone()
-        tid, uid = str(p["tenant_id"]), str(p["owner_id"])
+        # Row level security hides the project from a session with no tenant context, so take the ids from the login reply.
+        tid, uid = str(sess["tenant_id"]), str(sess["user_id"])
         now = datetime.now(timezone.utc)
 
         def add(status: str, age_h: float) -> None:

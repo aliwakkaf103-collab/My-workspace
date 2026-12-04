@@ -43,12 +43,19 @@ def _iso(now: datetime) -> str:
 
 def _notify(conn: Any, tenant_id: str, user_id: str, ntype: str, title: str, body: str, marker: dict[str, Any], now: datetime) -> bool:
     """Insert once per (user, type, marker). Returns True when a row was created."""
-    needle = "%" + json.dumps(marker, ensure_ascii=False)[1:-1] + "%"
-    if conn.execute(
-        "SELECT id FROM notifications WHERE tenant_id = ? AND user_id = ? AND notification_type = ? AND payload LIKE ?",
-        (tenant_id, user_id, ntype, needle),
-    ).fetchone():
-        return False
+    # payload is jsonb on Postgres, so LIKE does not work there. Compare the marker in Python instead (works on both).
+    rows = conn.execute(
+        "SELECT payload FROM notifications WHERE tenant_id = ? AND user_id = ? AND notification_type = ? ORDER BY created_at DESC LIMIT 200",
+        (tenant_id, user_id, ntype),
+    ).fetchall()
+    for r in rows:
+        raw = r["payload"]
+        try:
+            have = raw if isinstance(raw, dict) else json.loads(raw or "{}")
+        except (TypeError, ValueError):
+            continue
+        if isinstance(have, dict) and all(have.get(k) == v for k, v in marker.items()):
+            return False
     from app.notification_prefs import notification_enabled
     from app.quiet_hours import quiet_now
 
