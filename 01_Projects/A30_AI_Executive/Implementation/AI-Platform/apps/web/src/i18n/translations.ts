@@ -950,6 +950,12 @@ export const TRANSLATIONS = {
     forecastConfLow: "ثقة منخفضة (بيانات قليلة)",
     forecastConfMedium: "ثقة متوسطة",
     forecastAdvisory: "تقدير استرشادي ما بيغيّر أي حد.",
+    outlookTitle: "من وين جاي المصروف المتوقع",
+    outlookModel: "المزوّد / النموذج",
+    outlookMtd: "لحد اليوم",
+    outlookProjected: "المتوقع لآخر الشهر",
+    outlookShare: "النسبة",
+    outlookOther: "غيرها",
   },
   en: {
     appTitle: "A30 AI Executive — Command Center",
@@ -1900,6 +1906,12 @@ export const TRANSLATIONS = {
     forecastConfLow: "low confidence (little data)",
     forecastConfMedium: "medium confidence",
     forecastAdvisory: "Advisory estimate, changes no limit.",
+    outlookTitle: "Where the projected spend comes from",
+    outlookModel: "Provider / model",
+    outlookMtd: "Month to date",
+    outlookProjected: "Projected month end",
+    outlookShare: "Share",
+    outlookOther: "Other",
   },
 } as const;
 

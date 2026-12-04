@@ -4956,6 +4956,17 @@ paths:
           description: Successful Response
       security:
       - HTTPBearer: []
+  /api/v1/usage/outlook:
+    get:
+      tags:
+      - Usage
+      summary: Advisory per provider/model spend outlook
+      operationId: usage_outlook_api_v1_usage_outlook_get
+      responses:
+        '200':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
   /api/v1/notifications:
     get:
       tags:

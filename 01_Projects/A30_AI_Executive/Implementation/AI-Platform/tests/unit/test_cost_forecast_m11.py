@@ -19,7 +19,7 @@ TEST_DB_FILE.close()
 _TEST_DB_URL = f"sqlite:///{TEST_DB_FILE.name}"
 
 from fastapi.testclient import TestClient  # noqa: E402
-from app.cost_forecast import compute_forecast  # noqa: E402
+from app.cost_forecast import compute_forecast, compute_outlook  # noqa: E402
 from app.db import init_db, db_session  # noqa: E402
 from app.main import app  # noqa: E402
 from app.rate_limit import auth_rate_limiter  # noqa: E402
@@ -75,6 +75,35 @@ class TestForecastMath(unittest.TestCase):
         self.assertFalse(f["would_exceed_limit"])
 
 
+class TestOutlookMath(unittest.TestCase):
+    def test_groups_sorted_with_shares(self):
+        today = date(2026, 12, 10)
+        rows = []
+        for i in range(10):
+            d = (today - timedelta(days=i)).isoformat()
+            rows += [("a", "big", d, 3.0), ("b", "small", d, 1.0)]
+        o = compute_outlook(rows, today)
+        self.assertEqual([i["key"] for i in o["items"]], ["a/big", "b/small"])
+        self.assertAlmostEqual(o["items"][0]["share_pct"], 75.0)
+        self.assertAlmostEqual(o["items"][0]["projected_month_end_usd"], 30.0 + 3.0 * 21)
+        self.assertAlmostEqual(o["projected_total_usd"], 30.0 + 63.0 + 10.0 + 21.0)
+        self.assertTrue(o["basis"]["advisory"])
+
+    def test_tail_folds_into_other(self):
+        today = date(2026, 12, 10)
+        rows = [("p", f"m{i}", today.isoformat(), float(i + 1)) for i in range(9)]
+        o = compute_outlook(rows, today)
+        self.assertEqual(len(o["items"]), 7)
+        self.assertEqual(o["items"][-1]["key"], "other")
+        self.assertEqual(o["items"][-1]["groups"], 3)
+        self.assertAlmostEqual(sum(i["share_pct"] for i in o["items"]), 100.0, places=0)
+
+    def test_empty_is_zero(self):
+        o = compute_outlook([], date(2026, 12, 10))
+        self.assertEqual(o["items"], [])
+        self.assertEqual(o["projected_total_usd"], 0)
+
+
 class TestForecastRoute(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -85,6 +114,7 @@ class TestForecastRoute(unittest.TestCase):
         auth_rate_limiter.reset()
         cls.h = _signup(cls.client, "forecast-m11-a")
         cls.hb = _signup(cls.client, "forecast-m11-b")
+        cls.hc = _signup(cls.client, "forecast-m11-c")
         cls.client.cookies.clear()
 
     @classmethod
@@ -116,6 +146,29 @@ class TestForecastRoute(unittest.TestCase):
         self.assertGreater(d["monthly_limit_usd"], 0)
         other = self.client.get("/api/v1/usage/forecast", headers=self.hb).json()["data"]
         self.assertEqual(other["month_to_date_usd"], 0)
+
+    def test_outlook_route_groups_tenant_scoped_actual_only(self):
+        tenant_id = self.client.get("/api/v1/budgets", headers=self.hc).json()["data"]["tenant_id"]
+        now = datetime.now(timezone.utc).isoformat()
+        with db_session() as conn:
+            for i, (prov, model, cost, actual) in enumerate([("prov", "mx", 2.0, 1), ("prov", "my", 1.0, 1), ("prov", "mz", 9.0, 0)]):
+                conn.execute(
+                    "INSERT INTO usage_records (id, tenant_id, provider, model, cost_usd, is_actual, created_at) VALUES (?,?,?,?,?,?,?)",
+                    (f"00000000-0000-4000-8000-0000000012{i:02d}", tenant_id, prov, model, cost, actual, now),
+                )
+        r = self.client.get("/api/v1/usage/outlook", headers=self.hc)
+        self.assertEqual(r.status_code, 200, r.text)
+        d = r.json()["data"]
+        keys = {i["key"] for i in d["items"]}
+        self.assertIn("prov/mx", keys)
+        self.assertNotIn("prov/mz", keys)  # estimate row excluded
+        self.assertTrue(d["basis"]["advisory"])
+        other = self.client.get("/api/v1/usage/outlook", headers=self.hb).json()["data"]
+        self.assertEqual(other["items"], [])
+
+    def test_outlook_requires_auth(self):
+        self.client.cookies.clear()
+        self.assertIn(self.client.get("/api/v1/usage/outlook").status_code, (401, 403))
 
     def test_requires_auth(self):
         self.assertIn(TestClient(app).get("/api/v1/usage/forecast").status_code, (401, 403))
