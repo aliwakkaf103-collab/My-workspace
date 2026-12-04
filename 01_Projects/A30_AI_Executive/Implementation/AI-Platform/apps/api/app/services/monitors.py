@@ -6,8 +6,8 @@ Off unless the worker flag A30_MONITORS_ENABLED is set. Two watchers:
 - site down: each URL in A30_MONITOR_URLS (comma list, http/https only, set by the operator, never by users) gets one
   GET with a short timeout. A failure or a 5xx notifies tenant OWNERS, at most once per URL per 6 hour bucket
   (type 'monitor_site_down').
-The budget watcher already exists (services/budget_warnings.py). There is no backup status source in the app
-(scripts/backup_export.py and neon_backup.py run outside it), so a backup watcher is NOT included.
+The budget watcher already exists (services/budget_warnings.py). Backup: check_backup reads reports posted by scripts/neon_backup.py
+(app/backup_status.py, docs/BACKUP_STATUS.md); inactive unless reporting is configured.
 Nothing here changes a task or any other row except inserting notifications. Notifications created inside a user's quiet
 window carry payload.quiet like every other creator.
 """
@@ -99,6 +99,36 @@ def default_fetch(url: str) -> int:
         return 0
 
 
+BACKUP_MAX_AGE_DAYS = float(os.getenv("A30_BACKUP_MAX_AGE_DAYS", "8"))
+
+
+def check_backup(conn: Any, tenant_id: str, *, now: datetime | None = None) -> dict[str, int]:
+    """Alert the report tenant's owners when the backup report is missing, older than BACKUP_MAX_AGE_DAYS, or failed.
+    Does nothing unless backup reporting is configured (see app/backup_status.py) and this is the report tenant."""
+    from app.backup_status import latest_report, report_config
+
+    out = {"problem": 0, "notified": 0}
+    cfg = report_config()
+    if cfg is None or cfg[1] != tenant_id:
+        return out
+    now = now or datetime.now(timezone.utc)
+    rep = latest_report(conn, tenant_id)
+    if rep is None:
+        why = "no backup has been reported yet"
+    elif not rep["ok"]:
+        why = "the last backup reported a failure"
+    elif now - rep["at"] > timedelta(days=BACKUP_MAX_AGE_DAYS):
+        why = f"the last good backup report is older than {BACKUP_MAX_AGE_DAYS:g} days"
+    else:
+        return out
+    out["problem"] = 1
+    day = now.strftime("%Y-%m-%d")
+    for uid in _members(conn, tenant_id, owners_only=True):
+        if _notify(conn, tenant_id, uid, "monitor_backup", "Backup check", f"Backup problem: {why}.", {"backup_day": day}, now):
+            out["notified"] += 1
+    return out
+
+
 def check_sites(conn: Any, tenant_id: str, urls: list[str], *, fetch: Callable[[str], int] = default_fetch, now: datetime | None = None) -> dict[str, int]:
     now = now or datetime.now(timezone.utc)
     bucket = f"{now.strftime('%Y-%m-%d')}T{now.hour // SITE_BUCKET_HOURS:02d}"
@@ -123,12 +153,13 @@ def run_monitors(*, urls: list[str] | None = None, fetch: Callable[[str], int] =
     if urls is None:
         urls = [u.strip() for u in os.getenv("A30_MONITOR_URLS", "").split(",") if u.strip()]
     results = {u: fetch(u) for u in urls}
-    stats = {"tenants": 0, "stuck_notified": 0, "site_down": sum(1 for s in results.values() if not (0 < s < 500)), "site_notified": 0}
+    stats = {"tenants": 0, "stuck_notified": 0, "site_down": sum(1 for s in results.values() if not (0 < s < 500)), "site_notified": 0, "backup_notified": 0}
     with db_session() as conn:
         tenant_ids = [str(r["id"]) for r in conn.execute("SELECT id FROM tenants WHERE status = 'active'").fetchall()]
     for tid in tenant_ids:
         with db_session(tenant_id=tid) as conn:
             stats["stuck_notified"] += check_stuck_tasks(conn, tid, now=now)["notified"]
+            stats["backup_notified"] += check_backup(conn, tid, now=now)["notified"]
             stats["site_notified"] += check_sites(conn, tid, urls, fetch=lambda u: results[u], now=now)["notified"]
         stats["tenants"] += 1
     return stats
