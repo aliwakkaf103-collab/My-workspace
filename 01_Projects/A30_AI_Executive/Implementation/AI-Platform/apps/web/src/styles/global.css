@@ -2479,6 +2479,28 @@ body:has(.login-card) .pwa-install-banner {
   font-size: 13px;
 }
 
+/* Long unbroken strings (emails, URLs, identifiers, file names) must wrap inside cards instead of being clipped.
+   overflow-wrap is inherited, so one rule on the content area covers every screen. */
+.main-content {
+  overflow-wrap: anywhere;
+}
+/* Controls keep normal word breaking so short labels such as "Search" never split mid-word. */
+.main-content button,
+.main-content select,
+.main-content input,
+.main-content th {
+  overflow-wrap: normal;
+}
+
+/* Header at 390 px: the brand "A30" was ellipsized to "A..." while a long project name kept its width. The project pill is the flexible part. */
+@media (max-width: 480px) {
+  .topbar-brand {
+    flex: 0 0 auto;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
