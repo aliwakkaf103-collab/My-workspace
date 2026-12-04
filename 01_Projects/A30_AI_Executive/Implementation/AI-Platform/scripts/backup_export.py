@@ -25,7 +25,29 @@ for pkg in ("apps/api", "packages/domain", "packages/contracts", "packages/polic
 EXPORT_TABLES = (
     "tenants", "users", "tenant_memberships", "projects", "tasks", "conversations", "messages",
     "memory_items", "documents", "skills", "usage_records", "notifications", "audit_events",
+    # added 2026-12-04 (b7/data-safety): user-owned data that was silently missing from exports
+    "contacts", "contact_tags", "user_settings", "notification_prefs", "task_comments", "task_templates",
+    "task_reviews", "task_dependencies", "plan_gates", "document_tags", "conversation_reads", "skill_versions",
+    "approval_requests", "tenant_budgets", "devices", "agent_definitions", "agent_instances",
 )
+# Per-user tables with no tenant_id column: with --tenant they are scoped through tenant_memberships.
+USER_SCOPED_TABLES = {"contacts": "user_id", "contact_tags": "user_id"}
+# Tables deliberately NOT exported. Every table must be in EXPORT_TABLES or here (guarded by a unit test),
+# so a new table cannot be forgotten silently.
+EXPORT_EXCLUDED = {
+    "email_login_codes": "credential", "invite_codes": "credential", "password_reset_tokens": "credential",
+    "refresh_tokens": "credential", "oauth_tokens": "credential", "oauth_states": "credential",
+    "device_tokens": "credential", "device_pairing_codes": "credential", "tool_connections": "may hold secret config",
+    "document_chunks": "derived from documents, large (re-index after restore)",
+    "chat_attachments": "binary payloads, not JSON-exportable",
+    "idempotency_records": "transient", "outbox_events": "transient", "device_commands": "transient command queue",
+    "mail_deliveries": "operational log with recipient addresses",
+    "security_events": "operational security telemetry", "security_incidents": "operational security telemetry",
+    "detection_rules": "operational SOC config", "authorized_assets": "operational SOC config",
+    "incident_responses": "operational security telemetry",
+    "agent_evaluations": "operational", "agent_messages": "operational", "skill_runs": "operational run history",
+    "supervisor_findings": "operational",
+}
 TENANT_COLUMN_TABLES_EXCLUDED = {"tenants", "users"}
 DROP_COLUMN_RE = re.compile(r"(password|hash|secret|token|embedding)", re.IGNORECASE)
 
@@ -37,7 +59,13 @@ def clean_row(row: dict) -> dict:
 def export(conn, tenant_id: str | None = None) -> dict:
     data: dict[str, list[dict]] = {}
     for table in EXPORT_TABLES:
-        if tenant_id and table not in TENANT_COLUMN_TABLES_EXCLUDED:
+        if tenant_id and table in USER_SCOPED_TABLES:
+            col = USER_SCOPED_TABLES[table]
+            cur = conn.execute(
+                f"SELECT * FROM {table} WHERE {col} IN (SELECT user_id FROM tenant_memberships WHERE tenant_id = ?)",
+                (tenant_id,),
+            )
+        elif tenant_id and table not in TENANT_COLUMN_TABLES_EXCLUDED:
             cur = conn.execute(f"SELECT * FROM {table} WHERE tenant_id = ?", (tenant_id,))
         else:
             cur = conn.execute(f"SELECT * FROM {table}")
