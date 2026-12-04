@@ -33,7 +33,7 @@ const SubscriberPanels = React.lazy(() => import("./subscriber").then((m) => ({ 
 const ConversationsScreen = React.lazy(() => import("./screens/ConversationsScreen").then((m) => ({ default: m.ConversationsScreen })));
 const AuditAndAdminScreens = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.AuditAndAdminScreens })));
 const BudgetsUsageScreen = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.BudgetsUsageScreen })));
-const KnowledgeScreen = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.KnowledgeScreen })));
+const KnowledgeScreen = React.lazy(() => import("./screens/KnowledgeScreen").then((m) => ({ default: m.KnowledgeScreen })));
 const MemoryScreen = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.MemoryScreen })));
 const ToolsAndApprovalsScreen = React.lazy(() => import("./screens/KnowledgeAndGovernanceScreens").then((m) => ({ default: m.ToolsAndApprovalsScreen })));
 const AgentsScreen = React.lazy(() => import("./screens/CoreScreens").then((m) => ({ default: m.AgentsScreen })));
