@@ -20,7 +20,7 @@ One statement, run under the owner role:
 - Effect: makes the DB consistent with runtime behavior; the allowlist fallback in require_tier becomes redundant but stays as a safety net.
 - Risk: LOW for the owner row (their runtime tier is already super_admin via the fallback, so the write changes nothing observable). Not idempotent-sensitive; re-runnable.
 - Reversal: set the rows back to 'chat_user'; the allowlist fallback immediately restores access.
-- **Do not combine with token_version**: set_access_tier does not bump token_version (sessions stay valid with a stale informational claim - by design per _session_tier). The backfill inherits that behavior; a forced re-login after backfill is a separate decision (S08 design doc, open question 3).
+- **Token version**: since 2026-12-04 set_access_tier bumps token_version on a tier REVOKE only (Ali, S08 default 3); grants keep sessions valid. The backfill inherits that behavior; a forced re-login after backfill is a separate decision (S08 design doc, open question 3).
 
 ## Blockers before writing the migration
 

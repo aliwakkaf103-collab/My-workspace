@@ -35,6 +35,11 @@ def set_access_tier(
         return None
     conn.execute("UPDATE users SET access_tier = ? WHERE id = ?", (new_tier, target_user_id))
     action = "tier.granted" if TIER_RANK[new_tier] > TIER_RANK.get(old_tier, 0) else "tier.revoked"
+    if action == "tier.revoked":
+        # S08 (Ali, 2026-12-04): a lowered tier takes effect at once. Bumping token_version
+        # makes every access token issued under the old tier fail "ver"; refresh then mints
+        # a token with the lower tier. Grants keep sessions as they are.
+        conn.execute("UPDATE users SET token_version = token_version + 1 WHERE id = ?", (target_user_id,))
     return record_audit_event(
         conn,
         tenant_id=tenant_id,
