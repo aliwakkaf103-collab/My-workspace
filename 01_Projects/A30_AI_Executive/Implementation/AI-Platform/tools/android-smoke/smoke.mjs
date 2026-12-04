@@ -181,7 +181,18 @@ if (!haveCreds) {
     await typeInto("#auth-email", EMAIL);
     await typeInto("#auth-password", PASSWORD);
     await ev(() => { const b = [...document.querySelectorAll("button")].find((x) => /^(sign in|دخول)$/i.test(x.innerText.trim())); b && b.click(); });
-    await waitFor(() => !!document.querySelector("[data-testid=user-menu]"), null, 120000);
+    // Cold-start timing: when the waking hint appears and when the app is usable (API idle >15 min means a cold host).
+    const tLogin = Date.now();
+    let hintAt = null, hintText = null, readyAt = null;
+    while (Date.now() - tLogin < 120000) {
+      const st = await ev(() => ({ hint: (document.querySelector("[data-testid=waking-hint]") || {}).innerText || null, ready: !!document.querySelector("[data-testid=user-menu]") }));
+      if (st.hint && hintAt == null) { hintAt = Date.now() - tLogin; hintText = st.hint; }
+      if (st.ready) { readyAt = Date.now() - tLogin; break; }
+      await sleep(500);
+    }
+    console.log("coldstart", JSON.stringify({ hintAtMs: hintAt, hintText, readyAtMs: readyAt }));
+    fs.writeFileSync(`${OUT}/coldstart.json`, JSON.stringify({ hintAtMs: hintAt, hintText, readyAtMs: readyAt }));
+    if (readyAt == null) throw new Error("login did not finish in 120 s");
     loggedIn = true;
     await sleep(2500);
     shot("logged-in");
