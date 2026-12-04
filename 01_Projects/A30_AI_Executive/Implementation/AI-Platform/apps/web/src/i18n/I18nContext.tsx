@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { Lang, TRANSLATIONS, TranslationKey } from "./translations";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { Lang, TranslationKey } from "./translations";
+import { getDictionary, loadDictionary } from "./dictionaries";
 import { apiFetch, hasSessionHint } from "../api/client";
 
 // W29/P14: language/theme (+ persona tone, read by the settings screen) persist
@@ -50,6 +51,35 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const dir: "rtl" | "ltr" = lang === "ar" ? "rtl" : "ltr";
 
+  // Only the active language is downloaded. `lang` always names a language
+  // whose dictionary is already loaded, so t() never reads a missing table:
+  // a switch loads the new dictionary first, then flips lang and dir together.
+  const [ready, setReady] = useState(() => getDictionary(lang) !== undefined);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (ready) return;
+    let cancelled = false;
+    loadDictionary(lang).then(() => {
+      if (!cancelled) setReady(true);
+    }, () => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const requestLang = (next: Lang) => {
+    void loadDictionary(next).then(() => {
+      if (mounted.current) setLangState(next);
+    }, () => undefined);
+  };
+
+  const requestLangRef = useRef<(next: Lang) => void>(() => undefined);
   // Pull server-persisted prefs on mount and right after login (a30:auth).
   useEffect(() => {
     let cancelled = false;
@@ -60,7 +90,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       if (!force && !hasSessionHint()) return;
       const prefs = await fetchServerPrefs();
       if (cancelled || !prefs) return;
-      if (prefs.pref_lang === "ar" || prefs.pref_lang === "en") setLangState(prefs.pref_lang);
+      if (prefs.pref_lang === "ar" || prefs.pref_lang === "en") requestLangRef.current(prefs.pref_lang);
       if (prefs.pref_theme === "day" || prefs.pref_theme === "night") {
         window.localStorage.setItem("ai_pref_theme", prefs.pref_theme);
         setThemeState(prefs.pref_theme);
@@ -94,7 +124,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     dir,
     theme,
     setLang: (next: Lang) => {
-      setLangState(next);
+      requestLang(next);
       pushServerPref("pref_lang", next);
     },
     setTheme: (next: Theme) => {
@@ -102,9 +132,12 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       setThemeState(next);
       pushServerPref("pref_theme", next);
     },
-    t: (key: TranslationKey) => TRANSLATIONS[lang][key],
+    t: (key: TranslationKey) => getDictionary(lang)?.[key] ?? key,
   };
 
+  requestLangRef.current = requestLang;
+  // Blank for the few ms until the first dictionary arrives (main.tsx starts that request before React renders).
+  if (!ready) return null;
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
