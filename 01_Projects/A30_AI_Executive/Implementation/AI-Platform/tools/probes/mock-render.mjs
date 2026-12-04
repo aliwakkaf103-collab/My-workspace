@@ -16,7 +16,7 @@ const LONG_TOKEN = "very-long-unbroken-identifier-" + "x".repeat(60) + "@example
 function row(i, lang) {
   const text = i % 3 === 0 ? LONG_TOKEN : (lang === "ar" ? LONG_AR : LONG_EN);
   return { id: `00000000-0000-4000-8000-${String(1000 + i).padStart(12, "0")}`, name: text, title: text, subject: text, content: text + " " + text, summary: text, description: text, filename: `${text.slice(0, 40)}.pdf`,
-    status: ["active", "pending", "done", "failed"][i % 4], kind: "note", type: "task", role: "member", key: `PRJ${i}`, email: LONG_TOKEN, action: "auth.login", actor: LONG_TOKEN, detail: text, message: text, tags: ["tag-" + i, "وسم-طويل-جدا"],
+    status: ["active", "pending", "done", "failed"][i % 4], kind: "note", type: "task", role: "member", key: `PRJ${i}`, email: LONG_TOKEN, action: "auth.login", action_type: ["soc.isolate_host", "task.execute", "deploy.promote"][i % 3], risk_level: ["high", "medium", "low"][i % 3], actor: LONG_TOKEN, detail: text, message: text, tags: ["tag-" + i, "وسم-طويل-جدا"],
     created_at: "2026-12-03T09:00:00Z", updated_at: "2026-12-04T09:00:00Z", is_pinned: i === 1, unread: i % 2 === 0, tool: "calendar.read", risk: "low", cost_usd: 0.123, amount: 1.5, result: text };
 }
 const browser = await launch();
@@ -32,6 +32,7 @@ for (const lang of ["ar", "en"]) for (const width of (process.env.WIDTHS || "390
     if (p.startsWith("/users/me/preferences")) return route.fulfill(env({ pref_lang: lang, pref_theme: null, persona_tone: null }));
     if (p === "/auth/refresh") return route.fulfill(env({ access_token: "mock" }));
     if (route.request().method() !== "GET") return route.fulfill(env({ ok: true }));
+    if (p === "/onboarding") { const steps = [{ key: "chat", done: MODE === "full" }, { key: "memory", done: MODE === "full" }, { key: "document", done: false }, { key: "task", done: false }]; const d = steps.filter((x) => x.done).length; return route.fulfill(env({ steps, done: d, total: steps.length, complete: d === steps.length })); }
     if (MODE === "full") { const items = Array.from({ length: 12 }, (_, i) => row(i, lang)); return route.fulfill(env({ items, total: 12, daily: [], monthly: [], steps: [], findings: [], definitions: [], status: "ready", db: "ok", degraded: [] })); }
     return route.fulfill(env({ items: [], total: 0, daily: [], monthly: [], steps: [], findings: [], definitions: [], status: "ready", db: "ok", degraded: [] }));
   });
