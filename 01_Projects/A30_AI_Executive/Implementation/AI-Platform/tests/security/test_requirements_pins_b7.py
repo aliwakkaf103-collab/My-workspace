@@ -72,3 +72,16 @@ def test_dockerfiles_install_under_constraints():
         assert "requirements-constraints.txt /app/" in text, f"Dockerfile.{name} does not COPY the constraints file"
         install = next(l for l in text.splitlines() if "pip install" in l and "requirements.txt" in l)
         assert "-c /app/requirements-constraints.txt" in install, f"Dockerfile.{name} installs without the constraints file"
+
+
+def test_ci_installs_run_under_constraints():
+    """Every live workflow that pip-installs requirements.txt must add -c
+    requirements-constraints.txt, or CI tests a different tree than the images run."""
+    repo = next(p for p in ROOT.parents if (p / ".github" / "workflows").is_dir())
+    checked = 0
+    for wf in sorted((repo / ".github" / "workflows").glob("*.yml")):
+        for line in wf.read_text(encoding="utf-8").splitlines():
+            if "pip install" in line and "-r requirements.txt" in line:
+                checked += 1
+                assert "-c requirements-constraints.txt" in line, f"{wf.name} installs without constraints: {line.strip()}"
+    assert checked, "no live workflow pip-install found; this guard went blind"
