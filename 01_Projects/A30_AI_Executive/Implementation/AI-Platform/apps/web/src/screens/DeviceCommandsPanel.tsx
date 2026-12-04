@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ApiClientError, apiFetch, friendlyError } from "../api/client";
 import { guardedSubmit } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, StateBanner } from "../components/ui";
+import { SoonTag } from "../components/Soon";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
@@ -65,10 +66,12 @@ export function DeviceCommandList({
   commands,
   lang,
   onDecide,
+  soon = false,
 }: {
   commands: Row[];
   lang: "ar" | "en";
   onDecide: (id: string, decision: "approved" | "rejected") => void;
+  soon?: boolean;
 }) {
   const { t } = useI18n();
   if (commands.length === 0) return <p className="muted-text">{t("deviceCommandEmpty")}</p>;
@@ -96,8 +99,8 @@ export function DeviceCommandList({
               <td data-label={t("deviceCommandColActions")}>
                 {c.status === "pending_approval" && (
                   <span style={{ display: "inline-flex", gap: 6 }}>
-                    <Button className="btn btn-primary btn-mini" aria-label={`${t("approve")}: ${String(c.kind)}`} onClick={() => onDecide(String(c.id), "approved")}>{t("approve")}</Button>
-                    <Button variant="secondary" className="btn btn-secondary btn-mini" aria-label={`${t("reject")}: ${String(c.kind)}`} onClick={() => onDecide(String(c.id), "rejected")}>{t("reject")}</Button>
+                    <Button className="btn btn-primary btn-mini" disabled={soon} aria-label={`${t("approve")}: ${String(c.kind)}`} onClick={() => onDecide(String(c.id), "approved")}>{t("approve")}</Button>
+                    <Button variant="secondary" className="btn btn-secondary btn-mini" disabled={soon} aria-label={`${t("reject")}: ${String(c.kind)}`} onClick={() => onDecide(String(c.id), "rejected")}>{t("reject")}</Button>
                   </span>
                 )}
               </td>
@@ -114,7 +117,7 @@ export function deviceSetKey(rows: Row[]): string {
   return rows.map((d) => `${String(d.id)}:${String(d.status)}`).join("|");
 }
 
-export function DeviceCommandsPanel({ refreshKey }: { refreshKey?: string } = {}) {
+export function DeviceCommandsPanel({ refreshKey, soon = false }: { refreshKey?: string; soon?: boolean } = {}) {
   const { t, lang } = useI18n();
   const [devices, setDevices] = useState<Row[]>([]);
   const [allowlist, setAllowlist] = useState<AllowlistItem[]>([]);
@@ -195,7 +198,7 @@ export function DeviceCommandsPanel({ refreshKey }: { refreshKey?: string } = {}
   return (
     <Card
       title={t("deviceCommandsTitle")}
-      actions={<button type="button" className="link-btn" onClick={() => void refreshAll()}>{t("refresh")}</button>}
+      actions={<span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>{soon && <SoonTag />}<button type="button" className="link-btn" disabled={soon} onClick={() => void refreshAll()}>{t("refresh")}</button></span>}
     >
       {error && <StateBanner tone="error" message={error} />}
       {notice && <StateBanner tone="info" message={notice} />}
@@ -218,20 +221,20 @@ export function DeviceCommandsPanel({ refreshKey }: { refreshKey?: string } = {}
             })}
             style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
           >
-            <select className="input" style={{ flex: "1 1 160px" }} aria-label={t("deviceCommandDevice")} value={deviceId} onChange={(e) => setDeviceId(e.target.value)}>
+            <select className="input" disabled={soon} style={{ flex: "1 1 160px" }} aria-label={t("deviceCommandDevice")} value={deviceId} onChange={(e) => setDeviceId(e.target.value)}>
               {devices.map((d) => (
                 <option key={String(d.id)} value={String(d.id)}>{String(d.device_name)}</option>
               ))}
             </select>
-            <select className="input" style={{ flex: "1 1 180px" }} aria-label={t("deviceCommandLabel")} value={kind} onChange={(e) => setKind(e.target.value)} dir="ltr">
+            <select className="input" disabled={soon} style={{ flex: "1 1 180px" }} aria-label={t("deviceCommandLabel")} value={kind} onChange={(e) => setKind(e.target.value)} dir="ltr">
               {allowlist.map((a) => (
                 <option key={a.kind} value={a.kind}>{a.kind}</option>
               ))}
             </select>
-            <Button type="submit" disabled={!deviceId || !kind}>{t("deviceCommandQueue")}</Button>
+            <Button type="submit" disabled={soon || !deviceId || !kind}>{t("deviceCommandQueue")}</Button>
             {selected?.requires_approval && <span style={{ alignSelf: "center", display: "inline-flex" }}><Badge tone="warning">{t("deviceCommandNeedsApproval")}</Badge></span>}
           </form>
-          <DeviceCommandList commands={commands} lang={lang} onDecide={(id, decision) => setPendingDecision({ id, decision })} />
+          <DeviceCommandList commands={commands} lang={lang} soon={soon} onDecide={(id, decision) => setPendingDecision({ id, decision })} />
         </>
       )}
       <ConfirmDialog

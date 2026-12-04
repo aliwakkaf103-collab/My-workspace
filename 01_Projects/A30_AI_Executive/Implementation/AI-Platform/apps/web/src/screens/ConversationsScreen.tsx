@@ -14,6 +14,7 @@ import { IconCaret, IconChat, IconClose } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
 import { VoiceRecorderButton } from "../voice/VoiceRecorderButton";
 import { TtsPlayButton } from "../voice/TtsPlayButton";
+import { FEATURE_SOON } from "../featureAvailability";
 import { localizeDigits, relativeTime } from "./CoreScreens";
 import type { TranslationKey } from "../i18n/translations";
 import { readDraft, writeDraft, removeDraft, attachDraftFlush, DRAFT_AUTOSAVE_MS } from "../drafts";
@@ -1448,7 +1449,7 @@ export function ConversationsScreen({
                         </button>
                       )}
                       <MessageAttachments attachments={atts} />
-                      {!mine && <TtsPlayButton text={String(m.content)} autoplay={voiceAutoplayId === String(m.id)} />}
+                      {!mine && <TtsPlayButton text={String(m.content)} autoplay={voiceAutoplayId === String(m.id)} soon={FEATURE_SOON.ttsListen} />}
                       {sources.length > 0 && <MessageSources sources={sources} />}
                       <button
                         type="button"

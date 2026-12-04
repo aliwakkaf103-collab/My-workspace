@@ -14,6 +14,7 @@ import { SkillFoundryPanel } from "./SkillFoundryPanel";
 import { MemoryBulkDecideBar } from "./MemoryBulkDecideBar";
 import { isPinned, setExpiry, setPinned, tomorrowInput } from "./memoryPinExpiry";
 import { HealthPanel } from "../admin/HealthPanel";
+import { FEATURE_SOON } from "../featureAvailability";
 import { SkillRunHistory } from "./SkillRunHistory";
 import { UsageChart, DailyPoint, MonthlyPoint } from "../components/UsageChart";
 
@@ -907,7 +908,7 @@ export function AuditAndAdminScreens({
             </div>
           ))}
         </Card>
-        <DeviceCommandsPanel refreshKey={deviceSetKey(devices)} />
+        <DeviceCommandsPanel refreshKey={deviceSetKey(devices)} soon={FEATURE_SOON.deviceCommands} />
         <Card title={t("inviteCodesTitle")}>
           {inviteForbidden && <p className="muted-text" role="status">{t("inviteOwnerOnly")}</p>}
           {inviteError && <StateBanner tone="error" message={inviteError} />}
@@ -989,7 +990,7 @@ export function AuditAndAdminScreens({
               )}
             </div>
           ))}
-          <SkillFoundryPanel />
+          <SkillFoundryPanel soon={FEATURE_SOON.skillRun} />
           <SkillVersionsPanel skills={skills} onReload={onReload} />
         </Card>
       </div>
