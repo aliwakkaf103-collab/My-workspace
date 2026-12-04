@@ -35,6 +35,8 @@ covers both the route and the monitor. In the Render dashboard, Environment, add
 |---|---|---|
 | `A30_BACKUP_REPORT_TOKEN` | a new random string, 32+ characters | shared secret for the report route. Mark it secret |
 | `A30_BACKUP_REPORT_TENANT_ID` | the owner's tenant id (a UUID, not secret, do not commit) | the reports and alerts live in this tenant only |
+
+How to read your tenant id: sign in to the web app with browser DevTools open, Network tab, find the `session` request (POST /api/v1/auth/session) and copy the `tenant_id` field of its response. It is a UUID and not a secret, but keep it out of the repo.
 | `A30_MONITORS_ENABLED` | `true` (only when you want the "no report / failed / stale" alert) | the monitor is off by default. Reports are stored without it |
 
 Save, let Render redeploy. Check: `POST /api/v1/ops/backup-report` with no header now answers **401** (it answered **404**
