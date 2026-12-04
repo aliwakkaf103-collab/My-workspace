@@ -5396,6 +5396,29 @@ paths:
           content:
             application/json:
               schema: {}
+  /api/v1/ops/backup-report:
+    post:
+      tags:
+      - Operations
+      summary: Report a backup result (token, off by default)
+      operationId: m8_post_backup_report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema: {}
+        '404':
+          description: Reporting not configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/notifications/read-all:
     post:
       tags:
