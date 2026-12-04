@@ -224,7 +224,9 @@ function DashboardApp() {
         if (err instanceof ApiClientError && err.status === 401) clearSessionHint();
         // Network failure with a saved session (offline, free-tier cold start):
         // offer a retry instead of dropping a signed-in user on the login form.
-        if (((err instanceof ApiClientError && err.code === "NETWORK_ERROR") || isAbortError(err)) && hasSessionHint()) setBootFailed(true);
+        // A 5xx on /me (free-tier API waking up, 502/503 from the host) is the same situation: the session is
+        // probably fine, so offer Retry instead of silently showing the login form.
+        if (((err instanceof ApiClientError && (err.code === "NETWORK_ERROR" || err.status >= 500)) || isAbortError(err)) && hasSessionHint()) setBootFailed(true);
         setAuthenticated(false);
       } finally {
         setCheckingSession(false);
