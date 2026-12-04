@@ -7,7 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -154,6 +154,18 @@ class TestQuietHoursApi(unittest.TestCase):
         self.client.put(URL, json=always, headers=self.b)
         with db_session(tenant_id=tenant_id) as conn:
             self.assertTrue(quiet_now(conn, tenant_id=tenant_id, user_id=user_id, now_utc=utc(12)))
+        # The rest runs on the real clock. [00:00, 23:59) excludes 23:59 UTC, which made this test
+        # fail for one minute every day, so use a window centred on the current time instead
+        # (4 hours wide, wraps past midnight when needed, never start == end).
+        _now = datetime.now(timezone.utc)
+        always = {
+            "enabled": True,
+            "start": (_now - timedelta(hours=2)).strftime("%H:%M"),
+            "end": (_now + timedelta(hours=2)).strftime("%H:%M"),
+            "tz": "UTC",
+        }
+        self.client.put(URL, json=always, headers=self.b)
+        with db_session(tenant_id=tenant_id) as conn:
             _insert_task_notification(conn, tenant_id=tenant_id, user_id=user_id, title="done", body="b", task_id=str(uuid4()), now=utc_now())
             self.assertTrue(_notify_once_daily(conn, user_id=user_id, tenant_id=tenant_id, title="g", body="b", kind="expiring"))
         items = self.client.get("/api/v1/notifications", headers=self.b).json()["data"]["items"]
