@@ -8,6 +8,7 @@ import { initializePostHog } from "./analytics";
 import { registerServiceWorker } from "./pwa/registerServiceWorker";
 import { installGlobalErrorReporting } from "./errorReporting";
 import { loadDictionary, savedLang } from "./i18n/dictionaries";
+import { installFlexGapFallback } from "./compat/flexGap";
 
 function captureResetTokenBeforeAnalytics(): void {
   const fragment = window.location.hash;
@@ -35,6 +36,10 @@ function captureGoogleHandoffBeforeAnalytics(): void {
 
 // Start the active-language dictionary download before React renders.
 void loadDictionary(savedLang()).catch(() => undefined);
+// Chrome 83 (the floor Android WebView) ignores flex `gap`; install the
+// margin-based fallback before first paint so layout spacing survives there.
+// No-op on modern browsers (feature-detected).
+installFlexGapFallback();
 captureResetTokenBeforeAnalytics();
 captureGoogleHandoffBeforeAnalytics();
 registerServiceWorker();
