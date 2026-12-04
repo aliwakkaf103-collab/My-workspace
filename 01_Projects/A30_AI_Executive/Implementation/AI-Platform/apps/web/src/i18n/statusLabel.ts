@@ -30,6 +30,23 @@ const STATUS_KEYS: Record<string, TranslationKey> = {
   executed: "statusExecuted",
   archived: "statusArchived",
   draft: "statusDraft",
+  // b7: remaining statuses the API can return (CHECK constraints in migrations).
+  done: "cmdStatusDone",
+  delivered: "cmdStatusDelivered",
+  denied: "outcomeDenied",
+  blocked: "sfPlanBlocked",
+  pending_approval: "statusAwaitingApproval",
+  detected: "socStatusDetected",
+  triaged: "socStatusTriaged",
+  investigating: "socStatusInvestigating",
+  contained: "socStatusContained",
+  resolved: "socStatusResolved",
+  closed: "socStatusClosed",
+  deleted: "statusDeleted",
+  invited: "statusInvited",
+  offline: "statusOffline",
+  suspended: "statusSuspended",
+  deprecated: "statusDeprecated",
 };
 
 export function statusLabel(t: (key: TranslationKey) => string, raw: unknown): string {
