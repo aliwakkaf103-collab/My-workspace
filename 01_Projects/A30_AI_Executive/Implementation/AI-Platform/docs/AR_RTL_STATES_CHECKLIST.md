@@ -28,3 +28,9 @@ Populated rows, long Arabic names wrapping inside table cards, Chrome 83 flex-ga
 2. At 480 px and below `.topbar-brand` no longer shrinks, so "A30" stays whole and the project pill is the flexible part.
 Mock artifacts not confirmed on real data: a literal "undefined" badge on Memory rows (the mock lacks the field the badge reads; worth checking that real rows always carry it), and a reversed ".pdf" tail on Arabic file names in Documents (standard bidi behaviour, not changed).
 Harness: `mock-render.mjs full` also reports elements that escape the viewport.
+
+## Dark theme and dialogs (mocked API)
+- Dark theme (`THEME=night mock-render.mjs full`, 390 px, 18 screens AR+EN): 0 text elements under WCAG AA by script (4.5, or 3 for large text), same as day theme. Skipped by design: disabled controls and elements on gradient backgrounds (night primary buttons use a gold gradient with dark text, which the script cannot measure). Eyeballed AR Dashboard, Approvals, SOC and EN Notifications in night: readable, no clipped text.
+- Dialogs (`mock-dialogs.mjs`, 390 px, AR+EN): drawer, command palette and shortcuts overlay all have role=dialog and aria-modal=true, take focus inside, keep 25 Tab presses inside, close on Escape. The drawer returns focus to the Menu button and opens from the right edge in AR (x=118, w=272 of 390), left edge in EN. The user menu is role=menu, closes on Escape and returns focus to its trigger. 38 of 38 checks pass.
+- Not covered: confirm dialogs that need data rows (bulk approve, document delete), focus return for palette and shortcuts (not asserted), screen-reader announcements.
+- Many "undefined" labels in the full-mode screenshots (Approvals rows, onboarding "done of 12") come from the mock not knowing the real field names; not treated as app bugs.
