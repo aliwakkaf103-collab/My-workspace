@@ -376,14 +376,21 @@ if (!haveCreds) {
           const geo = await ev(() => { const m = document.querySelector(".mem-more-menu"); if (!m) return null; const r = m.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), w: innerWidth, h: innerHeight, up: m.classList.contains("up") }; });
           shot("ar-memory-menu");
           await ev(() => document.documentElement.setAttribute("data-theme", "night"));
-          await sleep(500);
-          const night = await ev(() => { const m = document.querySelector(".mem-more-menu"); if (!m) return null; const c = getComputedStyle(m).backgroundColor.match(/\d+/g).map(Number); return { bg: c.slice(0, 3), lum: (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 }; });
+          await sleep(1800);
+          const night = await ev(() => {
+            const m = document.querySelector(".mem-more-menu"); if (!m) return null;
+            const lumOf = (css) => { const c = css.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+            const bgC = getComputedStyle(m).backgroundColor.match(/\d+/g).map(Number);
+            const items = [...m.querySelectorAll('[role="menuitem"]:not(.danger)')].map((b) => { const L1 = lumOf(getComputedStyle(b).color), L2 = lumOf(getComputedStyle(m).backgroundColor); const hi = Math.max(L1, L2), lo = Math.min(L1, L2); return { text: (b.innerText || "").trim(), color: getComputedStyle(b).color, contrast: Math.round(((hi + 0.05) / (lo + 0.05)) * 10) / 10 }; });
+            return { bg: bgC.slice(0, 3), lum: (0.2126 * bgC[0] + 0.7152 * bgC[1] + 0.0722 * bgC[2]) / 255, items };
+          });
           shot("ar-memory-menu-night");
           await ev(() => document.documentElement.setAttribute("data-theme", "day"));
           console.log("memory-menu-ar", JSON.stringify({ geo, night }));
           if (geo && (geo.left < 0 || geo.right > geo.w + 1)) throw new Error("memory menu leaves the screen horizontally in Arabic: " + JSON.stringify(geo));
           if (geo && geo.bottom > geo.h - 60) throw new Error("memory menu runs into the bottom nav: " + JSON.stringify(geo));
           if (night && night.lum > 0.4) throw new Error("memory menu is not dark in night theme: bg " + night.bg.join(","));
+          if (night && night.items.some((i) => i.contrast < 3)) throw new Error("memory menu text is unreadable in night theme: " + JSON.stringify(night.items));
         } else console.log("memory-menu-ar: no memory rows to open a menu on, not asserted");
       }
       await ev(() => localStorage.setItem("ai_pref_lang", "en"));
