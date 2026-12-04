@@ -217,6 +217,26 @@ if (!haveCreds) {
       });
       console.log("layout", JSON.stringify(m));
       shot("conversation-layout");
+      // Geometry dump for debugging: always written, so a failing run carries the numbers.
+      try {
+        const dump = await ev(() => {
+          const sel = [".app-shell", ".workspace-body", "main", ".main-content", ".conv-view", ".conv-header", ".conv-toolbar", ".conv-messages", ".conv-thread", ".msg", ".conv-composer", "form", "textarea", ".w8-fab", ".bottom-tabs", ".page-header", "header"];
+          const nodes = [];
+          for (const q of sel) {
+            const el = document.querySelector(q);
+            if (!el) { nodes.push({ q, found: false }); continue; }
+            const r = el.getBoundingClientRect(); const c = getComputedStyle(el);
+            nodes.push({ q, cls: String(el.className).slice(0, 80), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), bottom: Math.round(r.bottom), display: c.display, position: c.position, height: c.height, minHeight: c.minHeight, maxHeight: c.maxHeight, overflowY: c.overflowY, flexDirection: c.flexDirection, order: c.order, flex: c.flex, transform: c.transform, scrollTop: el.scrollTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight });
+          }
+          const chain = [];
+          let e = document.querySelector("textarea");
+          while (e && chain.length < 14) { const c = getComputedStyle(e); const r = e.getBoundingClientRect(); chain.push({ tag: e.tagName.toLowerCase(), cls: String(e.className).slice(0, 60), y: Math.round(r.top), h: Math.round(r.height), display: c.display, position: c.position, flexDirection: c.flexDirection, height: c.height, overflowY: c.overflowY, order: c.order }); e = e.parentElement; }
+          const mq = (q) => matchMedia(q).matches;
+          return { innerHeight, innerWidth, vvHeight: window.visualViewport && Math.round(window.visualViewport.height), vvOffsetTop: window.visualViewport && Math.round(window.visualViewport.offsetTop), dpr: devicePixelRatio, maxTouchPoints: navigator.maxTouchPoints, pointerFine: mq("(pointer: fine)"), hoverNone: mq("(hover: none)"), maxWidth768: mq("(max-width: 768px)"), maxHeight520: mq("(max-height: 520px)"), dir: document.documentElement.dir, lang: document.documentElement.lang, appShellClass: (document.querySelector(".app-shell") || {}).className, bodyScroll: document.scrollingElement && document.scrollingElement.scrollTop, ua: navigator.userAgent, nodes, composerAncestors: chain };
+        });
+        fs.writeFileSync(`${OUT}/conversation-geometry.json`, JSON.stringify(dump, null, 2));
+        console.log("geometry", JSON.stringify({ innerHeight: dump.innerHeight, vv: dump.vvHeight, touch: dump.maxTouchPoints, pointerFine: dump.pointerFine, hoverNone: dump.hoverNone, shell: dump.appShellClass }));
+      } catch (e) { console.log("geometry dump failed", String(e.message || e).slice(0, 160)); }
       const bad = [];
       if (!m.composerBottom || m.composerBottom < 0.6 * m.vh) bad.push(`composer bottom ${m.composerBottom} is not below 60% of ${m.vh}`);
       if (m.bubbles < 1) bad.push("no message bubble visible in the viewport");
