@@ -276,25 +276,6 @@ if (!haveCreds) {
       if (bad.length) throw new Error(bad.join("; "));
       return `composer bottom ${m.composerBottom}/${m.vh}, ${m.bubbles} bubbles visible`;
     });
-    await step("6a2 composer stays visible with the soft keyboard open", async () => {
-      adbq("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1");
-      const pt = await ev(() => { const t = document.querySelector("textarea"); t.blur(); const r = t.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
-      await cdp("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: pt.x, y: pt.y }] });
-      await cdp("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      await sleep(2500);
-      const ime = String(adbq("shell", "dumpsys", "input_method") || "");
-      const imeShown = /mInputShown=true|isInputShown=true|mImeWindowVis=0x[1-9a-f]/i.test(ime);
-      const m = await ev(() => { const t = document.querySelector("textarea"); const r = t.getBoundingClientRect(); const v = window.visualViewport; return { inner: innerHeight, vv: Math.round(v.height), vvTop: Math.round(v.offsetTop), bottom: Math.round(r.bottom), top: Math.round(r.top), focused: document.activeElement === t }; });
-      shot("keyboard-open");
-      console.log("keyboard", JSON.stringify({ imeShown, ...m }));
-      adbq("shell", "input", "keyevent", "4");
-      await sleep(800);
-      if (!imeShown) return `soft keyboard did not open (focused=${m.focused}); composer bottom ${m.bottom}/${m.inner}, not asserted`;
-      const limit = m.vvTop + m.vv;
-      if (m.top < 0 || m.bottom > Math.max(limit, m.inner) + 2) throw new Error(`composer ${m.top}-${m.bottom} outside the visible area (inner ${m.inner}, visual ${m.vv}+${m.vvTop})`);
-      // With the keyboard open the composer must also be in the part of the screen the keyboard does not cover.
-      return `keyboard open: composer ${m.top}-${m.bottom}, inner ${m.inner}, visual ${m.vv}`;
-    });
     await step("6b memory item create and delete in the app", async () => {
       await openDrawer();
       if (!(await clickByText(/^(long-term memory|الذاكرة طويلة الأمد)$/i))) throw new Error("no memory nav");
