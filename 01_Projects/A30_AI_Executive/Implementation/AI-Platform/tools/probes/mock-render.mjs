@@ -10,6 +10,15 @@ const ME = { user: { id: "00000000-0000-4000-8000-000000000001", email: "mock@ex
   memberships: [{ tenant_id: "00000000-0000-4000-8000-000000000002", tenant_name: "Mock", role: "owner" }], tenant: { id: "00000000-0000-4000-8000-000000000002", name: "Mock" } };
 const env = (data, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(status >= 400 ? { error: { code: "INTERNAL", message: "x", details: {} } } : { data, meta: { request_id: "m", schema_version: "1.0" } }) });
 
+const LONG_AR = "اجتماع مراجعة الميزانية السنوية مع فريق العمليات في دمشق وحلب واللاذقية والتحضير لتقرير الربع الرابع بالتفصيل";
+const LONG_EN = "Quarterly budget review with the operations team across three regions and preparation of the fourth-quarter report in detail";
+const LONG_TOKEN = "very-long-unbroken-identifier-" + "x".repeat(60) + "@example-company-domain.test";
+function row(i, lang) {
+  const text = i % 3 === 0 ? LONG_TOKEN : (lang === "ar" ? LONG_AR : LONG_EN);
+  return { id: `00000000-0000-4000-8000-${String(1000 + i).padStart(12, "0")}`, name: text, title: text, subject: text, content: text + " " + text, summary: text, description: text, filename: `${text.slice(0, 40)}.pdf`,
+    status: ["active", "pending", "done", "failed"][i % 4], kind: "note", type: "task", role: "member", key: `PRJ${i}`, email: LONG_TOKEN, action: "auth.login", actor: LONG_TOKEN, detail: text, message: text, tags: ["tag-" + i, "وسم-طويل-جدا"],
+    created_at: "2026-12-03T09:00:00Z", updated_at: "2026-12-04T09:00:00Z", is_pinned: i === 1, unread: i % 2 === 0, tool: "calendar.read", risk: "low", cost_usd: 0.123, amount: 1.5, result: text };
+}
 const browser = await launch();
 for (const lang of ["ar", "en"]) for (const width of (process.env.WIDTHS || "390,1280").split(",").map(Number)) {
   const context = await browser.newContext({ viewport: { width, height: width < 600 ? 800 : 900 }, locale: lang === "ar" ? "ar" : "en-US" });
@@ -23,6 +32,7 @@ for (const lang of ["ar", "en"]) for (const width of (process.env.WIDTHS || "390
     if (p.startsWith("/users/me/preferences")) return route.fulfill(env({ pref_lang: lang, pref_theme: null, persona_tone: null }));
     if (p === "/auth/refresh") return route.fulfill(env({ access_token: "mock" }));
     if (route.request().method() !== "GET") return route.fulfill(env({ ok: true }));
+    if (MODE === "full") { const items = Array.from({ length: 12 }, (_, i) => row(i, lang)); return route.fulfill(env({ items, total: 12, daily: [], monthly: [], steps: [], findings: [], definitions: [], status: "ready", db: "ok", degraded: [] })); }
     return route.fulfill(env({ items: [], total: 0, daily: [], monthly: [], steps: [], findings: [], definitions: [], status: "ready", db: "ok", degraded: [] }));
   });
   const page = await context.newPage();
@@ -55,12 +65,17 @@ for (const lang of ["ar", "en"]) for (const width of (process.env.WIDTHS || "390
     await page.waitForTimeout(700);
     const r = await page.evaluate(() => {
       const de = document.documentElement; const txt = document.body.innerText;
-      const latin = (txt.match(/[A-Za-z][A-Za-z\-]{3,}/g) || []).filter((w) => !/^(A30|Mock|mock|example|test|Android|Gmail|Google|Chrome)$/i.test(w));
-      return { over: de.scrollWidth - de.clientWidth, dir: de.dir, lang: de.lang, latin: [...new Set(latin)].slice(0, 6) };
+      const latin = (txt.match(/[A-Za-z][A-Za-z\-]{3,}/g) || []).filter((w) => !/^(A30|Mock|mock|example|test|Android|Gmail|Google|Chrome)$/i.test(w) && !/very-long|example-company|^x+$/.test(w));
+      const vw = window.innerWidth; let out = 0; const ex = [];
+      for (const el of document.querySelectorAll("main *, [role=main] *")) {
+        const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility === "hidden") continue;
+        if (r.right > vw + 1 || r.left < -1) { let a = el.parentElement, scroll = false; while (a && a !== document.body) { const o = getComputedStyle(a).overflowX; if (o === "auto" || o === "scroll" || o === "hidden") { scroll = true; break; } a = a.parentElement; } if (!scroll) { out++; if (ex.length < 2) ex.push((el.className || el.tagName).toString().slice(0, 40)); } }
+      }
+      return { out, ex, over: de.scrollWidth - de.clientWidth, dir: de.dir, lang: de.lang, latin: [...new Set(latin)].slice(0, 6) };
     });
     const label = labels[i].replace(/\s+/g, " ").slice(0, 28);
-    const bad = r.over > 1 || (lang === "ar" && r.dir !== "rtl");
-    console.log(`${bad ? "BAD " : "ok  "} ${tag} [${label}] overflow=${r.over} dir=${r.dir} lang=${r.lang}${lang === "ar" && r.latin.length ? " latin=" + r.latin.join(",") : ""}`);
+    const bad = r.over > 1 || r.out > 0 || (lang === "ar" && r.dir !== "rtl");
+    console.log(`${bad ? "BAD " : "ok  "} ${tag} [${label}] overflow=${r.over} escaped=${r.out}${r.ex.length ? "(" + r.ex.join(",") + ")" : ""} dir=${r.dir} lang=${r.lang}${lang === "ar" && r.latin.length ? " latin=" + r.latin.join(",") : ""}`);
     if (bad) fail(`${tag} ${label}`);
     if (width === 390 || bad) await shot(page, `${tag}-${i}`);
   }
