@@ -204,6 +204,45 @@ if (!haveCreds) {
       await waitFor((n) => document.body.innerText.length > n + 60 + 40, before, 90000);
       shot("chat-reply");
     });
+    await step("6b memory item create and delete in the app", async () => {
+      await openDrawer();
+      if (!(await clickByText(/^(long-term memory|الذاكرة طويلة الأمد)$/i))) throw new Error("no memory nav");
+      await waitFor(() => !!document.querySelector('input[placeholder="Subject"],input[placeholder="الموضوع"]'), null, 40000);
+      const stamp = Date.now();
+      const subject = `qa-android-smoke-${stamp}`;
+      const content = `android smoke memory body ${stamp}`;
+      await typeInto('input[placeholder="Subject"],input[placeholder="الموضوع"]', subject);
+      await typeInto('input[placeholder="Content"],input[placeholder="المحتوى"],textarea[placeholder="Content"],textarea[placeholder="المحتوى"]', content);
+      await ev(() => { const b = [...document.querySelectorAll("button")].find((x) => /^(save|حفظ)$/i.test(x.innerText.trim()) && x.offsetParent !== null); b && b.click(); });
+      await waitFor((m) => document.body.innerText.includes(m), subject, 40000);
+      shot("memory-created");
+      const clicked = await ev((c) => { const b = [...document.querySelectorAll("button")].find((x) => /delete|حذف/i.test(x.getAttribute("aria-label") || x.innerText) && (x.getAttribute("aria-label") || "").includes(c.slice(0, 20))); if (b) { b.click(); return true; } return false; }, content);
+      if (!clicked) throw new Error("delete button for the smoke item not found");
+      await sleep(800);
+      await ev(() => { const b = [...document.querySelectorAll("button")].find((x) => /^(confirm|تأكيد)$/i.test(x.innerText.trim()) && x.offsetParent !== null); b && b.click(); });
+      await waitFor((m) => !document.body.innerText.includes(m), subject, 40000);
+      shot("memory-deleted");
+    });
+    await step("6c Arabic pass of the 5 screens", async () => {
+      await ev(() => localStorage.setItem("ai_pref_lang", "ar"));
+      await reload();
+      await waitFor(() => !!document.querySelector("[data-testid=user-menu]"), null, 90000);
+      const d = await ev(() => document.documentElement.dir);
+      if (d !== "rtl") throw new Error("dir=" + d + " after switching to Arabic");
+      const screens = [["dashboard", /^(dashboard|لوحة المعلومات)$/i], ["conversations", /^(conversations|المحادثات)$/i], ["tasks", /^(tasks & planner|tasks|المهام والتخطيط)$/i], ["memory", /^(long-term memory|الذاكرة طويلة الأمد)$/i], ["documents", /^(documents & search|المستندات والمعرفة)$/i]];
+      const missing = [];
+      for (const [n, re] of screens) {
+        await openDrawer();
+        if (!(await clickByText(re))) { missing.push(n); continue; }
+        await sleep(3500);
+        const over = await ev(() => document.scrollingElement.scrollWidth > innerWidth + 4);
+        shot("ar-screen-" + n);
+        if (over) missing.push(n + "(h-overflow)");
+      }
+      if (missing.length) throw new Error("AR problems: " + missing.join(",") + " | visible: " + (await visibleButtons()).join(" / "));
+      await ev(() => localStorage.setItem("ai_pref_lang", "en"));
+      await reload();
+    });
   }
 }
 
