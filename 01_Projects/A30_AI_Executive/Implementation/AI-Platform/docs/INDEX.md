@@ -17,6 +17,7 @@ For a new AI or person. Read in this order, then jump by need.
 | See the plan for waves 5 to 8 | `docs/ops_plan.md` (100 ops, S/W/P ids, specs) |
 | Owner handover guide (Arabic, plain words) | `docs/OWNER_GUIDE_AR.md` |
 | Saturday phone test (14 steps) and honest works/off list | `docs/release/V0_1_PHONE_TEST_AR.md`, `docs/release/V0_1_WORKS_AND_OFF_AR.md` |
+| FAQ for first users (Arabic) | `docs/FAQ_AR.md` |
 | Give a first non-technical user a start (Arabic, 10 minutes) | `docs/QUICKSTART_AR.md`, then `docs/USER_GUIDE_AR.md` |
 | Run, test, deploy, probe | `docs/RUNBOOK_QUICKSTART.md`, then `docs/OPERATOR_RUNBOOK.md` (Arabic, daily operation) |
 | Deploy to a fresh host | `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` (Docker/self-host path; the live site runs on Render free) |
