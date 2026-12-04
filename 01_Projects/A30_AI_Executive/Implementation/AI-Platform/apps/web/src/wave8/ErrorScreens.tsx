@@ -1,4 +1,5 @@
 import React from "react";
+import { reportError } from "../errorReporting";
 import { TRANSLATIONS, TranslationKey } from "../i18n/translations";
 
 type Lang = "ar" | "en";
@@ -54,8 +55,9 @@ export class AppErrorBoundary extends React.Component<{ children: React.ReactNod
   }
 
   componentDidCatch(error: unknown) {
-    // Name only: error messages can carry user data. The console is the only sink (no network, no PostHog).
+    // Name only: error messages can carry user data. Reported as name only through errorReporting (no message, no stack).
     console.error("A30 render error:", (error as { name?: string } | null)?.name || "Error");
+    reportError("render", { name: (error as { name?: string } | null)?.name });
   }
 
   render() {
