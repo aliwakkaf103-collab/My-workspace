@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { auditActionLabel, auditResourceLabel, toolNameLabel, toolDescLabel } from "../i18n/auditLabels";
 import { ATTACH_ACCEPT, precheckFile, resolveDocMime } from "../attachments/attachmentsApi";
 import { UploadCancelledError, uploadDocumentWithProgress } from "../attachments/uploadWithProgress";
@@ -35,6 +35,19 @@ export function MemoryItemMenu({ items }: { items: { key: string; label: string;
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const [up, setUp] = useState(false);
+
+  // Near the bottom of the screen (phone bottom nav ~80px) open the menu upward so no row is hidden.
+  useLayoutEffect(() => {
+    if (!open) { setUp(false); return; }
+    const menu = menuRef.current;
+    const trigger = triggerRef.current;
+    if (!menu || !trigger) return;
+    const m = menu.getBoundingClientRect();
+    const tr = trigger.getBoundingClientRect();
+    if (m.bottom > window.innerHeight - 84 && tr.top - m.height > 8) setUp(true);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -76,7 +89,7 @@ export function MemoryItemMenu({ items }: { items: { key: string; label: string;
         ⋯
       </button>
       {open && (
-        <div className="mem-more-menu" role="menu">
+        <div className={up ? "mem-more-menu up" : "mem-more-menu"} role="menu" ref={menuRef}>
           {items.map((it) => (
             <button key={it.key} type="button" role="menuitem" className={it.danger ? "danger" : undefined} aria-label={it.ariaLabel} onClick={() => { setOpen(false); it.onSelect(); }}>
               {it.label}

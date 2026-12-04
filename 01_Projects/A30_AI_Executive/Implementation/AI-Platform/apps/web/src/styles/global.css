@@ -2602,6 +2602,7 @@ body.auth-screen .pwa-install-banner {
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
 }
 [dir="rtl"] .mem-more-menu { left: 0; right: auto; }
+.mem-more-menu.up { top: auto; bottom: 100%; }
 .mem-more-menu [role="menuitem"] {
   min-height: 44px;
   padding: 8px 12px;
