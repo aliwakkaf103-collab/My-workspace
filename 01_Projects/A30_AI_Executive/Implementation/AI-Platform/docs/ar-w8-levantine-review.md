@@ -36,7 +36,7 @@ Patterns used: مش for ليس/غير, ما في for لا توجد, شو for م�
 | `w8OnbDocument` | ارفع مستندًا | ارفع مستند | Upload a document |
 | `w8OnbOpen` | فتح | افتح | Open |
 | `w8OnbComplete` | اكتملت الخطوات الأربع. | خلصت الخطوات الأربعة. | All four steps are done. |
-| `w8CiHelp` | الصف الأول عنوان يحتوي عمود الاسم، واختياريًا البريد والهاتف والملاحظات. حتى 200 صف و200 كيلوبايت. | الصف الأول عناوين فيها عمود الاسم، وإذا بدك الإيميل والهاتف والملاحظات. لحد 200 صف و200 كيلوبايت. | The first row is a header with a name column, and optionally email, phone and notes. Up to 200 rows, 200 KB. |
+| `w8CiHelp` | الصف الأول هو صف العناوين ويجب أن يتضمّن عمود الاسم، واختياريًا البريد والهاتف والملاحظات. حتى 200 صف و200 كيلوبايت. | الصف الأول عنوان يحتوي عمود الاسم، واختياريًا البريد والهاتف والملاحظات. حتى 200 صف و200 كيلوبايت. | الصف الأول عناوين فيها عمود الاسم، وإذا بدك الإيميل والهاتف والملاحظات. لحد 200 صف و200 كيلوبايت. | The first row is a header with a name column, and optionally email, phone and notes. Up to 200 rows, 200 KB. |
 | `w8CiPick` | اختر ملف CSV | اختار ملف CSV | Choose a CSV file |
 | `w8CiCheck` | فحص أولًا | افحص أول | Check first |
 | `w8CiResult` | {created} جديد، {skipped} موجود مسبقًا، {rejected} مرفوض | {created} جديد، {skipped} موجود من قبل، {rejected} مرفوض | {created} new, {skipped} already there, {rejected} rejected |
