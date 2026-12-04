@@ -1002,8 +1002,14 @@ export function ConversationsScreen({
       } else {
         // Park a retryable failed bubble in the thread. The bubble owns the
         // attachments from here (retry resends them), so the composer chips
-        // clear; the text draft stays. Dismissing the bubble discards them.
+        // clear. The text moves into the bubble too, so the composer clears as
+        // well (Send would otherwise post a duplicate next to Retry); dismissing
+        // the bubble puts the text back in an empty composer.
         setFailedSend({ text: body, attachments });
+        if (text) {
+          setContent("");
+          clearDraft(selectedId, "new");
+        }
         pendingAtts.forEach((p) => { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl); });
         setPendingAtts([]);
       }
@@ -1044,6 +1050,11 @@ export function ConversationsScreen({
       setError(friendlyError(err));
       return false;
     }
+  }
+
+  function dismissFailedSend() {
+    if (failedSend && !content.trim() && failedSend.attachments.length === 0) setContent(failedSend.text);
+    setFailedSend(null);
   }
 
   async function retryFailedSend() {
@@ -1332,9 +1343,9 @@ export function ConversationsScreen({
                   open={msgMenuFor === "local-failed"}
                   onOpenChange={(v) => setMsgMenuFor(v ? "local-failed" : null)}
                   onRetry={retryFailedSend}
-                  onDismiss={() => setFailedSend(null)}
+                  onDismiss={dismissFailedSend}
                 />
-                <FailedSendActions busy={sending} onRetry={retryFailedSend} onDismiss={() => setFailedSend(null)} />
+                <FailedSendActions busy={sending} onRetry={retryFailedSend} onDismiss={dismissFailedSend} />
               </div>
             )}
           </div>
