@@ -3868,7 +3868,13 @@ def create_memory_item(
     provenance = {"extracted_at": now, "actor_id": ctx.user_id, "policy_version": "v2.0"}
     emb = get_embedding_provider().embed_text(f"{body.subject}: {body.content}")
     conflict_id = None
+    project_id = body.project_id
     with db_session(tenant_id=ctx.tenant_id) as conn:
+        if project_id:
+            # Client-supplied id: it must be one of this tenant's projects, never another tenant's.
+            project_id = require_uuid(project_id, "project_id")
+            if not conn.execute("SELECT 1 FROM projects WHERE id = ? AND tenant_id = ?", (project_id, ctx.tenant_id)).fetchone():
+                raise ApiError(404, "NOT_FOUND", "Project not found")
         existing_active = conn.execute(
             """
             SELECT id, content FROM memory_items
@@ -3896,7 +3902,7 @@ def create_memory_item(
             (
                 item_id,
                 ctx.tenant_id,
-                body.project_id,
+                project_id,
                 ctx.user_id,
                 body.subject,
                 body.memory_type,
