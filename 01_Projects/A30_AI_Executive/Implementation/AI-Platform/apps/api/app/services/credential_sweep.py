@@ -51,3 +51,44 @@ def sweep_expired_credentials(*, dry_run: bool = True, margin_days: int = MARGIN
     report["deleted"] = totals
     report["total"] = sum(totals.values())
     return report
+
+
+# ---- In-API timer (free tier has no worker service) ----------------------------------
+# Opt-in: A30_CREDENTIAL_SWEEP_IN_API=1 starts one daemon thread in the API process.
+# It waits INITIAL_DELAY, then runs once per interval while the process is awake.
+# Default is a dry run (counts only). Real deletion needs A30_CREDENTIAL_SWEEP_APPLY=1.
+INITIAL_DELAY_SECONDS = float(os.getenv("A30_CREDENTIAL_SWEEP_INITIAL_DELAY_SECONDS", "120"))
+IN_API_INTERVAL_SECONDS = float(os.getenv("A30_CREDENTIAL_SWEEP_INTERVAL_SECONDS", "86400"))
+_thread_started = False
+
+
+def run_sweep_once_safely() -> dict[str, Any] | None:
+    from app.observability import log_event
+
+    apply = os.getenv("A30_CREDENTIAL_SWEEP_APPLY", "").strip() == "1"
+    try:
+        report = sweep_expired_credentials(dry_run=not apply)
+        log_event("api.credential_sweep", applied=apply, total=int(report["total"]), **{f"n_{k}": v for k, v in report["deleted"].items()})
+        return report
+    except Exception as exc:  # noqa: BLE001 - must never affect the API
+        log_event("api.credential_sweep_failed", error_type=type(exc).__name__)
+        return None
+
+
+def start_in_api_sweeper() -> bool:
+    """Start the timer thread once if enabled. Returns True when a thread was started."""
+    global _thread_started
+    if _thread_started or os.getenv("A30_CREDENTIAL_SWEEP_IN_API", "").strip() != "1":
+        return False
+    import threading
+    import time
+
+    def _loop() -> None:
+        time.sleep(max(0.0, INITIAL_DELAY_SECONDS))
+        while True:
+            run_sweep_once_safely()
+            time.sleep(max(300.0, IN_API_INTERVAL_SECONDS))
+
+    _thread_started = True
+    threading.Thread(target=_loop, name="credential-sweep", daemon=True).start()
+    return True
