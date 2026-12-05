@@ -12,21 +12,26 @@ Status (updated 2026-12-03 ~23:10): app v2.1.0 (3) installs and launches on a Fi
 4. Each command is run by the safe executor and answered with
    `POST device/commands/{id}/result` `{status: done|failed, result: {...}}`.
 
-## Executed kinds (exactly three)
+## Executed kinds (exactly seven)
 | kind | payload | notes |
 |---|---|---|
 | `device.open_app` | `{"package": "com.x.y"}` | launch intent for an installed package only. Android 10+ blocks background launches, so a tap-to-open notification is also posted. |
 | `device.notify` | `{"title"?: str<=80, "text": str<=300}` | needs notification permission |
 | `device.torch` | `{"on": true|false}` | needs a flash unit |
+| `device.vibrate` | `{"ms": int 1..2000}` | needs a vibrator |
+| `device.clipboard_set` | `{"text": str<=300}` | text is never echoed in the ack |
+| `device.open_url` | `{"url": "https://..."}` | https only, host required, no user:pass, no whitespace, <=2000 chars. javascript:, intent:, file:, content:, http: are refused on the server and again on the phone. Like open_app, a tap-to-open notification is also posted. |
+| `device.ring` | `{"seconds"?: int 1..20}` (default 20) | find my phone: alarm sound at max alarm volume, hard stop after `seconds`, then the alarm volume is restored. If the app process dies mid-ring the volume is not restored. |
 
 Anything else (messages.*, calls.*, payments.*, device.ping, unknown) is never executed. It is acked
 `failed` with `result.error = "refused:not_supported_on_device"` (the server only accepts done or failed).
 
 ## Server side
-Closed. `apps/api/app/device_command_policy.py` COMMAND_ALLOWLIST lists `device.open_app`, `device.notify` and
-`device.torch` (risk low), and `validate_command_payload` checks their payloads (package name, notify text/title
-limits, torch `on` boolean) before a command is queued in `device_pairing.py`. Covered by
-`tests/unit/test_device_command_policy_op13_14.py`. Not yet proven on the owner's device (needs his phone).
+Closed. `apps/api/app/device_command_policy.py` COMMAND_ALLOWLIST lists `device.open_app`, `device.notify`,
+`device.torch`, `device.vibrate`, `device.clipboard_set`, `device.open_url` and `device.ring` (risk low), and
+`validate_command_payload` checks their payloads (package name, notify text/title limits, torch `on` boolean,
+vibrate ms, clipboard text, https-only url, ring seconds) before a command is queued in `device_pairing.py`. Covered by
+`tests/unit/test_device_command_policy_op13_14.py`. The four newest kinds (vibrate, clipboard_set, open_url, ring) are unit-tested, not tested on device.
 
 ## Tests
 `cd apps/android && gradle testDebugUnitTest` (JDK 17, Android SDK 35).

@@ -129,6 +129,43 @@ class ApiCase(unittest.TestCase):
 class TestTimeoutsAndTransitions(ApiCase):
     """Op 13 on top of op 12: timeouts/expiry and status transitions."""
 
+    def test_widened_phone_actions_allowlisted_low_risk_and_not_gated(self):
+        kinds = {i["kind"]: i for i in self.req("GET", "/api/v1/device-commands/allowlist").json()["data"]["items"]}
+        for k in ("device.vibrate", "device.clipboard_set", "device.open_url", "device.ring"):
+            self.assertEqual(kinds[k]["risk"], "low", k)
+            self.assertFalse(kinds[k]["requires_approval"], k)
+
+    def test_vibrate_clipboard_url_ring_payloads_validated(self):
+        queued = lambda kind, payload: self._queue(kind, payload=payload).json()["data"]["status"]  # noqa: E731
+        self.assertEqual(queued("device.vibrate", {"ms": 2000}), "queued")
+        for bad in ({}, {"ms": 0}, {"ms": 2001}, {"ms": -5}, {"ms": "500"}, {"ms": True}, {"ms": 1.5}):
+            self.assertEqual(self._queue("device.vibrate", payload=bad).status_code, 422, bad)
+        self.assertEqual(queued("device.clipboard_set", {"text": "x" * 300}), "queued")
+        for bad in ({}, {"text": ""}, {"text": "   "}, {"text": "x" * 301}, {"text": 5}):
+            self.assertEqual(self._queue("device.clipboard_set", payload=bad).status_code, 422, bad)
+        self.assertEqual(queued("device.open_url", {"url": "https://example.com/path?q=1"}), "queued")
+        for bad in (
+            {}, {"url": ""}, {"url": "http://example.com"}, {"url": "javascript:alert(1)"}, {"url": "intent://x#Intent;end"},
+            {"url": "file:///sdcard/x"}, {"url": "content://x/y"}, {"url": "https://u:p@example.com"}, {"url": "https://"},
+            {"url": "example.com"}, {"url": "https://exa mple.com"}, {"url": "https://example.com:notaport"},
+            {"url": "https://" + "a" * 2000}, {"url": 5},
+        ):
+            self.assertEqual(self._queue("device.open_url", payload=bad).status_code, 422, bad)
+        self.assertEqual(queued("device.ring", {}), "queued")
+        self.assertEqual(queued("device.ring", {"seconds": 20}), "queued")
+        for bad in ({"seconds": 0}, {"seconds": 21}, {"seconds": "5"}, {"seconds": True}, {"seconds": 2.5}):
+            self.assertEqual(self._queue("device.ring", payload=bad).status_code, 422, bad)
+
+    def test_calls_messages_payments_still_gated_or_unknown(self):
+        self.assertEqual(self._queue("calls.place", payload={"number": "1"}).json()["data"]["status"], "pending_approval")
+        self.assertEqual(self._queue("messages.send", payload={"to": "x"}).json()["data"]["status"], "pending_approval")
+        self.assertEqual(self._queue("payments.initiate", payload={}).json()["data"]["status"], "pending_approval")
+        self.assertEqual(self._queue("device.dial", payload={}).status_code, 400)
+        from app.device_command_policy import COMMAND_ALLOWLIST, command_requires_approval
+        for k in COMMAND_ALLOWLIST:
+            if k.startswith(("messages.", "calls.", "payments.")):
+                self.assertTrue(command_requires_approval(k))
+
     def test_queue_sets_expiry_and_poll_delivers_then_result_completes(self) -> None:
         r = self._queue(timeout_seconds=300)
         self.assertEqual(r.status_code, 201, r.text)

@@ -30,6 +30,10 @@ class FakeActions(var appExists: Boolean = true, var notifOk: Boolean = true, va
     override fun openApp(packageName: String): Boolean { calls.add("open:$packageName"); return appExists }
     override fun showNotification(title: String, text: String): Boolean { calls.add("notify:$title|$text"); return notifOk }
     override fun setTorch(on: Boolean): Boolean { calls.add("torch:$on"); return flash }
+    override fun vibrate(ms: Int): Boolean { calls.add("vibrate:$ms"); return true }
+    override fun setClipboard(text: String): Boolean { calls.add("clip:${text.length}"); return true }
+    override fun openUrl(url: String): Boolean { calls.add("url:$url"); return true }
+    override fun ring(seconds: Int): Boolean { calls.add("ring:$seconds"); return true }
 }
 
 fun ok(body: String) = HttpResponse(200, body)
