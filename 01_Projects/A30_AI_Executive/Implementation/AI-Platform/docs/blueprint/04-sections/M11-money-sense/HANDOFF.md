@@ -26,7 +26,7 @@ Existing, `apps/api/app/cost_forecast.py`, permission `usage:read`:
 
 Related existing routes: `GET /api/v1/usage`, `GET /api/v1/usage/series`, `GET/PUT /api/v1/budgets` (`main.py`). Purpose labels come from `apps/api/app/usage_purpose.py` (`purpose:` prefix).
 
-New, to propose in the first patch as a docs change: an opportunity score shape, for example `{id, title, criteria: [{name, weight, score, note}], total, basis, status: "advisory"}`, with the criteria list taken from the governance document. Check the governance file named in the plan, `BUSINESS_AND_RESOURCE_GOVERNANCE.md`: a path search of this repo at origin/main b59ecd23 did not find it, so the builder must locate it or ask the lead before inventing criteria.
+New, to propose in the first patch as a docs change: an opportunity score shape, for example `{id, title, criteria: [{name, weight, score, note}], total, basis, status: "advisory"}`, with the criteria list taken from the governance document. Governance source: `01_Projects/A30_AI_Executive/BUSINESS_AND_RESOURCE_GOVERNANCE.md` (project root, outside the `AI-Platform` code root, so it is cited by path and not linked). Take the scoring criteria from its section 3 (discover and score opportunities, compare and recommend priorities) and the limits from section 5 (non-negotiable controls: no purchase or financial commitment without explicit approval, an agent cannot raise its own budget, unknown price or budget means pause and ask, revenue is not available funds until verified in an authorized source). Do not invent criteria that the document does not support; ask the lead.
 
 ## Data it owns
 
@@ -55,7 +55,7 @@ None new. Existing and relevant: none of the forecast code reads an env variable
 2. With under a week of data the response says low confidence, as `_confidence` does today.
 3. The forecast never writes to budgets; a test proves it.
 4. Opportunity scores are labelled advisory and cannot trigger any action.
-5. The criteria and weights are traceable to the governance document, cited by path.
+5. The criteria and weights are traceable to sections 3 and 5 of `01_Projects/A30_AI_Executive/BUSINESS_AND_RESOURCE_GOVERNANCE.md`, cited by section.
 6. `tests/unit/test_cost_forecast_m11.py` and new tests pass; a live probe of both usage routes is recorded, or marked untested.
 
 ## Tests first
@@ -66,7 +66,7 @@ Add failing tests before code: empty data, one day of data, a spike day, month b
 
 - Forecasts on tiny data look precise and are not, so the basis must stay visible.
 - Scoring must stay advisory under the approval rules.
-- Missing governance document path: criteria may be invented if nobody checks.
+- Criteria drifting from the governance document if it changes; re-read it at the start of the work.
 
 ## How to deliver patches back
 
