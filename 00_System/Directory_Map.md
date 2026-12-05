@@ -6,6 +6,7 @@ One map of the whole workspace. Update it in the same change that adds, renames 
 |---|---|---|
 | `AGENTS.md` | The one routing file for any AI or contributor | itself |
 | `README.md` | Front door for a human reader | itself |
+| `00_System/Start_Here_Prompt.md` | Ready-to-paste message (Arabic and English) that points any person or AI to AGENTS.md and the change log | |
 | `CHANGELOG.md` | Dated log of changes, newest first; add a line with every change | |
 | `SECURITY.md`, `CONTRIBUTING.md` | Security policy; how to propose a change (GitHub reads these two at the root) | |
 | `00_System/` | Workspace-wide facts and rules | `Identity.md`, `Preferences.md`, `Rules.md`, `Build_Lessons.md` |

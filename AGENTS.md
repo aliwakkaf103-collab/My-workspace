@@ -22,6 +22,7 @@ Always, in this order: `00_System/Rules.md`, `00_System/Directory_Map.md`, `00_S
 | Image to PDF | `01_Projects/Image_to_PDF/README.md` |
 | History, old handoffs, migration | `03_Archive/README.md`. Archived material is history, not current state. |
 | Security question or incident | `SECURITY.md` |
+| Sharing this workspace with someone | `00_System/Start_Here_Prompt.md` |
 
 ## 3. Where things live
 

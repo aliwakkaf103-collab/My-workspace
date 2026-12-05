@@ -4,7 +4,7 @@ The owner's central memory: his projects, knowledge and decisions in plain Markd
 
 **Visibility:** this repository was made public by owner decision on 2026-12-04.
 
-Change log: [CHANGELOG.md](CHANGELOG.md)
+Change log: [CHANGELOG.md](CHANGELOG.md). Sharing this repo with a person or an AI: paste [the start-here message](00_System/Start_Here_Prompt.md).
 
 Quick answers (for a new AI or reader)
 
