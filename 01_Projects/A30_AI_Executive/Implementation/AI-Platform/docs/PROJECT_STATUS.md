@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-05 (live build `aab4f7b0`). This file is for outside readers (people or AI tools) who need the whole picture. It holds no secrets and no personal contact details.
 
+Update 2026-12-05 (evening): the Render services are suspended (billing), so `aab4f7b0` is the last Render build, not a current one. A Railway mirror runs a build of main from `2efebbd0` (redeployed 16:43 +03, worker off, API only). Later main commits are not deployed anywhere.
+
 ## What it is
 
 A personal AI assistant platform with an Arabic-first (RTL) web app, an Android shell that wraps the web app, and a FastAPI backend. One owner uses it as a "digital executive": chat with an assistant, long-term memory, documents and search, tasks and planning, notifications. Free-tier hosting only. Skill execution, monitors and any unattended model work are switched off in production.

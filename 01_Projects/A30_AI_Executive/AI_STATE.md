@@ -3,6 +3,7 @@
 ## UPDATE 2026-12-05 ~03:30 (+03). This block supersedes everything below where they conflict.
 
 Deployed: main `aab4f7b0` on web and API (readyz ready). Rollback point `6100afc2`. Later commits on main (`17a215fe`, `df51dc02`) are docs, smoke scripts and tests only. Deploys are triggered through the Render API; push does not reliably deploy.
+Update 2026-12-05 (evening): the Render services are suspended (billing), so `aab4f7b0` is the last Render build, not a current one. A Railway mirror runs a build of main from `2efebbd0` (redeployed 16:43 +03, worker off, API only). Later main commits are not deployed anywhere.
 Local gate on the deployed tree: tsc ok, vitest 571, pytest all passing in two halves, web build ok, OpenAPI contract check clean.
 Live-proven on the emulator (Chrome 83 WebView, production, smoke run 47453532787, 21 of 21 steps): login AR and EN, five screens, drawer, palette, chat message, soft keyboard, thread overflow menu, simulated update dialog, usage guide, Help and Support (contact rows present), memory create and delete, Arabic pass, rotation, background and foreground, offline.
 Live-proven by API probe: `/support-contact` returns 401 anonymous and 200 for a signed-in session; `/metrics/prometheus` returns 401 anonymous.

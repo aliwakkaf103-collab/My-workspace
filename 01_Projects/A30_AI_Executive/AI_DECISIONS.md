@@ -1,6 +1,6 @@
 # A30 decision log — decision, why, what was rejected, dated
 
-Running log. Newest at the bottom. One entry per decision: what, why, what was rejected and why. Never edit history; reverse a decision by adding a new entry. The 27 user-confirmed product decisions (U-001..U-027) and the delegated ADRs are in the reference register below (merged from the former `DECISIONS.md`) — caution: those were recovered from a ChatGPT export and several were ChatGPT proposals the owner answered "yes" to; his chat messages remain the final authority where they differ.
+Running log. Newest at the bottom. One entry per decision: what, why, what was rejected and why. Never edit history; reverse a decision by adding a new entry. The 30 user-confirmed product decisions (U-001..U-030) and the delegated ADRs are in the reference register below (merged from the former `DECISIONS.md`) — caution: those were recovered from a ChatGPT export and several were ChatGPT proposals the owner answered "yes" to; his chat messages remain the final authority where they differ.
 
 ## Reference register: user-confirmed decisions and ADRs (merged from DECISIONS.md on 2026-12-02)
 

@@ -1,6 +1,6 @@
 # READ THIS FIRST (any AI working on A30)
 
-You are an AI about to work on the A30 AI Executive. Before any other file, read these three, in this order. They are written for you, not for humans. They are short on purpose.
+You are an AI about to work on the A30 AI Executive. Before any other file, read these four, in this order. They are written for you, not for humans. They are short on purpose.
 
 1. **AI_STATE.md** — what actually works and what is broken right now, with verification dates. Trust it over every other document in this repo, because it only contains verified facts.
 2. **AI_DECISIONS.md** — the running decision log: each decision, why, what was rejected, dated. Do not relitigate settled decisions; add new ones at the bottom.
@@ -9,10 +9,10 @@ You are an AI about to work on the A30 AI Executive. Before any other file, read
 
 Then, and only then, the human-oriented documentation set indexed in `README.md` (README.md index, ROADMAP.md, ARCHITECTURE.md, ...). Those are broader but partly written with ChatGPT assistance and may describe aspiration as fact. When this folder and the older docs disagree, this folder wins; when any document and the owner's own words disagree, his words win.
 
-Rules that apply to every AI here: never claim untested success; free tier only; no merge to `main` without the owner's explicit OK; do not modify or delete his existing material.
+Rules that apply to every AI here: never claim untested success; free tier only; only the lead merges to `main`, and only after a green full gate, under the owner's standing grant (builders and helpers never merge; credential and public-material changes on the owner's accounts still need his own OK); do not modify or delete his existing material.
 - Parallel builders must not collide on files. Notify the owner when a batch goes live.
 
-_Last verified: 2026-12-02_
+_Last verified: 2026-12-05_
 
 ## Review notes (2026-12-05)
 
