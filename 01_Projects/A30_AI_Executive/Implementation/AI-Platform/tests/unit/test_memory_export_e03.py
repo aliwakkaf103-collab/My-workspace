@@ -18,6 +18,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_FILE.name}"
 os.environ["APP_ENV"] = "development"
 os.environ["A30_LOCKDOWN"] = "false"
 
+from uuid import uuid4  # noqa: E402
 from app.db import get_connection, init_db  # noqa: E402
 from app.helpers import utc_now  # noqa: E402
 from app.services.memory_export import export_memory  # noqa: E402
@@ -45,19 +46,20 @@ class Base(unittest.TestCase):
 
 class TestExport(Base):
     def test_export_scopes_and_hides(self):
-        _insert(self.conn, self.tid, "x1", provenance='{"a": 1}')
-        _insert(self.conn, self.tid, "x2", sensitivity="restricted")
-        _insert(self.conn, self.tid, "x3", status="rejected")
+        x1 = str(uuid4())  # memory_items.id is uuid on PG
+        _insert(self.conn, self.tid, x1, provenance='{"a": 1}')
+        _insert(self.conn, self.tid, str(uuid4()), sensitivity="restricted")
+        _insert(self.conn, self.tid, str(uuid4()), status="rejected")
         out = export_memory(self.conn, tenant_id=self.tid)
-        ids = [i["id"] for i in out["items"]]
-        self.assertEqual(ids, ["x1"])
+        ids = [str(i["id"]) for i in out["items"]]
+        self.assertEqual(ids, [x1])
         self.assertEqual(out["withheld_sensitive"], 1)
         self.assertEqual(out["items"][0]["provenance"], {"a": 1})
         self.assertNotIn("embedding", out["items"][0])
 
     def test_include_sensitive_and_other_tenant_empty(self):
         out = export_memory(self.conn, tenant_id=self.tid, include_sensitive=True)
-        self.assertEqual(export_memory(self.conn, tenant_id="nobody")["count"], 0)
+        self.assertEqual(export_memory(self.conn, tenant_id=str(uuid4()))["count"], 0)
 
 
 if __name__ == "__main__":
