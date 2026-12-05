@@ -155,7 +155,7 @@ A future change must record the decision ID, prior state, new state, rationale, 
 ## 2026-11-29 — Project recovery baseline
 - **What:** Rebuilt the project in `My-workspace` from the migrated AI-Platform source; old repo deleted.
 - **Why:** Single canonical workspace.
-- **Rejected:** Rebuilding from the V5 ZIP or from scratch (docs: `IMPLEMENTATION_MIGRATION.md`).
+- **Rejected:** Rebuilding from the V5 ZIP or from scratch (docs: `03_Archive/A30_AI_Executive/IMPLEMENTATION_MIGRATION.md`).
 
 ## 2026-12-02 — Fix worker DB context loss after commit (PR #50, merged)
 - **What:** `DBConnection` stores user/tenant context and re-applies it after `commit()`/`rollback()`.
