@@ -74,6 +74,10 @@ jobs:
         # run of the same files fails ~20 tests on cross-module leakage.
         run: |
           PYTHONPATH=apps/api:apps/worker:packages/domain:packages/contracts:packages/policies:packages/providers python -m pytest tests/test_platform.py tests/unit tests/security -q
+      - name: OpenAPI contract drift check (B081)
+        # Fails the gate when routes and the committed openapi.yaml drift apart.
+        run: |
+          PYTHONPATH=apps/api:apps/worker:packages/domain:packages/contracts:packages/policies:packages/providers python scripts/openapi_contract_check.py
 
   security-scans:
     needs: preflight
