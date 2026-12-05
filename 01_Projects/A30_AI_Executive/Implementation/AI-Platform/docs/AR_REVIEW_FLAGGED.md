@@ -141,3 +141,42 @@ recorded here, not by rewriting the header.
 
 Counts check out: 26 proposal rows, 27 flagged-but-correct rows, 53 flagged rows total,
 594 strings — all consistent with AR_REVIEW.md.
+
+### Second pass (2026-12-05) — Muse, task 183, batch 7, branch `muse/p3-ar-review-flagged`
+
+Checked 2026-12-05 by Muse against the live file at base commit 3211453d; the
+live `ar` block of `apps/web/src/i18n/translations.ts` at the same HEAD was read
+for the two unsure sentences below. No table rows rewritten: both unsure
+sentences are live UI strings, so they are listed here, not changed. Register
+kept as written (Levantine stays Levantine, MSA stays MSA).
+
+Confirmed still good, no change:
+- Western digits in every Proposed cell (sfStep1-3: "1." / "2." / "3.").
+  Arabic-Indic digits survive only in the Current column of rows 527-529, where
+  they document the old live wording — correct as a historical record.
+- Tanwin is the tanwin-then-alef form (ًا) in every Proposed cell and in the
+  header's own examples (فورًا, أبدًا, أصلًا). The old اً form no longer appears
+  in any table cell.
+- The other 24 Proposed strings read naturally for a Syrian reader (مش، رح،
+  هلق، بدك، عهالسيرفر، انشالت) and keep the Levantine register.
+- The task-33 note on sfStep2 still holds: live is "2. راجع ملف التعريف" with
+  no "(manifest)".
+
+Unsure sentences — listed, not rewritten (both are live in translations.ts):
+- Row 258, subExportHonestScope: "التصدير بينجم بمتصفحك من بيانات بتشوفها
+  أصلًا؛ لسا ما في تصدير منفصل من السيرفر." — "بينجم" does not read as natural
+  Syrian; the Levantine passive of "يجمع" would be "بينجمع". Likely a dropped
+  ع, but that is a guess — owner/lead to confirm before any edit.
+- Row 547, sfRolledBack: "رجّعنا الإصدار {from}. وهو هلق الفعّال كإصدار {n}."
+  — "وهو هلق الفعّال كإصدار {n}" reads stiff; "وهو هلق الإصدار الفعّال" would
+  read more smoothly, but reordering a live string is a judgement call —
+  owner/lead to decide.
+
+Stale note from the task-33 pass (recorded here, that note not rewritten):
+- Task 33 recorded that "the Proposed column still prints the old اً form" for
+  deviceCommandRejectMsg, confirmRevokeDeviceMsg, confirmDisconnectIntegrationMsg
+  and subExportHonestScope. At this HEAD all four Proposed cells print the
+  correct ًا form (verified code point by code point: tanwin U+064B then alef
+  U+0627). The old اً form survives only as a quotation inside the task-33 note
+  itself. The lead evidently corrected the four cells when applying/merging; the
+  live strings match the corrected form.

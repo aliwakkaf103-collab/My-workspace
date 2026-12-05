@@ -57,3 +57,110 @@ Accuracy re-check of every finding above against live `main` (task base 68c3855;
 
 ### Next in this front — still open
 - **Rendered AR pass at 390 and 1280 px — STILL OPEN.** No evidence in the repo of screenshots or a completed rendered pass. Partial support exists: `tools/android-smoke/smoke.mjs` (live) has step `6c Arabic pass of the 5 screens` (line 443), and the `vh` guards the Update names — steps 3b (line 167, "login card vertically centered (vh-independent layout)"), 5b (line 213, "drawer fills the viewport height"), 6a (line 253, "conversation layout") — all exist live, with 6a also probing `100vh`/`100dvh` units directly (line 279). The rendered pass itself still needs the lead's QA session or the `?qa=` preview mode.
+
+### Numbers-and-dates second pass (2026-12-05 11:23 +03, task 184)
+
+Scope: every count, date and percentage in this file, re-checked against live `main`
+fetched 2026-12-05 11:23 +03 (latest known commit `3211453d`, "MUSE_TASKS: batch 7
+(179-228)", per the lead's 11:16 MUSE_CHAT.md review; the fetched tree has no embedded
+hash, so the commit is recorded as latest-known, not re-derived). Method:
+`scripts/ar_copy_audit.py` run locally against the live `translations.ts`, plus grep over
+the live CSS, `translations.ts`, `tools/android-smoke/smoke.mjs` and all tsx files under
+`apps/web/src/`; the audit-base figure was recomputed from `translations.ts` at commit
+`3144ee7e` and the 10:41 figure from `translations.ts` at `9402a78c`, both fetched by SHA
+via raw.githubusercontent.com. No build or test run. No percentages appear anywhere in
+this file. No UI string was removed or altered.
+
+#### Recomputed counts (live now)
+- **Key parity: 969 / 969** (was 968 / 968 at the 10:41 check, HEAD `9402a78c`).
+  Audit script run live: `missing_in_ar: 0`, `missing_in_en: 0`,
+  `placeholder_mismatch: 0`, `empty: 0`, `keys ar=969 en=969`, `same_as_en: 2`
+  (`ruleMitre`, `langEnglish`), `latin: 41`, `eastern_digits: 0`, `spacing: 2`
+  (`youPrefix`, `draftPrefix`). Net change since the 10:41 check: +1 key, added
+  `copyFailedMsg`, 0 removed. Net change since the audit base `3144ee7e`: +28
+  (28 added, 0 removed) — the audit's original **941 / 941 was recomputed from the
+  audit-base commit and is correct**; the first-pass note "grew by 27" (941 → 968)
+  is arithmetically correct, and the growth is now 28 (941 → 969).
+- **tsx files: 124** under `apps/web/src/` (was 121 at the 10:41 check — 3 files
+  added since). Inline `gap:` uses in tsx: **119 in 37 files — unchanged** since the
+  10:41 check. Audit-time figure was 118; the drift (+1) is from later edits.
+- **Logical longhands: 33**, all in `global.css` (first pass said "30+"). Logical
+  shorthands (`padding-inline:` / `margin-inline:` / `padding-block:` /
+  `margin-block:`): **0** in all four shipped CSS files — the fix still holds.
+- **`vh` matches in `global.css`: 15 — unchanged.** All 15 verified line by line:
+  7 are `calc(var(--vh, 1vh) * …)` fallbacks (lines 41, 279, 370, 1099, 1395, 1428,
+  1890), 1 is the comment at 1427, 7 are the `vh-short` class name (lines 2650–2656).
+- **`dvh`: 0 in the four CSS files — unchanged.** The only 2 `dvh` matches under
+  `src/styles/` are inside `oldWebView.test.ts` itself (test-code strings, lines 40
+  and 45), not shipped CSS.
+- **`:has(`: 0 in the four CSS files — unchanged.**
+- **`latin: 41` — unchanged** since the 10:41 check (same 41 hits, same keys).
+- **`sfStep1/2/3` ar values unchanged**: "1. صف المهارة", "2. راجع ملف التعريف",
+  "3. تشغيل تجريبي واختبار ونشر" (Western digits, `translations.ts` lines 819–821).
+
+#### Corrections to the first-pass review notes above
+- **Guard test has FOUR checks, not three.** `oldWebView.test.ts` contains four
+  `it(` blocks: (1) reads non-empty CSS, (2) no logical shorthands, (3) `dvh`
+  paired with a `vh` fallback, (4) no one-sided `inset-inline-start/end`. The first
+  pass counted only the three CSS-rule checks and missed the non-empty-read check.
+- **Line numbers shifted since 10:41:** `inset-block: 0` is now `global.css:823`
+  (was 786); `inset-inline: 0` is now `global.css:879` (was 842). Both still exist
+  and are still lowered by esbuild per the test's comment.
+- **`global.css:1704` is no longer "only a comment".** Line 1704 is now a real
+  declaration, `inset-block-start: 8px` (the `.skip-link` rule, added since the
+  10:41 check); the comment mentioning `inset-inline-start` moved to line 1742.
+  This is a block-axis one-sided inset, not the inline-axis form the guard test
+  bans, so the test still passes — but the first-pass claim about line 1704 is stale.
+  No `inset-inline-start/end` declaration exists in any of the four CSS files
+  (only that comment at 1742).
+
+#### Unchanged since the 10:41 check (re-verified, same values)
+- Smoke steps: 3b line 167, 5b line 213, 6a line 253, unit probe line 279,
+  6c line 443 in `tools/android-smoke/smoke.mjs` (560 lines). Step 6c's "5 screens"
+  is exact: the `screens` array lists 5 entries (dashboard, conversations, tasks,
+  memory, documents).
+- `wave8.css` `gap:` uses: **7 — unchanged.**
+- `viewportHeight.ts` exists live; `sfStep` values, `latin: 41`, `same_as_en: 2`,
+  `eastern_digits: 0`, `spacing: 2` all as above.
+
+#### Audit-time figures (2026-12-04, branch b7/ar-rtl-audit, base 3144ee7e) — no live source, kept as-of
+- **Built-bundle counts cannot be re-verified without a build (none run for this
+  task):** "21 + 7 + 2 uses" of the logical shorthands in the built bundle
+  (arithmetic: 21 + 7 + 2 = **30**, correct) and "73 `gap:` in the built CSS".
+  Both stand only as audit-time figures from the 2026-12-04 audit; do not quote
+  them as current.
+- **"12 declarations" rewritten** is audit-time; the live count is 33 longhands
+  (see above) because later edits added more. The fix (no shorthands) is what was
+  re-verified, not the count.
+
+#### Dates and version numbers
+- Audit date **2026-12-04 was a Friday**; "the Saturday handover" in the audit is
+  therefore **Saturday 2026-12-05** (verified with `date`).
+- **390 and 1280 px** are the planned widths for the rendered AR pass, not measured
+  claims — no source needed, still open (no rendered pass found in the repo).
+- Chrome version numbers, sources: flex `gap` is Chrome **84+** (July 2020,
+  caniuse); `dvh` is Chrome **108+** (caniuse/MDN baseline); CSS logical-property
+  longhands are Chrome **69+** and the shorthands Chrome **87+** (MDN baseline
+  data) — consistent with the audit's "Chrome 69+" for the longhands and with the
+  guard test's own "(Chrome 87+)" label for the shorthands. "Chrome 83 ignores
+  them" (the shorthands) follows from 87 > 83. No conflict.
+
+#### Conflicts with other docs (live count is now 969, these still say 968)
+- `docs/AR_REVIEW.md:622` — "live `ar` holds 968 keys".
+- `docs/AR_ERROR_COPY.md:4` and `:150` — "968 مفتاحًا" / "كل مفتاح عربي (968)".
+- `docs/AR_EN_PARITY.md:16` and `:18` — "968 ar keys / 968 en keys" and "zero
+  `اً` violations in all 968 ar values" (dated 2026-12-05).
+  All three were correct at the 10:41 check (968) and are now one key behind live
+  (`copyFailedMsg` added since). They need a refresh to 969, or an as-of date;
+  not changed here — this task touches this file only.
+- No other doc states a conflicting gap count, Chrome version, or date for the
+  claims in this file. Other docs agree on Chrome 83 as the emulator WebView
+  (e.g. `docs/release/V0_1_KNOWN_LIMITS.md:34`, `docs/POST_V1_PLAN.md:129`).
+
+#### Open
+- Refresh the three 968-key docs above to 969 (owner/lead's call; out of scope here).
+- The built-bundle figures (30 shorthand uses, 73 `gap:`) stay unverified until a
+  build is run; the lead verifies.
+- The new `inset-block-start: 8px` (skip-link, `global.css:1704`) is outside the
+  guard test's inline-axis ban — lead's call whether the test should also cover
+  one-sided block-axis insets.

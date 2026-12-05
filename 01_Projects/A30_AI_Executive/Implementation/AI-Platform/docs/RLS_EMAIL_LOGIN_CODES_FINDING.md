@@ -47,3 +47,23 @@ Status: keep unmerged until after v1.
 - Open item: the "What a working fix needs" rehearsal checklist is still the merge
   gate; if the branch was deleted, the fix must be rebuilt from this note before any
   retry.
+- Second pass (task 206, batch 7, branch `muse/p3-rls-email-login-codes-finding`):
+  re-read `apps/api/render_entrypoint.py` live from main (124 lines, fetched
+  2026-12-05): `alembic upgrade head` runs with MIGRATION_DATABASE_URL (the
+  owner URL) at lines 62-69, then DATABASE_URL is rebuilt with the `ai_app_user`
+  netloc (lines 51-60) and the API and worker run with that URL — this
+  corroborates the "Why it breaks sign-in" role split. The owner role name
+  (`a30_app`) and BYPASSRLS still do not appear in that file; still unverified
+  in code, kept as written. `db_session()` itself was not located in this pass;
+  the verification is at entrypoint level only.
+- Branch check (`git ls-remote --heads`, 2026-12-05): `wave7-rls-email-login-codes`
+  is still absent; related branch `wave7-rls-audit-0036` still exists
+  (9993fba8). No contradiction with the dated rehearsal record.
+- Migration-number chain not re-verified in this pass (GitHub API rate-limited;
+  migrations tree path not resolved); batch-4 check stands: 0036/0037 exist on
+  main, no 0038. Rehearsal results, credential-sweep 0-rows observation, and
+  the `rolbypassrls` check remain not re-verified (no DB access, no rehearsal
+  run); kept as written.
+- Correction: the branch is now confirmed deleted (two checks: batch 4 and this
+  pass), so the open item above is no longer conditional — any retry of the fix
+  must be rebuilt from this note.

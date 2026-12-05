@@ -104,3 +104,76 @@ stands as documented in docs/rls-audit-7-tables.md.
   record; (b) findings 1-3 look landed on live main — the lead may want a
   "landed" marker on the retrospective, or to leave it as written; no change
   made here either way.
+
+### Second pass (task 219, branch muse/p3-wave1-5-security-retro, base 3211453d)
+
+- No body statements were changed: every claim re-checked below held
+  against live `main` at base 3211453d, so there was nothing wrong to fix.
+  This document stays a point-in-time retrospective.
+- Device pairing (`apps/api/app/device_pairing.py`): `CODE_TTL_SECONDS = 600`
+  (10 minutes, line 38); `CODE_ALPHABET` excludes 0/O/1/I (line 39);
+  IP limiter 10/min (`auth_rate_limiter.allow(..., limit=10)`, line 111);
+  atomic single-use flip on `used_at IS NULL` (line ~136); only SHA-256
+  hashes stored via `hash_token` (lines 96-97, 115, 139-140; docstring
+  line 6); token scope is `commands` (line 41) and is accepted only on
+  the device routes via `get_device_context` (lines 249-274); revoke
+  sets tokens `revoked_at` and fails queued/delivered commands
+  (lines 151-164).
+- Admin routes without `require_perm` (`apps/api/app/main.py`):
+  `revoke_invite` at line 1622 calls `_require_owner_allowlist` at 1625;
+  `admin/email-log/retry-failed` at 1790 calls `_require_owner_conn` at
+  1801; `admin/accounts/{user_id}` DELETE at 1835 gates inline on the
+  owner allowlist (lines 1841-1843). `admin_purge` is called only from
+  that owner-gated DELETE (line 1851).
+- Findings 5-6 line numbers from the first pass still match live `main`
+  exactly: `revoke_invite` at 1622 with the bare `WHERE id = ?` select
+  at 1627, so finding 5 still holds; `/auth/refresh` at 1184 and
+  `/auth/google/exchange` at 992. Finding 6's substance was confirmed
+  this pass: the middleware's always-on auth limiter covers only
+  `/auth/session`, `/auth/register`, `/auth/password-reset/request` and
+  `/auth/password-reset/confirm` (`main.py:391`); refresh and
+  google/exchange fall under the env-gated global limiter (`main.py:399`).
+- Findings 1-3 still appear landed (as the first pass noted):
+  `SENSITIVE_KEY_RE` includes `email|recipient`
+  (`log_redaction.py:14`); the dev-only mail channel logs `***@domain`
+  only (`transactional_mail.py:~355`). Finding 4 still holds by design:
+  `deliver_login_code` passes `log_context=code` (~line 366) and the
+  reset flow passes `log_context=reset_url` (~line 409).
+- Metrics (`main.py:4698-4702`, `observability.py:69-78`): the
+  `/api/v1/metrics/prometheus` route is gated by
+  `enforce_prometheus_access` and `to_prometheus_text` emits counter
+  names only with the single static label `metric="..."` — no PII.
+- Rate limits (`main.py:386-412`, `rate_limit.py:43-63`): always-on auth
+  limiter in middleware; `login_email_limiter` at `main.py:747`;
+  `password_reset_request_limiter` at lines 578 and 827; dedicated
+  email-code-verify, reset-confirm and pairing limiters exist as stated.
+- SQLi (`tag_utils.py:37-40`): `like_pattern` escapes `\`, `%`, `_` and
+  is used with `ESCAPE '\\'`. The f-string SQL in `contacts_tags.py`
+  (lines 32, 62) and `documents_tags.py` (lines 34, 62) interpolates
+  only fixed fragments / placeholder marks; all values are bound.
+  `admin_purge.py` (lines 20-21, 35, 78, 80) discovers table names from
+  `information_schema`, double-quotes them, and binds all values.
+- Migration 0036: the migration file itself was not fetched (guessed
+  paths 404'd and the GitHub API was rate-limited), but the claim is
+  corroborated twice — `docs/rls-audit-7-tables.md:31-40` records
+  "contacts - DONE, live via 0036" with the policy
+  `user_id = NULLIF(current_setting('app.user_id', true),'')::uuid`,
+  and `set_user_context` sets exactly that `app.user_id` setting
+  (`db.py:798-804`). Contacts queries filter `user_id = ?`
+  (`contacts_tags.py:32, 47`) and call `set_user_context` (lines 61,
+  74, 88).
+- PII in logs: all six `log_event` call sites in `main.py` pass only
+  ids, type names, or `redact_text`-scrubbed text — no email addresses
+  or tokens; the gmail/mail `logger.*` lines in
+  `transactional_mail.py` are static messages. `log_event` imports
+  `redact_fields` at `observability.py:22`, as cited in finding 2.
+- No `subprocess`, `os.system`, `shell=True`, `eval`, or `exec` in the
+  app files checked (`main.py`, `device_pairing.py`, `contacts_tags.py`,
+  `documents_tags.py`, `admin_purge.py`, `log_redaction.py`,
+  `observability.py`, `transactional_mail.py`).
+- Open items / drift (no body change made): (a) `main.py` now has 134
+  `@app.*` decorators (the first pass counted 125) — the 193-route
+  total was again not re-counted, as it needs the live app object;
+  (b) `docs/rls-audit-7-tables.md` is now 145 lines (the first pass
+  noted 107); (c) the migration-0036 file path was not located — worth
+  a direct repo listing if the lead wants the citation tightened.

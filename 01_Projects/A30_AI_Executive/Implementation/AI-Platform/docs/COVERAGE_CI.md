@@ -100,3 +100,53 @@ the body stay as written unless a checked source says otherwise.
   (code change, out of scope here).
 - Lead verifies the corrected API coverage command and the baseline counts
   when the plan is implemented; nothing here is tested.
+
+### Second pass — claims against code / live source (task 190, branch `muse/p3-coverage-ci`)
+
+Every body claim was re-checked against live `main` on 2026-12-05 before
+changing anything. No body line was wrong, so no body line changed; the
+findings below are the verification record, with sources named.
+
+- Status still "proposed, not implemented" — re-verified live:
+  `apps/web/package.json` (200) has no `coverage` script and no
+  `@vitest/coverage-v8` (only `vitest` `^5.1.1`, script `"test": "vitest run"`);
+  neither `requirements.txt` nor `requirements-dev.txt` contains `pytest-cov`
+  (CI installs bare `pytest`, see below); `apps/web/vite.config.ts` has a
+  `test` block and no `coverage` block; there is still no
+  `apps/web/vitest.config.ts` / `vitest.config.js` (both 404).
+- Web CI step — correct as written: `.github/workflows/a30-source-validation.yml`
+  (repo root; the doc's path is repo-root-relative) runs `npm run test` inside
+  the "Install & Build Web Dashboard" step (after `npm ci`, `npm audit`,
+  `npm run build`).
+- API CI command — correct as written: the pytest job in
+  `a30-source-validation.yml` installs
+  `pip install -r requirements.txt -r requirements-dev.txt -c requirements-constraints.txt pytest`
+  and runs
+  `PYTHONPATH=apps/api:apps/worker:packages/domain:packages/contracts:packages/policies:packages/providers python -m pytest tests/test_platform.py tests/unit tests/security -q`
+  with working directory `01_Projects/A30_AI_Executive/Implementation/AI-Platform`
+  — the doc's proposed command matches except for the `-q` flag, which is a
+  verbosity choice, not an error.
+- PR-workflow gating — correct as written: the workflow triggers on
+  `workflow_dispatch` and `pull_request` to `main` only (no `push` trigger),
+  and its concurrency group cancels the superseded run on a new push, so every
+  push to an open PR does re-run it.
+- Docs-guard claim — still correct: `tests/unit/test_docs_b7.py` (200) has no
+  `COVERAGE_CI.md` in its `B7_DOCS` list (grep: no match), and
+  `.github/workflows/a30-docs-check.yml` runs that test file — so the guards
+  still do not run on this file. The open item above (lead adds it) stands.
+- `docs/PERF_BUDGET.md` (200) exists and contains no "coverage" mention yet —
+  consistent with "record the first numbers" being a future step, not a done one.
+- Retention note (not a fix): the doc says set coverage-artifact retention to
+  7 days. The workflow's existing artifact upload sets `retention-days: 90`
+  explicitly (sourcemaps artifact) and the other uploads use the GitHub
+  default — so 7 days is a deliberate shorter choice for coverage artifacts,
+  not the repo convention. Lead decision; left as written.
+
+### Not changed / not verified (second pass)
+
+- Baseline numbers (web 124 files / 571 tests; API 1947 tests, 569 unit
+  files, 28 security files; main @ `bce4d15d`) are still left exactly as
+  written: verifying them needs a test run, and no build/test runs are done
+  in this task. The `bce4d15d` tag is the baseline's own dated measurement,
+  not a claim about current main (now `3211453d`). The lead verifies.
+- No thresholds, retention, or artifact names were changed.

@@ -158,3 +158,47 @@ NOTE = see "Notes — no change".
 - The remaining 908 keys were not checked in this task; the key-set and
   tanwin checks above are file-wide, but meaning parity beyond these 60 is
   still open.
+
+## Review notes (2026-12-05)
+
+- Second pass (batch 7, task 181, branch `muse/p3-ar-en-parity`): Arabic
+  read-through only, against the live file on main at `3211453d`, fetched
+  2026-12-05 via raw.githubusercontent.com (HTTP 200, 160 lines).
+- Scope: every Arabic sentence in the file — all 60 table values plus the
+  Arabic glosses in "Fixed", "Notes — no change", "Observations outside
+  the 60" and "Open / for the lead".
+- Digits: zero Eastern Arabic digits anywhere in the file; the only digits
+  inside Arabic strings are Western (6 in `authEmailCode`, 30 in
+  `authResetSent`). Pass.
+- Tanwin: zero `اً` violations in AR values. The single `اً` in the file
+  (line 18) sits inside a code span naming the forbidden form in the
+  sentence "zero `اً` violations" — a rule mention, not an AR value; left
+  unchanged. Correct `ًا` confirmed in `رمزًا` (`authEmailCodeInvalid`),
+  `مسجلًا` (`authResetSent`), `أمرًا` (`promptPlaceholder`). Pass.
+- No rewrites made: the Arabic strings in this file are verbatim quotes of
+  live UI strings in `apps/web/src/i18n/translations.ts` (main, verified
+  live 2026-12-05), so changing the wording here would misquote the UI.
+  Unsure sentences are listed below instead of rewritten, for the lead to
+  decide in `translations.ts`.
+- Unsure sentences (4), all verified verbatim against live
+  `translations.ts` (ar block):
+  1. `taskErrorGeneric` — "صار خطأ بالمهمة. جرّب تعيد المحاولة." — "جرّب
+     تعيد المحاولة" doubles the retry idea (جرّب + إعادة المحاولة); a
+     Syrian reader would more likely hear "جرّب مرة تانية". Levantine
+     register is right; the phrasing is the question. (live line 638)
+  2. `taskNoResult` — "لا توجد نتيجة مسجلة لهذه المهمة بعد." — pure MSA
+     inside the Tasks section, whose neighbour `taskErrorGeneric` is
+     Levantine; "لسا ما في نتيجة مسجلة لهالمهمة" would match the section's
+     voice. Register consistency question, not a meaning error.
+     (live line 637)
+  3. `authInviteCodeHint` — "أدخل الرمز الذي وصلك" — MSA "الذي" in an auth
+     flow that elsewhere uses Levantine ("هلّق" in `authRegisterDone`);
+     "الرمز اللي وصلك" would match. Mild register mix. (live line 587)
+  4. `authResetDone` — "تم تحديث كلمة المرور. سجّل الدخول باستخدام كلمة
+     المرور الجديدة." — formal MSA next to Levantine "هلّق"
+     (`authRegisterDone`); "سجّل دخولك بكلمة المرور الجديدة" would sit
+     closer to the flow's voice. (live line 603)
+- Everything else read naturally for a Syrian reader in its register:
+  Levantine strings (`هلّق`, `ما في ... بتطابق`, `صار خطأ بالمهمة`) and
+  MSA nav labels (`لوحة المعلومات`, `الذاكرة طويلة الأمد`,
+  `شرح استخدام التطبيق`) alike; no other sentence flagged.

@@ -26,14 +26,14 @@ Completed design deliverables in this repository:
 - Recovered user-confirmed decisions and project chronology from A30 project conversations.
 - Consolidated 25-engine master architecture and cross-cutting control layers.
 - System architecture and deployment baseline.
-- Functional/non-functional requirements and ten-domain traceability matrix.
+- Functional/non-functional requirements and ten-domain traceability matrix (TRACEABILITY.md: ten groups, §2–11).
 - Agent registry, security team, Skill Foundry, and Self-Development Lab specification.
 - Memory, data, API, and event contracts.
 - Command Center, invocation, communication, and digital identity specification.
 - Business/resource self-sufficiency and financial governance.
 - Security/trust model, delegated ADR baseline, validation strategy, and phased delivery plan.
 
-Phase 0 exit means the design package is coherent and traceable. A separate V5 prototype now exists, with five tests reported passing in its historical audit; that evidence does not mean the full product has been implemented, device-tested, or production-accepted.
+Phase 0 exit means the design package is coherent and traceable. A separate V5 prototype now exists, with five tests reported passing in its historical audit (VALIDATION.md, V5 evidence 2026-11-23: five tests passing in 0.82 s); that evidence does not mean the full product has been implemented, device-tested, or production-accepted.
 
 ## Phase 1 — Prototype hardening, infrastructure, and security foundation
 
@@ -265,3 +265,16 @@ Clarity pass (task 95, branch `muse/roadmap-review`, base 68c3855). Every correc
 - **Android — partial progress since the roadmap's 2026-12-01 state.** Web content now renders on a lab device (Firebase Robo run 4, Pixel 5 API 30, 2026-12-03). Source: `AI_STATE.md`. The owner's own Galaxy A30 check and release signing remain open (sources: `OPEN_ITEMS.md` item 1; `AI_STATE.md`).
 - **Verified still open, no change made:** SMTP delivery; first-project creation in the existing tenant; independent worker hosting; durable event transport / consumer acknowledgements; tenant knowledge retrieval acceptance; Android signing and physical-device validation; production security/load testing and release acceptance; ADR-0002 backfill decision. Sources: `AI_STATE.md` (2026-12-05 update) and `OPEN_ITEMS.md`.
 - **No Arabic wording changes were made.** `arCopy.test.ts` was read before this pass as required; no Arabic strings are touched by these edits.
+
+### Numbers second pass (task 221, branch `muse/p3-roadmap`, base 3211453d)
+
+- **25 engines — verified.** `MASTER_ARCHITECTURE.md` §3 "The 25 engines" table has exactly 25 numbered rows (01–25). Source: raw fetch from `main`, 2026-12-05.
+- **Ten-domain — source added in place; conflict listed.** `TRACEABILITY.md` has ten groups (§2–11), which is what the roadmap's "ten-domain" refers to. Conflict: `REQUIREMENTS.md` (2026-12-05) calls the implementation matrix a "50-domain matrix" (`Implementation/AI-Platform/docs/TRACEABILITY_MATRIX.md`) — a different document with 50 domains. The roadmap line now cites `TRACEABILITY.md`; the lead may want to rename it "ten-group" to end the collision. No number was changed.
+- **Five V5 tests — source and date added in place.** `VALIDATION.md`, "Existing prototype evidence (V5, 2026-11-23)": five tests passing in 0.82 s, reported by the V5 audit and not independently rerun. Source: raw fetch from `main`, 2026-12-05.
+- **Sums recomputed, all consistent.** 33 tables = 30 RLS-forced + 3 unprotected (`users`, `tenants`, `alembic_version`); 31 policies over 30 tables (one table carries two policies — plausible, not independently verified). Row counts 1 user / 1 tenant / 1 membership / 3 audit events, with exactly 3 audit events named; all other tables 0 — matches the 12:50 follow-up ("one user/tenant/membership exist … zero rows"). Six CI jobs = the six job names listed in the PR #40 checkpoint. 81 Python tests (PR #40, 2026-12-01) vs 78 (PR #16, 2026-11-30) are different runs, not a conflict. Alembic sequence 0009 → 0010 → 0011 is consistent across all sections.
+- **Render PostgreSQL Free expiry 2026-12-24 — consistent (4 mentions), still in the future** as of 2026-12-05 (19 days out). No change; the expiry decision is still listed as open in the 12:46 section.
+- **Batch-5 review-note figures re-verified.** `AI_STATE.md` confirms the 2026-12-03 restore proof: "50 of 50 tables, 47 identical row counts". `OPEN_ITEMS.md` confirms prod Alembic head `0036_contacts_rls`. Sources: raw fetches from `main`, 2026-12-05.
+- **Resend Free 3,000/month, 100/day — left as written.** The file already cites "its official pricing page" as the source; the pricing page itself was not re-fetched in this pass.
+- **Open (unresolved, needs Render access):** the Registration update says "Latest Render deployment `dep-dc70m67avr4c73fc1450` is live on commit `79ce75a0…`" without naming API vs Web, while the audit section names a different Render Web deployment ID (`dep-dc70m6favr4c73fc14i0`) on the same commit. Both are 2026-12-01 snapshots; left as-is.
+- **Open (carried from batch 5):** main branch protection status still not re-verified.
+- **No other counts, dates or percentages were changed.** All other dated entries are 2026-11-30 / 2026-12-01 historical snapshots and were left untouched, including the "verified private as of 2026-12-01" lines (true as of that date; repo went public 2026-12-04). No percentages occur anywhere in the file. No live UI strings were touched.

@@ -9,22 +9,38 @@ A free-tier AI executive assistant: Arabic-first chat, long-term memory, documen
 - A simpler header and drawer, nested chat history, and a single Share menu for transcript export.
 - "Soon" badges instead of dead buttons.
 - An update dialog that forces a refresh when a new build is live.
-- Automatic chat titles after 5 messages.
+- Automatic chat titles after 5 messages (code: `apps/api/app/auto_title.py`, `FIRST_TITLE_AT = 5`).
 
 ## Works (evidence in `V0_1_WORKS_AND_OFF_AR.md`)
-Email login, chat, memory save/delete, upload with progress, offline banner, draft autosave, tenant isolation (two-account probe), and encrypted backup with one successful restore.
+Email login, chat, memory save/delete, upload with progress, offline banner, draft autosave, tenant isolation (two-account probe — `AI_STATE.md`, 2026-12-03: two disposable accounts, zero overlap), and encrypted backup with one successful restore (`AI_STATE.md`, proven 2026-12-03: 50 of 50 tables restored).
 
 ## Off or not proven
-Monitors, the agent supervisor, and skill execution (all off on purpose); Google sign-in inside the app (hidden), and completing it in the browser (untested); voice reply (free quota); phone commands (server side only); and anything on a real phone (tested only on emulator Android 11 / WebView 83 so far).
+Monitors, the agent supervisor, and skill execution (all off on purpose); Google sign-in inside the app (hidden), and completing it in the browser (untested); voice reply (free quota); phone commands (server side only); and anything on a real phone (tested only on emulator Android 11 / WebView 83 so far — `AI_STATE.md`: emulator smoke run 47453532787, 21 of 21 steps, Chrome 83 WebView).
 
 ## Known problems
-See `V0_1_KNOWN_LIMITS.md`. Open decisions for the owner: Arabic wording review (594 strings), ADR-0002 role migration, archive move of old zips. The privacy page still states that data is stored on Render, while production data is on Neon (see `PRIVACY_NOTE_AR.md`).
+See `V0_1_KNOWN_LIMITS.md`. Open decisions for the owner: Arabic wording review (594 strings — `AR_REVIEW.md` as of 2026-12-05: 594 rows = 591 new + 3 changed), ADR-0002 role migration, archive move of old zips. The privacy page still states that data is stored on Render, while production data is on Neon (see `PRIVACY_NOTE_AR.md`).
 
 ## Upgrade and rollback
 Deploys are triggered by the lead only. Rollback steps: `OPERATIONS_RUNBOOK.md` section 3 and `ROLLBACK_REHEARSAL.md`.
 
 ## Before calling it rc1
-1. The owner runs the 14-step phone test (`release/V0_1_PHONE_TEST_AR.md`) and reports.
+1. The owner runs the 14-step phone test (`release/V0_1_PHONE_TEST_AR.md`, title: '14 خطوة') and reports.
 2. A newer smoke run on current main passes.
 3. Privacy page corrected.
 4. A changelog entry added to the in-app "what's new".
+
+## Review notes (2026-12-05)
+
+Numbers-and-dates second pass (task 217), base main `3211453d`. All counts below were re-checked live on 2026-12-05; sums recomputed.
+
+- Verified: 5 messages — `apps/api/app/auto_title.py`, `FIRST_TITLE_AT = 5` ("once the conversation has about 5 messages"; first title retried up to `RETRY_UNTIL = 16` messages if the model call fails).
+- Verified: 594 strings — `AR_REVIEW.md` header: 594 rows, 591 new + 3 changed (rows 592–594); 591 + 3 = 594. Also: 594 of 968 live `ar` keys covered, 374 added after; 594 + 374 = 968. `V0_1_KNOWN_LIMITS.md` also states 594.
+- Verified: 14-step phone test — `release/V0_1_PHONE_TEST_AR.md` title: "14 خطوة، حوالي 20 دقيقة".
+- Verified: two-account probe — `AI_STATE.md` 2026-12-03: tenant isolation probed live with two disposable accounts, zero overlap, cross-tenant reads return 404.
+- Verified: one successful restore — `AI_STATE.md` 2026-12-03: restore proven on a throwaway Neon branch, 50 of 50 tables, 47 identical row counts, 3 differ only by rows written after the dump.
+- Verified: Android 11 / WebView 83 — `AI_STATE.md`: emulator smoke run 47453532787, 21 of 21 steps, Chrome 83 WebView; Pixel 5 API 30 is Android 11. `V0_1_KNOWN_LIMITS.md` agrees (Android 11, Pixel 5, WebView Chrome 83).
+- Verified: rollback section 3 — `OPERATIONS_RUNBOOK.md`, "## 3. Roll back to a previous deploy".
+- Verified: changelog baseline `53d68ff8` exists — `CHANGELOG_since_53d68ff8.md` header: "Changelog since 53d68ff8 (2026-12-05...), main at 661cafbe".
+- Open: the changelog is stale — its header says main at `661cafbe`, but main is now `3211453d`, so "New since the last handover" misses every commit after `661cafbe`. The changelog file itself needs a refresh; no line in this file was changed for it.
+- Open (wording, not a number): "tested only on emulator" vs `AI_STATE.md`, which also records a Firebase Robo run 4 on a Pixel 5 API 30 device showing the site rendered inside the app. Whether that counts as "a real phone" is an owner/lead call; line left unchanged.
+- No percentages, no other dates and no other counts appear in this file. No UI string was removed or altered.

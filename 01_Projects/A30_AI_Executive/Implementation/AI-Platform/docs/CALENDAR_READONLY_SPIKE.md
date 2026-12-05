@@ -17,7 +17,9 @@ calendar writes are in scope.
    with a different scope: `https://www.googleapis.com/auth/calendar.readonly`.
 2. **Provider registry gates scopes.** `GET /api/v1/integrations/providers`
    lists allowed providers/scopes. Adding the calendar.readonly scope to the
-   google provider's allowed set is the one-line enablement.
+   google provider's allowed set — it is already there
+   (`packages/providers/providers/oauth.py:43`) — so the enablement is
+   requesting it at connect time, not adding it.
 3. **The API call itself is trivial**: `GET
    https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=...&timeMax=...&singleEvents=true`
    with the access token, same urllib pattern as the Gmail send.
@@ -46,9 +48,14 @@ Deliberately **not** built (post-spike decisions):
 
 ## Recommendation
 
-Proceed: add `calendar.readonly` to the google provider's allowed scopes behind
-an env flag (`A30_CALENDAR_SCOPE=on`), reconnect once, and let chat ground "my
-day" answers with `list_upcoming_events`. Cost: one scope line + one reconnect.
+Proceed: `calendar.readonly` is already in the google provider's allowed
+scopes (`packages/providers/providers/oauth.py:43`), and the connect endpoint
+accepts caller-supplied scopes (`apps/api/app/main.py:5224`), so no code
+change is needed — reconnect once requesting the scope, and let chat ground
+"my day" answers with `list_upcoming_events`. (The `A30_CALENDAR_SCOPE=on`
+env flag proposed earlier was not found in `oauth.py`, `main.py`,
+`calendar_readonly.py`, or `transactional_mail.py`; do not rely on it.)
+Cost: one reconnect.
 
 ## Review notes (2026-12-05)
 
@@ -103,3 +110,47 @@ Open items:
   whether any live Google connection already holds `calendar.readonly`)
   was not verified — it needs a live connection/token check, which is
   outside this docs-only task.
+
+Second pass (2026-12-05, base 3211453d — re-verified against live main;
+first-pass notes above re-checked, all still accurate):
+
+Verified — no change:
+
+- Finding 1, callback storage: `POST /api/v1/integrations/callback`
+  (`apps/api/app/main.py:5397`) inserts encrypted tokens into `oauth_tokens`
+  with `encrypt_secret` (main.py ~5443-5454), as the doc states.
+- Finding 2, corrected in the body above: `calendar.readonly` is in
+  `GOOGLE_CONFIG.allowed_scopes` (`packages/providers/providers/oauth.py:43`),
+  and the connect endpoint passes caller-supplied scopes straight through —
+  `body.scopes` → `validate_request` → `build_authorization_url`
+  (`apps/api/app/main.py:5224-5256`; scope gate at
+  `packages/providers/providers/oauth.py:107-115`). The scope is requestable
+  today with no code change; a reconnect requesting it is the only step.
+- Finding 3: the code sends two query params the doc's URL omits
+  (`orderBy=startTime`, `maxResults`) alongside `timeMin`, `timeMax`,
+  `singleEvents` (`apps/api/app/services/calendar_readonly.py:73-84`); the
+  doc's URL is not wrong, just incomplete — left as-is.
+- Status line: still true — zero matches for "calendar" in live
+  `apps/api/app/main.py`, so the probe is still not wired into chat, sync,
+  or any UI.
+- `A30_CALENDAR_SCOPE` flag: still absent from `oauth.py`, `main.py`,
+  `calendar_readonly.py`, and `transactional_mail.py` at this HEAD.
+  Repo-wide absence still unconfirmed (GitHub code search needs auth).
+
+Corrections made in this pass (body text, not just notes):
+
+- Finding 2 and the Recommendation no longer say the scope must be added
+  to the allowed set — that step is already done (source above).
+- Recommendation no longer presents `A30_CALENDAR_SCOPE=on` as the
+  mechanism — the flag was not found in the four checked files.
+
+Minor note on the first pass: the checklist citation "lines 4, 15" for the
+7-day expiry — line 4 states it; line 15 lists scopes requested, and the
+7-day risk is restated at line 16 of
+`docs/GOOGLE_OAUTH_PUBLISH_CHECKLIST.md`. The claim itself stands.
+
+Open items (carried over, unchanged):
+
+- Whether any live Google connection already holds `calendar.readonly`
+  still not verified — needs a live connection/token check, outside this
+  docs-only task.

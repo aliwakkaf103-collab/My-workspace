@@ -56,7 +56,7 @@ target column exist now. It does not say a domain is finished or works: only tha
 | 49 | Release Management | - | - |
 | 50 | Admin/Operations | - | - |
 
-Totals: 18 named paths present, 11 missing, across 50 domains.
+Totals: 18 named paths present, 11 missing, across 50 domains (as of 2026-12-05 — see review notes below).
 
 ## Review notes (2026-12-05)
 
@@ -77,3 +77,5 @@ Paths confirmed missing (11):
 - `apps/worker/worker/agents/soc.py` (row 39, Defensive SOC Agent)
 
 Also confirmed present live: `scripts/traceability_check.py`, the generator named in the header above. This note is an addition only.
+
+Numbers second pass (task 210, branch `muse/p3-traceability-status`, 2026-12-05): sums recomputed from the table — 50 rows; 18 named paths present across 16 rows (rows 4 and 11 name 2 paths each); 11 named paths missing across 11 rows; 23 rows name neither a present nor a missing path (16 + 11 + 23 = 50; 18 + 11 = 29 named paths). The totals line is accurate as written; only its 'as of' date was added above. Cross-check: `TRACEABILITY_MATRIX.md` also lists 50 domains and states 11 of them point to missing files — no conflict. Live spot-check on 2026-12-05 via `raw.githubusercontent.com`: present (HTTP 200) — `packages/domain/domain/intent.py`, `apps/api/app/services/planner.py`, `apps/api/app/main.py`, `packages/providers/providers/router.py`, `packages/policies/policies/__init__.py`, `scripts/traceability_check.py`; missing (HTTP 404) — `apps/api/app/services/executive.py`, `apps/worker/worker/agents/research.py`, `apps/worker/worker/agents/soc.py`, `packages/providers/providers/tools.py` — all consistent with the table. No percentages appear in this file. Open: the header names the generator (`scripts/traceability_check.py`) but records no generation date, so the totals' 'as of' date is the 2026-12-05 verification date, not a generation date. No row or total was changed.

@@ -114,3 +114,75 @@ rule is engaged.
   banner (41/4/6-7/1) — new, for the lead.
 - Date the `ops_plan.md` wave counts or cite a dated source for them
   (items 1-2 above); date `OPEN_ITEMS.md` item 4 (item 5 above).
+
+### Task 215 second pass (branch `muse/p3-counts-reconciliation`, base main 3211453d, checked 2026-12-05)
+
+Re-checked every number and date in the body live on main
+(3211453d): `docs/ops_plan.md`, `docs/FINISH_LINE.md`,
+`docs/MATRIX_wave34.md`, `docs/OPEN_ITEMS.md`,
+`01_Projects/A30_AI_Executive/AI_STATE.md` and
+`01_Projects/A30_AI_Executive/AI_READ_FIRST.md` (all HTTP 200 on
+raw.githubusercontent.com). No body numbers, facts or dates were
+changed. No Arabic wording added, so no tanwin/sfStep2 rule is
+engaged.
+
+#### Sums recomputed — all as stated
+
+- W1-W4: 14 + 13 + 13 + 12 = 52 (`ops_plan.md` lines 123-126).
+  W5-W8: 13 + 13 + 12 + 10 = 48 (lines 127-130). 52 + 48 = 100,
+  matching the "100-op list" total.
+- AI_STATE Counts tally (`AI_STATE.md` line 33, dated 2026-12-03
+  22:03): 41 + 4 + 6 + 1 = 52 and 41 + 4 + 7 + 1 = 53, as stated.
+- Corrected formulation: 41 + 4 + 7 = 52, as stated.
+- FINISH_LINE item 4 body: 40 + 3 + 8 = 51, as stated.
+- W1-W3 headers: 14 + 13 + 13 = 40, not the 41 in `ops_plan.md`
+  line 134 ("W1-W3 first (41 ops)") — conflict from task 76 stands.
+- FINISH_LINE item 11 "48 ops" for waves 5-8 matches the
+  recomputed 48 above.
+
+#### Dates re-verified live
+
+- AI_STATE tally date 2026-12-03 22:03 (`AI_STATE.md` line 33).
+- MATRIX probe note 2026-12-03 22:02 (`MATRIX_wave34.md` line 27).
+- FINISH_LINE banner 2026-12-03 ~23:10 (line 3) and file date
+  2026-12-03 (line 5). AI_STATE's 2026-12-05 ~03:30 update
+  (line 3) still does not restate counts.
+- No percentage appears anywhere in this file.
+
+#### New conflicts found (second pass — for the lead, body unchanged)
+
+1. S08 is no longer "no route": `MATRIX_wave34.md` "Update
+   2026-12-04 (prod 3150ecc8)" records "PASS live: s08 owner-only
+   role route (non-owner 403 ..., logged-out 401)". The corrected
+   formulation still lists S08 among the 7 not live-counted. If the
+   lead counts that probe as live, the 7-bucket becomes 6 and
+   41 + 4 + 7 = 52 no longer holds as written.
+2. S21 is no longer wholly unprovable: the same 2026-12-04 MATRIX
+   update records "11 bad logins on a fake address give 429 with
+   Retry-After ... (S21 now has a live count for the login route
+   only)". The "1 not provable live" bucket (folded into the 7 as
+   S21) needs the lead's call — S21 may now be partial instead.
+3. W14 rendered check: MATRIX "Update 2026-12-04 13:32 (prod
+   b814d162)" records "W14 login error rendered in AR and EN".
+   The file still describes W14 as "code table served, not
+   rendered-verified" (one of the 3 named partials). OPEN_ITEMS.md
+   item 6 already records this as DONE 2026-12-04 on b814d162;
+   AI_STATE.md's 2026-12-04 ~01:55 block still calls W14 partial
+   (it predates the 13:32 update) and its 2026-12-05 ~03:30 block
+   does not mention W14. Whether W14 stays partial is the lead's
+   call; the 4th partial is still unidentified and W16 is still
+   ruled out (MATRIX line 7 lists W16 under Live PASS).
+
+#### Still open / unverified (carried)
+
+- Branch names `wave7-s14-s15-scope-wiring` and
+  `docs-s08-role-change-route`: existence still not verified live
+  (GitHub API rate-limited on 2026-12-05). Unverified, not
+  disproven. Note: finding 1 above makes the S08 branch claim
+  partly moot — the route now exists on main.
+- The "51" cap premise: still no date or source in any checked doc.
+- Merge-policy grant times (2026-12-03 ~22:20, ~20:37/20:47):
+  still unverifiable from repo sources; the stale
+  `AI_READ_FIRST.md` line 12 is still confirmed live.
+- `OPEN_ITEMS.md` item 4 still carries no date; items 6-7 in the
+  same file are dated.

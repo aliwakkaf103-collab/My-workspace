@@ -673,3 +673,49 @@ means the change is recorded as-is and the owner decision is still open.
 Whitespace only (wording identical): rows 474 (youPrefix) and 475 (draftPrefix) — the
 table cell carries one extra trailing space; the live value is `أنت: ` / `مسودة: ` (one
 trailing space). Not a wording change.
+
+### Numbers and dates — second pass (task 182, batch 7, 2026-12-05)
+
+Checked 2026-12-05 by Muse (branch `muse/p3-ar-review`, task 182, batch 7) against the
+`ar` block of `apps/web/src/i18n/translations.ts` on live main at base commit
+3211453d ("MUSE_TASKS: batch 7 (179-228)"), and at 68c3855 for the as-of comparison.
+Method: mechanical recount of the table and digit-by-digit comparison of every row
+against live `ar`. Table rows were left as written; nothing was rewritten.
+
+- Sums recomputed — all check out: 594 rows, numbered sequentially 1–594;
+  591 new + 3 changed = 594 (changed rows 592–594, as the header states);
+  26 rows marked OK, so 594 − 26 = 568 rows still open (empty owner column);
+  the "Rows whose live wording no longer matches" table holds 37 rows, as stated.
+- OK marks cross-check: the 26 OK rows are exactly the 23 applied 2026-12-05 on
+  branch muse/arabic-review plus the 3 already live with no code change
+  (rows 527–529: sfStep1, sfStep2, sfStep3) listed in the task-33 note above.
+  No stale, missing or extra OK mark was found; none was changed.
+- Digits inside the quoted UI strings: 20 of the 594 rows contain digits, and all
+  of them match live `ar` at 3211453d exactly (0 mismatches) — row 13 budgetInvalid
+  (0 / 100000 / 1000000), row 81 devicePairCodeShownOnce (10 minutes),
+  row 120 usageChartDaily (30 days), row 121 usageChartMonthly (6 months),
+  row 221 subUsageTotal (14 days), row 336 loginHeatmapHint (100 events),
+  row 504 attachmentTooManyImages (4 images), rows 527–529 sfStep1–3 (steps 1–3),
+  row 562 sfNoHistory (version 1), row 583 sfErrBAD_TIMEOUT (1–120 seconds),
+  row 588 sfErrBAD_STEPS (10 steps max), rows 592–593 healthCompleted24 /
+  healthMessages24 (24h). Two Arabic/English digit differences are the same
+  numbers, not errors: row 13 English repeats "0 to" where the Arabic elides it,
+  and rows 55, 56, 59, 60 English writes "1 minute / 2 minutes / 1 hour /
+  2 hours" where the Arabic uses the singular/dual form with no numeral.
+- No percentages anywhere in this file (grep for `%`: 0 hits), so there is no
+  percentage claim to source.
+- Coverage drift since the task-33 note (not an error in that note, which was
+  correct as of 68c3855): live `ar` held 968 keys at 68c3855 and holds 969 keys
+  at 3211453d. One key was added and none removed: `copyFailedMsg`
+  (absent at 8410fbe2, present at 2648f4ec). All 594 reviewed keys still exist
+  in live `ar`. So "374 keys were added after 2026-12-03 and are not in this
+  review" is now 375 (969 − 594 = 375) as of 3211453d.
+- Dates with no independent source checked (stated in the file, recorded as-is,
+  not changed): "since 2026-12-03" / "during the 2026-12-03 work" (header);
+  "2026-12-04 snapshot" for the table's "Arabic (current)" column; "applied
+  2026-12-05, muse/arabic-review" in the 23 OK marks. No git-history check was
+  run to confirm the 2026-12-03 / 2026-12-04 dates; open for the owner/lead.
+- Conflicts with other docs: none found. MUSE_TASKS.md task 182 restates this
+  task without giving counts. AR_REVIEW_FLAGGED.md agrees with this file:
+  594 rows, and 53 flagged rows = 27 correct-as-is + 26 proposed changes,
+  matching the 26 OK marks here.

@@ -60,3 +60,15 @@
 - زر "تذكّر" بيحفظ شي بالذاكرة بسرعة: اكتب شو بدك ينحفظ، وإذا انحفظ بتشوف "انحفظ بالذاكرة."، وإذا كان حساس أو متعارض بتشوف "انحفظ. بانتظار مراجعتك بالذاكرة."، وإذا كان مكرر أو مش مفيد بتشوف "ما انحفظ. شكله محتوى مش مفيد أو مكرر. جرّب بجملة أوضح."
 - عند انقطاع الإنترنت يظهر شريط "ما في اتصال بالإنترنت. رح تتحدّث البيانات أول ما يرجع الاتصال."، والمسودة المكتوبة تبقى بعد إعادة التحميل.
 - صفحة "الميزانيات والتكلفة" تعرض الحد اليومي والشهري، وتوقع المصروف لآخر الشهر، ومن أي نموذج يأتي (تقدير استرشادي لا يغيّر أي حد).
+
+## Review notes (2026-12-05)
+
+Second pass (task 218): Arabic read-through only, for a Syrian reader. No sentences rewritten; the sentences below read acceptably but are flagged as unsure for the lead / owner to decide. Quoted UI strings are not altered without a live source.
+
+- Line 14: «الدخول بحساب Google موجود في المتصفح فقط» — «موجود» reads slightly flat; «متاح» may read smoother. Same meaning; not changed.
+- Line 15: «أول فتح بعد فترة هدوء قد يأخذ من 10 ثوانٍ إلى دقيقة» — MSA verb «يأخذ» inside a Levantine passage («بتشوف»، «استنى»)؛ «ياخد» would match the passage register. Not changed.
+- Line 23 (quoted UI string): «ابعت أول رسالة بمحادثة» — «بمحادثة» without «جديدة» reads clipped; verify against the live UI string before any change.
+- Line 38: «فقط الملف الذي بنته تشغيلات هذا المستودع» — «بنته تشغيلات» is understandable but stiff; «الملف المبني من تشغيلات هذا المستودع» may read smoother. Not changed.
+- Line 62: «وتوقع المصروف لآخر الشهر، ومن أي نموذج يأتي» — compressed; «وتوقع المصروف حتى آخر الشهر، ومن أي نموذج يأتي هذا المصروف» may read smoother. Not changed.
+
+Checks done on the live file: no Eastern Arabic digits (all digits Western); tanwin correct everywhere — 5 occurrences of ًا, 0 occurrences of اً. Register kept as-is (Levantine passages stay Levantine, MSA stays MSA). No claims changed, no UI strings altered.
