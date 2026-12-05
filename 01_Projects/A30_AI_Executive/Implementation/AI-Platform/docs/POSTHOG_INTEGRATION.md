@@ -142,3 +142,9 @@ Base: `main` at `3211453d` (2026-12-05). All paths below are under `01_Projects/
 - The four cited GitHub Actions runs (46468524151, 46502792151, 46504382624, 46509386243) could not be re-checked: the GitHub API returned rate-limit exceeded during this task, so the source-map, R8-mapping, live-ingestion and lifecycle-test run outcomes are kept as written (same limitation as task 61).
 - Privacy dashboard settings (IP anonymization, browser exception autocapture, console-log / performance capture, AI issue summaries) are project settings, not code; not re-verifiable from the repo.
 - No Arabic wording in this doc; no Arabic decision arose.
+
+## Key-material verification (B134, 2026-12-05, base f4f32bf8)
+
+- **Repo:** no PostHog key material is committed anywhere — grep over the full tree finds no `phc_` project key (only `phc_test` placeholders in web analytics unit tests) and no `phx_` personal API key; `.env.example` / `apps/web/.env.example` carry empty placeholders; `render.yaml` declares no POSTHOG variables. Guard test: `tests/unit/test_no_posthog_key_material_b134.py`.
+- **Live web bundle (checked live 2026-12-05):** the served `index-*.js` and its lazy chunks ship exactly one `phc_` project key and no `phx_` key. A `phc_` project key is public by design (posthog-js sends events with it from every client); since it is absent from the repo and from `render.yaml`, it is injected at build time from the Render dashboard env (`VITE_POSTHOG_PROJECT_TOKEN`) — the intended pattern.
+- **Server side:** `POSTHOG_PROJECT_TOKEN` is read from env only (`apps/api/app/analytics.py:9`); unset, it logs a warning in non-production and analytics stays disabled. No value in the repo.
