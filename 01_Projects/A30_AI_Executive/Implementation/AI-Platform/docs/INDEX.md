@@ -36,7 +36,7 @@ For a new AI or person. Read in this order, then jump by need.
 | Know product scope | `01_Projects/A30_AI_Executive/REQUIREMENTS.md`, `01_Projects/A30_AI_Executive/ROADMAP.md`, `01_Projects/A30_AI_Executive/TRACEABILITY.md` |
 | Review Arabic strings | `docs/AR_REVIEW.md` |
 | Find the Arabic-English glossary (one term per concept) | `docs/GLOSSARY_AR_EN.md` |
-| Work on Android | `apps/android/`, finish-line items 1 to 3, `docs/ANDROID_PHONE_TEST.md` (first-run phone checklist) |
+| Work on Android | `apps/android/`, finish-line items 1 to 3, `docs/ANDROID_PHONE_TEST.md` (first-run phone checklist), `docs/ANDROID_RELEASE_SIGNING.md` (signing plan, placeholders only) |
 | Product analytics / browser tests | `docs/POSTHOG_INTEGRATION.md`, `docs/BROWSER_AUTOMATION.md` |
 
 ## Code layout (`Implementation/AI-Platform/`)

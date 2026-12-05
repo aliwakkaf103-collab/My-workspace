@@ -26,7 +26,7 @@ This repo is public, so this file has no private links.
   `.github/workflows/a30-source-validation.yml` ("A30 Source Validation"), which builds
   both debug and release APKs. The release build has no signing config, so it is
   `app-release-unsigned.apk` and Android refuses to install it. A signed release needs a
-  keystore, which v1 does not have.
+  keystore, which v1 does not have (plan with placeholders only: `docs/ANDROID_RELEASE_SIGNING.md`).
 - App: package `com.a30.executive`, v2.1.0 (3), needs Android 8.0 or newer (minSdk 26).
 
 ## Steps
