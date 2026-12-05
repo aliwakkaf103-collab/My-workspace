@@ -2,7 +2,7 @@
 
 Measured 2026-12-04 ~18:00 (+03) on origin/main `3144ee7e` and the live site. Free tier only; no new libraries.
 "Before" numbers are the baseline; nothing was changed in the app, so there is no "after" yet. A change only counts
-as an improvement when it is re-measured with the same commands below.
+as an improvement when it is re-measured with the same commands in Re-measure below.
 
 ## Baseline
 
@@ -24,9 +24,9 @@ Login screen on the live site, headless Chrome, 4x CPU slowdown, 1.6 Mbit/s down
 | First contentful paint | 1012 ms | 980 ms | 1020 ms |
 | Largest contentful paint | 1656 ms | 1492 ms | 1376 ms |
 | Layout shift (CLS) | 0.009 | 0.033 | 0.033 |
-| Requests / bytes transferred | 9 / 105.7 KB | same | same |
+| Requests / bytes transferred | 9 / 105.7 KB | same as run 1 | same as run 1 |
 
-Static API calls from this machine (6 calls each): `/readyz` 123-148 ms, `/public/status` 116-143 ms (one 317 ms),
+Static API calls from this machine (6 calls to each endpoint): `/readyz` 123-148 ms, `/public/status` 116-143 ms (one 317 ms),
 `/auth/session-state` 117-144 ms (one 267 ms). Warm, not a cold start of the sleeping free service.
 I could not measure signed-in screens or `/chat`: the qa credentials live only in repo secrets.
 
@@ -51,13 +51,61 @@ I could not measure signed-in screens or `/chat`: the qa credentials live only i
 
 ## Guard against regressions
 
-`node scripts/check-bundle-budget.mjs` (after `npm run build`) fails when gzip size passes: initial load 115 KB
-(now 97.3), entry JS 90 KB (now 71.8), CSS 12 KB (now 8.8), any single lazy chunk 25 KB (now 18). The pure check is
-unit tested in `tests/unit/bundle-budget.test.ts`. Not wired into CI or `npm run build` on purpose, to keep shared files untouched; add
+`node scripts/check-bundle-budget.mjs` (after `npm run build`) fails when a gzip size passes its limit.
+Limits, with the measured sizes alongside them:
+
+| Check | Limit | Measured |
+|---|---|---|
+| initial load | 115 KB | 97.3 KB |
+| entry JS | 90 KB | 71.8 KB |
+| CSS | 12 KB | 8.8 KB |
+| any single lazy chunk | 25 KB | 18 KB |
+
+The pure check is unit tested in `tests/unit/bundle-budget.test.ts`. Not wired into CI or `npm run build` on purpose, to keep shared files untouched; add
 `&& node scripts/check-bundle-budget.mjs` to the `build` script if the lead wants it enforced.
 
 ## Re-measure
 
 1. `cd apps/web && npm run build && node scripts/check-bundle-budget.mjs`.
-2. Live: Chrome DevTools or Playwright with the same throttling as above; read LCP from a `largest-contentful-paint`
-   PerformanceObserver.
+2. Live: Chrome DevTools or Playwright with the same throttling as the baseline above (4x CPU slowdown,
+   1.6 Mbit/s down, 150 ms latency, 390x800); read LCP from a `largest-contentful-paint` PerformanceObserver.
+
+## Review notes (2026-12-05)
+
+Clarity pass only; all numbers, facts and dates are unchanged.
+
+Checked live against the code and the live sources (2026-12-05, main HEAD):
+
+- `apps/web/scripts/check-bundle-budget.mjs` exists (HTTP 200): budgets are initial 115 KB,
+  entry JS 90 KB, CSS 12 KB, any single lazy chunk 25 KB — as stated in Guard against regressions.
+- `apps/web/tests/unit/bundle-budget.test.ts` exists (HTTP 200) and unit-tests `evaluate()` —
+  the "pure check is unit tested" claim holds.
+- `apps/web/index.html` exists (HTTP 200): the font stylesheet is loaded with `media="print"` and
+  swapped to `all` on load, with `display=swap` — the "without blocking first paint" claim holds.
+- `apps/web/package.json` exists (HTTP 200): the `build` script is
+  `tsc --noEmit && vite build && node scripts/prepare-posthog-sourcemaps.mjs` — no bundle-budget
+  check wired in, so the "not wired into CI or `npm run build`" claim holds.
+- `docs/RENDER_HEADERS_STEP.md` exists (HTTP 200) and confirms `render.yaml` headers are ignored
+  for this static site.
+- `apps/web/src/i18n/arCopy.test.ts` was read first: this file contains no Arabic strings, so the
+  tanwin-then-alef and sfStep2 rules do not apply here.
+- The file at base commit 68c3855 is byte-identical to the file on main HEAD (verified by fetching
+  the raw file at both refs; latest main per the GitHub API is 7adcab44, 2026-12-05T07:16:29Z).
+
+What changed in this pass: "commands below" now points at Re-measure; the "same" cells in the
+requests row now read "same as run 1"; "(6 calls each)" now reads "(6 calls to each endpoint)";
+the guard limits are now a limit/measured table instead of a parenthetical list; the Re-measure
+step now repeats the baseline throttling settings instead of "as above". No numbers changed.
+
+Open items (flagged, not silently fixed):
+
+- The measured sizes differ slightly between sections: entry JS 74.3 KB in the Baseline table vs
+  71.8 KB in Guard against regressions, CSS 9.1 KB vs 8.8 KB, largest lazy chunk 18.5 KB vs 18 KB.
+  The guard figures are internally consistent (71.8 + 8.8 + 15.5 + ~1.2 KB html ≈ 97.3 KB), so
+  the two sections likely come from different builds. Lead to confirm which build each came from;
+  do not reconcile by editing — it needs a re-measure, not a wording fix.
+- The "uptime workflow's scheduled ping" sentence was left unchanged: no workflow file was found at
+  the checked locations (no `.github/workflows` at the repo root or under AI-Platform via the
+  unauthenticated GitHub API; code search needs auth). Lead to confirm the workflow's location.
+- Baseline timings (TTFB/FCP/LCP, API latencies, `dist/` 716 KB) were not re-measured here — no
+  build or test runs in this task; the lead verifies.

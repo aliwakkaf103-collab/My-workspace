@@ -80,3 +80,7 @@ Patterns used: مش for ليس/غير, ما في for لا توجد, شو for م�
 | `w8RiButton` | إعادة الفهرسة | Re-index |
 | `w8CtPage` | صفحة {n} | page {n} |
 | `w8CtHide` | إخفاء المقطع | Hide the passage |
+
+## Review notes (2026-12-05)
+
+Status check against live `apps/web/src/i18n/translations.ts` (ar block), fetched from main 2026-12-05. Full per-key status is in `docs/ar-w8-confirm-list.md` under the same heading. Summary: 43 of the 49 proposed keys are in `translations.ts` exactly as proposed; 5 are in with different wording (`w8StatusUnreachable`, `w8CaptureRejected`, `w8CiReasonInvalidEmail`, `w8CapturePlaceholder`, `w8CiHelp` — see the confirm-list note for the live text); 1 is still the current MSA text (`w8StatusFrozen`: مغلقة للتطوير. تسجيل الدخول متوقف حاليًا.). All 18 already-fine keys match `translations.ts` exactly. Note: the proposed text in this file writes tanwin as اً in `w8StatusFrozen` (حالياً) and `w8CapturePlaceholder` (مثلاً); live `translations.ts` uses tanwin-then-alef (ًا), as required by `apps/web/src/i18n/arCopy.test.ts`. No wording changed here.

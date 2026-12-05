@@ -61,3 +61,54 @@ Owner probes through the owner's session in the site UI (2026-12-03 ~22:32): log
 - Full probe pack: 75 PASS, 0 FAIL after one re-run. First pack run had one FAIL in w27-bulk-bar ("login form did not close", transient, a re-run alone passed 3 of 3 checks). SKIP: subscriber table and W30 admin cards (qa28 not admin), W27 cancel step (bar has no cancel control).
 - Pack: language sync, command palette, offline indicator, draft autosave, quick capture, print, upload progress, AR 390 px, bulk bar, B3 chip and shortcuts, memory CRUD, chat send (one message), spend outlook, axe-core (11 screens).
 - Tag `v0.1-rc1` on 6f8f3c8f (a candidate tag only; no GitHub Release published). APK: run 47319994660, artifact A30-debug-apk, expires 2026-12-18 10:53 UTC.
+
+## Review notes (2026-12-05)
+
+Task 69 (matrix-wave34-review): status-label vocabulary check against
+built / gated / live-tested. No content rewritten; facts, numbers and dates
+unchanged. Source checked: this file live at base 68c3855 (identical to main);
+`apps/web/src/i18n/arCopy.test.ts` read first — no Arabic wording was added,
+so the tanwin-then-alef (ًا) and sfStep2 "(manifest)" rules do not arise here.
+
+Labels that fit the vocabulary (with variant spellings):
+- live-tested: "Live PASS", "LIVE PASS", "PASS live", bare "PASS"
+  (lines 5, 28, 37, 40, 43, 51, 56, 61).
+- built + gated, not live-tested: "Built + gated, NOT live-counted" (line 9),
+  "Built, gated and deployed, NOT live-tested" (line 44),
+  "built, unit-only" (line 32).
+- not live-tested: "NOT live-tested" (line 38), "NOT tested" (line 52),
+  "Not live" (line 45).
+
+Odd labels — outside the three-term vocabulary, or variant spellings of one state:
+1. "LIVE PARTIAL" — W14 (line 29): partial live coverage; a fourth state
+   with no agreed name.
+2. "NOT PROVABLE LIVE" — S21 route limit table (line 30): cannot be probed
+   live; distinct from "not live-tested".
+3. "unit-only" / "unit-covered" — S21, S16/S17/P25/P26/S13 owner paths,
+   op 10 retry (lines 10, 12, 13, 32); "unit-covered" for the 404
+   stale-conversation row (line 14). A test-scope label, not a build/gate
+   state; two spellings.
+4. "not counted" / "NOT live-counted" — W13/W14 (line 11), S14/S15 (line 31):
+   a counting decision, not a status.
+5. "not wired" — S14, S15 (lines 12, 31): a build state distinct from "built".
+6. "local-only" — Op 15 Android (line 13): 30 JVM tests, local only.
+7. "partly by design" — W13, W14 (EN) (line 11).
+8. "Not live" row (line 45) mixes a status with lifecycle states:
+   "reverted, branch kept" (lang-split) and "parked" (OAuth state cookie).
+9. "Not testable or not countable" — cookie-only auto-login, W27 bulk bar,
+   subscriber table, W30 admin cards (line 46); "not testable" also for the
+   email delivery log retry (line 40).
+10. "SKIP" — subscriber table, W30 admin cards, W27 cancel step (line 61).
+11. "Gate:" counts (line 58) — a gate tally, not a per-row status label.
+12. "(live)" parenthetical — Android WebView chrome80 fix (line 39):
+    an informal live marker.
+13. "existed before" — W21 (line 38): not a status label.
+14. Spelling/casing variants of the same state: "Live PASS" vs "LIVE PASS" vs
+    "PASS live" vs bare "PASS" ("75 PASS", line 61; "34 PASS" in the AR 390 px
+    probe, line 43); "NOT live-tested" vs "NOT tested"; lowercase "s08"
+    (line 43) vs "S08" elsewhere.
+
+Suggestion for the lead (not applied): one spelling per state —
+live-tested / live-partial / not-live-tested / not-provable-live /
+built-gated / unit-only / not-wired / local-only / not-counted /
+parked / reverted.

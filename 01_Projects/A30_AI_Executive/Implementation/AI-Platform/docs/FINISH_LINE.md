@@ -6,7 +6,7 @@
 Date written: 2026-12-03. Each item has one yes/no check. The project is done when all eleven are "yes".
 "Live" means checked on the deployed build or on the owner's real phone, not only in unit tests.
 
-1. Android v2.1.0 opens the site. Check: the owner installs A30-debug-2.1.0.apk, the loading screen shows "v2.1.0 (3)", then the website login appears in Arabic RTL and he signs in. Yes/no, by screenshot.
+1. Android v2.1.0 opens the site. Check: the owner installs app-debug.apk (from the A30-debug-apk artifact of the "A30 Android build" workflow — see docs/ANDROID_INSTALL.md), the loading screen shows "v2.1.0 (3)", then the website login appears in Arabic RTL and he signs in. Yes/no, by screenshot.
 2. On the phone, three WebView behaviours work: Back button goes back one page, a file upload works (for example into Knowledge), a download or export lands in Downloads. Check: three separate yes/no taps by the owner.
 3. Phone control from Settings: pair with a code from the website, run one safe command, see it complete on the website. Check: yes/no on the phone (server side already 15/15 live; device side not yet tested).
 4. The capped 100-op list (waves 1 to 4, 51 ops): every op live-counted. Today 40 live, 3 partial, 8 built but not counted. Check: docs/MATRIX shows 51 of 51 PASS on the live build.
@@ -17,3 +17,9 @@ Date written: 2026-12-03. Each item has one yes/no check. The project is done wh
 9. One free CI route for tests and APK builds is chosen by the owner and runs green once (GitHub Actions is failing today; Render deploys do not depend on it). Check: one green run of the chosen route on current main.
 10. Voice: one single text-to-speech call succeeds live (not a burst) once the Google quota recovers. Check: HTTP 200 with audio on the live API.
 11. Waves 5 to 8 (48 ops, reinstated by the owner on 2026-12-03): every op built, gated and live-probed. Check: docs/MATRIX shows 48 of 48 PASS on the live build. Nothing is shown to the owner until tested and ready. Status today (2026-12-04): waves 5 to 8 are built and gated on main; the collective live-probe pass is still pending, so no reinstated op is counted live yet.
+
+## Review notes (2026-12-05)
+
+- Item 1 APK name corrected: FINISH_LINE.md said the owner installs `A30-debug-2.1.0.apk`, but no such file exists. Verified live 2026-12-05 against `.github/workflows/a30-android-apk.yml` (artifact `A30-debug-apk`, path `.../apk/debug/app-debug.apk`) and `docs/ANDROID_INSTALL.md` (artifact `A30-debug-apk`, a zip holding `app-debug.apk`; install `app-debug.apk`). The version string `v2.1.0 (3)` in item 1 is correct — ANDROID_INSTALL.md gives the app as `com.a30.executive`, v2.1.0 (3) — so it is unchanged.
+- No Arabic wording changed in this file (item 1 has no Arabic text); `apps/web/src/i18n/arCopy.test.ts` was read first per the task rules (tanwin-then-alef ًا; sfStep2 has no "(manifest)").
+- No other item touched: scope is item 1 wording only.

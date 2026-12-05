@@ -120,7 +120,7 @@ P33 In-app changelog ("what's new") static, per release
 
 ## Wave plan (12-15 builders at once, I merge in order)
 Conflict hot files: main.py, security.py, contracts/__init__.py, App.tsx, i18n/*. Within a wave no two ops share a hot file region; ops that need one are serialised in later waves or batched under one builder.
-W1 (14): S01 S02 S03 S09 S10 | W01 W02 W05 W08 W09 W31 | P12 P31 P33   (no schema, low conflict; sets baseline)
+W1 (14): S01 S02 S03 S09 S10 | W01 W02 W05 W08 W09 W31 | P12 P31 P33 (no schema, low conflict; sets baseline)
 W2 (13): S11 S19 S20 S22 S23 | W03 W04 W06 W07 W10 | P04 P20 P22 (S11 is the only migration; alone in migrations)
 W3 (13): S12 S13 S21 S28 S29 | W11 W12 W13 W14 | P01 P08 P18 P25
 W4 (12): S14 S15 S16 S17 S18 | W15 W16 W19 W20 | P05 P09 P26 (tier chain, in order inside one lead)
@@ -137,7 +137,7 @@ Each wave: builders push branches, I merge in dependency order, run the full gat
 Common rules: one commit per op, droppable. Free tier only. Postgres pitfalls: audit_events.actor_type only user/agent/system; UUID-safe ids; RLS plus GRANT on new tables; no CHECK that SQLite hides. New CSS goes BEFORE the W09 block in global.css. Strings AR+EN, Western digits, AR is a placeholder note in your report. Each op: add tests (pytest or vitest), update openapi.yaml for new routes (path strings must exist), and give a live probe plan with exact requests and expected status codes. Never touch A30_LOCKDOWN, Levantine/MSA persona copy, or conversation 6253c5d8-fd16-41c2-a94a-0917761d4fae.
 
 ## Tier chain (builder B1, in order, branch w4/tier-chain). Context: S11 already added users.access_tier (chat_user, subscriber, super_admin) and the owner is super_admin. ADR-0002 backfill of existing users is NOT decided, so never change existing users' tiers and never lock out an existing route that works today.
-S12 Put access_tier in the session claims and in GET /me (field access_tier). Old tokens without the claim resolve the tier from the DB. 
+S12 Put access_tier in the session claims and in GET /me (field access_tier). Old tokens without the claim resolve the tier from the DB.
 S13 Dependency require_tier("super_admin") in deps.py; apply it ONLY to routes that are already owner-only today (admin/*). Same 403 envelope as now.
 S14 Dependency require_subscriber_scope: queries on subscriber-owned data are filtered by the caller's user_id (own data only). Add the guard and tests; wire it to contacts and notifications preference routes only if it does not change current behavior.
 S15 Dependency require_chat_user_scope: a chat_user tier may use chat and own memory only. Add the guard and tests; do NOT wire it onto routes in a way that blocks current subscribers/owners (default tier for existing users stays as it is).
@@ -174,3 +174,11 @@ P25 Admin (owner only): email-log list filter (status, date) and a retry-failed 
 P05 Task templates: save a task input as a named template (migration 0031 task_templates, RLS tenant, name unique per tenant, max 50 per tenant), list, delete, and "use template" prefills the task form.
 P09 Memory item edit with version history: editing creates a superseding item and the UI shows the chain (older versions with timestamps, read-only); uses the existing supersede mechanism, no new table if possible.
 P26 Admin invites: list with status and revoke button (owner only, existing invite endpoints; add a revoke endpoint if missing, audit event invite.revoked).
+
+## Review notes (2026-12-05)
+
+Typo pass (batch 4, task 82): no spelling or grammar changes were needed in the body; no Arabic strings appear in this file, so no tanwin wording decision arose (apps/web/src/i18n/arCopy.test.ts read first). Two whitespace fixes applied in the body (W1 line: collapsed triple space before "(no schema..."; S12 line: removed trailing space). Points left as written for the lead:
+
+- Budget note says "running W1-W3 first (41 ops)", but the wave plan lists W1 (14) + W2 (13) + W3 (13) = 40 ops. Source: this file's own wave plan. Lead to confirm which number is right.
+- SPECS common rules say "AR is a placeholder note in your report" — ambiguous phrasing, left as written; lead to clarify if it means AR strings are placeholder notes in builder reports.
+- Spelling convention is mixed: British "Colour-contrast", "localised", "sanitisation", "serialised" vs American "localized" (W14 spec) and "behavior" (S21 spec). Left as written; lead to pick one convention if it matters.

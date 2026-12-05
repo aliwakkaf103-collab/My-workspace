@@ -113,3 +113,93 @@ Standing rule (owner's standing order): the backlog keeps 100 or more open items
 - [ ] B140 Backlog grooming cadence: monthly pass over the oldest open items to re-verify they still apply, with the outcome logged in this file; keeps the 100-plus open-items rule honest.
   - Acceptance: one logged grooming pass per month.
   - Risk: low; process only.
+
+## Review notes (2026-12-05)
+
+Scope of this review: wording and consistency only. Item order unchanged
+(B111-B140, 30 items, 6 per lane, verified present and in order). Neither
+reviewed file contains Arabic wording (0 Arabic characters; no "اً", no
+"(manifest)"), so the arCopy.test.ts rules (tanwin-then-alef ًا; sfStep2 has no
+"(manifest)") required no change. Files checked live against main on
+2026-12-05; each note names its checked source. Anything not listed as
+verified below is left as written because it could not be checked from a
+doc/code fetch alone (CI history, runtime behaviour, emulator evidence);
+the lead verifies at implementation time.
+
+- B111 — verified: `docs/COVERAGE_CI.md` (live) confirms the B090 finding
+  (no coverage tooling installed) and the baseline (web 124 files / 571
+  tests; API 1947 tests collected).
+- B112 — verified in part: `apps/api/app/main.py:501-502` defines
+  `_set_auth_cookies` using `effective_cookie_secure`, and the
+  `ai_access_token` / `ai_refresh_token` / `ai_csrf_token` names are present.
+  Whether a live `Set-Cookie` has ever been asserted could not be checked
+  here; left as written.
+- B113 — verified: `render.yaml` (live) declares no `SUPPORT_` keys, and
+  `apps/api/app/support_api.py` returns `None` for both `email` and
+  `whatsapp` when unset.
+- B115 — correction: the risk note says "pin the generator's sort order
+  first", but `scripts/gen_api_reference.py` (live) already sorts paths
+  (line 24) and groups (line 40). The sort-order prerequisite is already
+  met on live main; lead to confirm the risk note can be dropped.
+- B116 — verified in part: `ERROR_COPY_BY_CODE` exists in
+  `apps/web/src/api/errorCopy.ts:14`. Full coverage of every API error code
+  was not checked here.
+- B117 — CORRECTION, checked source `apps/web/src/drafts.ts` (live main):
+  the item as written is inverted. `drafts.ts` documents that "Logout and
+  session expiry KEEP the user's drafts so the same user finds the text
+  again on the next sign-in (B117)"; drafts are scoped per user id, so
+  another account never sees them, and the wipe happens on account switch
+  (`setDraftScope` -> `purgeOtherUsers`). `purgeDrafts(false)` is the
+  explicit wipe ("e.g. logout from all devices"), not the plain-logout
+  path. The item's premise ("documents that `purgeDrafts(false)` runs at
+  logout") and its risk ("Draft text survives logout on shared devices") do
+  not match the cited file. Item text left unchanged here — the lead should
+  rewrite B117 as a decision (keep drafts at logout vs purge) rather than
+  as a missing-wiring fix. The test file `apps/web/src/drafts.test.ts`
+  exists; a repo-wide check for production callers was not possible from a
+  doc fetch.
+- B118 — verified: `apps/web/src/components/WakingHint.tsx` keeps a local
+  `WAKING_HINT_COPY` dict (line 7) and never references `translations`.
+- B121 — verified in part: `notifySessionExpired` exists in
+  `apps/web/src/api/sessionExpiry.ts:6` and only dispatches the
+  session-expired event; the file's own comment says the app returns to the
+  login screen. The return-to-after-re-login behaviour is a proposed
+  enhancement, as written. Related observation (not a doc change):
+  `SESSION_EXPIRED_COPY` in the same file also holds AR/EN strings outside
+  `translations.ts`, the same pattern B118 fixes for `WakingHint`.
+- B122 — verified in part: `swUpdateReady` keys exist in
+  `apps/web/src/i18n/translations.ts`.
+- B129 — partially verified, line numbers approximate:
+  `apps/api/app/main.py` has 5748 lines on live main; system-prompt markers
+  appear near lines 3017 and 3209 but not near 3234 (within +/-5 lines).
+  Treat the line numbers as approximate; verify at implementation time. The
+  owner name is deliberately not reproduced here.
+- B130 — NOT verified: the claim that `chat-samples/*.html` contain real
+  third-party contact details could not be checked (GitHub API
+  unauthenticated rate limit; no exact file paths in the item). Left as
+  written; implementation must verify before any scrub, and must not
+  reproduce contact details in the patch.
+- B132 — verified: `Idempotency-Key` is in the CORS `allow_headers` list
+  (`apps/api/app/main.py`, around line 269) and two endpoints accept it
+  (around lines 2043, 2366).
+- B133 — verified: `apps/web/src/api/client.ts` stores tokens in
+  `localStorage` (lines 31-33) with a comment noting the trade-off.
+- B134 — verified in part: `apps/api/app/analytics.py:52` logs the
+  `POSTHOG_PROJECT_TOKEN is not configured` warning, as stated for the
+  server side. The web-bundle half (only the public key ships) was not
+  checked here.
+- B135 — wording: "the support-contact doc (`docs/` B100 deliverable)"
+  names no file; B100 is a master-list item not in this file. Lead to name
+  the file.
+- B136 — verified in part: `docs/API_REFERENCE.md` mentions the 175-path
+  route list, and `scripts/check_api_reference.py` exists.
+- B114, B119, B120, B123-B128, B131, B137-B140 — not independently
+  verifiable from doc/code fetches (CI run history, emulator evidence,
+  runtime behaviour, Play Console answers); left as written.
+- Cross-references: the B113 -> B119 -> B135 -> B138 chain is consistent
+  (nulls until B113 lands; doc update after B113; runbook entry for the
+  null case). The header cites audit findings B052, B053, B057, B060-B062,
+  B065, B069, B070 that no item in B111-B140 ties to by number (only B029,
+  B048, B063, B087, B090 appear in item evidence notes) — lead to confirm
+  those are covered elsewhere or intentionally deferred. B127's "pairs with
+  B005/B035" refers to master-list items not in this file; not verified.

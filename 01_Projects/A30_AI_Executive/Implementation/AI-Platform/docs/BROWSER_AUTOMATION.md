@@ -13,6 +13,18 @@ Use three complementary layers rather than trying to make one tool perform every
 
 The browser automation stack is separate from A30 application runtime and is not deployed to Render or Cloudflare Pages.
 
+## Off by default
+
+Nothing in this setup turns on a persistent, shared, or public browser capability on its own. Each of these is off unless the operator deliberately sets it up:
+
+- **No saved login state.** The pinned MCP configuration uses an isolated in-memory browser profile that is discarded when the session closes. Cookies and logins do not carry over to the next session.
+- **No persistent remote browser session.** GitHub Actions runs are ephemeral, and the local MCP server is a local stdio process. There is no always-on remote browser waiting for commands.
+- **No public browser endpoint.** Nothing here deploys a public MCP endpoint or an unauthenticated browser service. A remote connection would need a separately designed authenticated HTTPS gateway.
+- **No ChatGPT connection.** The local stdio MCP server is not connected to ChatGPT, on mobile or otherwise. Connecting ChatGPT would need an eligible web account and a remote authenticated MCP endpoint or supported secure tunnel (see "ChatGPT connectivity limitation" below).
+- **No paid browser/cloud service.** No paid browser or cloud service has been provisioned. Cloudflare Browser Run on the Workers Free plan is limited to 10 minutes of browser time per day and 3 concurrent Browser Sessions.
+- **No authenticated session test.** CI validates that the pinned MCP package installs and its CLI starts, and the E2E suite validates the web UI. That does not test a complete authenticated browser session.
+- **No CAPTCHA/MFA handling.** Bypassing CAPTCHA, MFA, Cloudflare challenges, or other access controls is not part of this setup and must not be attempted.
+
 ## Requirements and local setup
 
 - Node.js 20 or newer; Node.js 22 is used by the A30 web CI job.
@@ -28,7 +40,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Playwright Test starts and stops the Vite development server itself using `playwright.config.ts`; do not start a second manual Vite process. CI installs Chromium and Linux browser dependencies with `npx playwright install --with-deps chromium`.
+Playwright Test manages the Vite development server itself using `playwright.config.ts`: in CI it starts its own server, and locally it reuses an existing server if one is already running (`reuseExistingServer: !isCI`); do not start a second manual Vite process. CI installs Chromium and Linux browser dependencies with `npx playwright install --with-deps chromium`.
 
 ## MCP client configuration
 
@@ -131,3 +143,23 @@ Use a dedicated Cloudflare API token with only the Browser Rendering Write permi
 - Browser page content and downloads remain untrusted input. Do not expose browser control publicly, store credentials in repository files, or allow irreversible external actions without separate authorization.
 
 **Current decision:** use the authenticated Cloudflare connector + Browser Run for on-demand browser work in ChatGPT; retain local Playwright MCP for local interactive sessions; retain Playwright Test + GitHub Actions for deterministic CI. Do not deploy a separate Worker/MCP gateway unless a concrete requirement emerges that the existing authenticated connector cannot satisfy.
+
+## Review notes (2026-12-05)
+
+Clarity pass (task 64, branch `muse/browser-automation-review`): added the "Off by default" section above, restating only what this document already said elsewhere, so the default state is explicit in one place. Clarified the Vite dev-server sentence against the live `playwright.config.ts` (`reuseExistingServer: !isCI`): in CI Playwright starts its own server; locally it reuses an existing one. No facts, numbers, or dates were changed.
+
+Verified live against `main` (2026-12-05):
+
+- `docs/playwright-mcp.json` (HTTP 200): pinned command `npx --yes @playwright/mcp@0.0.86 --isolated --browser=chrome` matches this document exactly.
+- `apps/web/playwright.config.ts` (HTTP 200): `testDir ./tests/e2e`, `browserName chromium`, `baseURL http://127.0.0.1:5173`, and a `webServer` block that starts `npm run dev`; `reuseExistingServer: !isCI`.
+- `apps/web/package.json` (HTTP 200): `test:e2e` is `playwright test`; `@playwright/test` is a dependency.
+- Root `.gitignore` (HTTP 200, lines 52-57): excludes `**/playwright-report/`, `**/test-results/`, `**/.auth/`, and `**/auth-state*.json`, matching the security-boundaries statement.
+- OpenAI's custom MCP help article (checked 2026-12-05): full custom MCP on ChatGPT Business and Enterprise/Edu on the web; Pro limited to read/fetch; custom MCP not supported on mobile ("No - web only"); ChatGPT connects to remote MCP servers, not directly to a local stdio process. Matches the "ChatGPT custom MCP availability" section.
+- Cloudflare Browser Run free-plan limits (public Cloudflare pricing documentation, checked 2026-12-05): Workers Free includes 10 minutes of browser time per day and 3 concurrent Browser Sessions, shared across Browser Run methods. Matches this document.
+
+Not verified — left as written, unchanged:
+
+- The GitHub Actions workflow file was not located at any of the paths checked on `main` (`.github/workflows/validate.yml`, `ci.yml`, `main.yml`, `tests.yml`, `e2e.yml`, `playwright.yml`, `validation.yml`, `check.yml`, `a30.yml`, `my-workspace.yml`, at the repo root and under `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`; all returned HTTP 404). The statements that the E2E suite "runs in the canonical My-workspace GitHub Actions validation workflow", that "Node.js 22 is used by the A30 web CI job", and that "CI installs Chromium and Linux browser dependencies with `npx playwright install --with-deps chromium`" therefore remain unverified from a live source and were not changed. The lead can confirm the workflow's actual path.
+- The E2E spec files under `apps/web/tests/e2e/` were not individually fetched, so the "Validation and current limits" description of what the suite validates (Arabic RTL default, language switch, mobile overflow) was left as written.
+
+Arabic wording: `apps/web/src/i18n/arCopy.test.ts` was read first (per task rules: tanwin-then-alef ًا, never اً; `sfStep2` has no "(manifest)"). This file contains no Arabic copy, so no Arabic wording decision arose.

@@ -80,3 +80,32 @@ manual test twice if it times out.
 - Off: delete either `A30_BACKUP_REPORT_*` variable. The route answers 404 again and the monitor does nothing.
 - Needs Postgres fix `backup_status.py` outcome `failed` (branch `test-postgres-new-sql`, 00f8bbd2) merged first, or a failed
   report returns 500 on Neon and is not recorded.
+
+## Review notes (2026-12-05)
+
+Task 49 (backup status review): dates and numbers in this file, checked against the live sources. Nothing in the body above was changed; facts stay as written unless a checked source says otherwise.
+
+Dates: this file states no calendar dates. (The restore proof it points to is dated in `docs/DISASTER_RECOVERY.md`: a restore was proven on 2026-12-03.)
+
+Numbers checked against code (source named here; the body itself does not name these sources):
+
+- `A30_BACKUP_MAX_AGE_DAYS` default 8 — `apps/api/app/services/monitors.py:113` (`float(os.getenv("A30_BACKUP_MAX_AGE_DAYS", "8"))`).
+- Report timeout 30 s — `scripts/neon_backup.py`, `report()` (`urlopen(req, timeout=30)`).
+- Monitor cycle default every 15 minutes — `apps/worker/worker/main.py:950` (`A30_MONITORS_INTERVAL_SECONDS` default `900`).
+- Statuses 201 / 401 / 404 — `apps/api/app/backup_status.py`: 201 on a recorded report (line 59), 401 on a bad token (line 48, `hmac.compare_digest`), 404 unless both env vars are set (line 44) or the tenant is unknown (line 53).
+- One `monitor_backup` notification per owner per day — `apps/api/app/services/monitors.py`, `check_backup` + `_notify` dedupe on the `{"backup_day": day}` marker; covered by `tests/integration/test_postgres_new_sql.py::test_backup_monitor_alerts_owners_only_and_dedupes`.
+- `monitor_backup` is mutable per user — `_notify` checks `notification_enabled(...)` before inserting.
+- Report body fields (`ok`, `bytes`, `table_data_entries`, `sha256`) and the both-flags rule — `scripts/neon_backup.py` (`reporting = bool(a.report_url and a.report_token_file)`; a failed `pg_dump` posts `{"ok": false}` and still exits 1; an undelivered report prints `backup report not delivered` to stderr and never changes the exit code).
+
+Unlabelled numbers/dates (no source named in the body):
+
+- Token "32+ characters" — operator recommendation; the code enforces no minimum length (`report_config` in `apps/api/app/backup_status.py` accepts any non-empty token; the Postgres test uses 24- and 32-character tokens).
+- "The first call can take up to a minute while the API wakes" — free-tier cold-start behaviour; no code source states it.
+- "Weekly" backup cadence — the schedule lives in the external Instinct backup task, not in this repo; no repo source states the cadence.
+- `chmod 600` on the token file — standard operator practice, not a repo value.
+- `A30_BACKUP_MAX_AGE_DAYS=0.001` — an example value for one test cycle, not a fact; the body already presents it as an example.
+- The tenant-id lookup via DevTools (`POST /api/v1/auth/session`) — an operator procedure; no repo source is cited for the field name.
+
+Checked-source correction (body left as written; the lead decides the edit):
+
+- The closing note says the Postgres fix (`backup_status.py` outcome `failed`, branch `test-postgres-new-sql`, `00f8bbd2`) must be merged first "or a failed report returns 500 on Neon". That fix is already on main: `apps/api/app/backup_status.py:56` already uses `outcome="success" if body.ok else "failed"`, and `tests/integration/test_postgres_new_sql.py` (added by commit `00f8bbd2`, whose test states "the outcome must satisfy the PG check constraint") exists on main. The "500" describes pre-fix behaviour and is now moot on main; the note can be dropped once the lead confirms the merge.

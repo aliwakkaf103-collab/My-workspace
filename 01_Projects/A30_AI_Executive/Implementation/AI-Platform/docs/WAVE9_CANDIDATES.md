@@ -120,3 +120,104 @@ the owner's dashboard). All are in `POST_V1_PLAN.md` or `OPEN_ITEMS.md` already.
 
 I read the docs, not the live site, so every "Not yet" status is as of the 2026-12-04 docs and
 may already have moved. The sizes are builder estimates, not measurements.
+
+## Review notes (2026-12-05)
+
+Clarity pass by Muse (branch `muse/wave9-candidates-review`). Checked live against
+main on 2026-12-05: `AI_STATE.md` (`01_Projects/A30_AI_Executive/AI_STATE.md`),
+`docs/V1_ACCEPTANCE.md`, `docs/OPEN_ITEMS.md`, `docs/FINISH_LINE.md`,
+`docs/MATRIX_wave34.md`, `docs/AR_REVIEW.md`, `docs/ar-w8-confirm-list.md`,
+`docs/android-phone-control.md`, `docs/RENDER_HEADERS_STEP.md`,
+`apps/api/app/device_command_policy.py`, `apps/api/app/services/monitors.py`,
+`apps/api/app/services/budget_warnings.py`, `tests/integration/test_postgres_new_sql.py`,
+`.github/workflows/a30-source-validation.yml`,
+`.github/workflows/a30-weekly-digest.yml`, and the GitHub API (main head
+`9402a78c`; task-stated base `68c3855` is behind it). No body text above was
+changed: facts, numbers and dates stay as written unless a checked source says
+otherwise, and each such case names its source below. No Arabic wording was
+changed; `apps/web/src/i18n/arCopy.test.ts` was read first (tanwin-then-alef "ًا", never alef-then-tanwin "اً"; `sfStep2` has no "(manifest)").
+
+Status per candidate (done = a checked source confirms it; otherwise still open):
+
+- **1. Owner's phone test + Android download fix — still open.** C1–C7 are still
+  "Not yet" (`V1_ACCEPTANCE.md`, 2026-12-04) and the owner's phone check is still
+  open (`AI_STATE.md`, 2026-12-05 ~03:30). The merge is still pending: branch
+  `fix-android-download-permission` still exists at `99c5199`, no merge commit
+  appears in the last 30 main commits, and `V1_ACCEPTANCE.md` C7 still says
+  "unmerged". One part has moved since this file was written: a fresh artifact
+  does exist — `MATRIX_wave34.md` (2026-12-04 13:58) records APK run 47319994660,
+  artifact `A30-debug-apk`, expiring 2026-12-18 10:53 UTC — so the "not proven:
+  that the artifact exists today" line is out of date, but the test itself is not.
+- **2. Collective live-probe pass, Waves 5–8 (48 ops) — still open.** No collective
+  pass exists in `MATRIX_wave34.md` (latest update 2026-12-04 13:58); Wave 5 is
+  7 of 13 live-probed and Waves 6–8 (35 ops) are "not assigned"
+  (`AI_STATE.md`, 2026-12-05 ~03:30). Note a wording tension for the lead:
+  `FINISH_LINE.md` item 11 (2026-12-04) says Waves 5–8 are "built and gated on
+  main", while `AI_STATE.md` says Waves 6–8 are not assigned; either way no
+  reinstated op is counted live yet, which is what this item needs.
+- **3. Backlog of built-but-uncounted ops — still open, partly moved.**
+  B13 and B14 are still "Not yet" (`V1_ACCEPTANCE.md`); S14/S15 are still not
+  wired and S16/S17, P25 retry, P26 owner paths, S13 owner paths, owner
+  `POST /admin/invites` and op 10 retry are still unit-only/owner-only
+  (`MATRIX_wave34.md`). Two moves: (a) B16 bulk bar (W27) now has a live PASS in
+  the v0.1-rc1 smoke pack, 75 PASS / 0 FAIL (`MATRIX_wave34.md`, 2026-12-04
+  13:58, prod `4b6bbc70`) — but P28 dismissal cards and W30 admin cards are
+  still SKIP (qa28 is not admin), so B16 as a whole is not done; (b) the S21
+  counting decision (`OPEN_ITEMS.md` #5) is still open, though the login route
+  now has a live count (`MATRIX_wave34.md`, 2026-12-04: 11 bad logins give 429
+  with Retry-After). The `budget_warnings.py` Postgres fix this item depends on
+  is confirmed live: `apps/api/app/services/budget_warnings.py` line 49 uses
+  `CAST(payload AS TEXT) LIKE ?`, the Postgres-safe form. B15 and B17 still
+  need the owner's out-of-scope acceptance (see item 4).
+- **4. Owner decision pack — still open.** No evidence the one message was sent
+  or any of the five answers given: the owner column in `docs/AR_REVIEW.md` is
+  blank on all 599 rows (591 new + 3 changed keys, matching the "594 strings"
+  in this file); ADR-0002 is still pending (`MATRIX_wave34.md` findings); the
+  stray zips are still "Not done, needs his OK" (`OPEN_ITEMS.md`); B15/B17
+  acceptance is still open. Supporting fact only: GitHub Actions green runs
+  exist (e.g. 47220015977, 47319994660), but no record was found of the owner
+  choosing GitHub Actions as the CI route, so question 5 is still unanswered.
+  The `w8*` MSA placeholders (question 1) are still unconfirmed too:
+  `docs/ar-w8-confirm-list.md` says "Nothing is applied yet" (49 keys).
+- **5. Run new SQL on real Postgres in CI — done.** The work this item proposes
+  already exists on main: `tests/integration/test_postgres_new_sql.py`
+  (224 lines, dated 2026-12-04) runs notification dedupe (stuck-tasks, site-down
+  and backup monitors), the quiet-hours flag, and the budget-warning
+  once-per-month check on real PostgreSQL, and its header says it runs in the
+  `postgres-rls-integration` CI job when `TEST_POSTGRES_URL` is set. That job
+  exists in `.github/workflows/a30-source-validation.yml` (line 221): Postgres 16
+  (`pgvector/pgvector:pg16`), runtime role `ai_app_user`, and it runs
+  `unittest discover -s tests/integration`. Caveat: this review verified the
+  module and the job wiring live, not a green run of the job itself.
+- **6. Backups, weekly digest, single TTS call — still open.** D2 is still "Not
+  yet verified end-to-end" (`V1_ACCEPTANCE.md`); no second dump landing was
+  found. D4 is still unwired: `.github/workflows/a30-weekly-digest.yml` is
+  `workflow_dispatch` only, its schedule commented out until the secrets exist.
+  B18 is still "Not yet" (Google quota 429). D5 stays a 2026-12-31 check.
+- **7. Phone control end to end (M1) — still open, one step done.** The "close
+  the allowlist gap" step is done: `apps/api/app/device_command_policy.py`
+  (live) lists `device.open_app`, `device.notify` and `device.torch` in
+  `COMMAND_ALLOWLIST`, and `docs/android-phone-control.md` says "Server side —
+  Closed." What remains is the device side: pairing from Settings and running
+  `device.notify`, `open_app` and `torch` on the owner's phone, which is still
+  untested (`AI_STATE.md`; `android-phone-control.md`: "NOT tested on a device").
+  The cut line in this file still stands.
+- **8. Switch monitors on in prod, staged — still open, premise confirmed.**
+  The monitors exist and are off by default, as stated: `apps/api/app/services/monitors.py`
+  (live, 176 lines) opens "Off unless the worker flag `A30_MONITORS_ENABLED` is
+  set", with stuck-task and site-down watchers plus the backup check, quiet-hours
+  handling and per-type mutes. The dry-run Postgres run is covered in part by
+  the item-5 module above (it exercises `check_stuck_tasks`, `check_sites` and
+  `check_backup` on real Postgres). The staged prod enablement itself has not
+  happened.
+
+Deliberately-not-on-the-list section: unchanged and still accurate —
+M2/M5/M6/M7/M9 remain post-v1 (`POST_V1_PLAN.md`), and the security response
+headers step is still not live (`RENDER_HEADERS_STEP.md`: "not set as of
+2026-12-04"; `OPEN_ITEMS.md` 2026-12-04 live-proven list agrees).
+
+Open items for the lead: (a) reconcile the `FINISH_LINE.md` "Waves 5–8 built and
+gated" line with `AI_STATE.md` "Waves 6–8 not assigned"; (b) confirm a green
+run of the `postgres-rls-integration` job now that item 5's module exists;
+(c) the owner decision pack (item 4) is the blocker for finish-line item 5,
+ADR-0002, B15/B17 and the stray zips — nothing in this review answers it.

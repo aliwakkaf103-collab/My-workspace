@@ -23,7 +23,7 @@ grep sweeps for dynamic SQL, PII in log calls, and dangerous primitives.
 ## Verified clean
 
 - **Admin routes without `require_perm`** (`admin/invites/{id}/revoke`,
-  `admin/email-log/retry-failed`, `admin/accounts/{user_id}` DELETE) each gate
+  `admin/email-log/retry-failed`, `admin/accounts/{user_id}` DELETE) each is gated
   in-handler on the platform-owner allowlist (`_require_owner_allowlist` /
   `_require_owner_conn`), independent of the lockdown switch.
 - **Contacts routes** (`apps/api/app/contacts_tags.py` etc.) have no
@@ -54,7 +54,7 @@ grep sweeps for dynamic SQL, PII in log calls, and dangerous primitives.
 | --- | --- | --- | --- |
 | 1 | LOW | apps/api/app/log_redaction.py:14 | `SENSITIVE_KEY_RE` omits `email`/`recipient`. No call site leaks today, but a future `log_event(..., email=...)` would write raw PII. Fix on branch fix-log-redaction-pii-keys (adds keys + regression test). |
 | 2 | TRIVIAL | apps/api/app/log_redaction.py:3 | Module docstring says "Not yet wired into observability.log_event" — it is wired (observability.py:22). Corrected on this branch. |
-| 3 | LOW | apps/api/app/services/transactional_mail.py:352 | The dev-only log channel logged the raw recipient address. Found by the widened S27 scan after finding 1 landed. Fixed on fix-log-redaction-pii-keys: logs `***@domain` only. |
+| 3 | LOW | apps/api/app/services/transactional_mail.py:352 | The dev-only log channel logged the raw recipient address. Found by the widened S27 scan after finding 1 had landed. Fixed on fix-log-redaction-pii-keys: logs `***@domain` only. |
 | 4 | INFO | apps/api/app/services/transactional_mail.py:366,409 | The dev-only log channel intentionally prints login codes and reset URLs (no mail server in dev; strict mode raises in staging/prod before reaching it). By design, but dev logs carry live credentials — never point a dev instance at shared log storage. |
 | 5 | INFO | apps/api/app/main.py:1580 | `revoke_invite` selects the invite by bare UUID without tenant scoping; `invite_codes` is not RLS-covered. Reachable only by the platform-owner allowlist, so no practical cross-tenant risk; add `AND tenant_id = ?` when the table next migrates. |
 | 6 | INFO | apps/api/app/main.py:1138 | `/auth/refresh` and `/auth/google/exchange` rely on the env-gated global limiter, not the always-on auth limiter. Not brute-forceable (256-bit rotating tokens, hashes only), noted for completeness. |
@@ -62,3 +62,45 @@ grep sweeps for dynamic SQL, PII in log calls, and dangerous primitives.
 Not re-litigated here: the RLS audit conclusion (contacts is the only table
 where FORCE RLS fits; the four pre-auth tables are documented accepted risk)
 stands as documented in docs/rls-audit-7-tables.md.
+
+## Review notes (2026-12-05)
+
+- Scope of this pass: clarity and typo fixes only. No facts, numbers, or dates
+  in the body were changed. The two body edits are grammar/tense only
+  ("each gate in-handler" -> "each is gated in-handler"; "after finding 1
+  landed" -> "after finding 1 had landed").
+- `apps/web/src/i18n/arCopy.test.ts` was read first. This file contains no
+  Arabic strings, so the tanwin-then-alef (ًا, never اً) rule and the sfStep2
+  "(manifest)" rule did not apply and no Arabic wording was changed.
+- Live checks (fetched 2026-12-05 from `main`; the file is identical at base
+  commit 68c3855 and at live `main`):
+  - `apps/api/app/log_redaction.py:14` — `SENSITIVE_KEY_RE` now includes
+    `email|recipient`, and the module docstring now reads "Wired into
+    `observability.log_event`". Findings 1 and 2 therefore appear already
+    fixed on live main. The body was left as written: this document is a
+    point-in-time retrospective (titled "read-only review"), so its findings
+    table records the state at review time.
+  - `apps/api/app/services/transactional_mail.py` (~line 353) — the dev-only
+    log channel now logs `***@domain` only, so the finding 3 fix also appears
+    landed. Finding 4 still holds by design: `deliver_login_code` still
+    passes `log_context=code`.
+  - `apps/api/app/observability.py:22` — the wiring in finding 2 is confirmed
+    exactly: `log_event` imports `redact_fields` at that line.
+  - `apps/api/app/main.py` — `revoke_invite` is now at ~line 1622 and its
+    select is still the bare `WHERE id = ?` at ~line 1627, so finding 5 still
+    holds in substance; its cited line number (1580) has drifted as `main`
+    moved. `/auth/refresh` is now at ~line 1184 and
+    `/auth/google/exchange` at ~line 992, so finding 6's cited line (1138)
+    has likewise drifted; its substance was not re-verified beyond the routes
+    existing.
+  - `apps/api/app/contacts_tags.py` — user-scoping confirmed: queries filter
+    `user_id = ?` (e.g. lines 32, 47).
+  - The 193-route total was not re-counted (routes span several modules;
+    `main.py` alone has 125 `@app.*` decorators) and is left as written.
+  - `docs/rls-audit-7-tables.md` exists live (107 lines), as cited in the
+    closing paragraph.
+- Open items: (a) findings 5-6 line numbers have drifted with `main` — refresh
+  them only if the lead wants a living document rather than a historical
+  record; (b) findings 1-3 look landed on live main — the lead may want a
+  "landed" marker on the retrospective, or to leave it as written; no change
+  made here either way.
