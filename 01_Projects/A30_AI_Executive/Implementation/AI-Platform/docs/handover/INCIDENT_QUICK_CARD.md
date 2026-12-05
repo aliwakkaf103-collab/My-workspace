@@ -96,8 +96,9 @@ One page for the owner. Full detail: `docs/OPERATIONS_RUNBOOK.md`,
   `docs/DISASTER_RECOVERY.md` (status banner and §1); the exact expiry
   timestamp there (`2026-12-24T14:15:50Z`) was not re-verified here.
 - `docs/OPERATOR_RUNBOOK.md` still carries a 2026-12-03 note saying GitHub
-  Actions was failing account-wide since 2026-11-30; `DISASTER_RECOVERY.md`
+  Actions was failing account-wide since 2026-11-30; `docs/DISASTER_RECOVERY.md`
   says Actions is healthy again as of 2026-12-04. This card follows the
   newer statement and does not repeat the stale one.
 - No Arabic wording in this file; `apps/web/src/i18n/arCopy.test.ts` was
   read first per protocol (tanwin-then-alef, `sfStep2` has no "(manifest)").
+- Link check (task 424, 2026-12-05): fixed one bare DISASTER_RECOVERY.md reference to `docs/DISASTER_RECOVERY.md` (target exists at base 64bee44; the file's own convention is the `docs/`-prefixed form, used 7 times elsewhere in this file). All other relative links in this file checked OK at base 64bee44.
