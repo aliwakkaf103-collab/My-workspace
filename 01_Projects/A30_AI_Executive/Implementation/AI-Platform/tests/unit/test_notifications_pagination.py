@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -60,12 +61,14 @@ def seed_notifications(case, n, read_ids=()):
     me = case.client.get("/api/v1/me", headers=case.headers).json()["data"]
     uid = me["user"]["id"] if "user" in me else me["id"]
     tid = me["memberships"][0]["tenant_id"]
+    ids = [str(uuid4()) for _ in range(n)]
     with db_session(tenant_id=tid) as conn:
         for i in range(n):
             conn.execute(
                 "INSERT INTO notifications (id, tenant_id, user_id, notification_type, title, body, payload, read_at, created_at) VALUES (?, ?, ?, 'info', ?, '', '{}', ?, ?)",
-                (f"nn-{i}", tid, uid, f"t{i}", "2026-01-01T00:00:00Z" if i in read_ids else None, f"2026-01-01T00:00:{i:02d}.000000Z"),
+                (ids[i], tid, uid, f"t{i}", "2026-01-01T00:00:00Z" if i in read_ids else None, f"2026-01-01T00:00:{i:02d}.000000Z"),
             )
+    return ids
 
 
 class TestNotificationsPagination(ApiCase):

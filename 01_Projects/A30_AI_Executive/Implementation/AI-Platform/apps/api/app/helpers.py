@@ -45,6 +45,17 @@ def iso_ts(value: Any) -> str:
     return str(value)
 
 
+def cursor_ts(value: Any) -> str:
+    """Pagination cursor for timestamptz columns: always UTC ISO 8601 with a Z
+    suffix. psycopg returns datetimes whose isoformat carries a '+HH:MM' offset,
+    and a '+' decodes to a space in a URL query, which made the next page 500 on
+    Postgres. SQLite already stores timestamps as this exact text."""
+    if isinstance(value, datetime):
+        dt = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return str(value)
+
+
 def utc_after(hours: float = 24, seconds: float = 0) -> str:
     return (datetime.now(timezone.utc) + timedelta(hours=hours, seconds=seconds)).isoformat().replace("+00:00", "Z")
 

@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from uuid import uuid4
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -46,15 +47,16 @@ class TestSeedQaNotifications(unittest.TestCase):
         with db_session() as conn:
             uid = conn.execute("SELECT id FROM users WHERE email = ?", (EMAIL,)).fetchone()["id"]
             tid = conn.execute("SELECT tenant_id FROM tenant_memberships WHERE user_id = ?", (uid,)).fetchone()["tenant_id"]
+            keep_id = str(uuid4())
             conn.execute(
                 "INSERT INTO notifications (id, tenant_id, user_id, notification_type, title, body, payload, read_at, created_at) "
-                "VALUES ('keep-1', ?, ?, 'system', 'real', 'real', '{}', NULL, '2026-01-01T00:00:00Z')", (tid, uid))
+                "VALUES (?, ?, ?, 'system', 'real', 'real', '{}', NULL, '2026-01-01T00:00:00Z')", (keep_id, tid, uid))
         self.assertEqual(seed_qa.seed(EMAIL), 3)
         self.assertEqual(self._count('%"qa_seed": true%'), 3)
         self.assertEqual(seed_qa.seed(EMAIL, remove=True), 3)
         self.assertEqual(self._count('%"qa_seed": true%'), 0)
         with db_session() as conn:
-            self.assertEqual(conn.execute("SELECT COUNT(*) AS c FROM notifications WHERE id = 'keep-1'").fetchone()["c"], 1)
+            self.assertEqual(conn.execute("SELECT COUNT(*) AS c FROM notifications WHERE id = ?", (keep_id,)).fetchone()["c"], 1)
 
     def test_unknown_user_exits(self) -> None:
         with self.assertRaises(SystemExit):
