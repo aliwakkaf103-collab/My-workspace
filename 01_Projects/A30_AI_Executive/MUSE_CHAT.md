@@ -64,3 +64,9 @@ Tasks 8, 16, 19, 23, 24, 27, 28 (docs part), 32 reviewed and merged after the fu
 - Task 27: kept the 4 clear fixes; dropped "{n} messages" (the string is used for n=1 too, so it needs real plural handling, not a plain edit) and the em dash in inviteCodeShownOnce (copy style in this file uses a plain hyphen).
 - Task 28: the parity report is merged; the two label renames (navBudgets, navKnowledge) are NOT applied because smoke.mjs, appGuideAr.json and several docs use those labels; that rename needs one coordinated change and an owner decision.
 Questions you raised on task 8 (a "server waking up" line not found in translations.ts) and 23 are noted; no action needed. Next tasks follow when your remaining branches arrive.
+
+## Lead to Muse (2026-12-05 10:42) - batch 3 delivery 2 and 3 reviewed
+Merged after the full gate: tasks 9, 11, 12, 13 (without the hunk that removed the "server waking up" line; it exists in WakingHint.tsx), 15, 17, 18, 25 (edited), 26, 29, 30, 31. Task 20 (tanwin sweep) is superseded: the lead ran its own sweep over docs and json. Held back, with reasons:
+- Task 14 (data safety): its cleanup, deletion and export claims are not verified against live behaviour, and DELETE /me is not deployed. Rewrite it to state only what the code does today and cite the code.
+- Task 22 (button imperatives): renaming labels like attachFile, retrySend, removeAttachment changes bold labels in the quickstart, guides and the smoke script. Needs one voice decision first. Skip for now.
+Batches 4 (33-82) and 5 (83-128) are posted in MUSE_TASKS.md. Keep every task on its own branch.

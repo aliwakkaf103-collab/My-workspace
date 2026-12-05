@@ -15,7 +15,7 @@ Patterns used: مش for ليس/غير, ما في for لا توجد, شو for م�
 | `w8ErrorBody` | واجهت الصفحة خطأ غير متوقع. بياناتك بأمان. أعد التحميل للمحاولة مرة أخرى. | الصفحة واجهت خطأ مش متوقع. بياناتك بأمان. أعد التحميل وجرّب مرة تانية. | The page hit an unexpected error. Your data is safe. Reload to try again. |
 | `w8Reload` | إعادة التحميل | إعادة تحميل | Reload |
 | `w8StatusOpen` | مفتوحة. المنصة تقبل تسجيل الدخول. | مفتوحة. المنصة بتقبل تسجيل الدخول. | Open. The platform is accepting sign-ins. |
-| `w8StatusFrozen` | مغلقة للتطوير. تسجيل الدخول متوقف حاليًا. | مسكّرة للتطوير. تسجيل الدخول متوقف حالياً. | Closed for development. Sign-ins are paused for now. |
+| `w8StatusFrozen` | مغلقة للتطوير. تسجيل الدخول متوقف حاليًا. | مسكّرة للتطوير. تسجيل الدخول متوقف حاليًا. | Closed for development. Sign-ins are paused for now. |
 | `w8StatusUnreachable` | لم تستجب الخدمة. قد تكون في طور الإقلاع، حاول مرة أخرى بعد دقيقة. | الخدمة ما ردّت. يمكن عم تشتغل، جرّب مرة تانية بعد دقيقة. | The service did not answer. It may be waking up, so try again in a minute. |
 | `w8StatusChecking` | جارٍ التحقق... | عم نتحقق... | Checking... |
 | `w8StatusRefresh` | تحقق مرة أخرى | تحقق مرة تانية | Check again |
@@ -25,7 +25,7 @@ Patterns used: مش for ليس/غير, ما في for لا توجد, شو for م�
 | `w8PaletteOpen` | فتح قائمة الأوامر | افتح قائمة الأوامر | Open the command palette |
 | `w8CaptureTitle` | تذكّر هذا | تذكّر هاد | Remember this |
 | `w8CaptureLabel` | ما الذي يجب تذكّره؟ | شو بدك أتذكّر؟ | What should be remembered? |
-| `w8CapturePlaceholder` | مثال: أفضّل الإجابات القصيرة | مثلاً: بفضّل الأجوبة القصيرة | For example: I prefer short answers |
+| `w8CapturePlaceholder` | مثال: أفضّل الإجابات القصيرة | مثلًا: بفضّل الأجوبة القصيرة | For example: I prefer short answers |
 | `w8CaptureSaved` | تم الحفظ في الذاكرة. | انحفظ بالذاكرة. | Saved to memory. |
 | `w8CapturePending` | تم الحفظ. بانتظار مراجعتك في الذاكرة. | انحفظ. بانتظار مراجعتك بالذاكرة. | Saved. It waits for your review in Memory. |
 | `w8CaptureRejected` | لم يتم الحفظ. يبدو كمحتوى غير مفيد أو مكرر. | ما انحفظ. بيبين محتوى مش مفيد أو مكرر. | Not saved. It looks like noise or a duplicate. |

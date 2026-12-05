@@ -18,7 +18,7 @@ DOC = (ROOT_DIR / "docs" / "USER_GUIDE_AR.md").read_text(encoding="utf-8")
 
 class TestGuide(unittest.TestCase):
     def test_has_core_sections(self):
-        for heading in ("الدخول", "المحادثة", "الذاكرة", "المهام والمستندات", "قريباً"):
+        for heading in ("الدخول", "المحادثة", "الذاكرة", "المهام والمستندات", "قريبًا"):
             self.assertIn(heading, DOC)
 
     def test_is_mostly_arabic(self):

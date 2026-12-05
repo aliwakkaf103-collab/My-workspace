@@ -10,17 +10,22 @@ This repo is public, so this file has no private links.
 
 ## What the build produces
 
-- Workflow: `.github/workflows/a30-android-apk.yml`, name **A30 Android build**. It runs on
-  every push that touches `apps/android/` and by hand ("Run workflow"). It runs the JVM unit
-  tests, builds the debug APK, then uploads it.
+- Workflow: `.github/workflows/a30-android-apk.yml` at the repo root (not under
+  `AI-Platform/`), name **A30 Android build**. It runs on every push that touches
+  `apps/android/` (or the workflow file itself) and by hand ("Run workflow"). It runs the
+  JVM unit tests, compiles the instrumented tests, builds the debug APK, then uploads it
+  (plus a 7-day unit-test-reports artifact).
 - Artifact: **A30-debug-apk** (a zip holding `app-debug.apk`), kept 14 days. Re-run the
   workflow if it has expired.
 - It is a **debug APK on purpose**: Android signs it automatically with a debug key, so it
   installs. It points at the live API (`https://a30-ai-platform-api.onrender.com/api/v1/`) and
   shows the live site (`https://ai-platform-0f4e.onrender.com/`) in a WebView.
-- Do not use the `release` APK from the PR validation workflow (`a30-workspace-android-apks`).
-  The release build has no signing config, so it is `app-release-unsigned.apk` and Android
-  refuses to install it. A signed release needs a keystore, which v1 does not have.
+- Do not use the `release` APK from the `a30-workspace-android-apks` artifact. That is an
+  artifact name, not a workflow: it is produced by the PR validation workflow
+  `.github/workflows/a30-source-validation.yml` ("A30 Source Validation"), which builds
+  both debug and release APKs. The release build has no signing config, so it is
+  `app-release-unsigned.apk` and Android refuses to install it. A signed release needs a
+  keystore, which v1 does not have.
 - App: package `com.a30.executive`, v2.1.0 (3), needs Android 8.0 or newer (minSdk 26).
 
 ## Steps

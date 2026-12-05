@@ -8,7 +8,7 @@ Prepared for the owner. Source of truth for every key: `docs/ar-w8-levantine-rev
 
 | Key | Proposed now | Alternative | Why |
 | --- | --- | --- | --- |
-| `w8StatusFrozen` | مسكّرة للتطوير. تسجيل الدخول متوقف حالياً. | مغلقة للتطوير. تسجيل الدخول متوقف حالياً. | The existing freeze notice (`freezeNotice`) says مغلقة. Pick one word for both. |
+| `w8StatusFrozen` | مسكّرة للتطوير. تسجيل الدخول متوقف حاليًا. | مغلقة للتطوير. تسجيل الدخول متوقف حاليًا. | The existing freeze notice (`freezeNotice`) says مغلقة. Pick one word for both. |
 | `w8StatusUnreachable` | الخدمة ما ردّت. يمكن عم تشتغل، جرّب مرة تانية بعد دقيقة. | الخدمة ما ردّت. يمكن عم تفيق، جرّب مرة تانية بعد دقيقة. | 'تشتغل' can read as 'working'. 'تفيق' says 'waking up', which is what a free-tier cold start is. |
 | `w8CiHelp` | ... وإذا بدك الإيميل والهاتف والملاحظات ... | ... وإذا بدك البريد الإلكتروني والهاتف والملاحظات ... | The auth screens say البريد الإلكتروني; this and `w8CiReasonInvalidEmail` say الإيميل. Pick one. |
 | `w8CaptureRejected` | ما انحفظ. بيبين محتوى مش مفيد أو مكرر. | ما انحفظ. شكله محتوى مش مفيد أو مكرر. | 'شكله' is more natural spoken Levantine than 'بيبين'. |
@@ -34,7 +34,7 @@ Everything else follows one pattern, so a single yes covers it: مش for غير,
 | `w8PaletteOpen` | افتح قائمة الأوامر |
 | `w8CaptureTitle` | تذكّر هاد |
 | `w8CaptureLabel` | شو بدك أتذكّر؟ |
-| `w8CapturePlaceholder` | مثلاً: بفضّل الأجوبة القصيرة |
+| `w8CapturePlaceholder` | مثلًا: بفضّل الأجوبة القصيرة |
 | `w8CaptureSaved` | انحفظ بالذاكرة. |
 | `w8CapturePending` | انحفظ. بانتظار مراجعتك بالذاكرة. |
 | `w8OnbTitle` | ابدأ من هون |
