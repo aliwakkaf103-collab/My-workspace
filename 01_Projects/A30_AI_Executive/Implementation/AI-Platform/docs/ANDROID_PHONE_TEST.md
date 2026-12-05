@@ -8,7 +8,9 @@ Nothing here counts as passed until it is seen on the real phone (finish-line it
 > Actions، ثبّته على الهاتف مع السماح المؤقت بالتثبيت من مصادر غير معروفة، ثم جرّب بالترتيب:
 > تسجيل الدخول، الواجهة العربية من اليمين لليسار، إرسال رسالة، شريط عدم الاتصال، وبقاء
 > الجلسة بعد إغلاق التطبيق، ثم تفضيلات الإشعارات وساعات الهدوء ولوحة الفائدة وبطاقة توقّع
-> المصروف في صفحة الميزانيات (الفحوصات 7 إلى 12). سجّل أي عطل بالرقم والخطوة مع لقطة شاشة.
+> المصروف في صفحة الميزانيات (الفحوصات 7 إلى 12)، وأخيراً شكل الواجهة الجديد: قائمة «⋯» في
+> رأس المحادثة، بند «المحادثات» المتفرع في القائمة الجانبية، والشريط العلوي على الهاتف
+> (الفحوصات 13 إلى 15). سجّل أي عطل بالرقم والخطوة مع لقطة شاشة.
 
 ## 1. Download the APK from CI
 
@@ -48,6 +50,9 @@ Nothing here counts as passed until it is seen on the real phone (finish-line it
 | 10 | Relevance panel | Scroll down to **كم الإشعارات مفيدة** | Either the empty line "ما في إشعارات كافية للقياس لسا." or one row per type with a percentage and counts. Nothing is cut off at the screen edge, and it is advice only (nothing gets muted) |
 | 11 | Forecast card | Open **الميزانيات والتكلفة** (Budgets & Usage) | The card **توقّع المصروف لآخر الشهر** shows the projected month-end amount against the monthly limit, a basis line, and the line "تقدير استرشادي ما بيغيّر أي حد." Amounts are left-to-right numbers inside the Arabic text. If the card is simply missing, note it: it hides itself when the forecast cannot load |
 | 12 | Monitors are off | Use the app normally for the test; do not expect any stuck-task, site-down or backup alert | No such alert arrives. The monitors only run when the operator turns on the worker flag `A30_MONITORS_ENABLED`, which is off for v1. Only the preference toggles from checks 7-8 exist |
+| 13 | Conversation header menu | Open a conversation that has messages, then tap the **⋯** menu in its header | The header shows only the title, back and **⋯**. The menu lists **بحث في المحادثة** and **تعديل العنوان**, and a **مشاركة** group holding: نسخ المحادثة، تنزيل المحادثة، تصدير المحادثة (Markdown)، تصدير المحادثة (JSON) (and «حوّل هذا إلى مهارة» when available) |
+| 14 | Drawer chat history | Open the side menu (☰) and tap **المحادثات** | The item expands to show: **+ محادثة جديدة**, **آخر محادثة مفتوحة**, your recent chats, and **عرض المزيد**, which lists all chats |
+| 15 | Phone top bar | Look at the top bar on the phone, then open the user menu (your account icon) | The top bar has no (؟) help button and no refresh button on the phone. The language toggle and **الوضع الليلي** are inside the user menu |
 
 ## 4. Where to note failures
 
