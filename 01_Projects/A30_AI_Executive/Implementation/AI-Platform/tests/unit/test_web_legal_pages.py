@@ -16,7 +16,8 @@ def test_privacy_page_covers_google_data_use():
     assert 'dir="rtl"' in html and 'lang="ar"' in html
     assert "gmail.send" in html
     assert "Gemini" in html
-    assert "owner@example.invalid" in html
+    assert "المساعدة والدعم" in html
+    assert "gmail.com" not in html and "Wakkaf" not in html
     # Limited-use disclosure required by Google API Services User Data Policy.
     assert "api-services-user-data-policy" in html
 
@@ -24,5 +25,6 @@ def test_privacy_page_covers_google_data_use():
 def test_terms_page_has_core_clauses():
     html = _read("terms.html")
     assert 'dir="rtl"' in html and 'lang="ar"' in html
-    assert "owner@example.invalid" in html
+    assert "المساعدة والدعم" in html
+    assert "gmail.com" not in html and "Wakkaf" not in html
     assert "شروط الاستخدام" in html
