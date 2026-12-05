@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-import sqlite3
 import sys
 import tempfile
 import unittest
@@ -20,7 +19,7 @@ TEST_DB_FILE.close()
 _TEST_DB_URL = f"sqlite:///{TEST_DB_FILE.name}"
 
 from fastapi.testclient import TestClient  # noqa: E402
-from app.db import init_db  # noqa: E402
+from app.db import get_connection, init_db  # noqa: E402
 from app.deps import require_tier  # noqa: E402
 from app.main import app  # noqa: E402
 from app.rate_limit import auth_rate_limiter  # noqa: E402
@@ -66,7 +65,7 @@ class TestRequireTier(unittest.TestCase):
         return r.json()["data"]["access_token"]
 
     def _set_tier(self, email: str, tier: str) -> None:
-        c = sqlite3.connect(TEST_DB_FILE.name)
+        c = get_connection()
         c.execute("UPDATE users SET access_tier = ? WHERE email = ?", (tier, email))
         c.commit()
         c.close()

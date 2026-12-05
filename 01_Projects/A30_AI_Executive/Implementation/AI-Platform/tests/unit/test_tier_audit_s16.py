@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import os
-import sqlite3
 import sys
 import tempfile
 import unittest
@@ -20,7 +19,7 @@ TEST_DB_FILE = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 TEST_DB_FILE.close()
 _TEST_DB_URL = f"sqlite:///{TEST_DB_FILE.name}"
 
-from app.db import db_session, init_db  # noqa: E402
+from app.db import db_session, get_connection, init_db  # noqa: E402
 from app.tiers import set_access_tier  # noqa: E402
 
 
@@ -31,10 +30,14 @@ class TestTierAudit(unittest.TestCase):
         os.environ["DATABASE_URL"] = _TEST_DB_URL
         init_db(_TEST_DB_URL)
         cls.tenant, cls.user, cls.actor = str(uuid4()), str(uuid4()), str(uuid4())
-        c = sqlite3.connect(TEST_DB_FILE.name)
-        c.execute("INSERT INTO tenants (id, slug, name, status, created_at, updated_at) VALUES (?, 's16', 'S16', 'active', 'n', 'n')", (cls.tenant,))
+        c = get_connection()
+        c.execute("INSERT INTO tenants (id, slug, name, plan, status, created_at, updated_at) VALUES (?, 's16', 'S16', 'standard', 'active', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')", (cls.tenant,))
         for uid, em in ((cls.user, "t16@example.test"), (cls.actor, "a16@example.test")):
-            c.execute("INSERT INTO users (id,email,display_name,password_hash,created_at,updated_at) VALUES (?,?,?,?,?,?)", (uid, em, "X", "x", "n", "n"))
+            c.execute(
+                "INSERT INTO users (id, email, display_name, password_hash, token_version, mfa_enabled, status, invited, access_tier, created_at, updated_at)"
+                " VALUES (?, ?, 'X', 'x', 0, ?, 'active', ?, 'chat_user', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
+                (uid, em, False, False),
+            )
         c.commit()
         c.close()
 
@@ -48,10 +51,16 @@ class TestTierAudit(unittest.TestCase):
             os.remove(TEST_DB_FILE.name)
 
     def _events(self):
-        c = sqlite3.connect(TEST_DB_FILE.name)
-        rows = c.execute("SELECT action, actor_type, actor_id, resource_id, metadata FROM audit_events WHERE action LIKE 'tier.%' ORDER BY occurred_at, rowid").fetchall()
+        c = get_connection()
+        rows = c.execute("SELECT action, actor_type, actor_id, resource_id, metadata FROM audit_events WHERE action LIKE ? ORDER BY occurred_at, id", ("tier.%",)).fetchall()
         c.close()
-        return rows
+        out = []
+        for r in rows:
+            meta = r["metadata"]
+            if not isinstance(meta, str):
+                meta = json.dumps(meta)
+            out.append((r["action"], r["actor_type"], str(r["actor_id"]), str(r["resource_id"]), meta))
+        return out
 
     def _set(self, tier):
         with db_session(tenant_id=self.tenant) as conn:
