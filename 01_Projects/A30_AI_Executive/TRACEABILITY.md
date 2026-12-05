@@ -168,3 +168,9 @@ Task 224 (batch 7) — second pass, links and paths only (base commit 3211453d, 
 - No other file path, folder path, or URL is named anywhere in the document. The traceability tables name engines, components, and acceptance evidence only; no table row points at a file.
 - Prose mentions "AI-Platform", "V5 archive", and "PostgreSQL migrations" are descriptive, not file pointers. The AI-Platform tree was re-confirmed present on current main via HTTP 200 fetch of `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/src/i18n/translations.ts`.
 - Result: no broken link or wrong path found; no content change made beyond this note.
+
+## Real-path listing (2026-12-05, task 338, base main 64bee44)
+
+Method: every requirement row (CORE/DEV/AGT/SKL/DEVX/MEM/SEC/BIZ/FIN/COM/ID/INT/FILE/KNOW/OPS/UX/PERF/REL, groups 1-10) was checked for a cited file path. **No requirement row cites a file path** — the Owner column names engines/components and the Acceptance evidence column is prose, so there is nothing to resolve per row and no row is marked `path not found` (marking one would invent a citation the row does not make).
+
+The document's single file reference is the link `[VALIDATION.md](VALIDATION.md)` in section 12. Resolved path: `01_Projects/A30_AI_Executive/VALIDATION.md` — exists at the base commit (`git ls-files` exact match, 2026-12-05).
