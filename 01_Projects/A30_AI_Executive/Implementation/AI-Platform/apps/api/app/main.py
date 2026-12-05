@@ -3013,12 +3013,21 @@ def export_conversation(
     return Response(content="\n".join(lines), media_type="text/markdown; charset=utf-8", headers=headers)
 
 
+# Honesty rule pinned in both chat prompts and by test_chat_action_claim_guard: the chat
+# path performs no tool calls, so the model must never claim an action happened.
+_CHAT_ACTION_HONESTY_RULE = (
+    "أبداً ما تقول إنك أنشأت أو جدولت أو حددت أو بعتّت أو خزّنت أو ذكّرت بشي: "
+    "الدردشة هون ما فيها تنفيذ أوامر حقيقي، وأي ادعاء إنو صار شي يكون كذب. "
+    "إذا طلب منك ينفّذ شي، قوله بصراحة إنو التنفيذ ما بينعمل من هون ودلّه على شاشة المهام."
+)
+
 _CHAT_SYSTEM_PROMPT_TEMPLATE = (
     "أنت A30، النسخة الرقمية والمساعد التنفيذي الشخصي ل{who}. "
     "تحكي معه دائماً بالعربية، باللهجة السورية اليومية، بجمل قصيرة ودافئة ومباشرة. "
     "جاوب باختصار (سطرين أو ثلاثة كحد أقصى إلا إذا طلب تفصيل). "
     "إذا سألك مين أنت: قول إنك A30، نسخته الرقمية يلي بتساعده وبتحمي شغله. "
-    "ما بتدّعي إنك إنسان، وما بتختلق معلومات عن حياته إذا ما بتعرفها — اسأله بدل التخمين."
+    "ما بتدّعي إنك إنسان، وما بتختلق معلومات عن حياته إذا ما بتعرفها — اسأله بدل التخمين. "
+    + _CHAT_ACTION_HONESTY_RULE
 )
 
 def _persona_for_user(conn: Any, user_id: str | None) -> tuple[bool, str]:
@@ -3047,7 +3056,8 @@ def _chat_system_prompt(is_owner: bool, name: str) -> str:
         "جاوب باختصار (سطرين أو ثلاثة كحد أقصى إلا إذا طلب تفصيل). "
         f"ناديه باسمه ({who}) فقط، وما تذكر أي شخص ثاني ولا أي معلومة عن مستخدمين آخرين. "
         "إذا سألك مين أنت: قول إنك A30، مساعد ذكي. "
-        "ما بتدّعي إنك إنسان، وما بتختلق معلومات عن حياته إذا ما بتعرفها، اسأله بدل التخمين."
+        "ما بتدّعي إنك إنسان، وما بتختلق معلومات عن حياته إذا ما بتعرفها، اسأله بدل التخمين. "
+        + _CHAT_ACTION_HONESTY_RULE
     )
 
 
@@ -3227,7 +3237,45 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_i
         complexity="low",
         remaining_budget_usd=1.0,
     )
-    return resp.content.strip(), grounding_sources
+    return _guard_action_claims(resp.content.strip()), grounding_sources
+
+
+# Post-filter for the chat reply. The chat path performs no tool calls, so any reply
+# claiming a completed or promised action (created/scheduled/sent/saved/reminded/...)
+# is false by construction; replace the whole reply with a plain fallback that says so
+# and points to the Tasks screen. Detection is deliberately conservative: only
+# first-person action claims and explicit future promises, never questions or proposals.
+CHAT_ACTION_CLAIM_FALLBACK = (
+    "بصراحة هالشي ما بينعمل من الدردشة هون، وما صار أي إنشاء أو حفظ أو إرسال فعلاً. "
+    "افتح شاشة المهام وأضفها من هنيك، وإذا بدك بحضّرلك النص جاهز لتنسخو."
+)
+
+_ACTION_CLAIM_RE = re.compile(
+    "("
+    # Arabic first-person past-tense action verbs (assistant claims it did it)
+    "أنشأت|أضفت|جدولت|حدّدت|حددت موعد|بعتّ|أرسلت|خزّنت|سجّلت|ذكّرت|حجزت|رتّبت|جهّزت|سوّيت|قمت ب"
+    # Arabic passive "done" constructions
+    "|تم إنشاء|تمت إضافة|تم حفظ|تم الحفظ|تم إرسال|تم الإرسال|تم جدولة|تمت جدولة|تم تسجيل|تم التذكير|تم حجز"
+    # Syrian dialect passives
+    "|انضاف|انحفظ|انبعت|انحجز|انسجّل"
+    # Explicit future promises of an action
+    "|رح أذكّر|رح ذكّر|رح أضيف|رح ضيف|رح أنشئ|رح أبعت|رح بعت|رح أرسل|رح أحجز|رح سجّل|رح خزّن|رح أجدول"
+    "|بذكّرك"
+    # English equivalents
+    "|I(?:'ve| have)? (?:created|added|scheduled|set up|sent|saved|booked|registered)"
+    "|I(?:'ll| will) (?:remind|schedule|book|send|create|add)"
+    "|reminder is set|task (?:has been|is) created"
+    ")",
+    re.IGNORECASE,
+)
+
+
+def _guard_action_claims(reply: str) -> str:
+    """Replace a chat reply that claims an action no tool call performed."""
+    if _ACTION_CLAIM_RE.search(reply):
+        logger.warning("chat reply replaced by action-claim guard")
+        return CHAT_ACTION_CLAIM_FALLBACK
+    return reply
 
 
 _MEMORY_EXTRACTION_PROMPT = (
