@@ -1,8 +1,9 @@
 import { WakingHint } from "../components/WakingHint";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { wrapBidi } from "../components/bidi";
 import { isEscapeDismiss, isPlainEnterSubmit } from "../components/keys";
 import { findMarks } from "./searchMarks";
+import { SEARCH_DEBOUNCE_MS, filterMessages, sortPinnedFirst } from "./conversationsMemo";
 import { apiFetch, apiFetchBlob, ApiClientError, ApiList, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { FailedSendActions } from "./FailedSendActions";
@@ -83,6 +84,8 @@ function Highlighted({ text, marks }: { text: string; marks: number[][] }) {
   return <>{parts}</>;
 }
 
+const MemoAttachments = React.memo(MessageAttachments);
+
 function MessageSources({ sources }: { sources: Row[] }) {
   const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
@@ -126,7 +129,8 @@ async function copyToClipboard(text: string): Promise<boolean> {
 
 // Per-bubble actions: copy text (all messages); retry/dismiss (failed sends).
 // Opened by the corner button, a long-press on the bubble, or right-click.
-function MessageActions({
+export const MessageActions = React.memo(function MessageActions({
+  msgId,
   text,
   failed,
   open,
@@ -134,26 +138,29 @@ function MessageActions({
   onRetry,
   onDismiss,
 }: {
+  msgId: string;
   text: string;
   failed?: boolean;
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onOpenChange: (id: string, open: boolean) => void;
   onRetry?: () => void;
   onDismiss?: () => void;
 }) {
   const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  useEffect(() => () => { if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current); }, []);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return undefined;
     const onDown = (event: MouseEvent | TouchEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) onOpenChange(false);
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) onOpenChange(msgId, false);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault(); // handled: the screen-level back-out skips this event
-        onOpenChange(false);
+        onOpenChange(msgId, false);
       }
     };
     document.addEventListener("mousedown", onDown);
@@ -174,7 +181,7 @@ function MessageActions({
         aria-label={t("messageActions")}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => onOpenChange(!open)}
+        onClick={() => onOpenChange(msgId, !open)}
       >
         ⋯
       </button>
@@ -185,23 +192,21 @@ function MessageActions({
             role="menuitem"
             onClick={async () => {
               const ok = await copyToClipboard(text);
-              if (ok) {
-                setCopied(true);
-                setTimeout(() => { setCopied(false); onOpenChange(false); }, 1200);
-              } else {
-                onOpenChange(false);
-              }
+              setCopied(ok ? "ok" : "fail");
+              // Keep the menu open long enough to read the result, then close it.
+              copyTimerRef.current = window.setTimeout(() => { setCopied(null); onOpenChange(msgId, false); }, ok ? 1200 : 1800);
             }}
           >
-            {copied ? t("copiedMsg") : t("copyMessage")}
+            {copied === "ok" ? t("copiedMsg") : copied === "fail" ? t("copyFailedMsg") : t("copyMessage")}
           </button>
+          <span className="sr-only" role="status" aria-live="polite">{copied === "ok" ? t("copiedMsg") : copied === "fail" ? t("copyFailedMsg") : ""}</span>
           {failed && onRetry && (
-            <button type="button" role="menuitem" onClick={() => { onOpenChange(false); onRetry(); }}>
+            <button type="button" role="menuitem" onClick={() => { onOpenChange(msgId, false); onRetry(); }}>
               {t("retrySend")}
             </button>
           )}
           {failed && onDismiss && (
-            <button type="button" role="menuitem" className="danger" onClick={() => { onOpenChange(false); onDismiss(); }}>
+            <button type="button" role="menuitem" className="danger" onClick={() => { onOpenChange(msgId, false); onDismiss(); }}>
               {t("dismissFailed")}
             </button>
           )}
@@ -209,7 +214,7 @@ function MessageActions({
       )}
     </div>
   );
-}
+});
 
 // Phone-only overflow for the chat header's secondary actions (rename, copy, download, export,
 // make-skill). The desktop header keeps its inline buttons; CSS shows one set or the other.
@@ -428,6 +433,8 @@ export function ConversationsScreen({
   const [unreadDividerId, setUnreadDividerId] = useState<string | null>(null);
   const unreadJumpDoneRef = useRef(false);
   const [msgMenuFor, setMsgMenuFor] = useState<string | null>(null);
+  // Stable handler so memoized bubble actions do not re-render on every parent render.
+  const setMsgOpen = useCallback((id: string, open: boolean) => setMsgMenuFor((cur) => (open ? id : cur === id ? null : cur)), []);
   const [transcriptCopied, setTranscriptCopied] = useState(false);
   const [expandedMsgs, setExpandedMsgs] = useState<Set<string>>(new Set());
   const [fullTimeMsgs, setFullTimeMsgs] = useState<Set<string>>(new Set());
@@ -517,12 +524,12 @@ export function ConversationsScreen({
       } finally {
         if (alive) setSearching(false);
       }
-    }, 400);
+    }, SEARCH_DEBOUNCE_MS);
     return () => {
       alive = false;
       window.clearTimeout(id);
     };
-  }, [query, projectId, t]);
+  }, [query, projectId]);
 
   async function loadMessages(id: string): Promise<Row[]> {
     // Newest messages first (tail), then older pages, so long chats never miss the latest.
@@ -974,9 +981,8 @@ export function ConversationsScreen({
 
   // In-conversation search filters the loaded bubbles client-side.
   const chatQueryTrim = chatQuery.trim();
-  const visibleMessages = chatQueryTrim
-    ? messages.filter((m) => String(m.content).toLowerCase().includes(chatQueryTrim.toLowerCase()))
-    : messages;
+  const visibleMessages = useMemo(() => filterMessages(messages, chatQueryTrim), [messages, chatQueryTrim]);
+  const sortedConversations = useMemo(() => sortPinnedFirst(conversations, isPinned), [conversations]);
 
   // The whole conversation as plain text: title, then "sender: content" lines.
   function buildTranscriptText(): string {
@@ -1458,7 +1464,7 @@ export function ConversationsScreen({
                           {expandedMsgs.has(String(m.id)) ? t("showLess") : t("showMore")}
                         </button>
                       )}
-                      <MessageAttachments attachments={atts} />
+                      <MemoAttachments attachments={atts} />
                       {!mine && <TtsPlayButton text={String(m.content)} autoplay={voiceAutoplayId === String(m.id)} soon={FEATURE_SOON.ttsListen} />}
                       {sources.length > 0 && <MessageSources sources={sources} />}
                       <button
@@ -1471,7 +1477,7 @@ export function ConversationsScreen({
                       >
                         {fullTimeMsgs.has(String(m.id)) ? bubbleFullTime(m.created_at, lang) : bubbleTime(m.created_at, lang)}
                       </button>
-                      <MessageActions text={String(m.content)} open={msgMenuFor === String(m.id)} onOpenChange={(v) => setMsgMenuFor(v ? String(m.id) : null)} />
+                      <MessageActions msgId={String(m.id)} text={String(m.content)} open={msgMenuFor === String(m.id)} onOpenChange={setMsgOpen} />
                     </div>
                   </React.Fragment>
                 );
@@ -1493,8 +1499,9 @@ export function ConversationsScreen({
                 <MessageActions
                   text={failedSend.text}
                   failed
+                  msgId="local-failed"
                   open={msgMenuFor === "local-failed"}
-                  onOpenChange={(v) => setMsgMenuFor(v ? "local-failed" : null)}
+                  onOpenChange={setMsgOpen}
                   onRetry={retryFailedSend}
                   onDismiss={dismissFailedSend}
                 />
@@ -1644,7 +1651,7 @@ export function ConversationsScreen({
           <div className="conv-list">
             {conversations.length === 0 && loading && <SkeletonList />}
             {conversations.length === 0 && !loading && <EmptyState message={t("noConversations")} actionLabel={`+ ${t("newChat")}`} actionDisabled={!projectId} onAction={() => { if (onNewChatRequest) onNewChatRequest(); else { startDraft(); setView("chat"); } }} />}
-            {[...conversations].sort((a, b) => Number(isPinned(b)) - Number(isPinned(a))).map((c) => {
+            {sortedConversations.map((c) => {
               const id = String(c.id);
               const renaming = renameTarget?.id === id;
               const preview = String(c.last_message || "");

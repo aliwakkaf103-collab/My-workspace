@@ -21,4 +21,4 @@ def test_msg_actions_menu_marks_escape_handled():
     block = CONV.split("function MessageActions", 1)[1]
     esc = block.split('event.key === "Escape"', 1)[1].split("}", 1)[0]
     assert "event.preventDefault();" in esc
-    assert "onOpenChange(false);" in esc
+    assert "onOpenChange(msgId, false);" in esc
