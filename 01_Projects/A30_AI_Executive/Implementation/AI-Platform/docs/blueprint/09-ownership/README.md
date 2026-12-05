@@ -16,7 +16,7 @@ Base `origin/main` `2b65507a`. Built only from the "Files it owns", "Files it mu
 ## 2. Shared files: nobody owns them, the lead reviews
 
 - `apps/api/app/main.py`: touched by M04 (voice routes) and M06 (three handlers); M01, M02, M03, M05 must not touch it except a registration line the lead asks for (M05 registers routes in a new module). The mail delivery recorder `_record_mail_delivery` lives here but its table belongs to M03.
-- `apps/api/app/security.py`, `deps.py`, `envelope.py`: no milestone in M01 to M06 may edit them (M02, M03, M05, M06 list them as forbidden; M01 and M04 do not list them, treat the same).
+- `apps/api/app/security.py`, `deps.py`, `envelope.py`: M02 and M03 forbid `security.py`; M05 and M06 forbid `deps.py` and `envelope.py`. M01 and M04 do not list them; treat them the same unless the lead says otherwise.
 - `packages/policies/policies/__init__.py`: permission sets belong to the lead (M05 and M06 forbidden).
 - `migrations/versions/`: M05 and M06 each propose a migration. The lead assigns numbers (head at this base is `0039_perf_indexes`; see [../03-contracts/data-models.md](../03-contracts/data-models.md) section 2). Never two migrations with the same number.
 
