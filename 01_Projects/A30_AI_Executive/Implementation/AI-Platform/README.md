@@ -2,7 +2,7 @@
 
 منصة وكيل ذكاء اصطناعي تنفيذي متعددة المستأجرين والأجهزة، مبنية وفق وثيقة التسليم `A30_AI_Executive_Developer_Handoff_v5_AR.docx` (V4/V5) وسجل القرارات `docs/adr/0001-baseline-decisions.md`.
 
-للمستخدم الأول: [docs/QUICKSTART_AR.md](docs/QUICKSTART_AR.md). فهرس الوثائق: [docs/INDEX.md](docs/INDEX.md).
+للمستخدم الأول: [docs/QUICKSTART_AR.md](docs/QUICKSTART_AR.md). فهرس الوثائق: [docs/INDEX.md](docs/INDEX.md). حالة المشروع الحالية (للقراء الخارجيين): [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ## البنية (Monorepo)
 - `apps/api`: واجهة FastAPI (`/api/v1`) مع المصادقة، عزل المستأجرين عبر PostgreSQL `FORCE RLS`، Idempotency، CloudEvents Outbox، وسجل التدقيق.
