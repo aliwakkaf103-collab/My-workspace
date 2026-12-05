@@ -4632,6 +4632,10 @@ def list_notifications(
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
         annotate_silenced(conn, ctx.tenant_id, ctx.user_id, rows)
+        for row in rows:
+            for key, value in row.items():
+                if isinstance(value, datetime):
+                    row[key] = cursor_ts(value)
     next_cursor = cursor_ts(rows[limit - 1]["created_at"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
@@ -4661,7 +4665,7 @@ def mark_notification_read(request: Request, notification_id: str, ctx: TenantCo
             raise ApiError(404, "NOT_FOUND", "Notification not found")
         if row["read_at"]:
             # Already read: keep the original timestamp so repeat calls are idempotent.
-            return ok_response(request, {"id": notification_id, "read_at": str(row["read_at"])})
+            return ok_response(request, {"id": notification_id, "read_at": cursor_ts(row["read_at"])})
         conn.execute("UPDATE notifications SET read_at = ? WHERE id = ? AND tenant_id = ?", (now, notification_id, ctx.tenant_id))
     return ok_response(request, {"id": notification_id, "read_at": now})
 
