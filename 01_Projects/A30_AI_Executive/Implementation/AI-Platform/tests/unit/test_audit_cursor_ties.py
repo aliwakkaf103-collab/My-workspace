@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -62,11 +63,12 @@ class TestAuditCursorTies(ApiCase):
     def test_same_timestamp_events_are_all_returned(self) -> None:
         me = self.client.get("/api/v1/me", headers=self.headers).json()["data"]
         tid = me["memberships"][0]["tenant_id"]
+        ids = [str(uuid4()) for _ in range(5)]  # audit_events.id is uuid on PG
         with db_session(tenant_id=tid) as conn:
             for i in range(5):
                 conn.execute(
                     "INSERT INTO audit_events (id, tenant_id, actor_type, action, resource_type, outcome, occurred_at) VALUES (?, ?, 'user', 'tie.test', 'tie', 'success', '2030-01-01T00:00:00Z')",
-                    (f"tie-{i}", tid),
+                    (ids[i], tid),
                 )
         for order in ("desc", "asc"):
             seen, url = [], f"/api/v1/audit/events?action=tie.test&limit=2&sort_order={order}"
@@ -76,7 +78,7 @@ class TestAuditCursorTies(ApiCase):
                 if not d["next_cursor"]:
                     break
                 url = f"/api/v1/audit/events?action=tie.test&limit=2&sort_order={order}&cursor={d['next_cursor']}"
-            self.assertEqual(sorted(seen), [f"tie-{i}" for i in range(5)], order)
+            self.assertEqual(sorted(seen), sorted(ids), order)
 
 
 if __name__ == "__main__":

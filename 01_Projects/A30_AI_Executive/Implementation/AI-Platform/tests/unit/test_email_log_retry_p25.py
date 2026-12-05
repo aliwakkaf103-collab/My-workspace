@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest import mock
 from pathlib import Path
+from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -49,10 +50,11 @@ class TestEmailLogRetryP25(unittest.TestCase):
         with db_session() as conn:
             conn.execute("DELETE FROM mail_deliveries")
             rows = [
-                ("a1", "u1@example.test", "welcome", "none", "failed", "2026-11-01T10:00:00+00:00"),
-                ("a2", "u2@example.test", "login_code", "none", "failed", "2026-11-02T10:00:00+00:00"),
-                ("a3", "u3@example.test", "welcome", "gmail", "sent", "2026-11-03T10:00:00+00:00"),
+                (str(uuid4()), "u1@example.test", "welcome", "none", "failed", "2026-11-01T10:00:00+00:00"),
+                (str(uuid4()), "u2@example.test", "login_code", "none", "failed", "2026-11-02T10:00:00+00:00"),
+                (str(uuid4()), "u3@example.test", "welcome", "gmail", "sent", "2026-11-03T10:00:00+00:00"),
             ]
+            cls._welcome_failed_id = rows[0][0]
             for rid, rcpt, kind, ch, st, ts in rows:
                 conn.execute(
                     "INSERT INTO mail_deliveries (id, recipient, kind, channel, status, error, created_at) VALUES (?,?,?,?,?,NULL,?)",
@@ -96,7 +98,7 @@ class TestEmailLogRetryP25(unittest.TestCase):
             self.assertEqual(again["queued"], 0)
             self.assertEqual(dw.call_count, 1)
         with db_session() as conn:
-            st = conn.execute("SELECT status FROM mail_deliveries WHERE id = 'a1'").fetchone()["status"]
+            st = conn.execute("SELECT status FROM mail_deliveries WHERE id = ?", (self._welcome_failed_id,)).fetchone()["status"]
             self.assertEqual(st, "retried")
             n = conn.execute("SELECT COUNT(*) AS c FROM audit_events WHERE action = 'admin.email_log.retry_failed'").fetchone()["c"]
             self.assertGreaterEqual(n, 1)
