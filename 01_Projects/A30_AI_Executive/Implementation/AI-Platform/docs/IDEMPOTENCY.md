@@ -1,23 +1,24 @@
-# Idempotency-Key behavior per endpoint (B132 audit, 2026-12-05, base f4f32bf8)
+# Idempotency-Key behavior per endpoint (B132 audit, 2026-12-05, base f4f32bf8; B132-followup added POST /memory/items)
 
 ## What the key does where it is honored
 
-Three create endpoints read the `Idempotency-Key` header (`apps/api/app/main.py`: `create_project` line ~2043, `create_agent_instance` ~2366, `create_task` ~2527):
+Four create endpoints read the `Idempotency-Key` header (`apps/api/app/main.py`: `create_project` line ~2043, `create_agent_instance` ~2366, `create_task` ~2527, `create_memory_item` ~3877):
 
 - Records live in `idempotency_records`, UNIQUE on `(tenant_id, idempotency_key)` (`db.py:285-296`).
 - Same key + identical payload: the recorded response (original status + body) is replayed; nothing is created twice.
 - Same key + different payload: `409 CONFLICT` (`Idempotency-Key reused with different payload`).
 - Records expire after 24 hours (`utc_after(24)` in `save_idempotency_record`, `helpers.py`); expired records are deleted on read and neither replay nor block (`get_idempotency_record`).
 - No key: every call executes normally.
-- Tests: `tests/unit/test_wave7_task_create_idempotency.py` (S31, tasks), `tests/unit/test_idempotency_create_replay_b132.py` (projects), `test_idempotency_expiry*.py`, `test_idempotency_key_length.py`. `POST /agents/instances` shares the identical replay code path.
+- Tests: `tests/unit/test_wave7_task_create_idempotency.py` (S31, tasks), `tests/unit/test_idempotency_create_replay_b132.py` (projects), `tests/unit/test_memory_items_idempotency_b132f.py` (memory items), `test_idempotency_expiry*.py`, `test_idempotency_key_length.py`. `POST /agents/instances` shares the identical replay code path.
+- `POST /memory/items` notes (B132-followup): the lookup runs in a short read before the embedding call so a replay stays cheap, and the record is saved inside the create transaction. The `200 duplicate: true` content-dedup path is NOT recorded — a retry of it naturally dedups again. The header is checked before the dedup path, so a recorded replay wins and returns the original response.
 
 ## CORS vs reality
 
-`main.py:269` advertises `Idempotency-Key` in `Access-Control-Allow-Headers` for every route. The header is ACCEPTED everywhere but HONORED only on the three endpoints above; elsewhere it is silently ignored.
+`main.py:269` advertises `Idempotency-Key` in `Access-Control-Allow-Headers` for every route. The header is ACCEPTED everywhere but HONORED only on the four endpoints above; elsewhere it is silently ignored.
 
-## Web client mismatch (finding)
+## Web client parity (resolved 2026-12-05, B132-followup)
 
-The web app sends `Idempotency-Key` on four create calls (`newIdempotencyKey`, `apps/web/src/api/client.ts:366`): `POST /projects` (`CoreScreens.tsx:53`) and `POST /tasks` (`CoreScreens.tsx:583`) are honored server-side; `POST /memory/items` from `KnowledgeAndGovernanceScreens.tsx:178` and `wave8/QuickCapture.tsx:80` is NOT honored (the server ignores the key). The impact is bounded: `/memory/items` dedups identical live content server-side and returns the existing item with `duplicate: true`. A retried quick capture with edited content still creates a second item.
+The web app sends `Idempotency-Key` on four create calls (`newIdempotencyKey`, `apps/web/src/api/client.ts:366`): `POST /projects` (`CoreScreens.tsx:53`), `POST /tasks` (`CoreScreens.tsx:583`), and `POST /memory/items` from `KnowledgeAndGovernanceScreens.tsx:178` and `wave8/QuickCapture.tsx:80`. All four are now honored server-side; the earlier `/memory/items` gap (key ignored, retried quick capture with edited content created a second item) is closed.
 
 ## Per-endpoint table (all 96 POST routes in openapi.yaml)
 
@@ -66,7 +67,7 @@ Evidence levels: code read (handler inspected), scan (handler body scanned for 4
 | `POST /api/v1/integrations/connect` | No key; no repeat guard found in handler scan |
 | `POST /api/v1/integrations/{integration_id}/revoke` | No key; no repeat guard found in handler scan |
 | `POST /api/v1/memory/auto-curate` | No key; handler has a repeat guard (409/already branch, scan-verified) |
-| `POST /api/v1/memory/items` | Key ignored; content-level dedup (identical live fact returns existing with `duplicate: true`) |
+| `POST /api/v1/memory/items` | Key honored (replay / 409; B132-followup; `duplicate: true` 200 path unrecorded by design) |
 | `POST /api/v1/memory/items/{item_id}/approve` | No key; no repeat guard found in handler scan |
 | `POST /api/v1/memory/items/{item_id}/revise` | No key; no repeat guard found in handler scan |
 | `POST /api/v1/agents/definitions/{definition_id}/clone` | No key; no repeat guard found in handler scan |

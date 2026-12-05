@@ -3925,10 +3925,28 @@ def export_memory_items(
 def create_memory_item(
     request: Request,
     body: MemoryItemCreateRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=200),
     ctx: TenantContext = Depends(require_perm("memory:write")),
 ):
     if contains_secret(body.content):
         raise ApiError(400, "VALIDATION_ERROR", "Secrets, passwords, or API keys cannot be stored in memory")
+
+    req_hash = hash_payload(dump_model(body))
+    if idempotency_key:
+        # B132-followup: same replay semantics as POST /projects. Checked in its own
+        # short read before the embedding call so a replay stays cheap; the record is
+        # saved inside the create transaction below.
+        with db_session(tenant_id=ctx.tenant_id) as conn:
+            existing_idem = get_idempotency_record(conn, tenant_id=ctx.tenant_id, idempotency_key=idempotency_key)
+            if existing_idem:
+                if existing_idem["request_hash"] != req_hash:
+                    raise ApiError(409, "CONFLICT", "Idempotency-Key reused with different payload")
+                cached = existing_idem["response_body"]
+                return ok_response(
+                    request,
+                    cached if isinstance(cached, dict) else json.loads(cached),
+                    status_code=existing_idem["response_status"],
+                )
 
     item_id = str(uuid4())
     now = utc_now()
@@ -3999,18 +4017,26 @@ def create_memory_item(
         curation = _apply_auto_curation(
             conn, ctx.tenant_id, item_id, actor_id=ctx.user_id, correlation_id=ctx.correlation_id, trace_id=ctx.trace_id
         )
-    final_status = {"promote": "active", "reject": "rejected"}.get(curation["decision"], "candidate")
-    return ok_response(
-        request,
-        {
+        final_status = {"promote": "active", "reject": "rejected"}.get(curation["decision"], "candidate")
+        result = {
             "id": item_id,
             "status": final_status,
             "auto_curation": curation,
             "conflict_with_id": curation.get("conflict_with_id") or conflict_id,
             "created_at": now,
-        },
-        status_code=201,
-    )
+        }
+        if idempotency_key:
+            save_idempotency_record(
+                conn,
+                tenant_id=ctx.tenant_id,
+                idempotency_key=idempotency_key,
+                method="POST",
+                path="/api/v1/memory/items",
+                request_hash=req_hash,
+                response_status=201,
+                response_body=result,
+            )
+    return ok_response(request, result, status_code=201)
 
 
 @app.post("/api/v1/memory/auto-curate", summary="Auto-curate pending memory candidates", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
