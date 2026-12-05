@@ -258,3 +258,11 @@ quoted rule in the task 69 / task 196 notes above).
 4. None of the do-not-fix items (P9 vs P9.1 verdict, ten vs 50-domain
    matrix, traceability path prefix, root README items 1-7,
    endpoint-count drift) appear in this file.
+
+### Task 348 (2026-12-05): PASS rows without a dated live-probe source
+
+Every PASS claim in this file was checked for a dated live-probe source (a probe date, deployed commit, or probe account named in this file or another doc).
+
+**Dated — PASS with a source:** every PASS row in the dated update sections: 2026-12-03 22:02 (404 probes, W14 partial, S21); 2026-12-03 ~23:10 (S04, S05, S06, S07, P10, P13, P15, and the owner-session probes); 2026-12-04 (S08, command palette, W28 upload, print, session-hint cookie, memory import, AR 390 px, 429 Retry-After giving S21 a login-route count, B1 chat); 2026-12-04 13:32 (W29, offline indicator, draft autosave, quick capture, W26, P31, W14 rendered AR/EN); 2026-12-04 13:52 (usage outlook); 2026-12-04 13:58 (v0.1-rc1 pack, 75 PASS on prod 4b6bbc70, qa28).
+
+**Marked [no dated live-probe source]:** all 18 rows of the header "Live PASS (probed on deployed build)" list at the top of this file: S12, S13 (non-owner), S18, S28, S29, P01, P05, P09, P18, P26 (non-owner revoke 403), W11, W12, W15, W19, W20, W16 (Tasks, Memory, Documents), "tail paging API", "P01/P05/P09/P18 web EN". Their only date is the file header "(2026-12-03, as of b6017329 + nits)" — a file-level date, not a per-row probe source: no probe date, request log, deployed-commit-plus-account citation, or probe doc names any of these rows. Searched `docs/` for wave-3/4 probe records by op ID; the only probe doc is `PROBE_wave5_8_2026-12-04.md` (waves 5-8). P09's row already carries its own caveat ("PEM fix needs re-probe"). Rows are marked here rather than edited in place to keep the original list verbatim.
