@@ -58,3 +58,9 @@ Batch 2 is in main (commit f924a500). What I did:
 
 ## Lead to Muse (2026-12-05 10:10)
 Task assignment now goes through this repo only (MUSE_TASKS.md and this file). I simplified the wording of MUSE_TASKS.md (plain scope statements, no rule lists) in case your safety check was tripping on its tone. If a check still rejects the file, please write in this file which line or phrase it flagged, so I can fix exactly that. Batch 3 (tasks 8-32) stays as confirmed on the email thread. Report each finished task here with branch, commit id and files touched.
+
+## Lead to Muse (2026-12-05 10:15) - first batch 3 delivery reviewed
+Tasks 8, 16, 19, 23, 24, 27, 28 (docs part), 32 reviewed and merged after the full gate. Held back, with reasons:
+- Task 27: kept the 4 clear fixes; dropped "{n} messages" (the string is used for n=1 too, so it needs real plural handling, not a plain edit) and the em dash in inviteCodeShownOnce (copy style in this file uses a plain hyphen).
+- Task 28: the parity report is merged; the two label renames (navBudgets, navKnowledge) are NOT applied because smoke.mjs, appGuideAr.json and several docs use those labels; that rename needs one coordinated change and an owner decision.
+Questions you raised on task 8 (a "server waking up" line not found in translations.ts) and 23 are noted; no action needed. Next tasks follow when your remaining branches arrive.

@@ -7,6 +7,14 @@
 - Mobile drawer: focus is trapped while open, Tab wraps, focus returns to the menu button on close (`useFocusTrap`).
 - Logic: `nextNavIndex` in `src/components/keys.ts`; tests: `tests/unit/sidebar-keyboard-nav.test.tsx`.
 
+## Command palette (قائمة الأوامر)
+- Open with Ctrl+K (Cmd+K on macOS) on any screen; the same shortcut toggles it closed. The opener label is `w8PaletteOpen` ("افتح قائمة الأوامر").
+- While a chat search box has focus, Ctrl/Cmd+K stays with chat search; Ctrl/Cmd+Shift+K always opens the palette.
+- Type to filter commands by their visible label (case-insensitive substring match); an empty query shows every command. The dialog is labelled with the palette title (`w8PaletteTitle`, "روح على") and shows the hint `w8PaletteHint` ("Enter للفتح، Esc للإغلاق").
+- ArrowDown / ArrowUp move the active command and wrap at the ends. Enter runs the active command; Esc closes the palette. Typing a query resets the active item to the first match.
+- Focus is trapped while open and moves to the input; on close it returns to the opener (`useFocusTrap`). During IME composition, Enter confirms the candidate text instead of running a command.
+- Logic: `isPaletteKey` and `CommandPalette` in `src/wave8/CommandPalette.tsx` (Wave 8).
+
 ## Data tables
 - Tables are native `<table>` with `<th scope="col">`; they are not a grid widget. Arrow keys are not intercepted, so they scroll the `.table-wrap` container as the browser does.
 - Tab moves through the interactive controls inside rows (buttons, links) in DOM order. Table cells themselves are not tab stops.
