@@ -15,6 +15,7 @@ For a new AI or person. Read in this order, then jump by need.
 | Verify v1 is complete | `docs/V1_ACCEPTANCE.md` (every v1 feature, exact live check, status) |
 | See what comes after v1 | `docs/POST_V1_PLAN.md` (ordered milestones, libraries, risks, effort ranges) |
 | See the plan for waves 5 to 8 | `docs/ops_plan.md` (100 ops, S/W/P ids, specs) |
+| Release notes, changelog, v1 announcement checklist | `docs/release/README.md` (index of every file in that folder) |
 | Handover pack: start page for the owner (v0.1) | `docs/release/V0_1_HANDOVER_PACK_AR.md` |
 | See the honest known limits of v0.1 | `docs/release/V0_1_KNOWN_LIMITS.md` |
 | Owner handover guide (Arabic, plain words) | `docs/OWNER_GUIDE_AR.md` |

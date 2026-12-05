@@ -6,7 +6,7 @@ The live state of A30 (what works, what is broken, deployment locations, test re
 
 ## Continuity entry point
 
-Any AI or human starting work on A30 reads, in order: [AI_READ_FIRST.md](AI_READ_FIRST.md), [AI_STATE.md](AI_STATE.md), [AI_DECISIONS.md](AI_DECISIONS.md), [AI_PERSONA.md](AI_PERSONA.md). [AI_HANDOFF.md](AI_HANDOFF.md) is a short start page. Dated handoff and deployment history up to 2026-12-01 lives in `../../07_Archive/A30_AI_Executive/` (the dated logs there end 2026-12-01 per their filenames). Continue from the existing `Implementation/AI-Platform/` source tree; do not recreate the project.
+Any AI or human starting work on A30 reads, in order: [AI_READ_FIRST.md](AI_READ_FIRST.md), [AI_STATE.md](AI_STATE.md), [AI_DECISIONS.md](AI_DECISIONS.md), [AI_PERSONA.md](AI_PERSONA.md). [AI_HANDOFF.md](AI_HANDOFF.md) is a short start page. Dated handoff and deployment history up to 2026-12-01 lives in `../../07_Archive/A30_AI_Executive/` (the dated logs there end 2026-12-01 per their filenames). Continue from the existing `Implementation/AI-Platform/` source tree ([Implementation guide](Implementation/README.md), [docs index](Implementation/AI-Platform/docs/INDEX.md)); do not recreate the project. Run the tests with `bash scripts/pre_push_gate.sh` from that folder. Release notes are indexed in [Implementation/AI-Platform/docs/release/README.md](Implementation/AI-Platform/docs/release/README.md).
 
 ## Canonical project documents
 

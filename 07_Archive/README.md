@@ -31,6 +31,7 @@ Keep the structure lightweight; create folders only when they are needed.
 
 ## Current contents
 
+- `A30_AI_Executive/README.md`: index of the archived A30 material below.
 - `A30_AI_Executive/AI_HANDOFF_history_to_2026-12-01.md`: the old 74k-character A30 handoff (deployment and PR checkpoints). Replaced by the short `01_Projects/A30_AI_Executive/AI_HANDOFF.md` and `AI_STATE.md`.
 - `A30_AI_Executive/A30_README_status_and_deployment_log_to_2026-12-01.md`: dated status and deployment sections removed from the A30 README.
 - `A30_AI_Executive/Repository_History/`: Git bundle of the old AI-Platform repository and PR patches (provenance).
@@ -40,4 +41,4 @@ Keep the structure lightweight; create folders only when they are needed.
 All archived 2026-12-02 except where a newer date is noted.
 
 
-_Last verified: 2026-12-02_
+_Last verified: 2026-12-05_
