@@ -1,6 +1,8 @@
 """Ops 8/9: child-task cap, parent budget guard, tree rollup, bounded handoff with audit."""
 from __future__ import annotations
 
+import json
+
 import os
 import sys
 import tempfile
@@ -87,7 +89,8 @@ class TestTaskTree(ApiCase):
 
     def _complete(self, tid: str, result: str) -> None:
         with db_session(tenant_id=self._tenant_id()) as conn:
-            conn.execute("UPDATE tasks SET status = 'completed', result = ? WHERE id = ?", (result, tid))
+            stored = json.dumps(result) if conn.dialect == "postgresql" else result
+            conn.execute("UPDATE tasks SET status = 'completed', result = ? WHERE id = ?", (stored, tid))
 
     def _child(self, pid: str, budget: float = 0.1, hdrs=None):
         return self.req("POST", f"/api/v1/tasks/{pid}/children", hdrs=hdrs, json={"title": "kid", "budget_max_usd": budget})

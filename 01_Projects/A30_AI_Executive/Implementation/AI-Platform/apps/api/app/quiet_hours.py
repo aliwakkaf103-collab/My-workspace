@@ -89,11 +89,13 @@ def annotate_silenced(conn: Any, tenant_id: str, user_id: str, rows: list[dict[s
     for row in rows:
         flagged = False
         if active and not row.get("read_at"):
-            try:
-                payload = json.loads(row.get("payload") or "{}")
-                flagged = bool(isinstance(payload, dict) and payload.get("quiet"))
-            except (TypeError, ValueError):
-                flagged = False
+            payload = row.get("payload")
+            if isinstance(payload, str):
+                try:
+                    payload = json.loads(payload or "{}")
+                except ValueError:
+                    payload = None
+            flagged = bool(isinstance(payload, dict) and payload.get("quiet"))
         row["silenced"] = flagged
     return rows
 

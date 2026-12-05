@@ -47,9 +47,9 @@ class TestRetentionAttachments(unittest.TestCase):
         with db_session() as conn:
             conn.set_user_context(cls.uid)
             conn.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = ?", (cls.uid,))
-        with db_session() as conn:
+        with db_session(tenant_id=cls.tid) as conn:
             conn.set_user_context(cls.uid)
-            cls.pid = conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (cls.tid,)).fetchone()["id"]
+            cls.pid = str(conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (cls.tid,)).fetchone()["id"])
         r = cls.client.post("/api/v1/conversations", headers=cls.sess["h"], json={"title": "s25 chat", "project_id": cls.pid})
         assert r.status_code == 201, r.text
         cls.cid = r.json()["data"]["id"]
@@ -90,7 +90,7 @@ class TestRetentionAttachments(unittest.TestCase):
         old = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat().replace("+00:00", "Z")
         dead, live = "aaaaaaaa-0000-4000-8000-000000000001", "aaaaaaaa-0000-4000-8000-000000000002"
         own, shared = "bbbbbbbb-0000-4000-8000-000000000001", "bbbbbbbb-0000-4000-8000-000000000002"
-        with db_session() as conn:
+        with db_session(tenant_id=self.tid) as conn:
             conn.set_user_context(self.uid)
             self._conv(conn, dead, old)
             self._conv(conn, live, None)

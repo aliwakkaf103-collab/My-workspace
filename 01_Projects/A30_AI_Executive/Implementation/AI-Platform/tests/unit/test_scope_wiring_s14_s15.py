@@ -104,9 +104,9 @@ class TestChatUserBehaviorUnchanged(unittest.TestCase):
         me = cls.client.get("/api/v1/me", headers=cls.sess["h"]).json()["data"]
         cls.tid = me["active_tenant_id"]
         cls.tier = me["user"].get("access_tier")
-        with db_session() as conn:
+        with db_session(tenant_id=cls.tid) as conn:
             conn.set_user_context(me["user"]["id"])
-            cls.pid = conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (cls.tid,)).fetchone()["id"]
+            cls.pid = str(conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (cls.tid,)).fetchone()["id"])
 
     @classmethod
     def tearDownClass(cls) -> None:

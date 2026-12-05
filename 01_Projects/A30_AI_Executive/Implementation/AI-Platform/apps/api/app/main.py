@@ -2695,7 +2695,13 @@ def get_task(request: Request, task_id: str, ctx: TenantContext = Depends(requir
         row = conn.execute("SELECT * FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id)).fetchone()
     if not row:
         raise ApiError(404, "NOT_FOUND", "Task not found")
-    return ok_response(request, dict(row))
+    data = dict(row)
+    for key, value in data.items():
+        if isinstance(value, datetime):
+            data[key] = cursor_ts(value)
+        elif isinstance(value, (dict, list)):
+            data[key] = json.dumps(value)
+    return ok_response(request, data)
 
 
 @app.post("/api/v1/tasks/{task_id}/cancel", status_code=202, summary="Cancel task", tags=["Tasks"])
@@ -4636,6 +4642,8 @@ def list_notifications(
             for key, value in row.items():
                 if isinstance(value, datetime):
                     row[key] = cursor_ts(value)
+                elif isinstance(value, (dict, list)):
+                    row[key] = json.dumps(value)
     next_cursor = cursor_ts(rows[limit - 1]["created_at"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
