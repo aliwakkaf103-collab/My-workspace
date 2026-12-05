@@ -108,3 +108,22 @@ Second pass against live main @ `3211453d` (HEAD from `git ls-remote`; file fetc
 - "It returned 0 matches in production only because the DB is empty" — a production observation, not verifiable from code; kept as written.
 - `EMBEDDING_MODEL` override in the Render dashboard (not in the repo) could still change the live embedding model from the `gemini-embedding-001` default.
 - The `ai_app_user` RLS role name remains unverified (see above).
+
+### Fourth pass (2026-12-05, base main @ 51f45025)
+
+Structure and terms only. No body text changed; no facts or numbers changed. Checked against `GLOSSARY_AR_EN.md` and `apps/web/src/i18n/translations.ts` @ 51f45025, plus `apps/web/src/i18n/arCopy.test.ts` (tanwin-then-alef ًا, never اً; `sfStep2` has no "(manifest)").
+
+#### Checked — no mechanical fix needed
+
+- Headings: 15 headings, all unique; no duplicates, no contradictory headings.
+- Tables: the file contains no markdown tables (no `|` lines), so no broken tables. The flow diagram is ASCII art in a code block, not a table.
+- Terms vs glossary / live labels: body "My memory screen" matches `subMemoryTitle` "My memory" / "ذاكرتي" (`translations.ts:1235` en, `:247` ar); `candidate` matches glossary "Candidate (pending review)" بانتظار المراجعة and `memoryCandidatesCount` "بانتظار المراجعة" (`:109`); "approval gate" matches glossary "Gate" البوابة; "Memory Center" no longer appears in the body (only quoted in the first-pass notes as the old wording) and no "Memory Center" string exists in `translations.ts` @ 51f45025.
+- Arabic orthography: the only اً in the file is inside the rule statement itself ("never اً", lines 55/83) — intentional, not a violation. No Arabic wording in the body.
+- File and glossary verified identical to base HEAD 51f45025.
+
+#### Judgement calls (lead to decide; not changed)
+
+- "Stage 2a" / "Stage 2b" have no "Stage 1" heading — "The flow" is the implicit stage 1. Renaming "The flow" to "Stage 1 — the flow" would align the numbering but is a structural/wording decision; left as is.
+- "teach A30" (flow diagram) and "the teach loop" (Stage 2b heading, "What to build next" step 3): still no "teach" string in `translations.ts` @ 51f45025 and no "teach" term in the glossary — the first-pass note stands (proposed label only). The glossary's nearest term is "Remember button" تذكّر; whether "teach" should become a glossary term or be replaced is a lead decision.
+- Quote-casing drift in the first/second-pass notes: they quote the nav label as "Long-term memory", but the live English string is "Long-Term Memory" (`translations.ts:1387` @ 51f45025; Arabic "الذاكرة طويلة الأمد" `:399` is as quoted). Historical notes only; body unaffected.
+- Do-not-fix items (per lead 2026-12-05 11:38 note): none of P9 vs P9.1, the ten vs 50-domain matrix, the traceability path prefix, root README items 1-7, or endpoint-count drift appear in this file — nothing to leave untouched.

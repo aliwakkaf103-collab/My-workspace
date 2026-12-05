@@ -65,10 +65,11 @@ Cross-check of `GLOSSARY_AR_EN.md` Arabic terms against the UI strings in
 ## Review notes (2026-12-05)
 
 - **Second pass, Arabic read-through (muse/p3-glossary-review, task 193):** no Arabic sentence in this file needed rewriting. The file's Arabic is glossary terms in the table plus quoted UI strings in the notes; there is no Arabic prose passage to smooth. Register kept: all terms stay MSA, as before.
-- **Tanwin checked:** 2 occurrences of tanwin fatha, both already in the required form (ًا); no اً found.
+- **Tanwin checked:** 2 occurrences of tanwin fatha in glossary terms (قريبًا, table + notes), both already in the required tanwin-then-alef form; no alef-then-tanwin form in any term.
 - **Digits checked:** Western digits only (2026-12-05); no Arabic-Indic digits.
 - **Unsure, listed not rewritten:**
   - SOC = الأمن الدفاعي — docs coinage; the UI only shows the inflected form (`socTitle`). Kept as-is; owner call if a plainer form is wanted.
   - Cold start = بدء بارد — literal MSA; no UI rival form found (docs-only).
   - Device pairing = اقتران جهاز — bare phrase has no standalone UI key (UI has رمز اقتران); kept as-is, already noted above.
 - **Not touched:** quoted UI strings (e.g. ثبّت تطبيق A30…, تنبيه فريق الأمن) are verbatim live strings and were left exactly as recorded; changing them here would misquote the UI.
+- **Fourth pass, structure and terms (muse/p4-glossary-review, task 243):** table verified — all 29 rows have 5 cells matching the header; headings unique, no contradictions; all 28 English/Arabic term pairs match `GLOSSARY_AR_EN.md` in the same order; sample keys spot-checked against `translations.ts` at base (`memoryPin`, `soonBadge`, `w8PaletteOpen`, `w8CaptureButton`, `pwaInstallButton`, `socTitle`). One mechanical fix: the tanwin note above quoted the forbidden alef-then-tanwin form as an example, so it was reworded to name the form in words instead of showing it.

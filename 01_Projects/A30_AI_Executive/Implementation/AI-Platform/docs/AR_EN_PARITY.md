@@ -202,3 +202,30 @@ NOTE = see "Notes — no change".
   Levantine strings (`هلّق`, `ما في ... بتطابق`, `صار خطأ بالمهمة`) and
   MSA nav labels (`لوحة المعلومات`, `الذاكرة طويلة الأمد`,
   `شرح استخدام التطبيق`) alike; no other sentence flagged.
+- Fourth pass (batch 8, task 231, branch `muse/p4-ar-en-parity`): structure
+  and terms only, against the base file at `51f45025`.
+- Structure: no duplicate headings; every table row matches its header cell
+  count (Fixed table 5 columns, all 60-key tables 4 columns); section counts
+  match their headings (24 + 14 + 8 + 7 + 7 = 60) and verdicts tally
+  (55 ✓, 3 NOTE, 2 FIXED). Headline "58 pass" = 55 ✓ + 3 NOTE. Pass.
+- Terms vs `GLOSSARY_AR_EN.md`: every glossary term used in this file
+  matches — مساحة عمل (`authRegisterTitle`; glossary dictionary form
+  مساحة العمل), المشاريع (`navProjects`), محادثة, تثبيت, المستندات,
+  المعرفة (`navGroupKnowledge`), المهمة, الموافقات, الوكلاء, الأدوات,
+  الميزانيات, سجل التدقيق, الأمن الدفاعي, رمز الدعوة. No term changed: all
+  AR values here are verbatim quotes of live UI strings, so a wording
+  change here would misquote the UI.
+- Judgement calls (not fixed, for the lead):
+  1. Heading tension: "Fixed (2) — patched in `translations.ts`" vs the
+     lead note directly below it ("the two label changes below were NOT
+     applied"). Live `translations.ts` at base `51f45025` still carries the
+     old values (`navKnowledge`: "المستندات والمعرفة", line 400;
+     `navBudgets`: "الميزانيات والتكلفة", line 402), so "patched" reads as
+     applied. Left unchanged: whether the section records a proposed patch
+     or an applied one is the lead's call, and the lead note already states
+     the true status.
+  2. `بحث` covers two EN concepts: "Search" (`search`, live line 188;
+     `searchInConv`, live line 758) and "Research" (`taskTypeResearch`,
+     live line 670). Same one-AR-term-two-concepts pattern the file itself
+     flags for `navKnowledge`. Both are verbatim live quotes; aligning them
+     would need a `translations.ts` change, for the lead to decide.

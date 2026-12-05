@@ -102,7 +102,7 @@ key below at base commit 68c3855) and, for section D,
 tanwin-then-alef (ًا, never اً) and `sfStep2` has no "(manifest)". Statuses:
 applied / partially applied / open. Original findings above are unchanged.
 
-### A. Mixed register inside a single string
+### A. Mixed register inside a single string (highest priority)
 
 1. `healthWorkerAlarm` — **partially applied**. The calque is fixed:
    "عامل المهام" is now "منفّذ المهام", matching reviewed `healthWorker`
@@ -267,3 +267,77 @@ Unsure sentences — listed, not rewritten:
 
 No product strings were modified by this task; only this notes section
 was added to the doc. No build or test run was done — the lead verifies.
+
+### Fourth pass — structure and terms (2026-12-05)
+
+Structure-and-terms pass only (duplicate/contradictory headings, broken
+tables, terms vs `docs/GLOSSARY_AR_EN.md`). Base: batch-8 HEAD
+`51f45025`. No facts or numbers were changed; no original finding was
+rewritten. Every live value below was re-checked against
+`apps/web/src/i18n/translations.ts` at `51f45025` (ar block).
+
+Headings: sections A–E appear twice — once as `##` findings (lines 14–68)
+and once as `###` status mirrors under Review notes (lines 105–164).
+That is intentional mirroring, not duplication: the mirrors carry the
+applied/open statuses, and their text now matches the findings headings
+exactly. The one mechanical fix in this pass: the `### A` mirror had
+dropped the "(highest priority)" qualifier from the `## A` heading; it
+is restored so all five mirrors match. No heading contradicts another:
+"## Summary" (3 register-mixing keys) agrees with the Tally, and the
+Tally arithmetic checks out (13 applied + 3 partially applied + 5 open
+= 21).
+
+Tables: the file contains no markdown tables (no `|` lines), so there
+are no broken tables to fix.
+
+Terms vs glossary: every glossary Arabic term used in this file matches
+the glossary — مستند (Document, 5 uses), مهمة (Task, 7), موافقة
+(Approval, 5), مهارة (Skill, 4), ميزانية (Budget, 1, in quoted
+`budgetSaved` "انحفظت حدود الميزانية."), قريبًا (Soon badge, 3, incl.
+quoted `freezeNotice` "ستعود قريبًا"). No glossary term is used with a
+different Arabic rendering anywhere in the file. The `w8*` count in the
+notes also checks out at this base: 134 `w8*` lines in
+`translations.ts`, 67 ar + 67 en.
+
+Digits and tanwin re-scan: no Eastern Arabic digits anywhere; tanwin is
+tanwin-then-alef throughout (14 occurrences of ًا). The alef-then-tanwin
+string اً now occurs twice (lines 102 and 236) — both are the intentional
+"never اً" citations, not errors. (The second-pass note counted one
+because its own section added the second citation.)
+
+Open/partial statuses re-verified unchanged at `51f45025`:
+`w8OnbTask` "أنشئ مهمة" (`translations.ts:919`),
+`approvalBulkApprove` "الموافقة على المحدد" (`:693`),
+`approvalBulkReject` "رفض المحدد" (`:694`),
+`tablePrev` / `tableNext` / `tablePageOf` "السابق" / "التالي" /
+"صفحة {page} من {pages}" (`:966`–`:968`), `w8StatusFrozen`
+"مغلقة للتطوير. تسجيل الدخول متوقف حاليًا." (`:894`) vs
+`freezeNotice` (`:25`), `healthWorkerAlarm` still register-mixed
+(`:957`), `skillRunsEmpty` "لا توجد تشغيلات بعد لهذه المهارة." (`:960`),
+`approvalSelectAll` "تحديد كل المعلّقة" (`:691`).
+
+Judgement calls — listed, not changed:
+
+1. Bare "الذاكرة" in quoted `w8CaptureSaved` "انحفظ بالذاكرة."
+   (`translations.ts:910`) vs glossary "عنصر ذاكرة" (Memory item) and
+   live nav label `navMemory` "الذاكرة طويلة الأمد"
+   (`translations.ts:399`). "الذاكرة" here is the generic feature word,
+   not a memory item, and the string is a live quoted value — not a
+   glossary deviation. Whether capture copy should say "الذاكرة طويلة
+   الأمد" is for the owner/lead.
+2. "منفّذ المهام" (`healthWorker` / `healthWorkerAlarm`) has no glossary
+   entry, but it is the live label guarded by `arCopy.test.ts:91-92`
+   and matches the doc — no change.
+3. "تضمين" for embeddings (`w8RiHelp`, `translations.ts:938`) has no
+   glossary entry; the original finding already allows it — no change.
+4. The `w8StatusFrozen` / `freezeNotice` duplication (section C, open)
+   is a wording-alignment decision for the owner/lead, not a mechanical
+   fix — left as is.
+5. None of the lead/owner-reserved items (P9 vs P9.1 verdict, ten vs
+   50-domain matrix, traceability path prefix, root README items 1–7,
+   endpoint-count drift) is mentioned in this file, so nothing here
+   touches them.
+
+No product strings were modified by this task; only this notes section
+was added to the doc and the one heading qualifier restored. No build or
+test run was done — the lead verifies.
