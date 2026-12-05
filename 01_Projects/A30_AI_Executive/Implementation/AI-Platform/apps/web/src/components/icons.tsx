@@ -111,3 +111,8 @@ export const IconPause = (p: IconProps) => (
 export const IconSearch = (p: IconProps) => (
   <Svg {...p}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></Svg>
 );
+
+/** Pin: drawn as SVG so it never depends on an emoji font (some Android builds show a blank box). */
+export const IconPin = (p: IconProps) => (
+  <Svg {...p}><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z" /><path d="M12 14v7" /></Svg>
+);
