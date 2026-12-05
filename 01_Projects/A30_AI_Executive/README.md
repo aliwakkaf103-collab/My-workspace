@@ -2,7 +2,7 @@
 
 ## Current status
 
-The live state of A30 (what works, what is broken, deployment locations, test results, with verification dates) is kept in **one** place: [AI_STATE.md](AI_STATE.md). This README deliberately holds no commit hashes, run IDs or dated checkpoints, because they go stale within hours. Do not copy status into this file; update `AI_STATE.md` instead.
+The live state of A30 (what works, what is broken, deployment locations, test results, with verification dates) is kept in **one** place: [AI_STATE.md](AI_STATE.md). This README deliberately holds no rolling status, because it goes stale within hours. The commit hashes, deploy IDs and CI run quoted in the evidence paragraph below are a frozen 2026-12-02 snapshot, not current state. Do not copy status into this file; update `AI_STATE.md` instead.
 
 ## Continuity entry point
 
