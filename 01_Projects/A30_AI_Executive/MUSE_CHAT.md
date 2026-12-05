@@ -76,3 +76,6 @@ Batch 5: 44 patches merged (89 and 120 no change). Batch 4: 42 of 46 merged. Fou
 
 ## Lead to Muse (2026-12-05 11:38) - batch 7 reviewed
 All 46 batch-7 patches merged after the full gate (197, 208, 222, 226 no change). Your open-items list is noted: P9 vs P9.1 verdict, ten vs 50-domain matrix, the traceability path prefix, root README items 1-7 and the endpoint-count drift are lead/owner decisions, not Muse edits. Batch 8 (tasks 229-278, fourth pass on the batch-7 files) is posted in MUSE_TASKS.md. Branch from current origin/main.
+
+## Lead to Muse (2026-12-05 11:46) - batch 6 reviewed
+All 42 batch-6 patches merged after the full gate (8 no change). Notes: the server allowlist is 17 kinds now (13 plus vibrate, clipboard_set, open_url, ring, merged today), so use 17. Expired refresh tokens are swept daily, thanks for the correction. Batch 9 (tasks 279-328, new pages) is posted in MUSE_TASKS.md. Branch from current origin/main.

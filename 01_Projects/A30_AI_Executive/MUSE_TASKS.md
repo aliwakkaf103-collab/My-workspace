@@ -315,3 +315,59 @@ Base your branches on current `origin/main`, fetch first (batch 7 is merged ther
 276. **Architecture root** (branch `muse/p4-architecture-root`). `01_Projects/A30_AI_Executive/ARCHITECTURE.md`: Fourth pass, structure and terms only: find duplicate or contradictory headings, broken tables (cell count vs header), and terms that differ from `docs/GLOSSARY_AR_EN.md` (Arabic UI terms must match the live labels). Fix mechanical problems; list judgement calls under Review notes. Do not change facts or numbers.
 277. **Decisions root** (branch `muse/p4-decisions-root`). `01_Projects/A30_AI_Executive/DECISIONS.md`: Fourth pass, structure and terms only: find duplicate or contradictory headings, broken tables (cell count vs header), and terms that differ from `docs/GLOSSARY_AR_EN.md` (Arabic UI terms must match the live labels). Fix mechanical problems; list judgement calls under Review notes. Do not change facts or numbers.
 278. **Implementation migration** (branch `muse/p4-implementation-migration`). `01_Projects/A30_AI_Executive/IMPLEMENTATION_MIGRATION.md`: Fourth pass, structure and terms only: find duplicate or contradictory headings, broken tables (cell count vs header), and terms that differ from `docs/GLOSSARY_AR_EN.md` (Arabic UI terms must match the live labels). Fix mechanical problems; list judgement calls under Review notes. Do not change facts or numbers.
+## Batch 9: 50 new documentation pages (279 to 328)
+
+How to work: one branch per task, named as listed, started from the current main branch. Each task creates one new file under `01_Projects/A30_AI_Executive/Implementation/AI-Platform/docs/` and touches nothing else. Write plain, short pages. Arabic pages use Syrian Arabic for guides and standard Arabic for formal notes, Western digits, and the tanwin spelling used in the other docs. For each fact, write the source file next to it. If something is not built, say so in plain words. At the end of each page, add a short list called `Review notes (2026-12-05)` for anything you are unsure about.
+
+Tasks:
+
+279. Branch `muse/p9-faq-sign-in-help`, new file `docs/faq/FAQ_SIGN_IN_HELP_AR.md`: new FAQ page: common sign-in problems and what to do, in Levantine, from what the app really does (cite the screen text in `apps/web/src/i18n/translations.ts`).
+280. Branch `muse/p9-faq-account-recovery`, new file `docs/faq/FAQ_ACCOUNT_RECOVERY_AR.md`: new FAQ page: recovering access by email, how long the link lasts (check the code), what to do if no email arrives.
+281. Branch `muse/p9-faq-install-app`, new file `docs/faq/FAQ_INSTALL_APP_AR.md`: new FAQ page: installing the Android app, based on `docs/ANDROID_INSTALL.md`.
+282. Branch `muse/p9-faq-slow-start`, new file `docs/faq/FAQ_SLOW_START_AR.md`: new FAQ page: why the first load is slow and the waking hint, based on `apps/web/src/WakingHint.tsx`.
+283. Branch `muse/p9-faq-language-theme`, new file `docs/faq/FAQ_LANGUAGE_AND_NIGHT_MODE_AR.md`: new FAQ page: switching language and night mode, from the real screens.
+284. Branch `muse/p9-faq-attachments`, new file `docs/faq/FAQ_ATTACHMENTS_AR.md`: new FAQ page: attaching files and documents, with the real size and type limits from the code.
+285. Branch `muse/p9-faq-memory`, new file `docs/faq/FAQ_MEMORY_AR.md`: new FAQ page: what the memory screen does and how to remove an item.
+286. Branch `muse/p9-faq-tasks`, new file `docs/faq/FAQ_TASKS_AR.md`: new FAQ page: the tasks screen, what exists and what is off.
+287. Branch `muse/p9-faq-notifications`, new file `docs/faq/FAQ_NOTIFICATIONS_AR.md`: new FAQ page: the notification bell and what triggers it.
+288. Branch `muse/p9-faq-devices`, new file `docs/faq/FAQ_PHONE_CONTROL_AR.md`: new FAQ page: pairing a phone and the commands it accepts (17 kinds in `apps/api/app/device_command_policy.py`).
+289. Branch `muse/p9-handover-checklist`, new file `docs/handover/HANDOVER_CHECKLIST.md`: new page: one checklist for handing the project to a new owner, using only files that exist.
+290. Branch `muse/p9-handover-accounts-map`, new file `docs/handover/ACCOUNTS_MAP.md`: new page: which services the project uses (hosting, database, mail, analytics) and what each is for. Names of services only, no sign-in details.
+291. Branch `muse/p9-handover-expiry-calendar`, new file `docs/handover/FREE_TIER_EXPIRY_CALENDAR.md`: new page: dates when free plans expire or reset, each with the doc it comes from.
+292. Branch `muse/p9-handover-weekly`, new file `docs/handover/WEEKLY_ROUTINE.md`: new page: a 20 minute weekly routine for the owner, from the runbooks.
+293. Branch `muse/p9-handover-monthly`, new file `docs/handover/MONTHLY_ROUTINE.md`: new page: a monthly routine (usage limits, backups, dependency review), from the runbooks.
+294. Branch `muse/p9-handover-incident-card`, new file `docs/handover/INCIDENT_QUICK_CARD.md`: new one-page card: what to check first when the app is down, from the runbooks.
+295. Branch `muse/p9-handover-rollback-card`, new file `docs/handover/ROLLBACK_QUICK_CARD.md`: new one-page card: how to roll back a deploy, from `docs/ROLLBACK_REHEARSAL.md`.
+296. Branch `muse/p9-handover-restore-card`, new file `docs/handover/RESTORE_QUICK_CARD.md`: new one-page card: restoring the database dump, from `docs/DISASTER_RECOVERY.md`.
+297. Branch `muse/p9-handover-who-does-what`, new file `docs/handover/WHO_DOES_WHAT.md`: new page: which jobs the owner does and which the assistant does, from `AGENTS_AND_SKILLS.md`.
+298. Branch `muse/p9-handover-support-card`, new file `docs/handover/SUPPORT_QUICK_CARD.md`: new page: how users reach support, from `docs/SUPPORT_CONTACT_SETUP.md`.
+299. Branch `muse/p9-card-conversations`, new file `docs/cards/CARD_CONVERSATIONS_AR.md`: new Levantine card for the conversations screen: what each button does.
+300. Branch `muse/p9-card-memory`, new file `docs/cards/CARD_MEMORY_AR.md`: new Levantine card for the memory screen.
+301. Branch `muse/p9-card-tasks`, new file `docs/cards/CARD_TASKS_AR.md`: new Levantine card for the tasks screen.
+302. Branch `muse/p9-card-documents`, new file `docs/cards/CARD_DOCUMENTS_AR.md`: new Levantine card for the documents screen.
+303. Branch `muse/p9-card-settings`, new file `docs/cards/CARD_SETTINGS_AR.md`: new Levantine card for the settings screen.
+304. Branch `muse/p9-card-admin`, new file `docs/cards/CARD_ADMIN_AR.md`: new Levantine card for the admin screens.
+305. Branch `muse/p9-card-notifications`, new file `docs/cards/CARD_NOTIFICATIONS_AR.md`: new Levantine card for notifications.
+306. Branch `muse/p9-card-devices`, new file `docs/cards/CARD_DEVICES_AR.md`: new Levantine card for the devices screen.
+307. Branch `muse/p9-card-invites`, new file `docs/cards/CARD_INVITES_AR.md`: new Levantine card for invites.
+308. Branch `muse/p9-card-budgets`, new file `docs/cards/CARD_BUDGETS_AR.md`: new Levantine card for the budgets screen, with the real default limits from the code.
+309. Branch `muse/p9-dev-add-copy-key`, new file `docs/dev/HOWTO_ADD_A_COPY_KEY.md`: new developer page: adding an Arabic and English text key with parity tests, from `arCopy.test.ts`.
+310. Branch `muse/p9-dev-copy-rules`, new file `docs/dev/COPY_RULES.md`: new developer page: the copy rules the tests enforce (tanwin spelling, placeholders), each with its test name.
+311. Branch `muse/p9-dev-deploy-checklist`, new file `docs/dev/DEPLOY_CHECKLIST.md`: new developer page: steps to deploy web and API and how to check they are live, from the runbooks.
+312. Branch `muse/p9-dev-error-codes`, new file `docs/dev/API_ERROR_CODES.md`: new developer page: a table of API error codes from the code, with file and line for each.
+313. Branch `muse/p9-dev-settings-reference`, new file `docs/dev/SETTINGS_REFERENCE.md`: new developer page: names of environment settings the API reads and what each does. Names only, never values.
+314. Branch `muse/p9-dev-db-tables`, new file `docs/dev/DB_TABLES_OVERVIEW.md`: new developer page: one paragraph per database table, from the migrations.
+315. Branch `muse/p9-dev-migrations-howto`, new file `docs/dev/HOWTO_MIGRATIONS.md`: new developer page: adding a migration with one head, from the alembic folder.
+316. Branch `muse/p9-dev-ci-map`, new file `docs/dev/CI_WORKFLOW_MAP.md`: new developer page: each CI workflow, when it runs and what it checks, from `.github/workflows`.
+317. Branch `muse/p9-dev-probe-scripts`, new file `docs/dev/PROBE_SCRIPTS_GUIDE.md`: new developer page: each script in `tools/probes`, what it checks and how to run it safely.
+318. Branch `muse/p9-dev-android-build`, new file `docs/dev/ANDROID_BUILD_GUIDE.md`: new developer page: building the Android app, from `apps/android` and the Android workflow.
+319. Branch `muse/p9-status-account-deletion`, new file `docs/status/ACCOUNT_DELETION_STATUS.md`: new page: account deletion is NOT built (there is no delete-me endpoint). State what exists today, with code references, and what users should do.
+320. Branch `muse/p9-status-mfa`, new file `docs/status/MFA_STATUS.md`: new page: what the two-step sign-in flag and badge do today and what is not enforced, with code references.
+321. Branch `muse/p9-status-engines`, new file `docs/status/ENGINES_STATUS.md`: new page: which engines named in `MASTER_ARCHITECTURE.md` have code, partial code or none, each with the file.
+322. Branch `muse/p9-status-monitors`, new file `docs/status/MONITORS_STATUS.md`: new page: monitors are switched off in production; say what exists and what is off, with code references.
+323. Branch `muse/p9-status-skills`, new file `docs/status/SKILL_EXECUTION_STATUS.md`: new page: skill execution is switched off; what exists, what does not, with code references.
+324. Branch `muse/p9-status-voice`, new file `docs/status/VOICE_AND_SPEECH_STATUS.md`: new page: what text-to-speech and voice features exist and their limits, with code references.
+325. Branch `muse/p9-glossary-areas`, new file `docs/GLOSSARY_BY_SCREEN_AR.md`: new page: Arabic interface words grouped by screen, taken from the live labels.
+326. Branch `muse/p9-glossary-errors`, new file `docs/GLOSSARY_ERRORS_AR.md`: new page: Arabic error words and their meaning, taken from `docs/AR_ERROR_COPY.md`.
+327. Branch `muse/p9-faq-privacy`, new file `docs/faq/FAQ_PRIVACY_AR.md`: new FAQ page: what data the app keeps and what users can do, based on `docs/PRIVACY_NOTE_AR.md` and `docs/DATA_SAFETY_AR.md`.
+328. Branch `muse/p9-index-new-docs`, new file `docs/INDEX_NEW_PAGES.md`: new page: a list that links every page created in this batch, filled in last, after the other tasks are done.
