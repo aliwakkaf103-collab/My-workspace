@@ -27,6 +27,7 @@ For a new AI or person. Read in this order, then jump by need.
 | Deploy to a fresh host | `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` (Docker/self-host path; the live site runs on Render free) |
 | Back up or restore the database | `docs/DISASTER_RECOVERY.md`, `scripts/neon_backup.py` |
 | Operate the live site (health, logs, rollback, key rotation, restore) | `docs/OPERATIONS_RUNBOOK.md` |
+| Run the API on a mirror host while Render is suspended | `docs/MIRROR_HOSTING_RUNBOOK.md` |
 | Know the free-tier limits and monitoring | `docs/FREE_TIER_LIMITS_AND_MONITORING.md` (free tier only) |
 | Set or change the support contact (Help & Support screen) | `docs/SUPPORT_CONTACT_SETUP.md` |
 | Set security headers on Render | `docs/RENDER_HEADERS_STEP.md` (paste four security headers in the Render dashboard) |
