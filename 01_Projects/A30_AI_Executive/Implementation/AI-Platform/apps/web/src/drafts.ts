@@ -1,13 +1,38 @@
 // Composer drafts live in localStorage, which is shared by everyone who uses
 // this browser. Every key is scoped to the signed-in user id so another
 // account on the same browser never sees (or inherits) someone else's draft.
-// With no known user, nothing is read or written. Logout purges all drafts.
+// With no known user, nothing is read or written. Logout and session expiry KEEP the
+// user's drafts so the same user finds the text again on the next sign-in (B117);
+// a different account signing in on this browser wipes the previous account's drafts.
 const PREFIX = "a30_conv_draft_";
 const SCOPED = `${PREFIX}u_`;
 let scope = "";
 
+const LAST_USER_KEY = "a30_draft_last_user";
+
 export function setDraftScope(userId: string) {
-  scope = String(userId || "").replace(/[^A-Za-z0-9-]/g, "");
+  const next = String(userId || "").replace(/[^A-Za-z0-9-]/g, "");
+  if (next === scope) return;
+  scope = next;
+  if (!next) return;
+  // Account switch: another user signed in here, so the previous user's drafts go.
+  try {
+    const last = localStorage.getItem(LAST_USER_KEY);
+    if (last !== next) {
+      if (last) purgeOtherUsers(next);
+      localStorage.setItem(LAST_USER_KEY, next);
+    }
+  } catch { /* storage unavailable */ }
+}
+
+function purgeOtherUsers(keepUser: string) {
+  const keep = `${SCOPED}${keepUser}_`;
+  const names: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const n = localStorage.key(i);
+    if (n && n.startsWith(PREFIX) && !n.startsWith(keep)) names.push(n);
+  }
+  names.forEach((n) => localStorage.removeItem(n));
 }
 
 function key(id: string | null | undefined): string {
@@ -36,7 +61,7 @@ export function removeDraft(id: string | null | undefined) {
 }
 
 // Remove drafts. keepScoped=true drops only the old unscoped keys (startup);
-// otherwise every draft key goes (logout).
+// otherwise every draft key goes (explicit wipe, e.g. logout from all devices).
 export function purgeDrafts(keepScoped = false) {
   try {
     const names: string[] = [];

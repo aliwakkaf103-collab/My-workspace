@@ -348,7 +348,7 @@ function DashboardApp() {
       await apiFetch("/auth/logout", { method: "POST" });
     } finally {
       clearAuthTokens();
-      purgeDrafts();
+      // B117: drafts stay (scoped to this user) so they are back after the next sign-in.
       setDraftScope("");
       resetAnalytics();
       setMe(null);
