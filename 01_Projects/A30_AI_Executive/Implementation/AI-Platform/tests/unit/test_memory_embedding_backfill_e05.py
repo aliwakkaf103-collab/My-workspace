@@ -18,6 +18,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_FILE.name}"
 os.environ["APP_ENV"] = "development"
 os.environ["A30_LOCKDOWN"] = "false"
 
+from uuid import uuid4  # noqa: E402
 from app.db import get_connection, init_db  # noqa: E402
 from app.helpers import utc_now  # noqa: E402
 from app.services.memory_embedding_backfill import backfill_embeddings  # noqa: E402
@@ -51,18 +52,22 @@ class _Boom:
 
 class TestBackfill(Base):
     def test_fills_missing_only(self):
-        _insert(self.conn, self.tid, "b1")
-        _insert(self.conn, self.tid, "b2", embedding="[0.1, 0.2]")
+        b1, b2 = str(uuid4()), str(uuid4())  # memory_items.id is uuid on PG
+        vec = "[" + ",".join(["0.1"] * 1536) + "]"  # embedding is vector(1536) on PG
+        _insert(self.conn, self.tid, b1)
+        _insert(self.conn, self.tid, b2, embedding=vec)
         out = backfill_embeddings(self.conn, tenant_id=self.tid, provider=DeterministicDevEmbeddingProvider())
         self.assertEqual(out["embedded"], 1)
-        self.assertTrue(self.conn.execute("SELECT embedding FROM memory_items WHERE id='b1'").fetchone()["embedding"])
-        self.assertEqual(self.conn.execute("SELECT embedding FROM memory_items WHERE id='b2'").fetchone()["embedding"], "[0.1, 0.2]")
+        self.assertTrue(self.conn.execute("SELECT embedding FROM memory_items WHERE id = ?", (b1,)).fetchone()["embedding"])
+        kept = str(self.conn.execute("SELECT embedding FROM memory_items WHERE id = ?", (b2,)).fetchone()["embedding"])
+        self.assertEqual(kept, vec)
 
     def test_provider_failure_is_reported_not_raised(self):
-        _insert(self.conn, self.tid, "b3")
+        b3 = str(uuid4())
+        _insert(self.conn, self.tid, b3)
         out = backfill_embeddings(self.conn, tenant_id=self.tid, provider=_Boom())
         self.assertEqual(out["embedded"], 0)
-        self.assertEqual(out["failed"][0]["id"], "b3")
+        self.assertEqual(str(out["failed"][0]["id"]), b3)
 
 
 if __name__ == "__main__":

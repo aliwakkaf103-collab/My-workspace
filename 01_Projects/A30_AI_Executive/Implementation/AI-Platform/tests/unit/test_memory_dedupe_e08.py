@@ -18,6 +18,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_FILE.name}"
 os.environ["APP_ENV"] = "development"
 os.environ["A30_LOCKDOWN"] = "false"
 
+from uuid import uuid4  # noqa: E402
 from app.db import get_connection, init_db  # noqa: E402
 from app.helpers import utc_now  # noqa: E402
 from app.services.memory_dedupe import find_duplicate_groups, merge_duplicates  # noqa: E402
@@ -45,21 +46,23 @@ class Base(unittest.TestCase):
 
 class TestDedupe(Base):
     def test_merge_keeps_oldest(self):
-        _insert(self.conn, self.tid, "d1", content="Ali likes tea!", created_at="2026-01-01T00:00:00Z")
-        _insert(self.conn, self.tid, "d2", content="ali  likes tea", created_at="2026-02-01T00:00:00Z")
-        _insert(self.conn, self.tid, "d3", content="Something else entirely")
-        self.assertEqual(find_duplicate_groups(self.conn, tenant_id=self.tid), [["d1", "d2"]])
+        d1, d2, d3 = str(uuid4()), str(uuid4()), str(uuid4())  # memory_items.id is uuid on PG
+        _insert(self.conn, self.tid, d1, content="Ali likes tea!", created_at="2026-01-01T00:00:00Z")
+        _insert(self.conn, self.tid, d2, content="ali  likes tea", created_at="2026-02-01T00:00:00Z")
+        _insert(self.conn, self.tid, d3, content="Something else entirely")
+        groups = [[str(i) for i in g] for g in find_duplicate_groups(self.conn, tenant_id=self.tid)]
+        self.assertEqual(groups, [[d1, d2]])
         out = merge_duplicates(self.conn, tenant_id=self.tid)
         self.assertTrue(out["dry_run"])
-        self.assertEqual(self.conn.execute("SELECT status FROM memory_items WHERE id='d2'").fetchone()["status"], "active")
+        self.assertEqual(self.conn.execute("SELECT status FROM memory_items WHERE id = ?", (d2,)).fetchone()["status"], "active")
         out = merge_duplicates(self.conn, tenant_id=self.tid, dry_run=False)
         self.assertEqual(out["merged"], 1)
-        row = self.conn.execute("SELECT status, supersedes_id FROM memory_items WHERE id='d2'").fetchone()
-        self.assertEqual((row["status"], row["supersedes_id"]), ("superseded", "d1"))
-        self.assertEqual(self.conn.execute("SELECT status FROM memory_items WHERE id='d1'").fetchone()["status"], "active")
+        row = self.conn.execute("SELECT status, supersedes_id FROM memory_items WHERE id = ?", (d2,)).fetchone()
+        self.assertEqual((row["status"], str(row["supersedes_id"])), ("superseded", d1))
+        self.assertEqual(self.conn.execute("SELECT status FROM memory_items WHERE id = ?", (d1,)).fetchone()["status"], "active")
 
     def test_tenant_scoped(self):
-        self.assertEqual(find_duplicate_groups(self.conn, tenant_id="nobody"), [])
+        self.assertEqual(find_duplicate_groups(self.conn, tenant_id=str(uuid4())), [])
 
 
 if __name__ == "__main__":
