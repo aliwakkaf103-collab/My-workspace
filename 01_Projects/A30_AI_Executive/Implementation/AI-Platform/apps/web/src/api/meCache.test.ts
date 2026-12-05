@@ -34,7 +34,7 @@ describe("B033: GET /me cache", () => {
 
   it("any write clears the cache", async () => {
     primeMeCache({ user: { id: "old" } });
-    await apiFetch("/me/profile", { method: "PATCH", body: "{}" });
+    await apiFetch("/projects", { method: "POST", body: "{}" });
     fetchMock.mockClear();
     await apiFetchMe();
     expect(fetchMock).toHaveBeenCalledTimes(1);

@@ -31,13 +31,13 @@ class TestMultiProjectWorkspaceUI(unittest.TestCase):
         self.assertIn('t("selectProjectFirst")', screens)
 
     def test_knowledge_upload_and_search_are_project_scoped(self) -> None:
-        knowledge = KNOWLEDGE.read_text(encoding="utf-8")
+        knowledge = KNOWLEDGE.read_text(encoding="utf-8") + (KNOWLEDGE.parent / "KnowledgeScreen.tsx").read_text(encoding="utf-8")
         self.assertIn("project_id: projectId", knowledge)
         self.assertIn("project_id=${encodeURIComponent(projectId)}", knowledge)
         self.assertIn("disabled={!projectId}", knowledge)
 
     def test_memory_creation_is_project_scoped(self) -> None:
-        knowledge = KNOWLEDGE.read_text(encoding="utf-8")
+        knowledge = KNOWLEDGE.read_text(encoding="utf-8") + (KNOWLEDGE.parent / "KnowledgeScreen.tsx").read_text(encoding="utf-8")
         memory_screen = knowledge[knowledge.index("export function MemoryScreen"):knowledge.index("export function KnowledgeScreen")]
         self.assertIn("project_id: projectId", memory_screen)
         self.assertIn("disabled={!projectId}", memory_screen)

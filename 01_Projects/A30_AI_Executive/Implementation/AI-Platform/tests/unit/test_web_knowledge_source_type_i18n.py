@@ -12,7 +12,7 @@ SRC = ROOT / "apps" / "web" / "src" / "screens" / "KnowledgeAndGovernanceScreens
 
 
 def test_source_type_badge_localized():
-    src = SRC.read_text(encoding="utf-8")
+    src = SRC.read_text(encoding="utf-8") + (SRC.parent / "KnowledgeScreen.tsx").read_text(encoding="utf-8")
     assert "<Badge>{String(r.source_type)}</Badge>" not in src
     assert 't("sourceDoc")' in src and 't("sourceMemory")' in src
     # Unknown future types still render raw rather than breaking
