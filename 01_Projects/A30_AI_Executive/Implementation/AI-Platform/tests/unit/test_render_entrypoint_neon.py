@@ -46,7 +46,7 @@ class BootCase(unittest.TestCase):
         self.popen_envs: list[dict] = []
 
         for key in ("MIGRATION_DATABASE_URL", "POSTGRES_APP_PASSWORD", "DB_HOST", "DB_PORT", "DB_NAME",
-                    "A30_NEON_MIGRATION_URL", "A30_MAINTENANCE_MODE", "DATABASE_URL", "PORT"):
+                    "A30_NEON_MIGRATION_URL", "A30_MAINTENANCE_MODE", "A30_WORKER_DISABLED", "DATABASE_URL", "PORT"):
             os.environ.pop(key, None)
         os.environ["POSTGRES_APP_PASSWORD"] = PW
         os.environ["A30_MAINTENANCE_MODE"] = "true"  # skip the worker Popen
@@ -125,6 +125,21 @@ class BootCase(unittest.TestCase):
         exit_ = self._boot()
         self.assertNotEqual(exit_.code, 0)
         self.assertIn("A30_NEON_MIGRATION_URL", str(exit_.code))
+
+    def test_worker_disabled_flag_runs_api_only_without_maintenance_mode(self) -> None:
+        self._completed = True
+        os.environ["A30_NEON_MIGRATION_URL"] = NEON
+        os.environ["A30_MAINTENANCE_MODE"] = "false"
+        os.environ["A30_WORKER_DISABLED"] = "true"
+        self.assertEqual(self._boot().code, 0)
+        self.assertEqual(len(self.popen_envs), 1, "only the API process may start")
+
+    def test_worker_starts_by_default(self) -> None:
+        self._completed = True
+        os.environ["A30_NEON_MIGRATION_URL"] = NEON
+        os.environ["A30_MAINTENANCE_MODE"] = "false"
+        self.assertEqual(self._boot().code, 0)
+        self.assertEqual(len(self.popen_envs), 2, "worker and API both start")
 
 
 if __name__ == "__main__":

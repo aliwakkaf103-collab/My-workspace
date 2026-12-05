@@ -79,7 +79,9 @@ def main() -> None:
     child_env = os.environ.copy()
 
     maintenance_mode = os.environ.get("A30_MAINTENANCE_MODE", "false").lower() in {"1", "true", "yes"}
-    worker = None if maintenance_mode else subprocess.Popen(
+    # A30_WORKER_DISABLED runs the API alone WITHOUT the API's maintenance 503 (small hosts, mirrors).
+    worker_disabled = maintenance_mode or os.environ.get("A30_WORKER_DISABLED", "false").lower() in {"1", "true", "yes"}
+    worker = None if worker_disabled else subprocess.Popen(
         [sys.executable, "-m", "worker.main"],
         cwd="/app",
         env=child_env,
@@ -114,7 +116,7 @@ def main() -> None:
             api_code = api.poll()
             if api_code is not None:
                 raise SystemExit(api_code)
-            if not maintenance_mode and worker is not None and worker.poll() is not None:
+            if not worker_disabled and worker is not None and worker.poll() is not None:
                 print("Background worker exited; restarting queue consumer", flush=True)
                 worker = subprocess.Popen(
                     [sys.executable, "-m", "worker.main"],
