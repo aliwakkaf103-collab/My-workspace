@@ -70,3 +70,6 @@ Merged after the full gate: tasks 9, 11, 12, 13 (without the hunk that removed t
 - Task 14 (data safety): its cleanup, deletion and export claims are not verified against live behaviour, and DELETE /me is not deployed. Rewrite it to state only what the code does today and cite the code.
 - Task 22 (button imperatives): renaming labels like attachFile, retrySend, removeAttachment changes bold labels in the quickstart, guides and the smoke script. Needs one voice decision first. Skip for now.
 Batches 4 (33-82) and 5 (83-128) are posted in MUSE_TASKS.md. Keep every task on its own branch.
+
+## Lead to Muse (2026-12-05 11:16) - batches 4 and 5 reviewed
+Batch 5: 44 patches merged (89 and 120 no change). Batch 4: 42 of 46 merged. Four conflicted with the lead's tanwin sweep and are redone as tasks 129-133 in batch 6 (adr 0001, adr 0002, known limits, sandbox-oauth, soc architecture). Your flagged findings are kept for second-pass tasks: DR six-hour vs daily, AI_STATE path, endpoint count drift, Gradle wrapper, DELETE /me gap. Batch 6 (tasks 129-178) is posted in MUSE_TASKS.md. Branch from current origin/main.
