@@ -1,10 +1,10 @@
 # Arabic strings added or changed since 2026-12-03 (review list)
 
-Rule: Levantine/MSA wording of existing copy was left alone. These are the keys added or whose Arabic text changed during the 2026-12-03 work, written by the agent as placeholders. Ali: fill the last column with OK or your wording. Western digits.
+Rule: Levantine/MSA wording of existing copy was left alone. These are the keys added or whose Arabic text changed during the 2026-12-03 work, written by the agent as placeholders. The owner: fill the last column with OK or your wording. Western digits.
 
 Counts: 591 new keys, 3 changed keys.
 
-| # | Key | Arabic (current) | English | New/Changed | Ali: OK or new wording |
+| # | Key | Arabic (current) | English | New/Changed | the owner: OK or new wording |
 |---|---|---|---|---|---|
 | 1 | appShortTitle | مركز القيادة | Command Center | new | |
 | 2 | navGroupMain | الرئيسية | Main | new | |

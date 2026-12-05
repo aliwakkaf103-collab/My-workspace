@@ -18,7 +18,7 @@ Eyeballed screenshots: AR Tasks, Memory, SOC, Budgets (empty), AR+EN boot retry,
 ## Visible items, not changed
 - Header at 390 px shows a truncated project selector ("لا توجد ..." / "No pr...") next to a clipped "0..." / "A..." chip. Mock has no projects, so confirm on real data.
 - Latin in Arabic screens: DOCX (documents), MITRE ATT&CK and env var names LOCKDOWN_ALLOWED_EMAILS (SOC). Technical identifiers, left as is.
-- AR "Planner" in the task prompt placeholder: wording decision for Ali.
+- AR "Planner" in the task prompt placeholder: wording decision for the owner.
 
 ## Not covered
 Populated rows, long Arabic names wrapping inside table cards, Chrome 83 flex-gap spacing (see docs/AR_RTL_AUDIT_2026-12-04.md), real-device checks, dark theme.

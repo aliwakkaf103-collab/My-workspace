@@ -1,6 +1,6 @@
 # Backlog process (B001 to B110)
 
-Standing order from Ali (voice 61280415, 2026-12-05 02:49): the A30 backlog must keep moving. The list lives in `BACKLOG.md` (owned by the lead).
+Standing order from the owner (voice 61280415, 2026-12-05 02:49): the A30 backlog must keep moving. The list lives in `BACKLOG.md` (owned by the lead).
 
 ## Lanes
 Front 2 UI (B001-B030), Front 4 Performance (B031-B050), Front 1 Security (B051-B070), Tests and CI (B071-B090, lead), Front 3 Docs (B091-B110). Only the lead merges and deploys.

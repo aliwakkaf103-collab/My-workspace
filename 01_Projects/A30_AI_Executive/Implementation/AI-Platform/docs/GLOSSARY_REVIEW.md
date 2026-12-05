@@ -6,9 +6,9 @@ Cross-check of `GLOSSARY_AR_EN.md` Arabic terms against the UI strings in
 - **exact** = the term is a UI string verbatim (key named).
 - **part** = the term appears inside longer UI strings only (not standalone).
 - **docs-only** = not in the UI dictionary; used in docs only.
-- **Ali** = the matching key is in AR_REVIEW.md awaiting the owner's OK, so the wording may still change.
+- **the owner** = the matching key is in AR_REVIEW.md awaiting the owner's OK, so the wording may still change.
 
-| English term | العربية | Match | Key(s) | Awaiting Ali |
+| English term | العربية | Match | Key(s) | Awaiting the owner |
 |---|---|---|---|---|
 | Workspace / tenant | مساحة العمل | exact | deviceWorkspaceSlug | yes |
 | Project | مشروع | part |  |  |

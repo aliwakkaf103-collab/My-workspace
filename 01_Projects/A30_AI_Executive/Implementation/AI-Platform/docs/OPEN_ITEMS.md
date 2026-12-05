@@ -1,28 +1,28 @@
 # A30 open items
 
-Single list of open work, newest first by priority. Owner column: Lead = merging agent, Builder = branch agent, Ali = needs his decision or his phone. State comes from `AI_STATE.md`; update both together.
+Single list of open work, newest first by priority. Owner column: Lead = merging agent, Builder = branch agent, the owner = needs his decision or his phone. State comes from `AI_STATE.md`; update both together.
 
 ## P0, in progress
 | # | Item | Owner | Done when |
 |---|---|---|---|
-| 1 | Android WebView hang: root cause fixed (bundle needed Chrome 85+ syntax, device WebView is 83; build target set to chrome80, live in 4cc4b379). Robo run 4 on a Pixel 5 shows the site rendering. Open: Ali's own phone check (finish line 1 to 3) and a scripted login test | Ali, Lead | Ali confirms login and a chat on his phone |
+| 1 | Android WebView hang: root cause fixed (bundle needed Chrome 85+ syntax, device WebView is 83; build target set to chrome80, live in 4cc4b379). Robo run 4 on a Pixel 5 shows the site rendering. Open: the owner's own phone check (finish line 1 to 3) and a scripted login test | the owner, Lead | the owner confirms login and a chat on his phone |
 | 2 | Wave 5 deployed (4cc4b379). 7 of 13 ops live-probed PASS (S04 S05 S06 S07 P10 P13 P15). Not yet live-tested: P27 health UI, W17, W18, W22, S08 (no route). Matrix rows not yet added | Lead | Remaining probes run and MATRIX_wave34.md updated |
 
 ## P1
 | # | Item | Owner | Done when |
 |---|---|---|---|
 | 3 | Waves 6 to 8 (35 ops) unassigned (`ops_plan.md`) | Lead | Each op: gated + live-probed + matrix row |
-| 4 | Ops built but not live-counted: S14, S15 (not wired), S16, S17, P25 retry, P26 owner, S13 owner, owner POST /admin/invites, op 10 retry | Lead + Ali (owner elevation needed) | Probed live or explicitly accepted as unit-only by Ali |
+| 4 | Ops built but not live-counted: S14, S15 (not wired), S16, S17, P25 retry, P26 owner, S13 owner, owner POST /admin/invites, op 10 retry | Lead + the owner (owner elevation needed) | Probed live or explicitly accepted as unit-only by the owner |
 | 5 | S21: Retry-After + per-route limits shipped on main (route_limits.py + middleware, unit-tested). Open: how to count S21 - unit-only by design, or a cheap low-limit live probe | Lead | Counting decision recorded in AI_STATE.md |
 | 6 | W14 rendered-UI check: DONE 2026-12-04 on b814d162 (wrong-password login renders Arabic text in AR and "Invalid credentials" in EN, headless Chrome). Only the one login code was rendered; other codes are in the served table only | Lead | Closed for the login code |
-| 7 | GitHub Actions: failures 2026-11-30 to 12-03 were a billing block on the private repo; repo is public since 2026-12-04 and runs are green (Android build, emulator). Open: on-device login run needs QA secrets in GitHub (Ali) | Ali | Optional: secrets added, or accept no on-device login run |
+| 7 | GitHub Actions: failures 2026-11-30 to 12-03 were a billing block on the private repo; repo is public since 2026-12-04 and runs are green (Android build, emulator). Open: on-device login run needs QA secrets in GitHub (the owner) | the owner | Optional: secrets added, or accept no on-device login run |
 | 8 | Voice TTS: one single live call once Google quota recovers | Lead | HTTP 200 with audio |
 
 ## Post-v1
 - Google OAuth login-CSRF (state not bound to a browser cookie, INFO): parked 2026-12-04. Branch `fix-google-oauth-state-cookie` (f755743b) is not merged. Web and API are different sites on onrender.com, so a state cookie set from the cross-site fetch is dropped (SameSite=Lax) or blocked by Safari ITP and third-party cookie limits (SameSite=None), which would break Google sign-in. Cleaner path: serve web and API from one registrable domain, or move the callback to the web origin.
 - Google sign-in inside the Android wrapper: today the flow opens the system browser and the session lands there, not in the app, so the button is hidden in the app's WebView (v1 decision 2026-12-04, `fix-web-google-btn-android`). Proper fix: custom-tab + deep-link back into the app, wiring the unused `WebPolicy.isExternalAuth`.
 
-## Needs Ali
+## Needs the owner
 - Review `docs/AR_REVIEW.md` (594 Arabic strings). Questions: "$" vs "دولار", chart bar direction in Arabic, Levantine wording.
 - ADR-0002 decision: backfill of existing users' tiers (nothing changes until decided).
 - RLS on the 7 flagged tables: RESOLVED 2026-12-04, no approval needed. contacts hardened (migration 0036, live); the 4 pre-auth tables (email_login_codes, invite_codes, mail_deliveries, password_reset_tokens) stay without RLS by design - runtime connects as ai_app_user so no GUC policy fits; they store hashes only and are app-layer controlled (accepted risk, docs/rls-audit-7-tables.md v2); users/tenants deferred pending ADR-0002.
@@ -30,7 +30,7 @@ Single list of open work, newest first by priority. Owner column: Lead = merging
 - Neon free cap check on 2026-12-31 (compute under 360000 s). Render's old DB is deleted about 2027-01-07.
 
 ## Repo hygiene (proposed, nothing deleted)
-Stray archives at `Implementation/AI-Platform/`: `7x1last.zip`, `7x7.zip`, `7x8.zip`, `7x9.zip`, `7x10.zip`, `A30_AI_Executive_Developer_Package_v5.zip`. Proposal for Ali: move them to `07_Archive/A30_AI_Executive/` in a later commit with a one-line note each. Not done, needs his OK. The lead is merging; do not move code files meanwhile.
+Stray archives at `Implementation/AI-Platform/`: `7x1last.zip`, `7x7.zip`, `7x8.zip`, `7x9.zip`, `7x10.zip`, `A30_AI_Executive_Developer_Package_v5.zip`. Proposal for the owner: move them to `07_Archive/A30_AI_Executive/` in a later commit with a one-line note each. Not done, needs his OK. The lead is merging; do not move code files meanwhile.
 
 ## Done recently (see AI_STATE.md for evidence)
 Neon migration and restore proof; RLS live probe; owner-session live probes; 404 stale conversation; readiness and worker backoff; weekly Neon backup verification scheduled and run (scripts/neon_backup.py: read-only pg_dump -Fc, AES-256 encrypted, size/table-count/sha256 printed, decrypt path verified).
@@ -39,7 +39,7 @@ Neon migration and restore proof; RLS live probe; owner-session live probes; 404
 ## Live-proven 2026-12-04 (prod f2e6578e, qa28)
 - s08 owner-only 403, logged-out 401; login and wrong-password error; memory import skips key-shaped text; B1 chat send and reply (API); AR 390 px probe 16 of 16 screens (34 PASS); command palette; CSP meta with 0 browser violations; prod alembic head 0036_contacts_rls; emulator cold start, 0 FATAL, language button fixed.
 - Deployed but unit-only: chat reply fallback, worker task failure path, error reporting events, invite uses race, documents project tenant check, session expiry notice, boot retry and timeout, Google button hidden in the app.
-- Not live: security response headers (render.yaml ignored; dashboard step in `RENDER_HEADERS_STEP.md`, Ali, optional), lang-split (re-merged and live in b814d162; EN and AR cold login and EN to AR toggle probed on prod), weekly digest, owner paths.
+- Not live: security response headers (render.yaml ignored; dashboard step in `RENDER_HEADERS_STEP.md`, the owner, optional), lang-split (re-merged and live in b814d162; EN and AR cold login and EN to AR toggle probed on prod), weekly digest, owner paths.
 
 ## Added 2026-12-05
 | # | Item | Owner | Done when |

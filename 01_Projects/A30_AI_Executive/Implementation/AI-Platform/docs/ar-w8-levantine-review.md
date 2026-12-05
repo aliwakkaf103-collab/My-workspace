@@ -1,6 +1,6 @@
 # Wave 8 Arabic review: MSA to Levantine (67 keys)
 
-Read-only review of every `w8*` key in `apps/web/src/i18n/translations.ts` (ar block). No code changed. Proposed wording is a suggestion for Ali's review, not applied. Keep `{curly}` tokens unchanged. Western digits, friendly plain tone (see AR_REVIEW.md).
+Read-only review of every `w8*` key in `apps/web/src/i18n/translations.ts` (ar block). No code changed. Proposed wording is a suggestion for the owner's review, not applied. Keep `{curly}` tokens unchanged. Western digits, friendly plain tone (see AR_REVIEW.md).
 
 Result: 49 keys are MSA and have a proposed Levantine rewrite; 18 are already neutral/fine as is (same word in both registers).
 

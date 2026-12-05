@@ -4,7 +4,7 @@ Method: all 594 rows in AR_REVIEW.md checked mechanically (Arabic-Indic digits, 
 punctuation inside Arabic, placeholder parity with the English, double spaces,
 untranslated rows) plus tone checks (MSA markers in a Levantine-tone app, mixed tone in
 one string, future-tense سي where the rest of the file uses رح). 53 rows flagged; 27 of
-them are correct as-is (listed at the bottom with why). What remains for Ali: the 26
+them are correct as-is (listed at the bottom with why). What remains for the owner: the 26
 rows below, ordered by most-seen screens first. Approve the proposal or write your own
 wording; row numbers match AR_REVIEW.md.
 
@@ -97,5 +97,5 @@ Latin tokens that should stay Latin on purpose:
 
 - sfStep1-3: the digit fix also has an RTL display angle - "1." at the start of an RTL
   line renders on the right; that is what the EN layout does too, so no markup change.
-- If Ali rejects the Levantine direction on any row, keep the current MSA: it is
+- If the owner rejects the Levantine direction on any row, keep the current MSA: it is
   grammatically fine, just inconsistent with the app's voice.

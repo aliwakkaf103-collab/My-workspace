@@ -1,4 +1,4 @@
-# Owner session checklist (about 10 minutes, Ali's owner login)
+# Owner session checklist (about 10 minutes, the owner's owner login)
 
 Covers the owner-only ops no QA account can reach: S13, S16, S17, P25, P26, P27 (= B13), S30, S08.
 Site: https://ai-platform-0f4e.onrender.com . Use your own owner login in your own browser. Nothing here needs a model call.

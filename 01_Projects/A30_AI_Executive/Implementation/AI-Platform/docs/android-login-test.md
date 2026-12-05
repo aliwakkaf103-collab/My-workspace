@@ -12,7 +12,7 @@ The test reads two instrumentation arguments:
 - `a30Email` - a dedicated QA account email
 - `a30Password` - its password
 
-Use a dedicated QA account (same family as the qa27+ probe accounts). Do NOT use Ali's
+Use a dedicated QA account (same family as the qa27+ probe accounts). Do NOT use the owner's
 account or any account with real data: the run creates a real login session. Without
 both arguments the test self-skips (JUnit Assume), so secret-less CI stays green.
 
@@ -57,7 +57,7 @@ still fails every attempt.
 
 `--environment-variables` is mirrored to `am instrument -e` arguments, so the same two
 keys work in both paths (verified against the gcloud reference, 2026-12-04).
-Pick a device close to Ali's phone for the most representative run.
+Pick a device close to the owner's phone for the most representative run.
 
 Heads-up: Firebase Test Lab is deprecated and shuts down 2027-09-30 (Google's
 announcement; migration path is the Developer Device Platform). Fine to use now; the

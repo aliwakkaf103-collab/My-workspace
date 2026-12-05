@@ -8,13 +8,13 @@ Method: `scripts/ar_copy_audit.py` (read-only, prints findings) over translation
 3. `100dvh` (Chrome 108) now has a `100vh` line before it.
 4. New guard test `src/styles/oldWebView.test.ts` so the shorthands cannot come back.
 
-## Audit results (no change made, Ali's or lead's call)
+## Audit results (no change made, the owner's or lead's call)
 - Key parity ar/en: 941 / 941, no placeholder mismatches, no empty values.
 - Identical in both languages: `ruleMitre` (MITRE), `langEnglish` ("English (LTR)"). Both intentional.
-- Latin text inside Arabic that is not a proper noun (candidates for wording, not touched because Arabic copy belongs to Ali's wording pass):
+- Latin text inside Arabic that is not a proper noun (candidates for wording, not touched because Arabic copy belongs to the owner's wording pass):
   - Skill foundry validation errors `sfErr*` and `sfStep2`, `sfDroppedTools`, `sfEgressDenied`: raw identifiers like permissions, egress_allowlist, manifest, Docker socket. Developer-facing, acceptable if the foundry stays an advanced screen.
   - `promptPlaceholder` ("Planner"), `workspaceSlug` ("slug"), `lockdownHowDisable` (production, staging), `auditFilterAction` (auth.login example), `memoryExpiresOn` etc. only contain placeholders or code examples: fine.
-  - `qaPreviewBanner` contains `?qa={mode}` which can reorder in RTL; dev/QA only. Wrap in an LTR span if it ever shows to Ali.
+  - `qaPreviewBanner` contains `?qa={mode}` which can reorder in RTL; dev/QA only. Wrap in an LTR span if it ever shows to the owner.
 - `youPrefix` and `draftPrefix` end with a space on purpose.
 
 ## Not covered by the Chrome 83 fix (finding)
