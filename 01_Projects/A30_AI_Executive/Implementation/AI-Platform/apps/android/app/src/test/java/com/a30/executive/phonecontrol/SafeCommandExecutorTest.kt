@@ -115,7 +115,7 @@ class SafeCommandExecutorTest {
             "https://exa mple.com", "https://example.com/\nx", "https://" + "a".repeat(2000),
         )
         for (u in bad) {
-            assertEquals("invalid_payload", run(DeviceKinds.OPEN_URL, mapOf("url" to u)).result["error"], u)
+            assertEquals(u, "invalid_payload", run(DeviceKinds.OPEN_URL, mapOf("url" to u)).result["error"])
         }
         assertEquals("invalid_payload", run(DeviceKinds.OPEN_URL, emptyMap()).result["error"])
         assertEquals(listOf("url:https://example.com/a?b=1"), actions.calls)
