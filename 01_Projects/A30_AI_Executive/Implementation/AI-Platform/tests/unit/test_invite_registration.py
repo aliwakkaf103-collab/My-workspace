@@ -233,12 +233,17 @@ class TestInviteRegistration(unittest.TestCase):
             self.assertNotIn(tid, {str(i["id"]) for i in self.client.get("/api/v1/tasks", headers=self.owner_hdrs).json()["data"]["items"]})
 
     def test_10_chat_persona_never_names_owner_for_other_users(self) -> None:
-        from app.main import _chat_system_prompt, _CHAT_SYSTEM_PROMPT
+        from app.main import _chat_system_prompt
 
         prompt = _chat_system_prompt(False, "Sami")
         self.assertNotIn("علي", prompt)
         self.assertIn("Sami", prompt)
-        self.assertEqual(_chat_system_prompt(True, "Ali"), _CHAT_SYSTEM_PROMPT)
+        owner_prompt = _chat_system_prompt(True, "علي")
+        self.assertIn("لعلي", owner_prompt)
+        self.assertNotIn("صاحب الحساب", owner_prompt)
+        fallback_prompt = _chat_system_prompt(True, "")
+        self.assertIn("صاحب الحساب", fallback_prompt)
+        self.assertNotIn("علي", fallback_prompt)
 
 
     def test_11_open_registration_also_requires_email_code(self) -> None:
