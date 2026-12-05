@@ -27,6 +27,30 @@ export function QuickCapture({ projectId, open, onOpenChange, onSaved, raised }:
   const [notice, setNotice] = useState<CaptureOutcome | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
+  // B014: in a chat the fixed bubble must clear the composer, which auto-grows
+  // with the draft (and can carry an attachments row above it). The static
+  // 128px raise overlapped a tall composer, so lift the bubble to the
+  // composer's measured top edge plus a margin, and never below the old 128px.
+  const [composerLift, setComposerLift] = useState(0);
+  useEffect(() => {
+    if (!raised || typeof document === "undefined") return undefined;
+    const composer = document.querySelector<HTMLElement>(".conv-composer");
+    if (!composer) return undefined;
+    const update = () => setComposerLift(Math.max(0, Math.round(window.innerHeight - composer.getBoundingClientRect().top)));
+    update();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(update);
+      observer.observe(composer);
+    }
+    window.addEventListener("resize", update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [raised]);
+  const fabBottom = raised && composerLift > 0 ? Math.max(128, composerLift + 12) : null;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isCaptureKey(e)) return;
@@ -69,7 +93,7 @@ export function QuickCapture({ projectId, open, onOpenChange, onSaved, raised }:
 
   return (
     <>
-      <button type="button" className={"w8-fab btn btn-secondary" + (raised ? " w8-fab-raised" : "")} onClick={() => onOpenChange(true)} aria-haspopup="dialog">{t("w8CaptureButton")}</button>
+      <button type="button" className={"w8-fab btn btn-secondary" + (raised ? " w8-fab-raised" : "")} style={fabBottom !== null ? { bottom: `${fabBottom}px` } : undefined} onClick={() => onOpenChange(true)} aria-haspopup="dialog">{t("w8CaptureButton")}</button>
       {open && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="w8-capture-title" onMouseDown={(e) => { if (e.target === e.currentTarget) onOpenChange(false); }}>
           <div className="modal-card" ref={cardRef}>

@@ -508,6 +508,7 @@ function DashboardApp() {
           <React.Suspense fallback={<StateBanner tone="info" message={t("loadingData")} />}>
           {screen === "dashboard" && (
             <DashboardScreen
+              loading={lastLoadedAt === null && !error}
               projects={projects}
               agents={activeAgentInstances}
               tasks={activeTasks}

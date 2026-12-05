@@ -522,6 +522,43 @@ html:not(.no-transitions) .nav-item {
   cursor: not-allowed;
 }
 
+/* B016: the disabled primary action (e.g. Send) keeps a readable, intentionally
+   muted surface instead of a washed-out 0.55-opacity accent. */
+.btn-primary:disabled {
+  opacity: 1;
+  background: var(--border-strong);
+  color: var(--surface);
+}
+[data-theme="night"] .btn-primary:disabled {
+  background: var(--border-strong);
+  color: var(--text);
+}
+
+/* B007: cold-start skeleton blocks. The shimmer runs only when the user has
+   not asked for reduced motion (B024). */
+.skeleton {
+  display: block;
+  border-radius: var(--radius-control);
+  background: var(--border);
+}
+.skeleton-kpi {
+  width: 64px;
+  height: 28px;
+}
+.skeleton-block {
+  width: 100%;
+  height: 120px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skeleton-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+}
+
 .input,
 .select,
 .textarea {
@@ -1692,7 +1729,8 @@ form[data-busy] button[type="submit"] {
 .conv-input {
   resize: none;
   min-height: 40px;
-  max-height: 132px;
+  /* B015: 5 lines at line-height 1.45 * 14px (~20.3px) plus 2 * 10px padding. */
+  max-height: 122px;
   overflow-y: auto;
   line-height: 1.45;
 }

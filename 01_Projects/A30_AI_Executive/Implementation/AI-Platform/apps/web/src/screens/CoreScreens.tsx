@@ -356,6 +356,7 @@ export function DashboardScreen({
   audits,
   onReload,
   onGoToApprovals,
+  loading,
 }: {
   projects: Record<string, unknown>[];
   agents: Record<string, unknown>[];
@@ -365,6 +366,7 @@ export function DashboardScreen({
   audits: Record<string, unknown>[];
   onReload: () => Promise<void>;
   onGoToApprovals: () => void;
+  loading?: boolean;
 }) {
   const { t, lang } = useI18n();
   const statusCounts = tasks.reduce<Record<string, number>>((acc, item) => {
@@ -381,6 +383,21 @@ export function DashboardScreen({
   });
   const pendingCount = approvals.filter((a) => a.status === "pending").length;
 
+  // B007: on cold start the KPIs would flash "0" while the first load is in
+  // flight; show skeleton blocks in the same grid instead. Skeletons are
+  // aria-hidden - the card titles already announce what is coming.
+  if (loading) {
+    return (
+      <div className="dashboard" aria-busy="true">
+        <div className="grid-cards kpi-grid">
+          {[t("kpiProjects"), t("kpiAgents"), t("kpiTasks"), t("kpiApprovals")].map((title) => (
+            <Card key={title} title={title}><span className="skeleton skeleton-kpi" aria-hidden="true" /></Card>
+          ))}
+        </div>
+        <Card title={t("chartTasksTitle")}><span className="skeleton skeleton-block" aria-hidden="true" /></Card>
+      </div>
+    );
+  }
   return (
     <div className="dashboard">
       <div className="grid-cards kpi-grid">
