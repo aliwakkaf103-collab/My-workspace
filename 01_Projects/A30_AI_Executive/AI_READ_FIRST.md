@@ -12,4 +12,15 @@ Then, and only then, the human-oriented documentation set indexed in `README.md`
 Rules that apply to every AI here: never claim untested success; free tier only; only the lead merges to `main`, and only after a green full gate, under the owner's standing grant (builders and helpers never merge; credential and public-material changes on the owner's accounts still need his own OK); do not modify or delete his existing material.
 - Parallel builders must not collide on files. Notify the owner when a batch goes live.
 
-_Last verified: 2026-12-05_
+## Rules for every AI
+
+- Do not ask the owner to repeat decisions already recorded. Do not start from scratch or substitute V5 for the current build; continue from `Implementation/AI-Platform/`.
+- Do not mix A30 with the separate Image_to_PDF project.
+- Do not invent CI results, deployment state, secrets, billing or device acceptance. Never claim untested success.
+- Never commit real secrets. Free tier only: no spending, no paid infrastructure, no production credential rotation, data changes or destructive production actions without exact approval.
+- If an external service or credential is unavailable, record the exact blocker and continue independent work.
+- Update records in the same change: facts with date and method in `AI_STATE.md`, decisions in `AI_DECISIONS.md`, and a dated line in the root `CHANGELOG.md`. Do not add dated checkpoints to this page or to `README.md`.
+
+The old 74,000-character handoff is archived at [03_Archive/A30_AI_Executive/AI_HANDOFF_history_to_2026-12-01.md](../../03_Archive/A30_AI_Executive/AI_HANDOFF_history_to_2026-12-01.md). It is history, not current state.
+
+_Last verified: 2026-12-06_

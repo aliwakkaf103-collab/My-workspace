@@ -175,7 +175,7 @@ The user clarified that My-workspace must contain the A30 implementation itself,
 - Archival workflow run [46329337978](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46329337978) passed the 147/147 source comparison and restore tests for the source-history bundle and My-workspace backup.
 - A complete downloadable backup package was generated, including the two Git bundles, full working-tree snapshot, web dist, Android APKs, and Gitleaks SARIF.
 
-`AI_READ_FIRST.md` and `AI_STATE.md` are the entry points for any AI (`AI_HANDOFF.md` is now a short start page). New work must continue from the copied implementation under My-workspace, not from a fresh scaffold. AI-Platform is still not safe to delete because Render services remain bound to the old repository, production data/secrets have not been migrated, and the owner must store the supplied backup package outside GitHub.
+`AI_READ_FIRST.md` and `AI_STATE.md` are the entry points for any AI. New work must continue from the copied implementation under My-workspace, not from a fresh scaffold. AI-Platform is still not safe to delete because Render services remain bound to the old repository, production data/secrets have not been migrated, and the owner must store the supplied backup package outside GitHub.
 
 This migration preserves Git-tracked source, all original source branch history, PR patch files, and selected CI artifacts. It does not transfer live Render services, PostgreSQL/Redis production data, GitHub secrets, provider credentials, or billing configuration. Those remain separate operational assets requiring their own backup or migration.
 

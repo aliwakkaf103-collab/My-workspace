@@ -33,7 +33,7 @@ Status words: **Match** = stated in a canonical doc. **Partial** = stated, but a
 | OR-21 | One full document, then a blueprint for developers | Match | `MASTER_PLAN_FULL_VERSION.md`, `docs/blueprint/` |
 | OR-22 | Reach coding soon; fill the gaps | Match | `ROADMAP.md`, `AI_STATE.md` |
 | OR-23 | Builder fixes, tests, and does not come back until tests pass | Partial: recorded now | `AI_DECISIONS.md` (2026-12-05) |
-| OR-24 | A summary to carry into a new chat | Match | `AI_READ_FIRST.md`, `AI_HANDOFF.md` |
+| OR-24 | A summary to carry into a new chat | Match | `AI_READ_FIRST.md` |
 | OR-25 | Free only, no payment | Match | `AGENTS.md`, `00_System/Preferences.md` |
 | OR-26 | Try Render free first, pay only after it works | Match | `docs/MIRROR_HOSTING_RUNBOOK.md`, `docs/FREE_TIER_LIMITS_AND_MONITORING.md` |
 | OR-27 | Very small total budget | Match in effect (zero spend); the amount stays private | `AGENTS.md` |
