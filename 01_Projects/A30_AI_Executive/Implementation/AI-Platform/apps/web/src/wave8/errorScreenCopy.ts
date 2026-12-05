@@ -3,12 +3,12 @@
 // table. errorScreenCopy.test.ts keeps it equal to the full dictionaries.
 export const ERROR_SCREEN_COPY = {
   ar: {
-    w8NotFoundTitle: "الصفحة غير موجودة",
-    w8NotFoundBody: "هذا العنوان غير موجود. تحقق من الرابط أو ارجع إلى التطبيق.",
-    w8GoHome: "العودة إلى A30",
-    w8ErrorTitle: "حدث خطأ ما",
-    w8ErrorBody: "واجهت الصفحة خطأ غير متوقع. بياناتك بأمان. أعد التحميل للمحاولة مرة أخرى.",
-    w8Reload: "إعادة التحميل",
+    w8NotFoundTitle: "الصفحة مش موجودة",
+    w8NotFoundBody: "هالعنوان مش موجود. تأكد من الرابط أو ارجع للتطبيق.",
+    w8GoHome: "ارجع لـ A30",
+    w8ErrorTitle: "صار في خطأ",
+    w8ErrorBody: "الصفحة واجهت خطأ مش متوقع. بياناتك بأمان. أعد التحميل وجرّب مرة تانية.",
+    w8Reload: "إعادة تحميل",
   },
   en: {
     w8NotFoundTitle: "Page not found",
