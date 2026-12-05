@@ -1,14 +1,16 @@
 # Android phone test: first run on the owner's phone
 
 Short checklist for the first install of the A30 app on the owner's Samsung Galaxy A30.
-Nothing here counts as passed until it is seen on the real phone (finish-line items 1-2 in
-`docs/FINISH_LINE.md`). This repo is public, so this file contains no private links.
+Nothing here counts as passed until it is seen on the real phone (finish-line item 1 in
+`docs/FINISH_LINE.md`). Checks 1-15 below cover item 1 only; item 2 (Back button goes
+back one page, a file upload works, a download or export lands in Downloads) has no
+check in this file yet. This repo is public, so this file contains no private links.
 
 > ملخص عربي: نزّل ملف الـ APK من آخر تشغيل ناجح لسير عمل "A30 Android build" في تبويب
 > Actions، ثبّته على الهاتف مع السماح المؤقت بالتثبيت من مصادر غير معروفة، ثم جرّب بالترتيب:
 > تسجيل الدخول، الواجهة العربية من اليمين لليسار، إرسال رسالة، شريط عدم الاتصال، وبقاء
 > الجلسة بعد إغلاق التطبيق، ثم تفضيلات الإشعارات وساعات الهدوء ولوحة الفائدة وبطاقة توقّع
-> المصروف في صفحة الميزانيات (الفحوصات 7 إلى 12)، وأخيراً شكل الواجهة الجديد: قائمة «⋯» في
+> المصروف في صفحة الميزانيات (الفحوصات 7 إلى 12)، وأخيرًا شكل الواجهة الجديد: قائمة «⋯» في
 > رأس المحادثة، بند «المحادثات» المتفرع في القائمة الجانبية، والشريط العلوي على الهاتف
 > (الفحوصات 13 إلى 15). سجّل أي عطل بالرقم والخطوة مع لقطة شاشة.
 

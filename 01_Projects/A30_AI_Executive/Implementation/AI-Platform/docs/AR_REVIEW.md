@@ -17,7 +17,7 @@ Counts: 591 new keys, 3 changed keys.
 | 9 | greetingEvening | مساء الخير | Good evening | new | |
 | 10 | lastUpdated | آخر تحديث | Last updated | new | |
 | 11 | offlineBanner | ما في اتصال بالإنترنت. رح تتحدّث البيانات أول ما يرجع الاتصال. | You are offline. Everything will refresh when the connection returns. | new | |
-| 12 | freezeNotice | المنصة مغلقة مؤقتاً لأعمال التطوير والتحسين، وستعود قريباً بإذن الله. شكراً لصبركم. | The platform is temporarily closed for development and improvements. It will be back soon. Thank you for your patience. | new | |
+| 12 | freezeNotice | المنصة مغلقة مؤقتًا لأعمال التطوير والتحسين، وستعود قريبًا بإذن الله. شكرًا لصبركم. | The platform is temporarily closed for development and improvements. It will be back soon. Thank you for your patience. | new | |
 | 13 | budgetInvalid | اكتب مبلغ صحيح (رقم من 0 لحد 100000 باليوم و1000000 بالشهر). | Enter a valid amount (0 to 100000 per day, 0 to 1000000 per month). | new | |
 | 14 | budgetSaved | انحفظت حدود الميزانية. | Budget limits saved. | new | |
 | 15 | budgetDailyAboveMonthly | الحد اليومي لازم ما يكون أكبر من الحد الشهري. | The daily limit cannot be higher than the monthly limit. | new | |
@@ -77,7 +77,7 @@ Counts: 591 new keys, 3 changed keys.
 | 69 | memoryHistoryTitle | إصدارات هذا العنصر | Versions of this item | new | |
 | 70 | memoryVersionCurrent | الحالي | Current | new | |
 | 71 | memoryVersionOld | قديم | Older | new | |
-| 72 | memoryEditHint | الحفظ ينشئ إصداراً جديداً ويبقي القديم في السجل. | Saving creates a new version and keeps the old one in the history. | new | |
+| 72 | memoryEditHint | الحفظ ينشئ إصدارًا جديدًا ويبقي القديم في السجل. | Saving creates a new version and keeps the old one in the history. | new | |
 | 73 | memoryDecisionPromote | ترقية | Promote | new | |
 | 74 | memoryDecisionReview | مراجعة | Review | new | |
 | 75 | memoryDecisionReject | رفض | Reject | new | |
@@ -123,9 +123,9 @@ Counts: 591 new keys, 3 changed keys.
 | 115 | notifGmailExpiringTitle | ربط Gmail عم يقرّب ينتهي | Gmail connection expiring soon | new | |
 | 116 | notifGmailExpiringBody | صلاحية موافقة Google لـ Gmail قربت تخلص. أعد ربط Google من صفحة التكاملات حتى تضل رسائل رموز الدخول شغالة. | Your Google consent for Gmail is close to expiring. Reconnect Google from the integrations page to keep sign-in code emails working. | new | |
 | 117 | notifGmailReauthTitle | ربط Gmail بحاجة لإعادة تسجيل الدخول | Gmail connection needs re-authentication | new | |
-| 118 | notifGmailReauthBody | انتهى ربط Gmail وما انجدد تلقائياً. رسائل رموز الدخول وإعادة تعيين كلمة المرور رح تفشل لحد ما تعيد ربط Google من صفحة التكاملات. | Your Gmail connection expired and could not be refreshed automatically. Sign-in codes and password resets will fail until you reconnect Google from the integrations page. | new | |
+| 118 | notifGmailReauthBody | انتهى ربط Gmail وما انجدد تلقائيًا. رسائل رموز الدخول وإعادة تعيين كلمة المرور رح تفشل لحد ما تعيد ربط Google من صفحة التكاملات. | Your Gmail connection expired and could not be refreshed automatically. Sign-in codes and password resets will fail until you reconnect Google from the integrations page. | new | |
 | 119 | usagePurpose | الغرض | Purpose | new | |
-| 120 | usageChartDaily | الإنفاق اليومي (آخر 30 يوماً) | Daily spend (last 30 days) | new | |
+| 120 | usageChartDaily | الإنفاق اليومي (آخر 30 يومًا) | Daily spend (last 30 days) | new | |
 | 121 | usageChartMonthly | الإنفاق الشهري (آخر 6 أشهر) | Monthly spend (last 6 months) | new | |
 | 122 | usageChartDate | التاريخ | Date | new | |
 | 123 | purposeChatReply | رد محادثة | Chat reply | new | |
@@ -322,7 +322,7 @@ Counts: 591 new keys, 3 changed keys.
 | 314 | ruleCondition | الشرط (JSON) | Condition (JSON) | new | |
 | 315 | ruleMitreTactic | تكتيك MITRE | MITRE tactic | new | |
 | 316 | ruleMitre | MITRE | MITRE | new | |
-| 317 | ruleInvalidJson | الشرط ليس JSON صالحاً. | Condition is not valid JSON. | new | |
+| 317 | ruleInvalidJson | الشرط ليس JSON صالحًا. | Condition is not valid JSON. | new | |
 | 318 | budgetOverview | نظرة على الميزانية والاستخدام | Budget & usage overview | new | |
 | 319 | budgetDaily | اليوم | Today | new | |
 | 320 | budgetMonthly | هذا الشهر | This month | new | |
@@ -356,8 +356,8 @@ Counts: 591 new keys, 3 changed keys.
 | 348 | auditFilterAction | الإجراء (مثال: auth.login) | Action (e.g. auth.login) | new | |
 | 349 | auditFilterResource | نوع المورد | Resource type | new | |
 | 350 | auditSort | الترتيب | Sort | new | |
-| 351 | auditNewest | الأحدث أولاً | Newest first | new | |
-| 352 | auditOldest | الأقدم أولاً | Oldest first | new | |
+| 351 | auditNewest | الأحدث أولًا | Newest first | new | |
+| 352 | auditOldest | الأقدم أولًا | Oldest first | new | |
 | 353 | auditLogEmpty | لا توجد قيود تدقيق مطابقة. | No matching audit entries. | new | |
 | 354 | auditApply | تطبيق | Apply | new | |
 | 355 | auditWhen | الوقت | When | new | |
@@ -473,8 +473,8 @@ Counts: 591 new keys, 3 changed keys.
 | 465 | searchExpanded | بحث موسّع بالذكاء الاصطناعي | Expanded with AI | new | |
 | 466 | noConversations | لا توجد محادثات بعد | No conversations yet | new | |
 | 467 | startChatHint | اكتب رسالتك لبدء محادثة جديدة | Type a message to start a new chat | new | |
-| 468 | loadMessagesFailed | تعذّر تحميل الرسائل. تحقّق من الاتصال وحاول مجدداً. | Couldn't load messages. Check your connection and try again. | new | |
-| 469 | retryLoad | حاول مجدداً | Try again | new | |
+| 468 | loadMessagesFailed | تعذّر تحميل الرسائل. تحقّق من الاتصال وحاول مجددًا. | Couldn't load messages. Check your connection and try again. | new | |
+| 469 | retryLoad | حاول مجددًا | Try again | new | |
 | 470 | unreadLabel | رسائل مش مقروءة | unread messages | new | OK — applied 2026-12-05, muse/arabic-review |
 | 471 | unreadMessages | رسائل مش مقروءة | Unread messages | new | OK — applied 2026-12-05, muse/arabic-review |
 | 472 | rowMenu | خيارات | Options | new | |

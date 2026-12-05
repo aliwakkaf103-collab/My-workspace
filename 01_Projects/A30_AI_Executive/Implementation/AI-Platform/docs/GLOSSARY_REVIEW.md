@@ -1,4 +1,4 @@
-# Glossary Arabic review / مراجعة عربية المصرد
+# Glossary Arabic review / مراجعة عربية المسرد
 
 Cross-check of `GLOSSARY_AR_EN.md` Arabic terms against the UI strings in
 `apps/web/src/i18n/translations.ts` and the pending-review list `AR_REVIEW.md` (2026-12-05).
@@ -15,7 +15,7 @@ Cross-check of `GLOSSARY_AR_EN.md` Arabic terms against the UI strings in
 | Project | مشروع | part |  |  |
 | Conversation | محادثة | exact | taskTypeConversation | yes |
 | Memory item | عنصر ذاكرة | part | subMemoryEmpty |  |
-| Pin | تثبيت | exact | memoryPin, pwaInstallButton | yes |
+| Pin | تثبيت | exact | memoryPin | yes |
 | Install (PWA) | تثبيت التطبيق | exact | pwaInstallButton | yes |
 | Expiry | تاريخ الانتهاء | exact | memoryExpiryButton |  |
 | Candidate (pending review) | بانتظار المراجعة | exact | memoryCandidatesCount |  |

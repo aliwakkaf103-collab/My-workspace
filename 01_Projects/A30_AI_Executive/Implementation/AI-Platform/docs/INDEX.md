@@ -4,33 +4,38 @@ For a new AI or person. Read in this order, then jump by need.
 
 ## Start here (10 minutes)
 1. Repo root `AGENTS.md` (rules for the whole repo; A30 is the one allowed build project).
-2. `01_Projects/A30_AI_Executive/AI_READ_FIRST.md`, then `AI_STATE.md` (truth about what works), `AI_DECISIONS.md` (settled decisions, do not reopen), `AI_PERSONA.md` (who the owner is and how he talks).
-3. This page, then `PROJECT_STATUS.md` (what is live, done, and still open), then `OPEN_ITEMS.md` (what to do next).
+2. `01_Projects/A30_AI_Executive/AI_READ_FIRST.md`, then `01_Projects/A30_AI_Executive/AI_STATE.md` (truth about what works), `01_Projects/A30_AI_Executive/AI_DECISIONS.md` (settled decisions, do not reopen), `01_Projects/A30_AI_Executive/AI_PERSONA.md` (who the owner is and how he talks).
+3. This page, then `docs/PROJECT_STATUS.md` (what is live, done, and still open), then `docs/OPEN_ITEMS.md` (what to do next).
 
 ## By need
 | I want to... | Read |
 |---|---|
-| Know what is live-tested vs not | `AI_STATE.md`, `docs/MATRIX_wave34.md` |
+| Know what is live-tested vs not | `01_Projects/A30_AI_Executive/AI_STATE.md`, `docs/MATRIX_wave34.md` |
 | Know what is left to finish | `docs/OPEN_ITEMS.md`, `docs/FINISH_LINE.md` (11 yes/no checks) |
 | Verify v1 is complete | `docs/V1_ACCEPTANCE.md` (every v1 feature, exact live check, status) |
 | See what comes after v1 | `docs/POST_V1_PLAN.md` (ordered milestones, libraries, risks, effort ranges) |
 | See the plan for waves 5 to 8 | `docs/ops_plan.md` (100 ops, S/W/P ids, specs) |
 | Handover pack: start page for the owner (v0.1) | `docs/release/V0_1_HANDOVER_PACK_AR.md` |
+| See the honest known limits of v0.1 | `docs/release/V0_1_KNOWN_LIMITS.md` |
 | Owner handover guide (Arabic, plain words) | `docs/OWNER_GUIDE_AR.md` |
 | Saturday phone test (14 steps) and honest works/off list | `docs/release/V0_1_PHONE_TEST_AR.md`, `docs/release/V0_1_WORKS_AND_OFF_AR.md` |
 | FAQ for first users (Arabic) | `docs/FAQ_AR.md` |
+| Fix a problem (Arabic) | `docs/TROUBLESHOOTING_AR.md` |
 | Give a first non-technical user a start (Arabic, 10 minutes) | `docs/QUICKSTART_AR.md`, then `docs/USER_GUIDE_AR.md` |
 | Run, test, deploy, probe | `docs/RUNBOOK_QUICKSTART.md`, then `docs/OPERATOR_RUNBOOK.md` (Arabic, daily operation) |
 | Deploy to a fresh host | `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` (Docker/self-host path; the live site runs on Render free) |
 | Back up or restore the database | `docs/DISASTER_RECOVERY.md`, `scripts/neon_backup.py` |
 | Operate the live site (health, logs, rollback, key rotation, restore) | `docs/OPERATIONS_RUNBOOK.md` |
+| Know the free-tier limits and monitoring | `docs/FREE_TIER_LIMITS_AND_MONITORING.md` (free tier only) |
 | Set or change the support contact (Help & Support screen) | `docs/SUPPORT_CONTACT_SETUP.md` |
-| Understand the architecture | `01_Projects/A30_AI_Executive/ARCHITECTURE.md` (canonical), `MASTER_ARCHITECTURE.md` (25 engines), `docs/images/A30_Project_Map.png` (one-page picture, dated 2026-12-03) |
+| Set security headers on Render | `docs/RENDER_HEADERS_STEP.md` (paste four security headers in the Render dashboard) |
+| Understand the architecture | `01_Projects/A30_AI_Executive/ARCHITECTURE.md` (canonical), `01_Projects/A30_AI_Executive/MASTER_ARCHITECTURE.md` (25 engines), `docs/images/A30_Project_Map.png` (one-page picture, dated 2026-12-03) |
 | Understand security | `01_Projects/A30_AI_Executive/SECURITY.md`, `docs/SECURITY_SOC_ARCHITECTURE.md`, `docs/SANDBOX_AND_OAUTH.md` |
 | Know the API | `docs/API_REFERENCE.md`, `docs/API_ENDPOINTS.generated.md`, `openapi.yaml` |
-| Know why something was decided | `AI_DECISIONS.md` (U-001.. user decisions, ADR-025.. engineering) |
-| Know product scope | `01_Projects/A30_AI_Executive/REQUIREMENTS.md`, `ROADMAP.md`, `TRACEABILITY.md` |
+| Know why something was decided | `01_Projects/A30_AI_Executive/AI_DECISIONS.md` (U-001.. user decisions, ADR-025.. engineering) |
+| Know product scope | `01_Projects/A30_AI_Executive/REQUIREMENTS.md`, `01_Projects/A30_AI_Executive/ROADMAP.md`, `01_Projects/A30_AI_Executive/TRACEABILITY.md` |
 | Review Arabic strings | `docs/AR_REVIEW.md` |
+| Find the Arabic-English glossary (one term per concept) | `docs/GLOSSARY_AR_EN.md` |
 | Work on Android | `apps/android/`, finish-line items 1 to 3, `docs/ANDROID_PHONE_TEST.md` (first-run phone checklist) |
 | Product analytics / browser tests | `docs/POSTHOG_INTEGRATION.md`, `docs/BROWSER_AUTOMATION.md` |
 
@@ -43,4 +48,3 @@ the owner's chat words > `AI_STATE.md` > `AI_DECISIONS.md` > everything else. Ol
 
 ## Housekeeping rules
 Facts go in `AI_STATE.md` with date and method. Decisions go in `AI_DECISIONS.md`. Open work goes in `OPEN_ITEMS.md`. Do not add dated checkpoints to README or this index. Never commit secrets.
-| [RENDER_HEADERS_STEP.md](RENDER_HEADERS_STEP.md) | Optional: paste four security headers in the Render dashboard |

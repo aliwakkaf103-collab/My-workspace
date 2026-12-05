@@ -53,8 +53,8 @@ uniform per screen.
 ## C. Duplicate copy with divergent wording
 
 - `w8StatusFrozen` "مغلقة للتطوير. تسجيل الدخول متوقف حاليًا." says the same
-  thing as the reviewed `freezeNotice` "المنصة مغلقة مؤقتاً لأعمال التطوير
-  والتحسين، وستعود قريباً بإذن الله. شكراً لصبركم." Two wordings for one
+  thing as the reviewed `freezeNotice` "المنصة مغلقة مؤقتًا لأعمال التطوير
+  والتحسين، وستعود قريبًا بإذن الله. شكرًا لصبركم." Two wordings for one
   state; align them (the reviewed one is friendlier and on-voice).
 
 ## D. Server-side strings bypass i18n entirely

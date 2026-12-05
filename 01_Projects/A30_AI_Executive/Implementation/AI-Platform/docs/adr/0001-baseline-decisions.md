@@ -13,7 +13,7 @@
 2. **تجريد مزودي النماذج (Provider-Neutral LLM Abstraction):**
    - دعم مزودي **OpenAI** و**Gemini** عبر واجهة `ModelProvider` موحدة و`ModelRouter` قابل للتهيئة من متغيرات البيئة، مع حصر `MockModelProvider` في بيئتي `development` و`test` فقط.
 3. **بنية الجلسات والمصادقة (Dual-Client Auth):**
-   - **واجهة الويب (RTL):** استخدام `HttpOnly`, `Secure`, `SameSite=Lax` Cookies للجلسات وحماية من CSRF/XSS بدلاً من `localStorage`.
+   - **واجهة الويب (RTL):** استخدام `HttpOnly`, `Secure`, `SameSite=Lax` Cookies للجلسات وحماية من CSRF/XSS بدلًا من `localStorage`.
    - **تطبيق Android والعملاء البرمجيين:** استخدام `Authorization: Bearer <access_token>` قصير العمر + `Refresh Token` قابل للتدوير والإبطال (`POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`).
    - **تجزئة كلمات المرور:** الترقية إلى `Argon2id` مع دعم الترقية التدريجية للهاشات القديمة عند تسجيل الدخول.
 4. **الهدف الأولي للجوال (Android Target):**
