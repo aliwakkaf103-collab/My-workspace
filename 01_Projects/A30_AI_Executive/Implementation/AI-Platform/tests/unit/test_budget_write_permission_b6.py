@@ -78,6 +78,7 @@ class TestBudgetWritePermission(ApiCase):
         tid = self.req("GET", "/api/v1/me").json()["data"]["active_tenant_id"]
         with db_session() as conn:
             conn.set_user_context(user_id)
+            conn.set_tenant_context(tid)  # PG: RLS filters the UPDATE to 0 rows without it
             conn.execute("UPDATE tenant_memberships SET role = ? WHERE user_id = ? AND tenant_id = ?", (role, user_id, tid))
 
     def _put(self):

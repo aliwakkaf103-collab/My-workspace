@@ -74,6 +74,7 @@ class TestDevices(ApiCase):
         uid, tid = me["user"]["id"], me["active_tenant_id"]
         with db_session() as conn:
             conn.set_user_context(uid)
+            conn.set_tenant_context(tid)  # PG: RLS filters the UPDATE to 0 rows without it
             conn.execute("UPDATE tenant_memberships SET role = ? WHERE user_id = ? AND tenant_id = ?", (role, uid, tid))
 
     def _enroll(self, hdrs=None, **over):

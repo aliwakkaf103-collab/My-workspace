@@ -82,6 +82,7 @@ class TestDocumentsApi(ApiCase):
         me = self.req("GET", "/api/v1/me", hdrs=hdrs).json()["data"]
         with db_session() as conn:
             conn.set_user_context(me["user"]["id"])
+            conn.set_tenant_context(me["active_tenant_id"])  # PG: RLS filters the UPDATE to 0 rows without it
             conn.execute("UPDATE tenant_memberships SET role = ? WHERE user_id = ? AND tenant_id = ?", (role, me["user"]["id"], me["active_tenant_id"]))
 
     def test_register_then_get_and_list_include_pending_doc(self) -> None:
