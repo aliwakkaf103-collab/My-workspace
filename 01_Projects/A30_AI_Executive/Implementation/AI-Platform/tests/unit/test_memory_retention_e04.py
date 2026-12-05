@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -45,23 +46,25 @@ class Base(unittest.TestCase):
 
 class TestRetention(Base):
     def test_dry_run_then_apply(self):
-        _insert(self.conn, self.tid, "r1", expires_at="2020-01-01T00:00:00Z")
-        _insert(self.conn, self.tid, "r2", expires_at="2999-01-01T00:00:00Z")
-        _insert(self.conn, self.tid, "r3", status="candidate", created_at="2020-01-01T00:00:00Z")
-        _insert(self.conn, self.tid, "r4", status="candidate", created_at=utc_now())
+        r1, r2, r3, r4 = (str(uuid4()) for _ in range(4))
+        _insert(self.conn, self.tid, r1, expires_at="2020-01-01T00:00:00Z")
+        _insert(self.conn, self.tid, r2, expires_at="2999-01-01T00:00:00Z")
+        _insert(self.conn, self.tid, r3, status="candidate", created_at="2020-01-01T00:00:00Z")
+        _insert(self.conn, self.tid, r4, status="candidate", created_at=utc_now())
         out = run_retention(self.conn, tenant_id=self.tid)
         self.assertTrue(out["dry_run"])
-        self.assertEqual(out["expired"], ["r1"])
-        self.assertEqual(out["stale_candidates"], ["r3"])
-        self.assertEqual(self.conn.execute("SELECT status FROM memory_items WHERE id='r1'").fetchone()["status"], "active")
+        self.assertEqual([str(i) for i in out["expired"]], [r1])
+        self.assertEqual([str(i) for i in out["stale_candidates"]], [r3])
+        self.assertEqual(self.conn.execute("SELECT status FROM memory_items WHERE id=?", (r1,)).fetchone()["status"], "active")
         run_retention(self.conn, tenant_id=self.tid, dry_run=False)
         st = lambda i: self.conn.execute("SELECT status FROM memory_items WHERE id=?", (i,)).fetchone()["status"]
-        self.assertEqual((st("r1"), st("r2"), st("r3"), st("r4")), ("superseded", "active", "rejected", "candidate"))
+        self.assertEqual((st(r1), st(r2), st(r3), st(r4)), ("superseded", "active", "rejected", "candidate"))
 
     def test_other_tenant_untouched(self):
-        _insert(self.conn, self.tid, "r5", expires_at="2020-01-01T00:00:00Z")
-        run_retention(self.conn, tenant_id="nobody", dry_run=False)
-        self.assertEqual(self.conn.execute("SELECT status FROM memory_items WHERE id='r5'").fetchone()["status"], "active")
+        r5 = str(uuid4())
+        _insert(self.conn, self.tid, r5, expires_at="2020-01-01T00:00:00Z")
+        run_retention(self.conn, tenant_id=str(uuid4()), dry_run=False)  # a tenant that does not exist
+        self.assertEqual(self.conn.execute("SELECT status FROM memory_items WHERE id=?", (r5,)).fetchone()["status"], "active")
 
 
 if __name__ == "__main__":

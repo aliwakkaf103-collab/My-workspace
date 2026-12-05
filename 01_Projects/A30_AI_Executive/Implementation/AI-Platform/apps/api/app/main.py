@@ -52,6 +52,7 @@ from app.helpers import (
     enqueue_outbox_event,
     get_idempotency_record,
     hash_payload,
+    cursor_ts,
     iso_ts,
     parse_json_field,
     record_audit_event,
@@ -4631,7 +4632,7 @@ def list_notifications(
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
         annotate_silenced(conn, ctx.tenant_id, ctx.user_id, rows)
-    next_cursor = str(rows[limit - 1]["created_at"]) if len(rows) > limit else None
+    next_cursor = cursor_ts(rows[limit - 1]["created_at"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 

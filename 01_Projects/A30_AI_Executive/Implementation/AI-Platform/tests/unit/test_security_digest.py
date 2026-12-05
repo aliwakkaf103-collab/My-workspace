@@ -66,8 +66,8 @@ class TestWeeklySecurityDigest(unittest.TestCase):
                 (str(uuid4()), self.tenant_id, asset, utc_after(hours=-24 * 30), utc_after(hours=-24 * 30)),
             )
             conn.execute(
-                "INSERT INTO audit_events (id, tenant_id, actor_type, actor_id, action, resource_type, resource_id, outcome, occurred_at) VALUES (?, ?, 'user', 'u', 'auth.session.created', 'session', 's', 'failure', ?)",
-                (str(uuid4()), self.tenant_id, utc_now()),
+                "INSERT INTO audit_events (id, tenant_id, actor_type, actor_id, action, resource_type, resource_id, outcome, occurred_at) VALUES (?, ?, 'user', ?, 'auth.session.created', 'session', ?, 'failed', ?)",
+                (str(uuid4()), self.tenant_id, str(uuid4()), str(uuid4()), utc_now()),
             )
         with db_session() as conn:
             conn.execute(
