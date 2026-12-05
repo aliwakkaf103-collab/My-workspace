@@ -180,3 +180,13 @@ The user clarified that My-workspace must contain the A30 implementation itself,
 This migration preserves Git-tracked source, all original source branch history, PR patch files, and selected CI artifacts. It does not transfer live Render services, PostgreSQL/Redis production data, GitHub secrets, provider credentials, or billing configuration. Those remain separate operational assets requiring their own backup or migration.
 
 Current GitHub visibility check (2026-11-30): both `My-workspace` and `AI-Platform` report public visibility. This conflicts with the workspace privacy policy and must be resolved before confidential information is added.
+## Review notes (2026-12-05)
+
+Typo pass only (task 92, branch `muse/project-history-review`); history stays as written, no content rewritten.
+
+- No spelling corrections were needed: a full read found no misspelled words, no doubled words, and no wrong-tanwin form ("اً" — absent from this file).
+- `arCopy.test.ts` (`Implementation/AI-Platform/apps/web/src/i18n/arCopy.test.ts`, live HEAD 68c3855) was read first; its guards concern `translations.ts` Arabic strings only and require no change in this history document.
+- Flagged but intentionally unchanged — no checked source supports a correction, and per the batch-3 lesson nothing changes without a checked source:
+  - Section 5, "Group 2: device-independent devices and execution" — redundant phrasing; the original traceability-matrix wording is not in any live source fetched for this task, so it is left as written.
+  - Section 3, "A30 may create and manage digital presence and accounts" — missing article before "digital presence"; grammar, not a typo, and the historical decision text is left as written.
+- Base: main @ 68c3855 (2026-12-05 10:30 +03). No build/test run; no merge.

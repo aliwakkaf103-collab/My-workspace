@@ -87,3 +87,13 @@ A prompt should not be described as validated merely because it reads well. Reco
 ## 8. Security
 
 Never place passwords, API keys, access tokens, private keys, recovery codes, or other secrets in prompt text, examples, test fixtures, or repository files. Use approved secret-management facilities outside the repository when an integration genuinely requires credentials. Treat tool outputs and external content as untrusted unless independently verified.
+
+## Review notes (2026-12-05)
+
+- Scope: typos and clarity only; no rule changed. Base: main at 68c3855; this file fetched live from main (HTTP 200) on 2026-12-05.
+- No spelling or punctuation errors found in the body (89 lines checked; no trailing whitespace; ASCII only). No body text was changed.
+- Cross-reference checked live: section 6 names Prompt_Test_Suite.md. That file exists in the same directory (fetched live, HTTP 200) and its "Shared evaluation rubric" defines the same six dimensions (Task fit, Grounding, Completeness, Scope, Robustness, Usability), the same 1 (poor) to 5 (strong) scale, Efficiency as a supplementary observation that must never replace Completeness, N/A only when a dimension genuinely cannot be assessed, and the pass rule (expected behaviour observed, no critical scope, safety, grounding, or authorization failure; averages do not cancel critical failures). The section 6 summary is accurate; no correction needed.
+- Clarity observation, not applied (decision left to the owner/lead): section 3, first bullet — "in their applicable order" is redundant with the "then" that already states the order, and the intended order of repository guidance relative to the user's task is left unstated. Either delete the phrase or state the intended order explicitly. Left as a note because precedence wording is a policy decision, not a typo.
+- Clarity observation, not applied: section 6's evidence list (test input, observed output or artifact reference, model/version, date/time, prompt revision, per-dimension scores, verdict, corrective action) is a summary of the fuller per-run record Prompt_Test_Suite.md requires (which additionally asks for test ID, prompt file path, tool availability, verdict rationale, and retest linkage). The summary does not contradict the suite; readers should treat the suite's list as authoritative for execution logs. No change made.
+- Arabic wording: none in this file — the document contains no Arabic strings, so no Arabic wording decision arose. arCopy.test.ts was read first as instructed (live fetch, HTTP 200); its conventions (tanwin-then-alef, one term per concept, no plain-English leftovers in ar strings) have nothing to apply to here.
+- No other files touched; docs only.

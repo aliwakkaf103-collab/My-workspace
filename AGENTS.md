@@ -23,7 +23,7 @@ At the start of a task, read:
 
 Also skim `00_System/Build_Lessons.md` before build, CI or deployment work. Then inspect the files directly relevant to the task. For a project task, read that project's overview and current notes before proposing changes.
 
-For **A30 AI Executive** work, read `01_Projects/A30_AI_Executive/AI_READ_FIRST.md` and `AI_STATE.md` first (the entry point and the single source of current state, with verification dates), then `AI_DECISIONS.md` and `AI_PERSONA.md`. `AI_HANDOFF.md` is a short start page and `IMPLEMENTATION_MIGRATION.md` explains the source migration; read them when relevant. The executable source is in `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`; continue from that copy and do not recreate the project. Older dated handoff material is in `07_Archive/A30_AI_Executive/` and is history, not current state.
+For **A30 AI Executive** work, read `01_Projects/A30_AI_Executive/AI_READ_FIRST.md` and `AI_STATE.md` first (`AI_READ_FIRST.md` is the entry point; `AI_STATE.md` is the single source of current state, with verification dates), then `AI_DECISIONS.md` and `AI_PERSONA.md`. `AI_HANDOFF.md` is a short start page and `IMPLEMENTATION_MIGRATION.md` explains the source migration; read them when relevant. The executable source is in `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`; continue from that copy and do not recreate the project. Older dated handoff material is in `07_Archive/A30_AI_Executive/` and is history, not current state.
 
 For a task specifically involving prompt discovery, design, adaptation, or review, also read:
 
@@ -117,6 +117,25 @@ For small, clearly requested edits, avoid unnecessary planning overhead. For des
 
 ## 10. Maintaining this guide
 
-Update this file when the user approves a durable change to how assistants should operate in the workspace. Keep it general and concise; store personal details in `Identity.md`, working preferences in `Preferences.md`, and repository conventions in `Rules.md`.
+Update this file when the user approves a durable change to how assistants should operate in the workspace. Keep it general and concise; store personal details in `00_System/Identity.md`, working preferences in `00_System/Preferences.md`, and repository conventions in `00_System/Rules.md`.
 
 _Last verified: 2026-12-02_
+
+## Review notes (2026-12-05)
+
+Batch 5, task 106 (root agents review, branch `muse/root-agents-review`): wording-only review of this file against live `main` (base commit 68c3855). No rules changed. No Arabic wording decisions were needed: `arCopy.test.ts` was read first and it guards Arabic copy in `translations.ts` only; this file is English-only.
+
+Checked live (all HTTP 200 from `raw.githubusercontent.com`, `main`, 2026-12-05): every file this guide names in section 2 and section 5 — `00_System/Rules.md`, `00_System/Directory_Map.md`, `00_System/Identity.md`, `00_System/Preferences.md`, `00_System/Build_Lessons.md`, `01_Projects/A30_AI_Executive/AI_READ_FIRST.md`, `AI_STATE.md`, `AI_DECISIONS.md`, `AI_PERSONA.md`, `AI_HANDOFF.md`, `IMPLEMENTATION_MIGRATION.md`, `02_Knowledge/Prompt_Library/README.md`, `00_Prompt_Standards.md`, `Prompt_Test_Suite.md`, `01_Projects/A30_AI_Executive/Implementation/AI-Platform/README.md` — plus the archived handoff `07_Archive/A30_AI_Executive/AI_HANDOFF_history_to_2026-12-01.md`.
+
+Changes made (2 clarity fixes, wording only):
+
+- Section 2: the parenthetical "(the entry point and the single source of current state, with verification dates)" did not say which description belongs to which file. Fixed to name each file: `AI_READ_FIRST.md` is the entry point; `AI_STATE.md` is the single source of current state. Sources: `AI_READ_FIRST.md` ("READ THIS FIRST", "Before any other file"), `AI_STATE.md` ("A30 current state, verified facts only"), and `AI_HANDOFF.md` ("`AI_STATE.md` (the single source of current state)").
+- Section 10: bare filenames `Identity.md`, `Preferences.md`, `Rules.md` now use the full `00_System/` paths, matching section 2. Source: this file, section 2.
+
+No spelling typos were found in a line-by-line read of all 122 lines (no spellchecker is installed in this environment, so this is a manual check, not a tool-verified one).
+
+Left unchanged, flagged for the owner/lead:
+
+- Section 3: "identify the appropriate canonical document" stops at identifying; it does not say whether the fact should then be recorded there. Not rewritten, because adding "and record it there" would change what the rule requires.
+- `_Last verified: 2026-12-02_` was not bumped: this was a wording-only review, not a re-verification of the whole guide.
+- Directory-level claims (section 5: `03_Learning/`, `04_Content/`, `05_Automations/`, `06_Decisions/` "reserved, no content yet"; section 7 archive contents) were not re-verified: unauthenticated GitHub API directory checks returned 403 (rate limit), so no claim was made either way and nothing was changed.

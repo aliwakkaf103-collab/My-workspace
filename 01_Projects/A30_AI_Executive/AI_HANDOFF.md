@@ -27,3 +27,35 @@ Update `AI_STATE.md` (facts, with date and method) and `AI_DECISIONS.md` (decisi
 
 
 _Last verified: 2026-12-02_
+
+## Review notes (2026-12-05)
+
+Clarity pass against `AI_STATE.md` (live main, base 68c3855). No content
+rewrites made: no clear typos were found, and the page states no deployment,
+commit or test numbers of its own to correct.
+
+- No direct disagreements with `AI_STATE.md`: the page's rules agree with it
+  (free tier only; never claim untested success; never commit real secrets;
+  executable source `Implementation/AI-Platform/`).
+- Stale stamp (listed, not rewritten — not a typo): `_Last verified:
+  2026-12-02_` predates the `AI_STATE.md` UPDATE blocks of 2026-12-04
+  ~01:55 and 2026-12-05 ~03:30 (+03) (deployed main `aab4f7b0`). Lead to
+  decide whether to refresh the stamp.
+- "74,000-character" archive: verified live — the archived file is 73,980
+  bytes (HTTP 200, 2026-12-05), so the figure is a correct rounding.
+- All 10 links verified live (HTTP 200, 2026-12-05): repo-root `AGENTS.md`,
+  `AI_READ_FIRST.md`, `AI_STATE.md`, `AI_DECISIONS.md`, `AI_PERSONA.md`,
+  `README.md`, `IMPLEMENTATION_MIGRATION.md`, `ROADMAP.md`,
+  `ARCHITECTURE.md`, `VALIDATION.md`, and the archive file
+  `07_Archive/A30_AI_Executive/AI_HANDOFF_history_to_2026-12-01.md`.
+- "Do not substitute V5 for P9.3" and "Do not mix A30 with the separate
+  Image_to_PDF project": `AI_STATE.md` mentions neither V5/P9.3 nor
+  Image_to_PDF, so these rules are neither confirmed nor contradicted by it;
+  no change.
+- Cross-check (outside the `AI_STATE.md` comparison): `README.md` confirms
+  itself as the document index and `AI_STATE.md` as the single source of
+  state, which matches this page. Minor: `README.md` says archive history
+  runs "up to 2026-12-02" while this page and the archive filename say
+  2026-12-01 — left for the lead, no change made.
+- Arabic: `apps/web/src/i18n/arCopy.test.ts` was read first; this file
+  contains no Arabic wording, so no Arabic decisions were needed.

@@ -49,3 +49,12 @@ If editing is explicitly requested, apply the approved scope, preserve useful co
 - **Files:** [Paths]
 - **Editing authorized:** [Yes/No]
 - **Special criteria:** [Any domain-specific standards]
+
+## Review notes (2026-12-05)
+
+- Scope: typos and clarity only (batch 5, task 117).
+- `arCopy.test.ts` read before review (live, 2026-12-05): this document contains no Arabic strings, so no Arabic wording decision was needed.
+- Cross-reference checked live: `00_Shared_Preamble.md` exists in the same folder (`02_Knowledge/Prompt_Library/`, HTTP 200, 2026-12-05).
+- Typos: none found in the full text.
+- Clarity: no wording change required. One optional suggestion (not applied): the Output severity labels "critical, important, minor" do not define the boundary between "critical" and "important"; if a future edit touches the Output section, a one-line definition per level would remove reviewer guesswork.
+- No existing content was changed; only this notes section was added.

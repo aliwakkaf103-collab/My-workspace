@@ -47,7 +47,7 @@ Define observable pass criteria for each test. Evaluate the prompt against accur
 
 ### Workspace integration
 
-If the prompt is intended for repeated use in My-workspace, save it under `02_Knowledge/Prompt_Library/`, update the library index, and preserve source references for any adapted material. Do not add a near-duplicate when an existing prompt can be improved.
+If the prompt is intended for repeated use in My-workspace, save it under `02_Knowledge/Prompt_Library/`, update the library index (`README.md`), and preserve source references for any adapted material. Do not add a near-duplicate when an existing prompt can be improved.
 
 ## Optional input
 
@@ -55,3 +55,13 @@ If the prompt is intended for repeated use in My-workspace, save it under `02_Kn
 - **Available tools:** [Only tools actually accessible]
 - **Output format:** [Format]
 - **Strict requirements:** [Non-negotiable constraints]
+
+## Review notes (2026-12-05)
+
+Task 122 — typos and clarity only (batch 5). Base: main @ 68c3855, live-fetched 2026-12-05.
+
+- No typos found. Checked every word in the file; no spelling errors, no double spaces, no trailing whitespace.
+- Clarity fix applied: "update the library index" now names the index file (`README.md`). Verified live: `02_Knowledge/Prompt_Library/README.md` (HTTP 200) is the library index and already lists Prompt Engineer, so the instruction pointed at a real file but did not name it.
+- Cross-reference verified live: `00_Shared_Preamble.md` exists in the same folder (HTTP 200), so the "Shared rules" line points at a real file. No change.
+- No Arabic wording in this file, so no Arabic copy decision was needed. `arCopy.test.ts` was read first as required; its assertions cover UI strings in `translations.ts` only and do not constrain this document.
+- Nothing else changed: no content, structure, or scope edits — typos and clarity only.

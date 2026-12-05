@@ -50,3 +50,10 @@ When asked to preserve the work, use `04_Content/`. Link reusable research in `0
 - **Call to action:** [If any]
 - **Length:** [If specified]
 - **Restrictions:** [Claims, topics, terms, or formats to avoid]
+
+## Review notes (2026-12-05)
+
+- Scope: typos and clarity only. No typos found; no wording changed.
+- Cross-reference checked live: `00_Shared_Preamble.md` fetched HTTP 200 from main; it covers tools ("Use only what is available"), no fabrication, scope, secrets, and honest reporting, matching the parenthetical summary in the Prompt section.
+- Paths checked live: `04_Content/` (drafts, outlines, and content planning) and `02_Knowledge/` (reusable reference material) both exist per the repo root README, fetched live 2026-12-05 07:42 UTC. (GitHub API directory listing was rate-limited with HTTP 403, so the root README was used as the source instead.)
+- `arCopy.test.ts` read before review as required; this file contains no Arabic strings, so its guards (tanwin orthography, gender agreement, one term per concept) do not apply here and no Arabic wording decision arose. The English copy here does not overlap the translation keys guarded by that test.
