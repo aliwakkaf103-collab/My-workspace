@@ -37,7 +37,10 @@ B7_DOCS = [
 
 MD_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-SECRET = re.compile(r"(sk-[A-Za-z0-9]{8,}|AIza[0-9A-Za-z_-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|rnd_[A-Za-z0-9]{8,})")
+SECRET = re.compile(
+    r"((?<![A-Za-z0-9])sk-[A-Za-z0-9]{8,}|AIza[0-9A-Za-z_-]{10,}|"
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----|(?<![A-Za-z0-9])rnd_[A-Za-z0-9]{8,})"
+)
 
 
 @pytest.mark.parametrize("doc", B7_DOCS, ids=lambda p: p.name)
@@ -63,6 +66,14 @@ def test_no_emails_or_secret_patterns(doc: Path) -> None:
     text = doc.read_text(encoding="utf-8")
     assert not EMAIL.search(text), f"{doc.name}: contains an email address"
     assert not SECRET.search(text), f"{doc.name}: contains a secret-looking token"
+
+
+def test_secret_pattern_requires_token_boundary() -> None:
+    """Endpoint paths like /task-templates contain sk-templates, which is not a key."""
+    assert not SECRET.search("`GET/POST /task-templates`")
+    assert not SECRET.search("a random_grnd_abcdefgh mention")
+    assert SECRET.search("key sk-AbCdEfGhIjKl leaked"), "standalone keys still flagged"
+    assert SECRET.search("token rnd_AbCdEfGh leaked"), "standalone rnd_ tokens still flagged"
 
 
 def test_app_guide_json_valid() -> None:

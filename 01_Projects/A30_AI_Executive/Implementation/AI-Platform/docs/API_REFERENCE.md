@@ -31,6 +31,29 @@
 - **Approvals:** `GET /approvals`, `POST /approvals/{id}/decision`
 - **Devices / Documents / Skills / Integrations / Usage / Notifications / Audit:** مسارات كاملة تحت `/api/v1/` موثقة في `openapi.yaml`.
 
+## خريطة الشاشات إلى النقاط (Web screens → endpoints)
+
+شاشات تطبيق الويب (`ScreenId` في `apps/web/src/components/chrome.tsx`) والنقاط التي يستدعيها كل منها. كل استدعاءات العميل تمر عبر `apiFetch` في `apps/web/src/api/client.ts` الذي يضيف بادئة `/api/v1`، والتحميل الكسول لكل شاشة معرَّف في `SCREEN_NEEDS` في `apps/web/src/App.tsx`.
+
+| الشاشة | النقاط (كلها تحت `/api/v1`) |
+| --- | --- |
+| إقلاع التطبيق (كل جلسة) | `GET /me`, `GET /projects`, `GET /conversations`, `GET /notifications`, `GET /auth/session-state` |
+| المصادقة (AuthScreen) | `POST /auth/register`, `POST /auth/session`, `POST /auth/register/code`, `GET /auth/google/start`, `POST /auth/google/exchange`, `POST /auth/password-reset/request`, `POST /auth/password-reset/confirm` |
+| المحادثات (conversations) | `GET/POST /conversations`, `GET/POST /conversations/{id}/messages`, `POST /conversations/{id}/read`, `POST /conversations/{id}/pin`, `GET /conversations/search`, `POST /skills/from-conversation` |
+| لوحة التحكم (dashboard) | `GET /tasks`, `GET /agents/instances`, `GET /approvals`, `GET /budgets`, `GET /audit/events` |
+| المشاريع (projects) | `GET/POST /projects`, `GET/PATCH/DELETE /projects/{id}` |
+| المهام (tasks) | `GET/POST /tasks`, `POST /tasks/plan`, `POST /tasks/{id}/cancel`, `POST /tasks/{id}/retry`, `GET /tasks/{id}/tree`, `POST /tasks/{id}/review`, `GET/POST /task-templates` |
+| الوكلاء (agents) | `GET /agents/catalog`, `GET/POST /agents/instances` |
+| الذاكرة (memory) | `GET /memory/search`, `GET/POST /memory/items`, `PATCH/DELETE /memory/items/{id}`, `POST /memory/items/{id}/approve`, `POST /memory/items/{id}/revise` |
+| المعرفة (knowledge) | `GET /knowledge/search`, `GET/POST /documents`, `GET/DELETE /documents/{id}` |
+| الأدوات والموافقات (toolsApprovals) | `GET /tools`, `GET /approvals`, `POST /approvals/{id}/decision` |
+| الميزانيات والاستخدام (budgets) | `GET /budgets`, `GET /usage`, `GET /usage/series`, `GET /usage/forecast`, `GET /usage/outlook` |
+| الأمن (soc) | `GET /soc/assets`, `GET /soc/events`, `GET /soc/rules`, `GET /soc/incidents`, `POST /soc/incidents/{id}/propose-response`, `PATCH /soc/incidents/{id}/status`, `POST /soc/responses/{id}/execute` |
+| الحساب والإشعارات والإدارة والتدقيق والتفضيلات | `GET /audit/events`, `GET /devices`, `GET /integrations`, `GET /skills`, `POST /notifications/{id}/read`, `GET/POST /admin/invites`, `POST /admin/invites/{id}/revoke`, `POST /devices/enroll`, `POST /skills/{id}/activate` |
+| لوحتا الأجهزة (الإقران والأوامر) | `GET /devices/pairing-status`, `POST /devices/{id}/pairing-code`, `POST /devices/{id}/revoke`, `GET/POST /devices/{id}/commands`, `GET /device-commands/allowlist`, `POST /device-commands/{id}/decision` |
+| لوحة التكاملات | `GET /integrations`, `DELETE /integrations/{id}`, `POST /integrations/{id}/revoke` |
+| الدليل والدعم (guide, support) | `GET /support-contact` |
+
 ## Review notes (2026-12-05)
 
 مقارنة هذا الملف مع `docs/API_ENDPOINTS.generated.md` (الملف المولَّد من تطبيق FastAPI، للقراءة فقط) بتاريخ 2026-12-05. لم يُغيَّر أي محتوى أعلاه؛ هذه الملاحظات إضافة فقط.
@@ -172,7 +195,7 @@
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/api/v1/knowledge/search` | Hybrid semantic and keyword search across documents and memory |
-| GET | `/api/v1/knowledge/citations` | Document citations with the full source chunk (query required; optional document_id and limit) |
+| GET | `/api/v1/knowledge/citations` | Document passages for a question, with the full source chunk (query required; optional document_id and limit) |
 
 #### Memory
 
