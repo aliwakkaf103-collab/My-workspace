@@ -24,4 +24,4 @@ Use in CSS: `calc(var(--vh, 1vh) * N)` or `var(--app-h)`.
 
 `viewportHeight.test.ts`, suite "applyViewportHeight": publishes `--app-h` and `--vh` from the real visible height; prefers `visualViewport` and flags short viewports; ignores a zero height.
 
-Related e2e specs: `apps/web/tests/e2e/webview-zero-vh.spec.ts` and `webview-zero-vh-overlays.spec.ts` (names seen in the Playwright run; their steps were not read for this page).
+Related e2e specs: `apps/web/tests/e2e/webview-zero-vh.spec.ts` and `webview-zero-vh-overlays.spec.ts` (files exist; their steps were not read for this page).
