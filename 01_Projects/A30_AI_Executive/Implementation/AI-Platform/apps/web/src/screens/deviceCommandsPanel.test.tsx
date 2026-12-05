@@ -67,3 +67,40 @@ describe("device list auto refresh", () => {
     expect(deviceSetKey([{ id: "d1", status: "revoked" }])).not.toBe(deviceSetKey(a));
   });
 });
+
+import { PAYLOAD_FIELDS, buildPayload } from "./deviceCommandPayload";
+
+describe("payload per executed kind", () => {
+  const good: Record<string, Record<string, string>> = {
+    "device.open_app": { package: "com.whatsapp" },
+    "device.notify": { text: "hi", title: "t" },
+    "device.torch": { on: "false" },
+    "device.vibrate": { ms: "500" },
+    "device.clipboard_set": { text: "abc" },
+    "device.open_url": { url: "https://example.com/x" },
+    "device.ring": {},
+  };
+  it("covers all seven kinds and builds a valid payload for each", () => {
+    expect(Object.keys(PAYLOAD_FIELDS).sort()).toEqual(Object.keys(good).sort());
+    expect(buildPayload("device.open_app", good["device.open_app"])).toEqual({ ok: true, payload: { package: "com.whatsapp" } });
+    expect(buildPayload("device.torch", good["device.torch"])).toEqual({ ok: true, payload: { on: false } });
+    expect(buildPayload("device.vibrate", good["device.vibrate"])).toEqual({ ok: true, payload: { ms: 500 } });
+    expect(buildPayload("device.notify", good["device.notify"])).toEqual({ ok: true, payload: { text: "hi", title: "t" } });
+    expect(buildPayload("device.ring", {})).toEqual({ ok: true, payload: {} });
+    expect(buildPayload("device.ring", { seconds: "10" })).toEqual({ ok: true, payload: { seconds: 10 } });
+    expect(buildPayload("device.ping", {})).toEqual({ ok: true, payload: {} });
+    for (const k of Object.keys(good)) expect(buildPayload(k, good[k]).ok).toBe(true);
+  });
+  it("rejects what the API would 422", () => {
+    expect(buildPayload("device.vibrate", { ms: "2001" }).ok).toBe(false);
+    expect(buildPayload("device.vibrate", { ms: "1.5" }).ok).toBe(false);
+    expect(buildPayload("device.open_url", { url: "http://x.com" }).ok).toBe(false);
+    expect(buildPayload("device.open_url", { url: "javascript:alert(1)" }).ok).toBe(false);
+    expect(buildPayload("device.torch", {}).ok).toBe(false);
+    expect(buildPayload("device.notify", { text: "  " }).ok).toBe(false);
+    expect(buildPayload("device.ring", { seconds: "21" }).ok).toBe(false);
+  });
+  it("labels exist in ar and en", () => {
+    for (const fs of Object.values(PAYLOAD_FIELDS)) for (const f of fs) { expect(TRANSLATIONS.ar[f.label]).toBeTruthy(); expect(TRANSLATIONS.en[f.label]).toBeTruthy(); }
+  });
+});
