@@ -3,8 +3,8 @@
 > **Status update 2026-12-03 (read this first; sections below were written 2026-11-30 and are partly outdated).** Production data lives in **Neon** (main branch; project identifiers are kept out of this public repo and passed to tooling via environment variables); the Render Postgres is an old copy that is suspended on 2026-12-24 and deleted about 2027-01-07. Do not remove `A30_NEON_MIGRATION_URL` or `MIGRATION_DATABASE_URL`. An encrypted `pg_dump` of each database is on the owner's cloud drive and a restore of a dump was proven on 2026-12-03 (47 tables matched, 3 differed only by rows added after the dump). A weekly Neon dump is scheduled as an Instinct backup task running `scripts/neon_backup.py`; verify a new encrypted dump lands on the owner's cloud drive after each run. The uptime-monitor GitHub workflow runs daily. GitHub Actions had been failing account-wide since 2026-11-30, but is healthy again as of 2026-12-04 (main CI and Android builds succeeding, e.g. run 47226802825), so the external monitor runs on schedule. See `01_Projects/A30_AI_Executive/AI_STATE.md` for the verified state.
 
 
-- **Status:** Scripts and a CI-only restore test exist; scheduled public-endpoint probes are configured; production backup and recovery are not operationally verified.
-- **Last reviewed:** 2026-11-30
+- **Status:** Scripts and a CI-only restore test exist; a restore of a real dump was proven once (2026-12-03, 50 of 50 tables); a weekly Neon dump is scheduled; scheduled public-endpoint probes are configured; production backup and recovery are not yet verified as a repeating routine.
+- **Last reviewed:** 2026-12-05 (Neon status in sections 1-2 reconciled with the 2026-12-03 status update; see Review notes, task 342)
 
 ## 1. Recovery objectives and current evidence
 
@@ -21,7 +21,7 @@ Current hosted prototype constraints:
 
 - Render PostgreSQL 16 is on the Free plan and expires at `2026-12-24T14:15:50Z`.
 - Render PostgreSQL has no verified production dump/restore drill, managed backup, or point-in-time recovery on this plan.
-- A free Neon PostgreSQL 16 project (`A30 AI Executive`, `aws-us-east-1`) is provisioned. It contains the default empty database `a30_ai_platform_db` and a dedicated migration target database `a30_ai_platform_migrated`. Neither contains migrated production rows; Neon is a prepared destination, not the live database.
+- A free Neon PostgreSQL 16 project (`A30 AI Executive`, `aws-us-east-1`) is provisioned. Production data lives in Neon (main branch), in database `a30_ai_platform_migrated`; the project also holds the default database `a30_ai_platform_db`. The Render PostgreSQL is an old copy (see the status update above).
 - The Render PostgreSQL external IP allowlist remains empty. Do not open it to `0.0.0.0/0` to run a one-off backup.
 - Render Key Value is Free with `persistenceMode=off`; treat it as volatile. The Docker Compose Redis AOF configuration does not apply to this hosted Render instance.
 - The worker is co-hosted with the Free API service and is not an independent always-on worker.
@@ -44,13 +44,13 @@ The scripts and their restore path have been exercised in CI against an ephemera
 
 The migration utility `infra/backup/migrate_render_to_neon.py` is implemented and wired into `apps/api/render_entrypoint.py`. The API image includes PostgreSQL 16 client tools. When `A30_NEON_MIGRATION_URL` is configured, startup takes a consistent custom-format dump through Render's internal migration connection, restores it into the dedicated Neon database, recreates the restricted `ai_app_user` role, compares normalized schema definitions, table row counts, and Alembic revision, then writes a completion marker. The source Render database is never modified. A dedicated `A30_MAINTENANCE_MODE` switch blocks API traffic and pauses the co-hosted worker during cutover.
 
-The migration utility passed its isolated PostgreSQL 16 integration test in GitHub Actions run [46507910680](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46507910680), including schema, row-count, role, RLS, and Alembic checks. **The production database has not yet been copied.** The Render service is back online against its original Render database; `A30_MAINTENANCE_MODE=false` and `A30_NEON_MIGRATION_URL` is empty. No production rows were moved or changed.
+The migration utility passed its isolated PostgreSQL 16 integration test in GitHub Actions run [46507910680](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46507910680), including schema, row-count, role, RLS, and Alembic checks. **The production database was copied to Neon; production data lives in Neon (see the 2026-12-03 status update above).** The Render service environment values (`A30_NEON_MIGRATION_URL`, `A30_MAINTENANCE_MODE`) are live service state, not repo-verifiable, so no value for them is stated here; verify them in the Render dashboard before any further migration step.
 
-The remaining credential step is to set the Neon owner connection string for database `a30_ai_platform_migrated` as the Render API service environment variable `A30_NEON_MIGRATION_URL`. Keep that value in Render's secret environment only; do not commit it or paste it into chat. Once provisioned, enable maintenance mode, deploy, verify the migration marker and counts, then disable maintenance mode. Keep the original Render database intact until a separate encrypted backup and restore have been proven. The connected tools cannot safely transfer the privileged Neon connection string into Render's secret store automatically.
+The credential step for the migration — the Neon owner connection string for database `a30_ai_platform_migrated` as the Render API service environment variable `A30_NEON_MIGRATION_URL` — was completed before the 2026-12-03 status update above; do not remove that variable (or `MIGRATION_DATABASE_URL`). Keep that value in Render's secret environment only; do not commit it or paste it into chat. The encrypted backup and the restore proof the migration was waiting on are done: an encrypted dump is on the owner's cloud drive and a restore was proven on 2026-12-03 (see the status update above). The connected tools cannot safely transfer the privileged Neon connection string into Render's secret store automatically.
 
 Before production acceptance:
 
-1. Complete the controlled Neon migration only after `A30_NEON_MIGRATION_URL` is stored in Render and maintenance mode is enabled.
+1. Complete the controlled Neon migration only after `A30_NEON_MIGRATION_URL` is stored in Render and maintenance mode is enabled. — Done 2026-12-03: production data lives in Neon (db `a30_ai_platform_migrated`); see the status update above.
 2. Select an approved durable backup destination and retention policy.
 3. Run a least-privilege backup from an authorized network path without broadening the database IP allowlist.
 4. Copy the encrypted dump and checksum outside the hosting account.
@@ -70,7 +70,7 @@ Do not use the current Redis stream as the only record for business-critical eve
 ## 4. Recovery acceptance checklist
 
 - [ ] Production PostgreSQL dump completed and checksum verified.
-- [ ] Neon target populated from a verified source dump; schema, row counts, sequences, roles, and tenant RLS compared.
+- [ ] Neon target populated from a verified source dump; schema, row counts, sequences, roles, and tenant RLS compared. (Target populated 2026-12-03 — production data lives in Neon; row counts proven by the 2026-12-03 restore, 47 identical of 50 tables, 3 differing only by rows written after the dump. The full schema/sequences/roles/RLS comparison after restore is still open, so this item stays unchecked.)
 - [ ] Encrypted off-site copy stored outside GitHub and the hosting account.
 - [ ] Restore completed in an isolated target.
 - [ ] Tenant RLS and application-role restrictions verified after restore.
@@ -246,3 +246,115 @@ numbers and dates stay as written unless a checked source says otherwise.
   publisher source file for the section 3 requirement; (3) nothing else —
   the six-hour claim and the `AI_STATE.md` path are fixed in the body by
   this task.
+
+Task 342 (branch `muse/p10-dr-neon`): Neon contradictions — listed with line
+numbers, then fixed in the body. Base: commit `39aaf91` (live 2026-12-05).
+Sources checked live at 39aaf91 (all HTTP 200): `docs/BACKUP_STATUS.md`,
+`scripts/neon_backup.py`, `01_Projects/A30_AI_Executive/AI_STATE.md`
+(refreshed 2026-12-03 ~22:45, re-checked by the lead 2026-12-03 ~23:10),
+`.github/workflows/a30-uptime-monitor.yml`, `MASTER_PLAN_FULL_VERSION.md`
+(section 5). Line numbers below are the lines at base 39aaf91.
+
+- **Six-hour probes: already fixed in the body, re-verified (not a live
+  contradiction any more).** Task 192 changed section 1 to "scheduled daily
+  probes" (line 26) and the banner (line 3) says the uptime-monitor workflow
+  "runs daily". The live workflow confirms it: `cron: '23 5 * * *'` with the
+  comment "Once a day instead of every 6 hours". "Six-hour" now appears only
+  in the historical review notes above (tasks 48/192), which record what was
+  found and fixed — not live claims. No body change for this item.
+- **C1 — Section 1 Neon bullet (line 22) vs the banner (line 3).** Line 22
+  said Neon "contains the default empty database ... Neither contains
+  migrated production rows; Neon is a prepared destination, not the live
+  database". The banner says "Production data lives in Neon (main
+  branch)"; `AI_STATE.md` says "Production database is Neon (project A30
+  AI Executive, db a30_ai_platform_migrated)"; `scripts/neon_backup.py`
+  calls itself an "Encrypted pg_dump of the live Neon database" and dumps
+  `NEON_DATABASE` (default `a30_ai_platform_migrated`). Fixed in the body:
+  the bullet now states production data lives in Neon in
+  `a30_ai_platform_migrated`. The word "empty" for the default database
+  was dropped, not re-asserted — no source at this base states whether
+  `a30_ai_platform_db` is still empty. Project name, region, PostgreSQL 16
+  and both database names kept as written.
+- **C2 — Section 2 migration status (line 43) vs the banner (line 3).**
+  Line 43 said "The production database has not yet been copied", the
+  Render service was "back online against its original Render database",
+  "`A30_NEON_MIGRATION_URL` is empty" and "No production rows were moved
+  or changed". The banner says production data lives in Neon, a restore
+  was proven 2026-12-03 (47 tables matched, 3 differed only by rows added
+  after the dump) and "Do not remove `A30_NEON_MIGRATION_URL`" — which
+  only makes sense if the variable is set. `AI_STATE.md` agrees:
+  "Production database is Neon ... db a30_ai_platform_migrated" and
+  "Restore proven 2026-12-03 ... 50 of 50 tables, 47 identical row
+  counts, 3 differ only by rows written after the dump". Fixed in the
+  body: the paragraph now states the production database was copied to
+  Neon. The Render env values are live service state, not repo-verifiable,
+  so the body no longer states any value for them and points at the Render
+  dashboard instead (same caution task 192 applied).
+- **C3 — Section 2 "remaining credential step" (line 45) vs the banner
+  (line 3).** Line 45 presented setting `A30_NEON_MIGRATION_URL` as still
+  remaining, with "enable maintenance mode, deploy, verify the migration
+  marker and counts" still to do, and the Render database to be kept
+  "until a separate encrypted backup and restore have been proven". The
+  banner says the migration is done (production data lives in Neon),
+  "Do not remove `A30_NEON_MIGRATION_URL`", an encrypted dump is on the
+  owner's cloud drive and a restore was proven 2026-12-03 — so the step
+  and the condition it waited on are both met. Fixed in the body: the
+  paragraph now states the step was completed before the 2026-12-03
+  status update (inferred from the banner + `AI_STATE.md`: production
+  data could only live in Neon via that step) and keeps the
+  secret-handling guard ("in Render's secret environment only; do not
+  commit it or paste it into chat").
+- **C4 — Acceptance item 1 (line 49) and the section 4 checkbox (line 69)
+  vs the banner (line 3).** Line 49 listed completing the controlled
+  Neon migration as still to do; line 69 left "Neon target populated from
+  a verified source dump; schema, row counts, sequences, roles, and
+  tenant RLS compared" unchecked. The banner + `AI_STATE.md` say the
+  migration is done and the restore proof compared row counts (47
+  identical of 50). Fixed in the body: item 1 is marked done
+  (2026-12-03); the section 4 checkbox stays unchecked with an
+  annotation — the 2026-12-03 proof covers row counts only, so the full
+  schema/sequences/roles/RLS comparison after restore is still open.
+  No untested success is claimed.
+- **C5 — Status line (line 6) vs the banner (line 3).** The status line
+  (written 2026-11-30) said only "a CI-only restore test" exists and
+  "production backup and recovery are not operationally verified", while
+  the banner says a restore of a real dump was proven 2026-12-03 and a
+  weekly Neon dump is scheduled. Fixed in the body: the status line now
+  records the one proven restore (2026-12-03, 50 of 50 tables) and the
+  scheduled weekly dump, and keeps the caution as "not yet verified as a
+  repeating routine" — the weekly runs are not repo-verifiable
+  (`BACKUP_STATUS.md`: the schedule lives in the external Instinct backup
+  task; its D2 check needs a second report after the next weekly run plus
+  a decrypting dump). Status words follow `MASTER_PLAN_FULL_VERSION.md`
+  section 9: Neon migration **built**; weekly dump **in progress**
+  (scheduled, runs not repo-verifiable); the restore is a one-off proof
+  (2026-12-03), not a verified routine.
+- **"Last reviewed" (line 7)** updated from 2026-11-30 to 2026-12-05 —
+  this task reviewed the page against the live sources above.
+- **Backup sources re-checked (`docs/BACKUP_STATUS.md`,
+  `scripts/neon_backup.py`, live at 39aaf91):** the script dumps the live
+  Neon database (`NEON_DATABASE` default `a30_ai_platform_migrated`,
+  role default `a30_app`) via the Neon API, `pg_dump -Fc`, AES-256-CBC
+  (pbkdf2, 200000 iterations), rejects dumps under 30 table data entries
+  (`A30_BACKUP_MIN_TABLES`, default 30), prints `{file, bytes,
+  table_data_entries, sha256}` and optionally reports to the app;
+  `BACKUP_STATUS.md` documents the weekly external runner, the report
+  route (201/401/404) and the 8-day max-age default
+  (`A30_BACKUP_MAX_AGE_DAYS`, default 8). No numbers were invented; every
+  number in the body fixes above comes from the banner, `AI_STATE.md` or
+  these two files. The "47 tables matched" wording in the banner vs "47
+  identical row counts" in `AI_STATE.md` is the same fact in different
+  phrasing — no change.
+- **Not verified, kept as written:** the Render Postgres expiry timestamp
+  `2026-12-24T14:15:50Z`; the 2026-12-04 GitHub Actions health claim and
+  run 47226802825 (task 192 re-verified both from the run pages; not
+  re-checked here); whether a new dump actually lands on the owner's
+  cloud drive after each weekly run (operational check outside the repo).
+- **Arabic copy:** no Arabic wording in this file; no Arabic decision arose.
+- **Open items for the lead:** (1) confirm the Render service env values
+  (`A30_NEON_MIGRATION_URL`, `A30_MAINTENANCE_MODE`) in the Render
+  dashboard — the body no longer states them; (2) the section 4 Neon
+  checkbox stays open until the full schema/sequences/roles/RLS
+  comparison after restore is evidenced; (3) the weekly dump's D2 check
+  (second report after the next weekly run, dump decrypts) is still
+  pending.
