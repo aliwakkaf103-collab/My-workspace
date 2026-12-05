@@ -41,10 +41,10 @@ describe("I18nContext server sync (W29)", () => {
 });
 
 describe("PersonaToneSlider save feedback (P14)", () => {
-  it("shows the two ends of the scale", () => {
+  it("does not label the ends: the API stores a bare 0-100 integer and nothing defines its direction", () => {
     const html = renderToStaticMarkup(<I18nProvider><PersonaToneSlider /></I18nProvider>);
-    expect(html).toContain(TRANSLATIONS.ar.personaToneFormal);
-    expect(html).toContain(TRANSLATIONS.ar.personaToneLevantine);
+    expect(html).not.toContain("personaToneFormal");
+    expect("personaToneFormal" in TRANSLATIONS.ar).toBe(false);
   });
   it("skips a save when nothing changed since the last successful one", () => {
     expect(shouldSaveTone(null, 50)).toBe(true);
@@ -52,7 +52,7 @@ describe("PersonaToneSlider save feedback (P14)", () => {
     expect(shouldSaveTone(50, 51)).toBe(true);
   });
   it("saved and failed messages exist in ar and en", () => {
-    for (const k of ["personaToneSaved", "personaToneSaveFailed", "personaToneFormal", "personaToneLevantine"] as const) {
+    for (const k of ["personaToneSaved", "personaToneSaveFailed"] as const) {
       expect(TRANSLATIONS.ar[k]).toBeTruthy();
       expect(TRANSLATIONS.en[k]).toBeTruthy();
     }
