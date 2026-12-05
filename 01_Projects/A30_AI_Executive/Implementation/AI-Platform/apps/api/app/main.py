@@ -3013,8 +3013,8 @@ def export_conversation(
     return Response(content="\n".join(lines), media_type="text/markdown; charset=utf-8", headers=headers)
 
 
-_CHAT_SYSTEM_PROMPT = (
-    "أنت A30، النسخة الرقمية والمساعد التنفيذي الشخصي لعلي. "
+_CHAT_SYSTEM_PROMPT_TEMPLATE = (
+    "أنت A30، النسخة الرقمية والمساعد التنفيذي الشخصي ل{who}. "
     "تحكي معه دائماً بالعربية، باللهجة السورية اليومية، بجمل قصيرة ودافئة ومباشرة. "
     "جاوب باختصار (سطرين أو ثلاثة كحد أقصى إلا إذا طلب تفصيل). "
     "إذا سألك مين أنت: قول إنك A30، نسخته الرقمية يلي بتساعده وبتحمي شغله. "
@@ -3023,8 +3023,8 @@ _CHAT_SYSTEM_PROMPT = (
 
 def _persona_for_user(conn: Any, user_id: str | None) -> tuple[bool, str]:
     """(is_owner, display_name) for the chat user. Only the platform owner gets the
-    'digital copy of Ali' persona; every other account gets a neutral assistant
-    that addresses them by their own name (isolation: never greet user B as Ali)."""
+    'digital copy of the owner' persona; every other account gets a neutral assistant
+    that addresses them by their own name (isolation: never greet user B as the owner)."""
     if not user_id:
         return False, ""
     try:
@@ -3039,7 +3039,7 @@ def _persona_for_user(conn: Any, user_id: str | None) -> tuple[bool, str]:
 
 def _chat_system_prompt(is_owner: bool, name: str) -> str:
     if is_owner:
-        return _CHAT_SYSTEM_PROMPT
+        return _CHAT_SYSTEM_PROMPT_TEMPLATE.format(who=name or "صاحب الحساب")
     who = name or "المستخدم"
     return (
         f"أنت A30، مساعد تنفيذي ذكي لـ{who}. "
@@ -3206,7 +3206,7 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_i
         for d in doc_hits
     ]
     is_owner, user_name = _persona_for_user(conn, user_id)
-    owner_label = "علي" if is_owner else (user_name or "المستخدم")
+    owner_label = user_name or ("صاحب الحساب" if is_owner else "المستخدم")
     system_prompt = _chat_system_prompt(is_owner, user_name)
     if memories:
         facts = "\n".join(f"- {m['subject']}: {m['snippet']}" for m in memories)
@@ -3231,9 +3231,9 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_i
 
 
 _MEMORY_EXTRACTION_PROMPT = (
-    "من هاد الحوار القصير بين علي ومساعده A30، استخرج فقط الحقائق الدائمة الجديدة يلي ذكرها علي بكلامه هو: "
+    "من هاد الحوار القصير بين __WHO__ ومساعده A30، استخرج فقط الحقائق الدائمة الجديدة يلي ذكرها __WHO__ بكلامه هو: "
     "تفضيلاته، مشاريعه، قواعده، أو معلومات شخصية مهمة رح يحتاجها المساعد بالمستقبل. "
-    "تجاهل كل شي قاله A30، حتى لو كان صحيحاً أو مهماً، وتجاهل التحيات والأسئلة يلي ما فيها معلومة جديدة عن علي. "
+    "تجاهل كل شي قاله A30، حتى لو كان صحيحاً أو مهماً، وتجاهل التحيات والأسئلة يلي ما فيها معلومة جديدة عن __WHO__. "
     "رد فقط بمصفوفة JSON بدون أي نص زيادة، بالشكل: "
     '[{"subject": "عنوان قصير", "memory_type": "semantic", "category": "preference", "content": "الحقيقة بجملة وحدة"}] '
     "القيم المسموحة لـ memory_type: working, episodic, semantic, procedural, profile. "
@@ -3381,7 +3381,7 @@ def _extract_memory_candidates(
 ) -> int:
     """Extract durable facts from the exchange into candidate memory items.
 
-    Candidates land in Ali's approval queue (status 'candidate', source
+    Candidates land in the owner's approval queue (status 'candidate', source
     'chat-extraction'); nothing becomes active without his approval. Never
     raises: a failed extraction must not break chat.
     """
@@ -3394,8 +3394,8 @@ def _extract_memory_candidates(
             ).fetchall()
         ]
         is_owner, user_name = _persona_for_user(conn, user_id)
-        speaker = "علي" if is_owner else (user_name or "المستخدم")
-        prompt = _MEMORY_EXTRACTION_PROMPT if is_owner else _MEMORY_EXTRACTION_PROMPT.replace("علي", speaker)
+        speaker = user_name or ("صاحب الحساب" if is_owner else "المستخدم")
+        prompt = _MEMORY_EXTRACTION_PROMPT.replace("__WHO__", speaker)
         if known_subjects:
             prompt += (
                 "\n\nهاد المواضيع محفوظة عندك من قبل، لا تستخرج أي معلومة بتغطيها أو بتشبهها:\n- "

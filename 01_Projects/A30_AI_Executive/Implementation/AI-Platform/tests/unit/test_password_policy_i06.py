@@ -30,9 +30,9 @@ class TestPolicy(unittest.TestCase):
         self.assertEqual(check_password("Tg7#kLm9!qZ2"), [])
 
     def test_identity(self):
-        self.assertIn("contains_identity", check_password("ali.wakkaf-Strong9!", email="ali.wakkaf@example.com"))
-        self.assertIn("contains_identity", check_password("Wakkaf-Strong9!x", display_name="the owner"))
-        self.assertNotIn("contains_identity", check_password("Tg7#kLm9!qZ2", email="ali@x.com", display_name="Al"))
+        self.assertIn("contains_identity", check_password("omar.haddad-Strong9!", email="omar.haddad@example.com"))
+        self.assertIn("contains_identity", check_password("Haddad-Strong9!x", display_name="Omar Haddad"))
+        self.assertNotIn("contains_identity", check_password("Tg7#kLm9!qZ2", email="omar@x.com", display_name="Om"))
 
     def test_repeated_and_long(self):
         self.assertIn("repeated_chars", check_password("a" * 12))
@@ -44,9 +44,9 @@ class TestPolicy(unittest.TestCase):
 
     def test_signup_rules_common_and_email(self):
         self.assertEqual(check_signup_password("Password123", email="a@b.co"), ["common_password"])
-        self.assertIn("contains_identity", check_signup_password("xx-ali.wakkaf@example.com-9Z", email="Ali.Wakkaf@example.com"))
-        self.assertIn("contains_identity", check_signup_password("Wakkaf-Strong9!x", email="wakkaf@example.com"))
-        self.assertEqual(check_signup_password("Tg7#kLm9!qZ2", email="ali.wakkaf@example.com"), [])
+        self.assertIn("contains_identity", check_signup_password("xx-omar.haddad@example.com-9Z", email="Omar.Haddad@example.com"))
+        self.assertIn("contains_identity", check_signup_password("Haddad-Strong9!x", email="haddad@example.com"))
+        self.assertEqual(check_signup_password("Tg7#kLm9!qZ2", email="omar.haddad@example.com"), [])
         self.assertEqual(check_signup_password("short", email="a@b.co"), [])  # length stays with the contract
 
 
