@@ -107,8 +107,8 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
         with db_session() as conn:
             c1 = _claim_task_ids(conn, self.tenant_id, "worker-A")
             c2 = _claim_task_ids(conn, self.tenant_id, "worker-B")
-        claimed_a = [r["id"] for r in c1]
-        claimed_b = [r["id"] for r in c2]
+        claimed_a = [str(r["id"]) for r in c1]
+        claimed_b = [str(r["id"]) for r in c2]
         self.assertIn(tid, claimed_a)
         self.assertNotIn(tid, claimed_b)
 
@@ -154,7 +154,7 @@ class TestWorkerConcurrencyAndResilienceP2(unittest.TestCase):
         with db_session() as conn:
             row = conn.execute("SELECT status, result FROM tasks WHERE id = ?", (tid,)).fetchone()
             self.assertEqual(row["status"], "cancelled")
-            res = json.loads(row["result"])
+            res = row["result"] if isinstance(row["result"], dict) else json.loads(row["result"])
             self.assertEqual(len(res["partial_steps"]), 1)
 
     def test_04_deadline_timeout_transitions_to_expired(self) -> None:
