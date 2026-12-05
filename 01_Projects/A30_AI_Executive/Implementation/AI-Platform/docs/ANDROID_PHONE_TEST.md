@@ -80,10 +80,12 @@ Do parts A to D in order. Stop and note the step number at the first failure.
 
 ### B. How to send a command
 
-The website command panel always sends an **empty payload**. So from the website only `device.ring`
-(its payload is optional) can be queued; the other six executed kinds answer "validation error" there.
-This is a gap in the panel, not in the phone. Until the panel gets payload fields, send the test commands
-with `curl` from a computer. Replace the placeholders; never paste a token or password into chat.
+The website command panel (Devices and integrations, "أوامر الهاتف") now has payload fields for all seven executed
+kinds, but it is still switched off: it shows "قريبًا" (soon) and its buttons are disabled
+(`FEATURE_SOON.deviceCommands` in `apps/web/src/featureAvailability.ts`, because the phone side was never
+tested). Two ways to send the test commands:
+- once the lead turns that flag off in a build, use the panel (pick the kind, fill the payload field, press the queue button);
+- today, use `curl` from a computer, as below. Replace the placeholders; never paste a token or password into chat.
 
 ```bash
 API=https://a30-ai-platform-api.onrender.com/api/v1
@@ -97,8 +99,9 @@ send() { curl -s -X POST "$API/devices/$DEVICE_ID/commands" -H "Authorization: B
 ```
 
 Then each test below is one `send '{...}'` line. The reply says `"status":"queued"`. The phone picks it up
-within about 15 seconds (it polls every 15 s, never faster). The result shows in the website command
-panel (Refresh) as `done` or `failed` with an error code. These curl lines were NOT run against the live API.
+within about 15 seconds (it polls every 15 s, never faster). Read the result with
+`curl -s "$API/devices/$DEVICE_ID/commands" -H "Authorization: Bearer $TOKEN"`: each command shows `done` or
+`failed` with an error code (the website panel can show it too once it is switched on). These curl lines were NOT run against the live API.
 
 ### C. One test per command kind (all low risk, no approval step)
 
@@ -112,7 +115,7 @@ panel (Refresh) as `done` or `failed` with an error code. These curl lines were 
 | C6 | `device.open_url` | `send '{"kind":"device.open_url","payload":{"url":"https://example.com/"}}'` | The browser opens example.com, or a tap-to-open notification appears | `done` |
 | C7 | `device.open_app` | `send '{"kind":"device.open_app","payload":{"package":"com.android.settings"}}'` | Settings opens, or a tap-to-open notification appears | `done` |
 | C8 | `device.ring` | Put the phone on silent, then `send '{"kind":"device.ring","payload":{"seconds":8}}'` | The alarm sound plays loudly for about 8 s even on silent, then stops, and the **alarm** volume is back where it was (check Settings, Sounds, Volume) | `done` |
-| C9 | `device.ring` from the website | In the website command panel pick `device.ring` and press Queue | Rings for up to 20 s (the default), then stops and the volume is restored | `done` |
+| C9 | `device.ring` from the website panel | Only after the panel is switched on (see part B): pick `device.ring`, leave seconds empty, press the queue button | Rings for up to 20 s (the default), then stops and the volume is restored | `done` |
 
 ### D. Things that must be refused or rejected
 
@@ -122,11 +125,11 @@ panel (Refresh) as `done` or `failed` with an error code. These curl lines were 
 | D2 | `send '{"kind":"device.open_url","payload":{"url":"javascript:alert(1)"}}'` | Same: 422 |
 | D3 | `send '{"kind":"device.vibrate","payload":{"ms":5000}}'` | 422 (the maximum is 2000) |
 | D4 | `send '{"kind":"device.ring","payload":{"seconds":60}}'` | 422 (the maximum is 20) |
-| D5 | `send '{"kind":"calls.place","payload":{"number":"+10000000000"}}'` | The status is `pending_approval`. The phone does nothing. In the website panel press **Reject**. Do not approve it: even an approved call or message is refused by the app |
+| D5 | `send '{"kind":"calls.place","payload":{"number":"+10000000000"}}'` | The status is `pending_approval`. The phone does nothing. Reject it: `curl -s -X POST "$API/device-commands/COMMAND_ID/decision" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"decision":"rejected","reason":"test"}'` (COMMAND_ID is the `id` in the send reply). Do not approve it: even an approved call or message is refused by the app |
 | D6 | `send '{"kind":"messages.send","payload":{"to":"x","body":"x"}}'` | Same as D5: `pending_approval`, then reject it |
 | D7 | `send '{"kind":"device.ping","payload":{}}'` | Queued, but the phone answers `failed` with `refused:not_supported_on_device`. Nothing happens on the phone. (`device.sync`, `device.locate` and `notifications.read` behave the same way) |
 | D8 | In the app press **Stop**, then send `device.vibrate` | Nothing buzzes, the command stays `queued` until it expires (default 120 s), then shows `expired` |
-| D9 | In the website revoke the device | The app's next poll gets a 401, clears its token and stops. The foreground notification goes away |
+| D9 | Revoke the device (website Devices section, or `curl -s -X POST "$API/devices/$DEVICE_ID/revoke" -H "Authorization: Bearer $TOKEN"`) | The app's next poll gets a 401, clears its token and stops. The foreground notification goes away |
 
 ### Seventeen kinds, where each one is covered
 
