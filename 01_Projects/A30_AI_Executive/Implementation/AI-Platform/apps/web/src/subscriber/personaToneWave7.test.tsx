@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/I18nContext";
 import { TRANSLATIONS } from "../i18n/translations";
-import { PersonaToneSlider } from "./PersonaToneSlider";
+import { PersonaToneSlider, shouldSaveTone } from "./PersonaToneSlider";
 import i18nContextSource from "../i18n/I18nContext.tsx?raw";
 
 describe("PersonaToneSlider (P14)", () => {
@@ -37,5 +37,24 @@ describe("I18nContext server sync (W29)", () => {
     expect(src).toContain('pushServerPref("pref_lang", next)');
     expect(src).toContain('pushServerPref("pref_theme", next)');
     expect(src).toContain('method: "PUT"');
+  });
+});
+
+describe("PersonaToneSlider save feedback (P14)", () => {
+  it("shows the two ends of the scale", () => {
+    const html = renderToStaticMarkup(<I18nProvider><PersonaToneSlider /></I18nProvider>);
+    expect(html).toContain(TRANSLATIONS.ar.personaToneFormal);
+    expect(html).toContain(TRANSLATIONS.ar.personaToneLevantine);
+  });
+  it("skips a save when nothing changed since the last successful one", () => {
+    expect(shouldSaveTone(null, 50)).toBe(true);
+    expect(shouldSaveTone(50, 50)).toBe(false);
+    expect(shouldSaveTone(50, 51)).toBe(true);
+  });
+  it("saved and failed messages exist in ar and en", () => {
+    for (const k of ["personaToneSaved", "personaToneSaveFailed", "personaToneFormal", "personaToneLevantine"] as const) {
+      expect(TRANSLATIONS.ar[k]).toBeTruthy();
+      expect(TRANSLATIONS.en[k]).toBeTruthy();
+    }
   });
 });

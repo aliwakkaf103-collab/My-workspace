@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -9,6 +9,11 @@ type ServerPrefs = { pref_lang: string | null; pref_theme: string | null; person
  * (0-100). It only tunes how replies sound; the Levantine/MSA persona copy
  * itself is untouched.
  */
+/** Skip the request when the value did not change since the last successful save (blur after pointer-up). */
+export function shouldSaveTone(last: number | null, value: number): boolean {
+  return last !== value;
+}
+
 export function PersonaToneSlider() {
   const { t } = useI18n();
   const [tone, setTone] = useState<number>(50);
@@ -19,7 +24,7 @@ export function PersonaToneSlider() {
     apiFetch<ServerPrefs>("/users/me/preferences")
       .then((prefs) => {
         if (cancelled) return;
-        if (typeof prefs.persona_tone === "number") setTone(prefs.persona_tone);
+        if (typeof prefs.persona_tone === "number") { setTone(prefs.persona_tone); lastSaved.current = prefs.persona_tone; }
         setLoaded(true);
       })
       .catch(() => setLoaded(true));
@@ -28,8 +33,16 @@ export function PersonaToneSlider() {
     };
   }, []);
 
+  const lastSaved = useRef<number | null>(null);
+  const [status, setStatus] = useState<"saved" | "failed" | null>(null);
+
   function save(value: number) {
-    void apiFetch("/users/me/preferences", { method: "PUT", body: JSON.stringify({ key: "persona_tone", value: String(value) }) }).catch(() => undefined);
+    if (!shouldSaveTone(lastSaved.current, value)) return;
+    setStatus(null);
+    apiFetch("/users/me/preferences", { method: "PUT", body: JSON.stringify({ key: "persona_tone", value: String(value) }) }).then(
+      () => { lastSaved.current = value; setStatus("saved"); },
+      () => setStatus("failed"),
+    );
   }
 
   return (
@@ -48,7 +61,9 @@ export function PersonaToneSlider() {
         onBlur={() => save(tone)}
         style={{ width: "100%" }}
       />
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }} className="muted"><span>{t("personaToneFormal")}</span><span>{t("personaToneLevantine")}</span></div>
       <div className="muted" style={{ fontSize: 12 }}>{t("personaToneHint")}</div>
+      {status && <div role="status" className="muted" style={{ fontSize: 12, ...(status === "failed" ? { color: "var(--danger)" } : {}) }}>{status === "saved" ? t("personaToneSaved") : t("personaToneSaveFailed")}</div>}
     </div>
   );
 }
