@@ -49,8 +49,12 @@ class ApiCase(unittest.TestCase):
         api_rate_limiter.reset()
         init_db(_DB_URL)
         cls.client = TestClient(app, raise_server_exceptions=False)
-        cls.a = _register(cls.client, "polalpha")
-        cls.b = _register(cls.client, "polbeta")
+        # SQLite init_db rebuilds a clean DB per class; PG migrations do not,
+        # so slugs must be unique per class to survive a shared PG database.
+        tag = cls.__name__.replace("Test", "").lower()
+        cls.slug_a = f"polalpha-{tag}"
+        cls.a = _register(cls.client, cls.slug_a)
+        cls.b = _register(cls.client, f"polbeta-{tag}")
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -79,7 +83,7 @@ class ApiCase(unittest.TestCase):
 
     def _pair(self, device_id: str) -> str:
         code = self.req("POST", f"/api/v1/devices/{device_id}/pairing-code").json()["data"]["code"]
-        r = self.req("POST", "/api/v1/devices/pair", hdrs={}, json={"tenant_slug": "polalpha-ws", "code": code})
+        r = self.req("POST", "/api/v1/devices/pair", hdrs={}, json={"tenant_slug": f"{self.slug_a}-ws", "code": code})
         self.assertEqual(r.status_code, 200, r.text)
         return r.json()["data"]["device_token"]
 
@@ -121,7 +125,7 @@ class ApiCase(unittest.TestCase):
     def _set_role(self, role: str) -> None:
         me = self.req("GET", "/api/v1/me").json()["data"]
         uid, tid = me["user"]["id"], me["active_tenant_id"]
-        with db_session() as conn:
+        with db_session(tenant_id=tid) as conn:  # RLS on PG filters the UPDATE without tenant context
             conn.set_user_context(uid)
             conn.execute("UPDATE tenant_memberships SET role = ? WHERE user_id = ? AND tenant_id = ?", (role, uid, tid))
 

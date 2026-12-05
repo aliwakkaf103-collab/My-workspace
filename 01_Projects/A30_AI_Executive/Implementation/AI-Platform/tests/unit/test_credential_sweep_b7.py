@@ -48,7 +48,7 @@ class TestCredentialSweep(unittest.TestCase):
         with db_session() as conn:
             conn.set_user_context(cls.uid)
             conn.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = ?", (cls.uid,))
-        with db_session() as conn:
+        with db_session(tenant_id=cls.tid) as conn:  # RLS on PG hides projects without tenant context
             conn.set_user_context(cls.uid)
             cls.pid = conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (cls.tid,)).fetchone()["id"]
 
