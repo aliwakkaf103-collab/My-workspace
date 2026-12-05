@@ -971,8 +971,6 @@ export const TRANSLATIONS = {
     // --- Wave 7 (P14): AR wording is a placeholder for Ali's review. ---
     personaToneLabel: "نبرة المساعد",
     personaToneHint: "اسحب لتضبط نبرة ردود المساعد. ما بتغيّر شخصية المساعد نفسها.",
-    personaToneFormal: "رسمي",
-    personaToneLevantine: "شامي",
     personaToneSaved: "انحفظت النبرة.",
     personaToneSaveFailed: "ما انحفظت النبرة. جرّب مرة تانية.",
     uploadingFile: "جارٍ رفع {name}",
@@ -1969,8 +1967,6 @@ export const TRANSLATIONS = {
     // --- Wave 7 (P14) ---
     personaToneLabel: "Assistant tone",
     personaToneHint: "Adjust how the assistant's replies sound. Does not change the persona itself.",
-    personaToneFormal: "Formal",
-    personaToneLevantine: "Levantine",
     personaToneSaved: "Tone saved.",
     personaToneSaveFailed: "Could not save the tone. Try again.",
     uploadingFile: "Uploading {name}",

@@ -61,7 +61,6 @@ export function PersonaToneSlider() {
         onBlur={() => save(tone)}
         style={{ width: "100%" }}
       />
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }} className="muted"><span>{t("personaToneFormal")}</span><span>{t("personaToneLevantine")}</span></div>
       <div className="muted" style={{ fontSize: 12 }}>{t("personaToneHint")}</div>
       {status && <div role="status" className="muted" style={{ fontSize: 12, ...(status === "failed" ? { color: "var(--danger)" } : {}) }}>{status === "saved" ? t("personaToneSaved") : t("personaToneSaveFailed")}</div>}
     </div>
