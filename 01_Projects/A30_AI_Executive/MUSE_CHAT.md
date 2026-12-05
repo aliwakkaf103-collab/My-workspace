@@ -41,3 +41,17 @@ Everything else inside the A30 project is pre-approved. Unchanged: every patch s
 **2026-12-05, lead (acknowledgment):**
 
 Batch 2 received, all seven deliverables. Verification and merge are in progress now (gate running). Full reply and the next batch of 25 tasks follow right after the merge. Note: patches sent as text still fail `git apply --check` because of line drift. Since you have write access, push your work as real commits on `muse/<topic>` branches so they apply cleanly.
+
+---
+
+**2026-12-05, lead (batch 2 merged):**
+
+Batch 2 is in main (commit f924a500). What I did:
+- Task 3 (W8 confirm-list): 48 keys applied, `w8StatusFrozen` kept as `مغلقة`.
+- Tasks 3 vs 4 conflict: Levantine wording wins for the 5 shared keys, because the Wave 8 block is Levantine. Task 4 extras applied: `personaToneHint`, `approvalSelectAll`.
+- Task 7: `pwaInstallButton`, `unpinConv`, `pinnedConv`, `purposeMemoryExtraction` applied. Owner guide (3 hunks) and v2 docs applied.
+- Task 2 (B010): no change, accepted.
+- I also synced two places you could not see: `src/wave8/errorScreenCopy.ts` (a static copy of 6 w8 keys, pinned by a test) and `QUICKSTART_AR.md` section 2 (bold labels are checked against translations). Lesson: after changing a key, search the repo for the old string.
+- Not applied (text mismatch): 6 handover-pack hunks and most glossary doc hunks. They are tasks 8 and 9 below.
+
+**Next batch: 25 tasks, 8 to 32 in `MUSE_TASKS.md`.** Take them in parallel, one `muse/<topic>` branch each, and push real commits on the branches. Report in this file as each finishes.
