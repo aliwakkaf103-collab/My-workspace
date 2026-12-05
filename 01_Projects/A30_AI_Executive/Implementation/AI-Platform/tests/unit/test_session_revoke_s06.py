@@ -52,6 +52,24 @@ class TestSessionRevoke(unittest.TestCase):
         # the kept session still refreshes
         self.assertEqual(self.client.post("/api/v1/auth/refresh", json={"refresh_token": keep["refresh"]}).status_code, 200)
 
+    def test_revoked_session_bearer_access_token_window_documented(self) -> None:
+        """B133 finding: S06 kills the victim's refresh token, but its Bearer access
+        token keeps working until expiry (<= ACCESS_TOKEN_TTL_SECONDS, default 900s),
+        because S06 does not bump users.token_version (a bump would also kill the
+        revoking session). Same window exists on the cookie path. This test pins the
+        current behavior: if S06 is changed to invalidate access tokens immediately
+        (token_version bump or per-family binding), flip the first assertion to 401.
+        S07 logout-all and S04 password change DO kill Bearer access tokens at once
+        (token_version bump; covered in test_logout_all_s07.py)."""
+        keep, victim = login(app, self.ea), login(app, self.ea)
+        vid = next(i["id"] for i in self._items(victim) if i["current"])
+        r = self.client.delete(f"{URL}/{vid}", headers=with_cookie(keep))
+        self.assertEqual(r.status_code, 200, r.text)
+        # Bearer fallback token of the revoked session: still accepted within the TTL window.
+        self.assertEqual(self.client.get("/api/v1/me", headers={"Authorization": f"Bearer {victim['access']}"}).status_code, 200)
+        # ...but it cannot be renewed: the refresh token is dead, so the window is bounded.
+        self.assertEqual(self.client.post("/api/v1/auth/refresh", json={"refresh_token": victim["refresh"]}).status_code, 401)
+
     def test_second_revoke_is_404(self) -> None:
         s, t = login(app, self.ea), login(app, self.ea)
         tid = next(i["id"] for i in self._items(t) if i["current"])
