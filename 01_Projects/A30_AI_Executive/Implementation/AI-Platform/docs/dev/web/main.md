@@ -19,4 +19,4 @@ Browser entry point. It exports nothing and nothing imports it; the Vite `index.
 
 ## Tests
 
-None import `main.tsx`. Text-reading tests that mention it: `components/SkipLink.test.tsx`, `styles/rememberFabClearance.test.ts`, `subscriber/notificationPrefs.test.tsx`, `screens/convTitleTruncateB006.test.ts` (found by text search; what each asserts was not read).
+None import `main.tsx`. Files that mention it by text search (not read in detail): `i18n/dictPreload.test.ts`, `i18n/I18nContext.tsx`, `styles/wave-ar-mobile.css`.
