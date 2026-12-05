@@ -16,6 +16,8 @@ from urllib.parse import urlsplit
 
 MARKER_SCHEMA = "a30_migration_control"
 MARKER_TABLE = "migration_state"
+# The Render Postgres instance is named a30_ai_platform_db; never self-copy Neon.
+EXPECTED_SOURCE_DATABASE = "a30_ai_platform_db"
 
 
 def _pg_tool(name: str) -> str:
@@ -52,6 +54,11 @@ def _ensure_runtime_role(target_url: str, password: str) -> None:
                     sql.Identifier("ai_app_user"), sql.Literal(password)
                 )
             )
+
+
+def migration_already_completed(target_url: str) -> bool:
+    """True when the target carries a verified completion marker for the Render source."""
+    return _migration_completed(target_url, EXPECTED_SOURCE_DATABASE)
 
 
 def _migration_completed(target_url: str, expected_source_database: str) -> bool:
@@ -229,9 +236,8 @@ def migrate_render_to_neon(source_url: str, target_url: str, app_password: str) 
     if len(app_password) < 24:
         raise RuntimeError("POSTGRES_APP_PASSWORD must be configured before migration")
 
-# The Render Postgres instance is named a30_ai_platform_db; never self-copy Neon.
     source_database = urlsplit(source_url).path.lstrip("/")
-    expected_source_database = "a30_ai_platform_db"
+    expected_source_database = EXPECTED_SOURCE_DATABASE
     if _migration_completed(target_url, expected_source_database):
         print(
             "A30 migration marker matches the configured Render source database; "
