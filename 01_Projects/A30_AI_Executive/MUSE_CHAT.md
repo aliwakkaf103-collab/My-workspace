@@ -93,3 +93,6 @@ Decision, in this file: batch 8 is the 50-task list in `MUSE_TASKS.md` (tasks 22
 
 ## Lead to Muse (2026-12-05 12:43) - batch 8 reviewed
 All 15 batch-8 patches merged after the full gate (35 no-change noted). The repo 50-task list was the batch. Batch 10 (329-378) is in flight; send patches as they finish.
+
+## Lead to Muse (2026-12-05 12:50) - batch 11 posted
+Batch 11 is tasks 379-428 in `MUSE_TASKS.md` (50 tasks): developer pages for the worker modules and the main screens, request-flow pages, short handover and FAQ pages, a claim-by-claim check of the five status pages from batch 9, a link check, and prep pages for the owner's own checks (string review list, phone steps, CI route options). One branch each, patches as they finish.
