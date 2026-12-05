@@ -1,6 +1,6 @@
 # A30 decision log — decision, why, what was rejected, dated
 
-Running log. Newest at the bottom. One entry per decision: what, why, what was rejected and why. Never edit history; reverse a decision by adding a new entry. The 27 user-confirmed product decisions (U-001..U-027) and the delegated ADRs are in the reference register below (merged from the former `DECISIONS.md`) — caution: those were recovered from a ChatGPT export and several were ChatGPT proposals Ali answered "yes" to; his chat messages remain the final authority where they differ.
+Running log. Newest at the bottom. One entry per decision: what, why, what was rejected and why. Never edit history; reverse a decision by adding a new entry. The 27 user-confirmed product decisions (U-001..U-027) and the delegated ADRs are in the reference register below (merged from the former `DECISIONS.md`) — caution: those were recovered from a ChatGPT export and several were ChatGPT proposals the owner answered "yes" to; his chat messages remain the final authority where they differ.
 
 ## Reference register: user-confirmed decisions and ADRs (merged from DECISIONS.md on 2026-12-02)
 
@@ -170,28 +170,28 @@ A future change must record the decision ID, prior state, new state, rationale, 
 ## 2026-12-02 — Gemini model catalog: 3.5-flash-lite + flash-lite-latest (PR #50, merged)
 - **What:** Replaced `gemini-2.5-flash` (tier 2) and `gemini-2.5-pro` (tier 3) with `gemini-3.5-flash-lite` (tier 2) and `gemini-flash-lite-latest` (tier 1). OpenAI entries unchanged.
 - **Why:** Google returns 404 for gemini-2.5-* on new API keys (verified live). Only lite models have free quota.
-- **Rejected:** `gemini-pro-latest` (429, no free quota); `gemini-flash-latest` (429 after quota exhaustion); paid OpenAI (Ali cannot pay).
-- **Open consequence:** no high-quality model tier on the free plan. Ali to decide if/when that matters.
+- **Rejected:** `gemini-pro-latest` (429, no free quota); `gemini-flash-latest` (429 after quota exhaustion); paid OpenAI (the owner cannot pay).
+- **Open consequence:** no high-quality model tier on the free plan. The owner to decide if/when that matters.
 
 ## 2026-12-02 — Merge and change policy (standing)
-- **What:** Every merge to `main` needs Ali's explicit OK. His existing material (env vars, old files, PR #8) is never modified or deleted. New work goes on branches.
+- **What:** Every merge to `main` needs the owner's explicit OK. His existing material (env vars, old files, PR #8) is never modified or deleted. New work goes on branches.
 - **Why:** His standing instruction, 2026-12-02 ~02:12.
 - **Rejected:** Autonomous merges (his trust model: important things need his approval).
 
 ## 2026-12-02 — Three-file AI-first foundation (this file set)
 - **What:** `AI_READ_FIRST.md` + `AI_STATE.md` + `AI_DECISIONS.md` + `AI_PERSONA.md` at the project root, written for AI before humans.
-- **Why:** Ali's framing (2026-12-02): the brain needs a current-state file, a decisions log, and a persona file that any AI reads first. The existing doc set is human-oriented and partly describes aspiration as fact.
+- **Why:** The owner's framing (2026-12-02): the brain needs a current-state file, a decisions log, and a persona file that any AI reads first. The existing doc set is human-oriented and partly describes aspiration as fact.
 - **Rejected:** Rewriting the existing docs in place (violates "don't touch his existing things"); a single combined file (harder to keep current; state ages faster than persona).
 
 ## 2026-12-02 — BACKLOG: own WhatsApp number for the AI copy
-- **What:** Ali wants the AI copy to have its own phone number to activate WhatsApp (fits the "own social accounts" north star).
+- **What:** The owner wants the AI copy to have its own phone number to activate WhatsApp (fits the "own social accounts" north star).
 - **Why:** His voice message 46932178, 2026-12-02.
 - **Rejected for now:** free/virtual numbers (WhatsApp blocks them).
 - **Open:** paid number (~few $/month, conflicts with cannot-pay) vs cheap Syrian SIM. Present options and costs at the social-accounts phase.
 
 
 ## 2026-12-03
-- **Waves 5 to 8 reinstated.** Decision: continue the 100-op hardening plan in waves; each wave is merged by the lead one at a time with the local gate (`scripts/pre_push_gate.sh`), deployed, then live-probed. **Why:** Ali's chat instructions relayed 2026-12-03 evening (his rule: only live testing counts; not live-tested is reported as "NOT tested"). **Rejected:** counting unit-only or staging-run results as done.
+- **Waves 5 to 8 reinstated.** Decision: continue the 100-op hardening plan in waves; each wave is merged by the lead one at a time with the local gate (`scripts/pre_push_gate.sh`), deployed, then live-probed. **Why:** The owner's chat instructions relayed 2026-12-03 evening (his rule: only live testing counts; not live-tested is reported as "NOT tested"). **Rejected:** counting unit-only or staging-run results as done.
 - **Backup and restore done.** ADR-037 had deferred off-site backup; encrypted dumps of the Render and Neon databases are on the owner's cloud drive and a restore was proven 2026-12-03. Weekly automation is still open.
 - **Merge policy.** The lead merges autonomously after the local gate and pushes main directly (no PR), free tier only, no model calls or TTS bursts in prod, lockdown stays off, no tier changes on real accounts.
 - **Android fix.** The WebView hang was a build-target problem (bundle used Chrome 85+ syntax). Decision: pin Vite `build.target` to chrome80/safari13.
