@@ -190,3 +190,6 @@ Typo pass only (task 92, branch `muse/project-history-review`); history stays as
   - Section 5, "Group 2: device-independent devices and execution" — redundant phrasing; the original traceability-matrix wording is not in any live source fetched for this task, so it is left as written.
   - Section 3, "A30 may create and manage digital presence and accounts" — missing article before "digital presence"; grammar, not a typo, and the historical decision text is left as written.
 - Base: main @ 68c3855 (2026-12-05 10:30 +03). No build/test run; no merge.
+
+## Addendum (2026-12-05): the full export
+A later read covers all 75 conversations (2026-07-07 to 2026-11-29), not the first 32. Roughly: university study; the A30 design talk; a build and deploy phase (AI-Platform on GitHub, a cloud dev box, Actions, Render, and prompts relayed between ChatGPT and another AI developer, with the builder rule in `AI_DECISIONS.md`); a laptop topic; and a last phase that created this workspace. Money blocked paid hosting, which led to the free-tier rule. The A30 requirements in this addendum's scope are mapped in `REQUIREMENTS_COVERAGE.md`. Four conversations were unreadable (provider filter) and are not covered. No quotes, personal or third-party content is kept here.

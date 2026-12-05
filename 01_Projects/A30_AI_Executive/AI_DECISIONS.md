@@ -197,3 +197,11 @@ A future change must record the decision ID, prior state, new state, rationale, 
 - **Android fix.** The WebView hang was a build-target problem (bundle used Chrome 85+ syntax). Decision: pin Vite `build.target` to chrome80/safari13.
 
 _Last verified: 2026-12-03_
+
+
+## 2026-12-05 (from the full export read)
+- **Builder rule (OR-23).** The owner's standing instruction to any build AI: fix, test, and do not come back to him until all tests pass, even if it takes hours. Practice today: the local gate before every push. **Why:** his repeated chat instructions in the build phase.
+- **No self-creating agents in the workspace (OR-42).** The owner said no when asked about agents that create themselves, in the workspace project. A30's Skill Foundry stays post-v1 and approve-first. **Why:** his chat answer.
+- **Coverage table.** `REQUIREMENTS_COVERAGE.md` maps his stated requirements to the repo. Personal and third-party items stay out of the repo.
+
+_Last verified: 2026-12-05_

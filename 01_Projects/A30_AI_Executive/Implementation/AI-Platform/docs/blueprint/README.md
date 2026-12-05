@@ -25,7 +25,7 @@ The blueprint exists so several builders can work on separate milestones at once
 
 ## Status of the sections at the time of writing
 
-`04-sections/` holds HANDOFFs for M01 to M09, M11 and M12. There is no `M10` directory on this base. M10 (security team roles) is therefore not covered by this blueprint yet; treat any statement about M10 below as unverified.
+`04-sections/` holds HANDOFFs for M01 to M12, including `M10-security-team`. M10 is a proposal on role design (`soc:audit` vs `soc:respond`) and says so in its own HANDOFF. `07-acceptance-tests/`, `08-stubs/` and `09-ownership` (with `09-ownership-m07-m12.md`) are also on main. Open: five ownership overlaps and the M05 to M09 migration numbers, which the lead assigns.
 
 ## Not verified
 
