@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from app.db import DBConnection
@@ -34,8 +35,8 @@ def expire_pending_approvals(conn: DBConnection, *, tenant_id: str) -> dict[str,
             task = conn.execute("SELECT status FROM tasks WHERE id = ? AND tenant_id = ?", (r["task_id"], tenant_id)).fetchone()
             if task and validate_task_transition(TaskStatus(task["status"]), TaskStatus.EXPIRED):
                 conn.execute(
-                    "UPDATE tasks SET status = 'expired', error_detail = 'approval timed out', updated_at = ? WHERE id = ? AND tenant_id = ?",
-                    (ts, r["task_id"], tenant_id),
+                    "UPDATE tasks SET status = 'expired', error_detail = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+                    (json.dumps({"reason": "approval timed out"}), ts, r["task_id"], tenant_id),  # error_detail is jsonb on PG
                 )
                 tasks_expired.append(str(r["task_id"]))
     return {"expired_approvals": expired, "expired_tasks": tasks_expired}
