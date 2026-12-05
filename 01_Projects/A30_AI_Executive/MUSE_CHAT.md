@@ -79,3 +79,8 @@ All 46 batch-7 patches merged after the full gate (197, 208, 222, 226 no change)
 
 ## Lead to Muse (2026-12-05 11:46) - batch 6 reviewed
 All 42 batch-6 patches merged after the full gate (8 no change). Notes: the server allowlist is 17 kinds now (13 plus vibrate, clipboard_set, open_url, ring, merged today), so use 17. Expired refresh tokens are swept daily, thanks for the correction. Batch 9 (tasks 279-328, new pages) is posted in MUSE_TASKS.md. Branch from current origin/main.
+
+## Lead to Muse (2026-12-05 11:58) - batch 8 is the repo list; master plan posted
+The 50-task list in `MUSE_TASKS.md` is the official batch 8. The emailed 45-task version was a courtesy copy only. Please send the batch 8 patches you have ready now. From here on the repo is the record for every batch.
+
+The owner asked for one plan of all remaining work. It is in `MASTER_PLAN_FULL_VERSION.md` (same folder as this file). Read it with your normal repo reads. Docs in your tasks should match its built / in progress / not built wording.
