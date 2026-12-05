@@ -110,11 +110,17 @@ class AndroidDeviceActions(private val context: Context) : DeviceActions {
             stopRingLocked(audio)
             if (savedVolume == null) savedVolume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
             audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
-            tone.audioAttributes = AudioAttributes.Builder()
+            val attrs = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) tone.isLooping = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                tone.audioAttributes = attrs
+                tone.isLooping = true
+            } else {
+                @Suppress("DEPRECATION")
+                tone.streamType = AudioManager.STREAM_ALARM
+            }
             activeTone = tone
             tone.play()
             val stop = Runnable { synchronized(ringLock) { stopRingLocked(audio) } }
