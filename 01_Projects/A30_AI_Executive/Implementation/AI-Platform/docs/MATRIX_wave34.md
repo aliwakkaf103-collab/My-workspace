@@ -230,7 +230,7 @@ quoted rule in the task 69 / task 196 notes above).
   the glossary has no Dollar entry, so it is not a deviation. Left as
   written.
 - Observation, not this file's fix: glossary "Budget = ميزانية" vs live AR
-  `navBudgets: "الميزانيات والتكلفة"`
+  `navBudgets: "الميزانيات والاستخدام"`
   (`apps/web/src/i18n/translations.ts:402`) — plural, plus cost. If the
   glossary is meant to track live labels it needs its own update; out of
   scope here (this task touches only MATRIX_wave34.md).

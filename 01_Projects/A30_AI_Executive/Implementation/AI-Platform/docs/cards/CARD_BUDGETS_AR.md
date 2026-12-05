@@ -2,7 +2,7 @@
 
 ## وين
 
-- شاشة "الميزانيات والتكلفة" من القائمة الجانبية (المصدر: `apps/web/src/i18n/translations.ts` — `navBudgets`؛ `apps/web/src/App.tsx` — `BudgetsUsageScreen`).
+- شاشة "الميزانيات والاستخدام" من القائمة الجانبية (المصدر: `apps/web/src/i18n/translations.ts` — `navBudgets`؛ `apps/web/src/App.tsx` — `BudgetsUsageScreen`).
 
 ## الحدود الافتراضية (من الكود)
 

@@ -199,7 +199,7 @@ if (!haveCreds) {
   });
   if (loggedIn) {
     await step("5 open the 5 main screens", async () => {
-      const screens = [["dashboard", /^(dashboard|لوحة المعلومات)$/i], ["conversations", /^(conversations|المحادثات)$/i], ["tasks", /^(tasks & planner|tasks|المهام والتخطيط)$/i], ["memory", /^(long-term memory|الذاكرة طويلة الأمد)$/i], ["documents", /^(documents & search|المستندات والمعرفة)$/i]];
+      const screens = [["dashboard", /^(dashboard|لوحة المعلومات)$/i], ["conversations", /^(conversations|المحادثات)$/i], ["tasks", /^(tasks & planner|tasks|المهام والتخطيط)$/i], ["memory", /^(long-term memory|الذاكرة طويلة الأمد)$/i], ["documents", /^(documents & search|المستندات والبحث|المستندات والمعرفة)$/i]];
       const missing = [];
       for (const [n, re] of screens) {
         await openDrawer();
@@ -446,7 +446,7 @@ if (!haveCreds) {
       await waitFor(() => !!document.querySelector("[data-testid=user-menu]"), null, 90000);
       const d = await ev(() => document.documentElement.dir);
       if (d !== "rtl") throw new Error("dir=" + d + " after switching to Arabic");
-      const screens = [["dashboard", /^(dashboard|لوحة المعلومات)$/i], ["conversations", /^(conversations|المحادثات)$/i], ["tasks", /^(tasks & planner|tasks|المهام والتخطيط)$/i], ["memory", /^(long-term memory|الذاكرة طويلة الأمد)$/i], ["documents", /^(documents & search|المستندات والمعرفة)$/i]];
+      const screens = [["dashboard", /^(dashboard|لوحة المعلومات)$/i], ["conversations", /^(conversations|المحادثات)$/i], ["tasks", /^(tasks & planner|tasks|المهام والتخطيط)$/i], ["memory", /^(long-term memory|الذاكرة طويلة الأمد)$/i], ["documents", /^(documents & search|المستندات والبحث|المستندات والمعرفة)$/i]];
       const missing = [];
       for (const [n, re] of screens) {
         await openDrawer();
