@@ -11,7 +11,7 @@ import { OfflineQueue } from "../components/OfflineQueue";
 import { useOnline } from "../pwa/useOnline";
 import { scrollTopAfterPrepend, scrolledUpMoreThanScreen, type ScrollSnapshot } from "./chatScroll";
 import { Badge, Button, ConfirmDialog, EmptyState, SkeletonList, StateBanner } from "../components/ui";
-import { IconCaret, IconChat, IconClose } from "../components/icons";
+import { IconCaret, IconChat, IconClose, IconPin } from "../components/icons";
 import { useI18n } from "../i18n/I18nContext";
 import { VoiceRecorderButton } from "../voice/VoiceRecorderButton";
 import { TtsPlayButton } from "../voice/TtsPlayButton";
@@ -1669,7 +1669,7 @@ export function ConversationsScreen({
                       <button type="button" className="conv-row-btn" aria-current={selectedId === id ? "true" : undefined} onClick={() => openConversation(id)}>
                         <span className="conv-avatar" aria-hidden="true">{(String(c.title || "?").trim()[0] || "?").toUpperCase()}</span>
                         <span className="conv-main">
-                          <span className="conv-title-line" dir="auto">{isPinned(c) && <span className="conv-pin" role="img" aria-label={t("pinnedConv")} title={t("pinnedConv")}>📌</span>}{String(c.title)}</span>
+                          <span className="conv-title-line" dir="auto">{isPinned(c) && <span className="conv-pin" role="img" aria-label={t("pinnedConv")} title={t("pinnedConv")}><IconPin width={13} height={13} /></span>}{String(c.title)}</span>
                           <span className="conv-preview" dir="auto">
                             {(() => {
                               void draftsVersion; // re-read storage after every draft change

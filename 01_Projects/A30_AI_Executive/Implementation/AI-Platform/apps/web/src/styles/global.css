@@ -2814,6 +2814,14 @@ body.auth-screen .pwa-install-banner {
   }
 }
 
+/* Pinned-conversation marker is an SVG (no emoji font needed) (additive; W09 below stays last). */
+.conv-pin {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-inline-end: 4px;
+  color: var(--accent);
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
