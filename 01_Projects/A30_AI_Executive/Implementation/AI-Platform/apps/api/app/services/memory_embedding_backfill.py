@@ -19,11 +19,16 @@ def backfill_embeddings(
     batch_limit: int = 50,
 ) -> dict[str, Any]:
     provider = provider or get_embedding_provider()
+    if conn.dialect == "postgresql":
+        # vector columns cannot be compared to '' / '[]' text on PG.
+        missing = "embedding IS NULL"
+    else:
+        missing = "(embedding IS NULL OR embedding = '' OR embedding = '[]')"
     rows = conn.execute(
-        """
+        f"""
         SELECT id, content, embedding, embedding_model FROM memory_items
         WHERE tenant_id = ? AND status IN ('active', 'candidate')
-          AND (embedding IS NULL OR embedding = '' OR embedding = '[]'
+          AND ({missing}
                OR (? != '' AND embedding_model != ?))
         ORDER BY created_at LIMIT ?
         """,
