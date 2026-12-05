@@ -52,7 +52,7 @@ from app.helpers import (
     enqueue_outbox_event,
     get_idempotency_record,
     hash_payload,
-    cursor_ts,
+    iso_utc,
     iso_ts,
     parse_json_field,
     record_audit_event,
@@ -2698,7 +2698,7 @@ def get_task(request: Request, task_id: str, ctx: TenantContext = Depends(requir
     data = dict(row)
     for key, value in data.items():
         if isinstance(value, datetime):
-            data[key] = cursor_ts(value)
+            data[key] = iso_utc(value)
         elif isinstance(value, (dict, list)):
             data[key] = json.dumps(value)
     return ok_response(request, data)
@@ -4632,19 +4632,27 @@ def list_notifications(
         if unread_only:
             sql += " AND read_at IS NULL"
         if cursor:
-            sql += " AND created_at < ?"
-            params.append(cursor)
-        sql += " ORDER BY created_at DESC LIMIT ?"
+            # Same composite "<created_at>|<id>" cursor as the other list
+            # endpoints; legacy bare-ts cursors still work.
+            c_ts, _, c_id = _decode_ts_cursor(cursor).partition("|")
+            if c_id:
+                sql += " AND (created_at < ? OR (created_at = ? AND id < ?))"
+                params.extend([c_ts, c_ts, c_id])
+            else:
+                sql += " AND created_at < ?"
+                params.append(c_ts)
+        sql += " ORDER BY created_at DESC, id DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
         annotate_silenced(conn, ctx.tenant_id, ctx.user_id, rows)
+        last = rows[limit - 1] if len(rows) > limit else None
+        next_cursor = _encode_ts_cursor(last["created_at"], last["id"]) if last else None
         for row in rows:
             for key, value in row.items():
                 if isinstance(value, datetime):
-                    row[key] = cursor_ts(value)
+                    row[key] = iso_utc(value)
                 elif isinstance(value, (dict, list)):
                     row[key] = json.dumps(value)
-    next_cursor = cursor_ts(rows[limit - 1]["created_at"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
@@ -4673,7 +4681,7 @@ def mark_notification_read(request: Request, notification_id: str, ctx: TenantCo
             raise ApiError(404, "NOT_FOUND", "Notification not found")
         if row["read_at"]:
             # Already read: keep the original timestamp so repeat calls are idempotent.
-            return ok_response(request, {"id": notification_id, "read_at": cursor_ts(row["read_at"])})
+            return ok_response(request, {"id": notification_id, "read_at": iso_utc(row["read_at"])})
         conn.execute("UPDATE notifications SET read_at = ? WHERE id = ? AND tenant_id = ?", (now, notification_id, ctx.tenant_id))
     return ok_response(request, {"id": notification_id, "read_at": now})
 
