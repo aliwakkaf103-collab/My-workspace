@@ -69,3 +69,13 @@ Last gate on `aab4f7b0`: tsc clean, vitest 571 of 571, pytest all passing (about
 ## Where to read more
 
 `README.md`, `docs/INDEX.md`, `docs/OWNER_GUIDE_AR.md` (owner guide, Arabic), `docs/OPEN_ITEMS.md`, `docs/RUNBOOK_QUICKSTART.md`, `docs/ROLLBACK_REHEARSAL.md`.
+
+## Review notes (2026-12-05)
+
+Currency check against `01_Projects/A30_AI_Executive/AI_STATE.md` (update block 2026-12-05 ~03:30 +03, live at base `68c3855`) and live probes 2026-12-05 ~10:41 +03 (web `https://ai-platform-0f4e.onrender.com` HTTP 200; API `/api/v1/readyz` ready, db ok, no degraded components).
+
+- No stale lines found. Verified current: live build `aab4f7b0` on web and API; rollback point `6100afc2`; smoke run 21 of 21 steps (AI_STATE.md run 47453532787); last gate on `aab4f7b0` (tsc clean, vitest 571 of 571, pytest passing in two halves, web build OK, OpenAPI contract check clean); held items (`DELETE /me`, cold-start boot patch, `wave7` RLS rework); Android changes CI-green with no device run; memory pagination and immutable-cache headers not yet emulator-checked.
+- No typos found. No Arabic wording in this file, so the `arCopy.test.ts` guards (tanwin-then-alef `ًا`, `sfStep2` without "(manifest)") do not apply.
+- Unverified figure, left as written: "about 1,820 tests" for pytest. AI_STATE.md's 2026-12-05 ~03:30 block confirms pytest passes in two halves but gives no count; its 2026-12-04 block counted 791 + 798. Lead to confirm the count at the next gate.
+- Smoke-run build attribution: AI_STATE.md confirms 21 of 21 steps (run 47453532787) but does not name the build; "on build `6100afc2`" is not contradicted, left as written.
+- Watch item: the "live build `aab4f7b0`" line is current at base `68c3855` (commits after `aab4f7b0` up to the base are docs-only per AI_STATE.md), but main has since advanced to `7adcab44` (batch-3 merge). If that merge triggers a redeploy, the live-build line needs re-checking. This file is byte-identical at `68c3855` and at `7adcab44`.

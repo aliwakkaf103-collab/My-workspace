@@ -21,7 +21,7 @@ cycle (pending tasks + outbox + stale heartbeat), SQLite, with T tenants: T=1: 1
 So roughly 5 queries per tenant per cycle plus a few fixed. When idle it sleeps 5 s growing to 60 s.
 Effect: while the Render API is awake, the DB is touched at least every 60 s, so Neon never reaches
 its 5-minute scale-to-zero. Estimate: 0.25 CU x 24 h = 6 CU-h/day, about 180 CU-h/month if always awake,
-against the 100 CU-h free cap. Render Free sleeps after 15 min without traffic, which limits this, but
+against the 100 CU-h free cap (30-day month). Render Free sleeps after 15 min without traffic, which limits this, but
 the daily 05:23 UTC uptime monitor and any traffic wake it. Compute size and real usage were not checked.
 Option (not applied, owner/lead decision): raise WORKER_IDLE_MAX_SECONDS to 300+ so Neon can sleep between
 bursts. Cost: queued tasks may wait up to that long when idle. Check Neon console "Usage" for real CU-hours first.
@@ -64,7 +64,7 @@ Not fixed, needs a design decision:
    embedding <=> q LIMIT n) and score only candidates. Not a small change.
 2. LIKE '%x%' on messages and memory content cannot use a btree. pg_trgm GIN would fix it, but it needs the
    extension (check it is allowed on Neon free before relying on it). Linear cost: about 125 ms per 150k messages.
-3. load_pinned (memory_pins.py) has no LIMIT. It is fast now with the index, but returns all active rows.
+3. load_pinned (memory_pins.py) has no SQL LIMIT: it fetches every active row and filters in Python, but returns at most pin_limit() of them (default 10). It is fast now with the index, but the fetch still reads all active rows.
 4. Tasks list with a rare status can scan far on idx_tasks_tenant_created; fine until tenants have 100k+ tasks.
 
 ## Retrieval memory and time, measured (services/knowledge.py)
@@ -89,3 +89,28 @@ or a vector hit outside the 200 nearest, is no longer scored. HNSW with a tenant
 (post-filtering); the keyword candidates cover part of that gap.
 Storage note (Neon Free, 1 GB): a 1536-d vector is about 6 KB, so 100k chunks is already about 600 MB before the HNSW index
 (150 MB at 61k vectors locally).
+
+## Review notes (2026-12-05)
+
+Task 53 (muse/perf-cost-review): clarity pass and units check (CU-h, seconds, MB) on this file at base 68c3855. No numbers changed except where a checked source is named. No Arabic wording in this file, so the arCopy.test.ts rules (tanwin-then-alef ًا, sfStep2 without "(manifest)") do not apply here; the test file was read first.
+
+Units check — arithmetic verified, all consistent:
+- Worker queries fit 5 per tenant + 13 fixed: T=1: 18, T=20: 113, T=100: 513 (5x13=18, 5x20+13=113, 5x100+13=513).
+- CU: 0.25 CU x 24 h = 6 CU-h/day; x 30 days = 180 CU-h/month, which exceeds the 100 CU-h cap — the concern as stated holds. Body now says "(30-day month)" since the month length was unstated.
+- Vector size: 1536 dims x 4 B = 6,144 B, about 6 KB; 100k chunks is about 600 MB, as stated.
+- RAM per chunk: about 40 KB, matches the measured comment in apps/api/app/services/knowledge.py @68c3855 ("about 40 KB of RAM per 1536-d chunk (measured)"). 10k chunks x 40 KB is about 400 MB against the table's 404 MB peak (48 MB baseline); 50k chunks extrapolates to about 2 GB, as stated.
+- LIKE cost: "about 125 ms per 150k messages" matches the table's 126 ms conversation-search row.
+- Retrieval guardrails match apps/api/app/services/knowledge.py @68c3855: full scan at or below KNOWLEDGE_FULL_SCAN_MAX (default 2000) rows, on SQLite, or when the query vector is not 1536-d; otherwise the 200 nearest vectors (KNOWLEDGE_ANN_CANDIDATES, default 200) plus up to 200 keyword rows ordered newest first; pgvector failure rolls back to a savepoint and falls back to the full scan.
+- Worker idle backoff matches apps/worker/worker/main.py @68c3855: WORKER_IDLE_MIN_SECONDS default 5, WORKER_IDLE_MAX_SECONDS default 60, doubling up to the max.
+- Migration 0038 verified in migrations/versions/0038_drop_duplicate_indexes.py @68c3855: drops exactly idx_messages_tenant_conv_seq and idx_idempotency_tenant_key; downgrade recreates both.
+- Free-tier limits verified against the live vendor docs (checked 2026-12-05): Neon Free is 100 CU-hours per project per month, scale to zero after 5 min, 1 GB storage per project, 5 GB egress, 6-hour restore (neon.com/docs/introduction/plans, neon.com/faqs/free-plan-limits-and-quotas); Render Free is 750 instance hours per month, 512 MB RAM, sleeps after 15 min idle, about 1 min cold start, free Postgres expires 30 days after creation (render.com/docs/free and current Render pricing coverage).
+
+Correction made (checked source named):
+- load_pinned: the old line said it "returns all active rows". apps/api/app/memory_pins.py @68c3855 shows the SQL has no LIMIT and fetches every active row, but the function returns `out[:pin_limit()]` — at most 10 rows by default (MEMORY_PIN_LIMIT, clamped 1-50). The body line now says the fetch reads all active rows while the return is capped at pin_limit() (default 10). The cost concern stands for the fetch, not the return.
+
+Clarity notes (no change made, facts left as written):
+- Time units are spelled inconsistently: "5 s" / "60 s" / "0.47 s" but "5-minute" / "15 min" / "about 1 min" / "6 h". No value is wrong; a future style pass could pick one form.
+- "150 MB at 61k vectors locally" (storage note) does not say explicitly whether 150 MB is the HNSW index size; left as written — no checked source confirms which size it is.
+- "75 ms for 80k chunks" (DB side, retrieval section) has no matching row in the measured tables; left as written — it is a measurement claim, not a unit error, and this check did not re-measure it.
+- The WORKER_IDLE_MAX_SECONDS option says "300+": Neon scale-to-zero is 5 min (300 s), so the value must exceed 300 s for Neon to sleep at all — "300+" is correct as written; 300 flat would not be enough.
+- The "364 MB" dataset size and the EXPLAIN table times were not recomputed; no source available to this check contradicts them, so they stay as written.

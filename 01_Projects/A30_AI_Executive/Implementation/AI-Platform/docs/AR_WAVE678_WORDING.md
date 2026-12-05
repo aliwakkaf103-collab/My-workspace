@@ -92,3 +92,120 @@ uniform per screen.
 - The digest's hardcoded English (D) is the only finding that needs a code
   change, not a wording pass.
 - No product strings were modified by this audit.
+
+## Review notes (2026-12-05)
+
+Status of each candidate above, checked 2026-12-05 against live
+`apps/web/src/i18n/translations.ts` (main tip; verified identical for every
+key below at base commit 68c3855) and, for section D,
+`apps/api/app/digest_api.py`. `arCopy.test.ts` was read first: tanwin is
+tanwin-then-alef (ًا, never اً) and `sfStep2` has no "(manifest)". Statuses:
+applied / partially applied / open. Original findings above are unchanged.
+
+### A. Mixed register inside a single string
+
+1. `healthWorkerAlarm` — **partially applied**. The calque is fixed:
+   "عامل المهام" is now "منفّذ المهام", matching reviewed `healthWorker`
+   ("منفّذ المهام", guarded by `arCopy.test.ts`). Current value:
+   "تنبيه: منفّذ المهام متوقف منذ أكثر من دقيقتين. المهام الجديدة ما رح
+   تشتغل قبل ما يرجع." The register mix remains: the first half is still
+   MSA ("متوقف منذ أكثر من دقيقتين") while the second half is Levantine.
+2. `personaToneHint` — **applied**. Now "اسحب لتضبط نبرة ردود المساعد. ما
+   بتغيّر شخصية المساعد نفسها." (Levantine imperative "لتضبط" replaces
+   the MSA "لضبط").
+3. `uploadingFile` — **applied**. Now "جارٍ رفع {name}" — the full-MSA
+   option from the finding, guarded by `arCopy.test.ts`
+   (`uploadingFile` contains "جارٍ رفع").
+
+### B. MSA placeholder blocks vs the Levantine target
+
+- `w8NotFoundBody` — **applied**. Now "هالعنوان مش موجود. تأكد من الرابط
+  أو ارجع للتطبيق." — the exact Levantine wording suggested.
+- `w8OnbTitle` — **applied**. Now "ابدأ من هون" (Levantine "هون").
+- `w8OnbTask` — **open**. Unchanged: "أنشئ مهمة" (still the MSA
+  imperative).
+- `w8Print` — **applied**. Now "اطبع هالصفحة" — the exact wording
+  suggested.
+- `w8CaptureSaved` — **applied**. Now "انحفظ بالذاكرة." (Levantine).
+- `skillRunsEmpty` — **partially applied**. Grammar fixed: now "لا توجد
+  تشغيلات بعد لهذه المهارة." (feminine agreement, guarded by
+  `arCopy.test.ts`), but the register is still MSA, not the suggested
+  Levantine "ما في تشغيلات لهالمهارة لسا."
+- `approvalBulkApprove` — **open**. Unchanged: "الموافقة على المحدد".
+- `approvalBulkReject` — **open**. Unchanged: "رفض المحدد".
+- `approvalSelectAll` — **partially applied**. Hamza fixed: now "تحديد كل
+  المعلّقة" (was "المعلقة"), but still MSA.
+- `tablePrev` / `tableNext` / `tablePageOf` — **open**. Unchanged:
+  "السابق" / "التالي" / "صفحة {page} من {pages}". (The audit itself
+  notes MSA is acceptable for pagination.)
+
+Note: the audit's "~67 keys" count for the `w8*` block checks out — 67
+`w8*` keys in the `ar` block of `translations.ts`.
+
+### C. Duplicate copy with divergent wording
+
+- `w8StatusFrozen` — **open**. Unchanged: "مغلقة للتطوير. تسجيل الدخول
+  متوقف حاليًا." The duplication with reviewed `freezeNotice` ("المنصة
+  مغلقة مؤقتًا لأعمال التطوير والتحسين، وستعود قريبًا بإذن الله. شكرًا
+  لصبركم.") is still present; no alignment has happened.
+
+### D. Server-side strings bypass i18n entirely
+
+- Daily digest — **applied**. `apps/api/app/digest_api.py` now has a
+  per-user locale branch: it reads `pref_lang` from `user_settings`
+  (W29) and selects from `_DIGEST_STRINGS`, with an Arabic entry:
+  title "ملخص اليوم", body "خلصت {tasks} مهمة اليوم، وفي {approvals}
+  موافقة بانتظارك." English stays the default and is byte-identical to
+  the pre-i18n strings. Caveat, from the code comment itself: the Arabic
+  wording is a "Levantine-voice placeholder pending Ali's review"
+  (docs/AR_WAVE678_WORDING.md), so the copy still awaits the owner's
+  wording pass.
+
+### E. Grammar / calque nits in the MSA placeholders
+
+1. `w8CiHelp` — **applied**. The MSA sentence is gone; rewritten in
+   Levantine: "الصف الأول عناوين فيها عمود الاسم، وإذا بدك البريد
+   الإلكتروني والهاتف والملاحظات. لحد 200 صف و200 كيلوبايت."
+2. `w8RiHelp` — **applied**. Rewritten in Levantine: "بيعيد تضمين النص
+   المحفوظ للمستند بنموذج التضمين الحالي. استخدمه إذا البحث ما عاد
+   يلاقي مستند." ("تضمين" for embeddings kept, as the finding allows.)
+3. `w8CaptureRejected` — **applied**. Rewritten in Levantine: "ما انحفظ.
+   شكله محتوى مش مفيد أو مكرر." (the "يبدو كـ" calque is gone).
+4. `w8CiReasonLimit` — **applied**. Now "وصلت للحد الأقصى لجهات
+   الاتصال" — the Levantine "وصلت" replaces "تم بلوغ".
+5. `w8StatusUnreachable` — **applied**. Rewritten in Levantine:
+   "الخدمة ما ردّت. يمكن عم تفيق، جرّب مرة تانية بعد دقيقة." (the
+   "إقلاع" calque is gone).
+6. `w8ErrorBody` — **applied**. Now Levantine: "الصفحة واجهت خطأ مش
+   متوقع. بياناتك بأمان. أعد التحميل وجرّب مرة تانية." — no tanwin
+   needed in the Levantine reading.
+
+### Tally (21 items)
+
+- Applied: 13 — A2, A3; B `w8NotFoundBody`, `w8OnbTitle`, `w8Print`,
+  `w8CaptureSaved`; D digest; E1–E6.
+- Partially applied: 3 — A1 (`healthWorkerAlarm`, calque fixed, register
+  still mixed), B `skillRunsEmpty` (grammar fixed, still MSA), B
+  `approvalSelectAll` (hamza fixed, still MSA).
+- Open: 5 — B `w8OnbTask`, `approvalBulkApprove`, `approvalBulkReject`,
+  `tablePrev`/`tableNext`/`tablePageOf`; C `w8StatusFrozen` duplication.
+
+### Verification (2026-12-05)
+
+- `docs/AR_WAVE678_WORDING.md`, `apps/web/src/i18n/translations.ts`,
+  `apps/web/src/i18n/arCopy.test.ts`, and
+  `apps/api/app/digest_api.py` all fetched live (HTTP 200) from
+  `raw.githubusercontent.com/aliwakkaf103-collab/My-workspace/main/...`.
+- Every status above was set by comparing the quoted string in the
+  finding with the live value in `translations.ts` (ar block); no value
+  was taken from memory. The `w8*` count (67) was counted from the live
+  file. The digest status was checked against the live `digest_api.py`,
+  including the `pref_lang` lookup and the `_DIGEST_STRINGS` table.
+- `translations.ts` at base commit 68c3855 was also fetched and
+  compared: it differs from the main tip elsewhere, but is identical
+  for all 21 keys checked here, so every status holds against the base
+  commit too. `AR_WAVE678_WORDING.md` is byte-identical at 68c3855 and
+  at the main tip.
+- No product strings were modified by this task; only this notes
+  section was added to the doc. No build or test run was done — the lead
+  verifies.

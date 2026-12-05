@@ -28,3 +28,89 @@ Total: **52** (ops_plan.md). Using the lead's probe records as cited in AI_STATE
 ## Merge-policy note (same review item)
 
 `AI_READ_FIRST.md` still says merges need the owner's approval. The owner's own standing grant (his channel, 2026-12-03 ~22:20 +03, plus same-evening confirmations ~20:37/20:47) gives full authority with advance approval and asks only to be kept informed - so lead merges of gated branches are covered, and the stale line in AI_READ_FIRST.md should say so on its next refresh. Not edited here: AI_READ_FIRST is the lead's onboarding doc. Money actions remain outside this grant.
+
+## Review notes (2026-12-05)
+
+Task 76, branch `muse/counts-reconciliation-review`, base main 68c3855. Every
+number in this file was checked live on 2026-12-05 against
+`docs/ops_plan.md`, `docs/FINISH_LINE.md`, `docs/MATRIX_wave34.md`,
+`docs/OPEN_ITEMS.md`, `01_Projects/A30_AI_Executive/AI_STATE.md` and
+`01_Projects/A30_AI_Executive/AI_READ_FIRST.md` (all HTTP 200 on main).
+No numbers, facts or dates in the body were changed. `apps/web/src/i18n/arCopy.test.ts`
+was read first; the notes below add no Arabic wording, so no tanwin/sfStep2
+rule is engaged.
+
+### Verified live (dated and sourced — no action)
+
+- 52 total (W1 14 + W2 13 + W3 13 + W4 12): `ops_plan.md` wave headers,
+  lines 123-126, arithmetic confirmed. Waves 5-8 (13+13+12+10 = 48) also
+  confirmed, so 52 + 48 = 100 matches the "100-op list" total.
+- AI_STATE.md Counts tally (41 live / 4 partial / 6-7 / 1 unprovable of 51):
+  dated 2026-12-03 22:03, detail `docs/MATRIX_wave34.md`, confirmed live.
+  41 + 4 + 6 + 1 = 52 and 41 + 4 + 7 + 1 = 53, as stated.
+- Partial bucket: W13/W14 partly counted and P09 pending PEM re-probe
+  (`MATRIX_wave34.md` lines 6, 11); S14/S15 not wired, S16/S17, P25 retry,
+  P26 owner paths, S13 owner paths, owner POST /admin/invites, op-10 retry
+  unit-only (`MATRIX_wave34.md` lines 12, 32; `AI_STATE.md` "Failing or not
+  verified" section).
+- S13/P26 non-owner paths live-probed (`MATRIX_wave34.md` line 6), which
+  supports the double-counting diagnosis in problem 3.
+- S21 not provable live: dated probe note 2026-12-03 22:02
+  (`MATRIX_wave34.md` line 30).
+- Merge-policy note: `AI_READ_FIRST.md` line 12 still says "no merge to
+  `main` without the owner's explicit OK" — the stale line is confirmed live.
+
+### Numbers that do NOT state a date and/or a source
+
+1. `ops_plan.md` wave counts (W1 14, W2 13, W3 13, W4 12 = 52): sourced to
+   `ops_plan.md` but undated in the source — the file contains no 2026 date
+   at all (checked live). The 2026-12-04 date in this file's header is the
+   review's date, not the source's.
+2. `ops_plan.md` line 134, "W1-W3 first (41 ops)": undated, unsourced, and
+   contradicts the same file's headers (14 + 13 + 13 = 40, not 41). New
+   finding: the "41" also matches the 41-live figure, so the coincidence
+   needs the lead's eye; it is not asserted here that either 41 is wrong.
+3. `FINISH_LINE.md` item 4 body, "Today 40 live, 3 partial, 8 built but
+   not counted": no date of its own (file date 2026-12-03 only), no source
+   cited — and it conflicts with the same file's own 2026-12-03 ~23:10
+   update banner (41 / 4 / 6-7 / 1). New finding; this file does not
+   mention the item-4 body tally. 40 + 3 + 8 = 51, so the body tally sums
+   to the stated total while the banner tally does not.
+4. `FINISH_LINE.md` update banner tally (2026-12-03 ~23:10: 41 live / 4
+   partial / 6-7 / 1 unprovable of 51): dated, but cites no source — no
+   matrix or probe-log reference.
+5. `OPEN_ITEMS.md` item 4 bucket list (S14, S15, S16, S17, P25 retry,
+   P26 owner, S13 owner, owner POST /admin/invites, op 10 retry): the item
+   carries no date. Other items in the same file are dated (items 6-7),
+   so this one is the undated exception.
+6. Corrected formulation's "41 live-probed" as re-presented in this
+   2026-12-04 review: no fresh probe date — it reuses the AI_STATE tally
+   of 2026-12-03 22:03, a day older than the review, and `AI_STATE.md`'s
+   2026-12-05 ~03:30 update does not restate counts.
+7. Branch names `wave7-s14-s15-scope-wiring` and
+   `docs-s08-role-change-route`: no dates, and existence could not be
+   verified live (GitHub branches API returned 403 on 2026-12-05).
+   Unverified, not disproven.
+8. "W16?" as the 4th partial: unsourced guess, already marked OPEN above —
+   and the checked source rules it out: `MATRIX_wave34.md` line 7 lists
+   W16 (Tasks, Memory, Documents) under Live PASS. The 4th partial
+   remains unidentified; W16 is not it.
+9. The "51" cap premise itself: no date or source for the cap decision in
+   any checked doc (`ops_plan.md`, `AI_STATE.md`, `FINISH_LINE.md`,
+   `MATRIX_wave34.md`) — the cap is asserted, never sourced.
+10. Merge-policy grant times (2026-12-03 ~22:20, ~20:37/20:47): dated, but
+    the source given is "his channel" with no message reference — not
+    checkable from the repo. The stale `AI_READ_FIRST.md` line itself is
+    verified (see above); the grant is not disputed, only unverifiable
+    from repo sources.
+
+### Open items (carried from the body, plus new)
+
+- Name the 4th partial op from the probe log (W13, W14, P09 are 3 of 4;
+  W16 is ruled out — see item 8 above).
+- Confirm which op the "51" cap removed from waves 1-4, or adopt 52
+  everywhere (body open item 2, unchanged).
+- Reconcile `FINISH_LINE.md` item 4 body (40/3/8) with its own update
+  banner (41/4/6-7/1) — new, for the lead.
+- Date the `ops_plan.md` wave counts or cite a dated source for them
+  (items 1-2 above); date `OPEN_ITEMS.md` item 4 (item 5 above).

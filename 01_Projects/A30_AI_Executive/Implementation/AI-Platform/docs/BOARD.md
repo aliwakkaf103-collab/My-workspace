@@ -140,3 +140,22 @@ Honesty note: tracks are executed one at a time by a single worker; `building` i
 - [ ] J10 Onboarding checklist in app — queued
 
 Total tracks: 100
+
+## Review notes (2026-12-05)
+
+Task 67 (batch 4), branch `muse/board-doc-review`. Docs-only clarity pass and status check against `docs/BACKLOG.md` and `docs/BACKLOG_PROCESS.md` (read only). No existing line was changed — every finding is listed here instead of rewriting content. Facts, numbers and dates stay as written unless a checked source says otherwise; each checked claim names its source below.
+
+Base: task brief says main @ 68c3855 (2026-12-05). Note: the files below were fetched live from `main` on 2026-12-05, and the standing record now lists main as 7adcab44 with 68c3855 as its parent — so the live content may already include the 7adcab44 merge. All fetches returned HTTP 200 unless stated.
+
+Checked live (raw.githubusercontent.com, 2026-12-05): `docs/BOARD.md`, `docs/BACKLOG.md`, `docs/BACKLOG_PROCESS.md`, `apps/web/src/i18n/arCopy.test.ts`, `docs/MATRIX_wave34.md`, `docs/ops_plan.md`, `docs/OPEN_ITEMS.md`, `docs/COVERAGE_CI.md`, `tests/unit/test_docs_b7.py`.
+
+1. Counts check out: 100 tracks (10 lanes x 10). Statuses on track lines: 12 live (`[x]`: C01–C10, D05, G01), 64 verify, 23 queued, 1 building (D04 only — inside the 1–3 cap in the honesty note). 88 unchecked boxes, 12 checked.
+2. The header's drift example is accurate against live sources: `docs/MATRIX_wave34.md` lists S12, S13 (non-owner) among live results, S14, S15 as "not wired", and S16, S17 as "built, unit-only"; `docs/OPEN_ITEMS.md` row 4 lists the same set (S14, S15 not wired; S16, S17 unit-only). The header's example stands as written.
+3. Migration filenames in the header example (`0022_access_tier`, `0032_invite_tier`) are NOT verified: raw fetch returned 404 at five candidate paths (`apps/api/app/migrations/versions/`, `apps/api/migrations/versions/`, `apps/api/alembic/versions/`, `apps/api/app/alembic/versions/`, `migrations/`), and the GitHub API was rate-limited, so this is unverified — not disproven. Open item for the lead: confirm the real migration paths or correct the names. The claim was left untouched (batch-3 lesson: do not edit on an unchecked claim).
+4. Cross-reference gap: neither `docs/BACKLOG.md` (B111–B140 proposed batch, 2026-12-05) nor `docs/BACKLOG_PROCESS.md` (B001–B110) mentions this board, and the board never mentions the B-series backlog. They are separate systems — board = A01–J10 implementation tracks; backlog = B-series findings/tasks. The standing "100 or more open items" rule in `BACKLOG.md` applies to the B-series backlog, not to this board (88 unchecked tracks here); the two 100s must not be conflated.
+5. Two different planning authorities are named: the board header says do not plan from this file, status lives in `MATRIX_wave34.md` / `ops_plan.md`, open work in `OPEN_ITEMS.md`; `BACKLOG_PROCESS.md` says the list lives in `BACKLOG.md` (owned by the lead). A reader planning work has to reconcile which doc governs. Owner/lead decision needed; no wording changed.
+6. "verify (merged+deployed …)" tracks (64 of them) are unchecked by design — verify means merged but not yet probe-confirmed, per the status key. The parenthetical "merged+deployed" can misread as done; the unchecked box is the signal. No wording changed; the lead may add one clarifying line to the status key.
+7. Gate mismatch noted, not changed: the board's rules say "verify on PG16 before merge"; `BACKLOG_PROCESS.md` rule 2 says a task is done when the patch includes a test and the gate passes (tsc, vitest, pytest; for docs the test is `tests/unit/test_docs_b7.py`). Different gates for different work types. Also, `test_docs_b7.py` references `BACKLOG_PROCESS.md` but not `BOARD.md`, so this file has no automated docs-test coverage.
+8. Arabic copy: no tanwin issue — zero occurrences of "اً" in the file; the only Arabic word is "مساحتي" (C01–C10 probe notes). `apps/web/src/i18n/arCopy.test.ts` was read before this check (tanwin-then-alef "ًا", never "اً"; sfStep2 has no "(manifest)" — no sfStep2 string exists in this file). No Arabic wording changed.
+
+Open items: (a) migration filename verification (item 3); (b) planning-authority decision — board header vs `BACKLOG_PROCESS.md` (item 5); (c) optional one-line status-key clarification for "verify (merged+deployed …)" (item 6).

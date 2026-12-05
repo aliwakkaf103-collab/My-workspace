@@ -52,3 +52,21 @@
 | 48 | Feedback/Evaluation | P8 | مفقود | تقييم الوكلاء والمهارات |
 | 49 | Release Management | P9 | مفقود | Alembic, CI/CD, Feature Flags |
 | 50 | Admin/Operations | P5/P9 | مفقود | لوحة الإدارة وسجل التغييرات |
+
+## Review notes (2026-12-05)
+
+مراجعة التتبع (المهمة 70، الفرع `muse/traceability-review`): تم التحقق مباشرة من كل مسار ملف مذكور في عمود المسار عبر `raw.githubusercontent.com` بتاريخ 2026-12-05 (HTTP 200 = موجود، 404 = غير موجود)؛ والمجلدات عبر صفحات `github.com/tree` لأن واجهة برمجة تطبيقات GitHub كانت محدودة المعدل (403). الصفوف التالية تشير إلى ملفات لم تعد موجودة:
+
+- 01 Executive Core — `apps/api/app/services/executive.py`
+- 06 Research Agent — `apps/worker/worker/agents/research.py`
+- 07 Coding Agent — `apps/worker/worker/agents/coding.py`
+- 08 Browser Agent — `apps/worker/worker/agents/browser.py`
+- 10 Vision/OCR — `apps/worker/worker/services/ocr.py`
+- 12 Communication Agent — `apps/worker/worker/agents/comms.py`
+- 16 Skill Builder — `apps/worker/worker/skills/sandbox.py`
+- 19 Tool Gateway — `packages/providers/providers/tools.py`
+- 22 Scheduler — `apps/worker/worker/scheduler.py`
+- 30 Desktop Connector — `apps/desktop/`
+- 39 Defensive SOC Agent — `apps/worker/worker/agents/soc.py`
+
+المجموع: 11 مسارًا من أصل 50 مجالًا تشير إلى ملفات غير موجودة. جميع مسارات الملفات الأخرى في الجدول موجودة، ومنها `packages/domain/domain/intent.py` و`apps/api/app/services/planner.py` و`apps/api/app/main.py` و`apps/worker/worker/main.py` و`packages/policies/policies/__init__.py` و`packages/providers/providers/router.py` و`apps/android/` و`packages/providers/` و`apps/web/src/` و`infra/containers/`. الإدخالات التي ليست مسارات ملفات (جداول قاعدة بيانات مثل `agent_definitions`، ونقاط نهاية مثل `/health/live`) لم يتم التحقق منها لأنها ليست ملفات. لم يُغيَّر أي رقم أو حالة في الجدول أعلاه؛ هذه الملاحظة إضافة فقط.

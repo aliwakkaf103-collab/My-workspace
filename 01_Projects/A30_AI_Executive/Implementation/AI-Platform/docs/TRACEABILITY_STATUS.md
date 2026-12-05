@@ -57,3 +57,23 @@ target column exist now. It does not say a domain is finished or works: only tha
 | 50 | Admin/Operations | - | - |
 
 Totals: 18 named paths present, 11 missing, across 50 domains.
+
+## Review notes (2026-12-05)
+
+Traceability review (task 70, branch `muse/traceability-review`): every file path named in this file was re-checked live on 2026-12-05 via `raw.githubusercontent.com` (HTTP 200 = present, 404 = gone); directories were checked via their `github.com/tree` pages because the GitHub API was rate-limited (403). Result: the table above is accurate as written — all 11 paths it lists as missing are confirmed gone, and all 18 paths it lists as present are confirmed present. No row or total was changed.
+
+Paths confirmed missing (11):
+
+- `apps/api/app/services/executive.py` (row 1, Executive Core)
+- `apps/worker/worker/agents/research.py` (row 6, Research Agent)
+- `apps/worker/worker/agents/coding.py` (row 7, Coding Agent)
+- `apps/worker/worker/agents/browser.py` (row 8, Browser Agent)
+- `apps/worker/worker/services/ocr.py` (row 10, Vision/OCR)
+- `apps/worker/worker/agents/comms.py` (row 12, Communication Agent)
+- `apps/worker/worker/skills/sandbox.py` (row 16, Skill Builder)
+- `packages/providers/providers/tools.py` (row 19, Tool Gateway)
+- `apps/worker/worker/scheduler.py` (row 22, Scheduler)
+- `apps/desktop/` (row 30, Desktop Connector)
+- `apps/worker/worker/agents/soc.py` (row 39, Defensive SOC Agent)
+
+Also confirmed present live: `scripts/traceability_check.py`, the generator named in the header above. This note is an addition only.

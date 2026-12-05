@@ -600,3 +600,76 @@ Counts: 591 new keys, 3 changed keys.
 | 592 | healthCompleted24 | مهام مكتملة خلال 24 ساعة | Tasks completed (24h) | changed | |
 | 593 | healthMessages24 | رسائل خلال 24 ساعة | Messages (24h) | changed | |
 | 594 | uploadDocTitle | رفع وفهرسة مستند | Upload & Index Document | changed | |
+
+## Review notes (2026-12-05)
+
+Checked 2026-12-05 by Muse (branch `muse/ar-review-status`, task 33, batch 4) against the
+`ar` block of `apps/web/src/i18n/translations.ts` at base commit 68c3855. `arCopy.test.ts`
+was read first. The docs are identical on current main, and the `ar` block is identical
+on current main too (the only translations.ts differences on main are three English
+strings). Every claim below was checked against that file — nothing was taken from memory.
+Table rows above were left as written; live values that differ are listed here, not
+rewritten into the table.
+
+- Status marks: all 26 rows marked OK were verified against live `ar` and are correct —
+  23 applied 2026-12-05 on branch muse/arabic-review (rows 41, 42, 103, 104, 112, 202,
+  213, 247, 258, 384, 433, 443, 454, 470, 471, 503, 516, 545, 547, 549, 553, 555, 558)
+  and 3 already live with no code change (rows 527, 528, 529: sfStep1, sfStep2, sfStep3).
+  No stale status mark was found; none was changed.
+- Open: the other 568 rows (594 − 26) have an empty owner column — owner decision still
+  pending. They are open, not accepted.
+- Counts in the header check out: 594 rows, 591 new + 3 changed (rows 592–594).
+- Coverage: live `ar` holds 968 keys; this review covers 594 of them. 374 keys were added
+  after 2026-12-03 and are not in this review.
+- Tanwin: no live `ar` value contains the alef-then-tanwin form (اً); all use
+  tanwin-then-alef (ًا), as guarded by arCopy.test.ts.
+
+### Rows whose live wording no longer matches the table (37)
+
+The table's "Arabic (current)" column is a 2026-12-04 snapshot. The live values below are
+from translations.ts at 68c3855. Sources are named where checked; "no checked source"
+means the change is recorded as-is and the owner decision is still open.
+
+| Row | Key | Table (2026-12-04) | Live ar (68c3855) | Source / note |
+|---|---|---|---|---|
+| 12 | freezeNotice | المنصة مغلقة مؤقتاً لأعمال التطوير والتحسين، وستعود قريباً بإذن الله. شكراً لصبركم. | المنصة مغلقة مؤقتًا لأعمال التطوير والتحسين، وستعود قريبًا بإذن الله. شكرًا لصبركم. | Tanwin form only (اً → ًا), per the tanwin rule guarded by arCopy.test.ts |
+| 72 | memoryEditHint | الحفظ ينشئ إصداراً جديداً ويبقي القديم في السجل. | الحفظ ينشئ إصدارًا جديدًا ويبقي القديم في السجل. | Tanwin form only |
+| 78 | inviteExpired | منتهية الصلاحية | منتهي الصلاحية | Consistency pass; asserted exactly by arCopy.test.ts (gender agreement) |
+| 79 | inviteUsedUp | مستنفدة | مستنفد | Consistency pass; asserted exactly by arCopy.test.ts |
+| 118 | notifGmailReauthBody | انتهى ربط Gmail وما انجدد تلقائياً. رسائل رموز الدخول وإعادة تعيين كلمة المرور رح تفشل لحد ما تعيد ربط Google من صفحة التكاملات. | انتهى ربط Gmail وما انجدد تلقائيًا. رسائل رموز الدخول وإعادة تعيين كلمة المرور رح تفشل لحد ما تعيد ربط Google من صفحة التكاملات. | Tanwin form only |
+| 120 | usageChartDaily | الإنفاق اليومي (آخر 30 يوماً) | الإنفاق اليومي (آخر 30 يومًا) | Tanwin form only |
+| 126 | purposeMemoryExtraction | استخراج ذاكرة | استخراج الذاكرة | Same استخراج term as the consistency pass (arCopy.test.ts asserts taskTypeMemoryExtraction contains استخراج) |
+| 141 | pwaInstallButton | تثبيت | تثبيت التطبيق | No checked source in arCopy.test.ts; recorded as-is |
+| 149 | voiceRetry | أعد المحاولة | إعادة المحاولة | Consistency pass; asserted exactly by arCopy.test.ts |
+| 226 | subAgentsEmpty | لا توجد وكلاء بعد. | لا يوجد وكلاء بعد. | Consistency pass; asserted exactly by arCopy.test.ts (gender agreement) |
+| 292 | socActionNotifySoc | إشعار فريق الأمن | تنبيه فريق الأمن | Consistency pass; asserted exactly by arCopy.test.ts |
+| 317 | ruleInvalidJson | الشرط ليس JSON صالحاً. | الشرط ليس JSON صالحًا. | Tanwin form only |
+| 323 | budgetTokens | الرموز | التوكنات | Consistency pass; asserted exactly by arCopy.test.ts |
+| 341 | incidentMarkAs | وضع كـ {status} | تعيين كـ {status} | Consistency pass; arCopy.test.ts asserts it contains تعيين كـ |
+| 342 | rateLimitPanel | ضربات تحديد المعدل | محاولات تحديد المعدل | Same المحاولات term as the consistency pass (arCopy.test.ts asserts rateLimitHits = المحاولات); this row itself is not asserted in the test |
+| 343 | rateLimitNone | لا توجد ضربات مسجلة منذ إقلاع الخادم. | لا توجد محاولات مسجلة منذ إقلاع الخادم. | Same المحاولات term as above |
+| 346 | rateLimitHits | الضربات | المحاولات | Consistency pass; asserted exactly by arCopy.test.ts |
+| 351 | auditNewest | الأحدث أولاً | الأحدث أولًا | Tanwin form only |
+| 352 | auditOldest | الأقدم أولاً | الأقدم أولًا | Tanwin form only |
+| 374 | emailLogRetryQueued | في الطابور: | في قائمة الانتظار: | Consistency pass; arCopy.test.ts asserts it contains قائمة الانتظار |
+| 383 | confirmRevokeAssetMsg | هل أنت متأكد من إلغاء اعتماد هذا الأصل؟ سيؤدي ذلك إلى إيقاف مراقبته. | هل أنت متأكد من إلغاء تفويض هذا الأصل؟ سيؤدي ذلك إلى إيقاف مراقبته. | Consistency pass; arCopy.test.ts asserts it contains تفويض and not اعتماد |
+| 397 | taskTokens | توكن | التوكنات | Consistency pass; asserted exactly by arCopy.test.ts |
+| 402 | statusBounced | ارتد | مرتد | Consistency pass; asserted exactly by arCopy.test.ts |
+| 419 | statusQueued | بالانتظار | في قائمة الانتظار | Consistency pass; asserted exactly by arCopy.test.ts |
+| 427 | taskTypeMemoryExtraction | استخلاص الذاكرة | استخراج الذاكرة | Consistency pass; arCopy.test.ts asserts it contains استخراج |
+| 437 | approvalFilterDecided | المقررة | المنتهية | Consistency pass; asserted exactly by arCopy.test.ts |
+| 439 | approvalSelectAll | تحديد كل المعلقة | تحديد كل المعلّقة | Shadda added; no checked source in arCopy.test.ts, recorded as-is |
+| 446 | noApprovalsForFilter | لا توجد موافقات لهذا الفلتر | لا توجد موافقات لهذه التصفية | Consistency pass; arCopy.test.ts asserts it contains التصفية |
+| 447 | usageColCost | الكلفة (دولار) | التكلفة ($) | Consistency pass; arCopy.test.ts asserts it contains التكلفة (the ($) vs (دولار) part is not asserted in the test) |
+| 459 | docStatusQueued | بالانتظار | في قائمة الانتظار | Consistency pass; asserted exactly by arCopy.test.ts |
+| 461 | docStatusProcessing | عم يتعالج | قيد المعالجة | Consistency pass; asserted exactly by arCopy.test.ts |
+| 462 | docStatusIndexed | جاهز | مفهرس | Consistency pass; asserted exactly by arCopy.test.ts |
+| 468 | loadMessagesFailed | تعذّر تحميل الرسائل. تحقّق من الاتصال وحاول مجدداً. | تعذّر تحميل الرسائل. تحقّق من الاتصال وحاول مجددًا. | Tanwin form only |
+| 469 | retryLoad | حاول مجدداً | إعادة المحاولة | Consistency pass; asserted exactly by arCopy.test.ts |
+| 540 | sfSaved | تم الحفظ. أُعيد ضبط أي اعتماد سابق، لذا اختبر المهارة وانشرها من جديد. | تم الحفظ. أُعيد ضبط أي موافقة سابقة، لذا اختبر المهارة وانشرها من جديد. | Consistency pass; arCopy.test.ts asserts it contains موافقة سابقة |
+| 541 | sfEditResets | حفظ أي تعديل يعيد هذه المهارة إلى المسودة لتُختبر وتُعتمد من جديد. | حفظ أي تعديل يعيد هذه المهارة إلى المسودة لتُختبر ويُوافَق عليها من جديد. | Consistency pass; arCopy.test.ts asserts it contains يُوافَق عليها |
+| 586 | sfErrDOCKER_SOCKET | لا يمكن تفعيل الوصول إلى Docker socket. | لا يمكن تفعيل الوصول إلى مقبس Docker. | Task 1 (muse/arabic-review); arCopy.test.ts allows only the Docker brand in Latin here |
+
+Whitespace only (wording identical): rows 474 (youPrefix) and 475 (draftPrefix) — the
+table cell carries one extra trailing space; the live value is `أنت: ` / `مسودة: ` (one
+trailing space). Not a wording change.

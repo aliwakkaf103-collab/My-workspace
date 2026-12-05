@@ -5,6 +5,8 @@ the owner's Google Calendar over the existing OAuth machinery, and what it
 would take to surface "today's schedule" in chat. **Read-only by design**: no
 calendar writes are in scope.
 
+**Status (2026-12-05): spike only — the probe module exists but is not wired into chat, sync, or any UI. Nothing in this doc is built yet.**
+
 ## Findings
 
 1. **Auth machinery is already there.** The integrations flow
@@ -47,3 +49,57 @@ Deliberately **not** built (post-spike decisions):
 Proceed: add `calendar.readonly` to the google provider's allowed scopes behind
 an env flag (`A30_CALENDAR_SCOPE=on`), reconnect once, and let chat ground "my
 day" answers with `list_upcoming_events`. Cost: one scope line + one reconnect.
+
+## Review notes (2026-12-05)
+
+Checked live against main (raw.githubusercontent.com, 2026-12-05). No Arabic
+wording in this file; `apps/web/src/i18n/arCopy.test.ts` was read first per
+task rules (tanwin-then-alef ًا, never اً; sfStep2 has no "(manifest)") — no
+Arabic change needed.
+
+Verified — no change:
+
+- Finding 1: `POST /api/v1/integrations/connect` and `POST
+  /api/v1/integrations/callback` exist in live `apps/api/app/main.py`
+  (lines 5224, 5397); the callback stores `encrypt_secret` tokens in
+  `oauth_tokens`. `_refresh_gmail_token` exists in live
+  `apps/api/app/services/transactional_mail.py:46`, and
+  `calendar_connection_token` reuses it
+  (`apps/api/app/services/calendar_readonly.py:26`).
+- Finding 3: `CALENDAR_EVENTS_URL` and the `urllib` request pattern match
+  the Gmail send in `transactional_mail.py:185-193`.
+- Finding 4: the 7-day Testing-mode refresh-token expiry is confirmed by
+  `docs/GOOGLE_OAUTH_PUBLISH_CHECKLIST.md` (lines 4, 15); sensitive-scope
+  review of 3–7 days is on line 38.
+- Probe code: `calendar_connection_token` and `list_upcoming_events` exist
+  in live `apps/api/app/services/calendar_readonly.py` (lines 26, 67);
+  `list_upcoming_events` returns `[]` and never raises, and normalizes to
+  id, summary, start, end, location as written. Defaults
+  (`hours_ahead=24`, `max_results=10`) are not stated in the doc; left
+  as-is, no claim to correct.
+
+Correction — finding 2 is stale (checked source: live
+`packages/providers/providers/oauth.py:39-47`):
+
+- `https://www.googleapis.com/auth/calendar.readonly` is already in
+  `GOOGLE_CONFIG.allowed_scopes` (line 43). "Adding the calendar.readonly
+  scope to the google provider's allowed set is the one-line enablement"
+  is no longer true — that step is already done. The remaining step is
+  requesting the scope at connect time (i.e. a reconnect), not adding it
+  to the allowed set.
+- Same for the Recommendation: the `A30_CALENDAR_SCOPE=on` env flag was
+  not found in live `oauth.py`, `main.py`, `calendar_readonly.py`, or
+  `transactional_mail.py` (checked 2026-12-05). GitHub code search needs
+  authentication, so repo-wide absence of the flag is not confirmed —
+  the lead should confirm whether the flag exists anywhere else before
+  relying on it.
+
+Open items:
+
+- The probe module is not referenced in live `apps/api/app/main.py`
+  (checked 2026-12-05) — consistent with "spike only, not built", and
+  now recorded in the status line above.
+- Whether the scope is actually requested at connect time today (i.e.
+  whether any live Google connection already holds `calendar.readonly`)
+  was not verified — it needs a live connection/token check, which is
+  outside this docs-only task.

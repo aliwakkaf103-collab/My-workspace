@@ -66,3 +66,20 @@ Everything else follows one pattern, so a single yes covers it: مش for غير,
 | `w8Print` | اطبع هالصفحة |
 
 The 18 keys that are already neutral stay as they are (list at the bottom of the review doc).
+
+## Review notes (2026-12-05)
+
+Status check against live `apps/web/src/i18n/translations.ts` (ar block), fetched from main 2026-12-05. No wording decisions made here; this only records what is in the code now.
+
+- 43 of the 49 proposed keys are in `translations.ts` exactly as proposed in this list.
+- 5 keys are in `translations.ts` with wording different from the proposal:
+  - `w8StatusUnreachable` — live: الخدمة ما ردّت. يمكن عم تفيق، جرّب مرة تانية بعد دقيقة. (matches the alternative in the "5 wording choices" table above, not the proposed text)
+  - `w8CaptureRejected` — live: ما انحفظ. شكله محتوى مش مفيد أو مكرر. (matches the alternative in the "5 wording choices" table above)
+  - `w8CiReasonInvalidEmail` — live: البريد الإلكتروني مش صحيح (neither the current البريد غير صالح nor the proposed الإيميل مش صحيح; uses البريد الإلكتروني)
+  - `w8CapturePlaceholder` — live: مثلًا: بفضّل الأجوبة القصيرة (same wording as proposed, with tanwin-then-alef ًا; the proposal as written in this file uses اً)
+  - `w8CiHelp` — live: الصف الأول عناوين فيها عمود الاسم، وإذا بدك البريد الإلكتروني والهاتف والملاحظات. لحد 200 صف و200 كيلوبايت. (matches the Levantine proposal in the review doc except البريد الإلكتروني for الإيميل)
+- 1 key is still the current MSA text in `translations.ts` (not applied):
+  - `w8StatusFrozen` — live: مغلقة للتطوير. تسجيل الدخول متوقف حاليًا.
+- The 18 already-neutral keys listed at the bottom of the review doc all match `translations.ts` exactly (verified live).
+- Note: the proposed text in this file and in the review doc writes tanwin as اً in `w8StatusFrozen` (حالياً) and `w8CapturePlaceholder` (مثلاً); live `translations.ts` uses tanwin-then-alef (ًا) throughout, as required by `apps/web/src/i18n/arCopy.test.ts` (which fails any ar value containing اً). The proposed strings are left as written; no wording changed here.
+- Source: live `translations.ts` (ar block, 67 `w8*` keys) and `arCopy.test.ts`, both fetched from main 2026-12-05.

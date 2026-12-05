@@ -69,3 +69,41 @@ GitHub Actions run [46509386243](https://github.com/aliwakkaf103-collab/My-works
 3. The live smoke event is verified by CI. Separately validate `$pageview`, `app_screen_viewed`, and API events during real, consent-compliant user journeys.
 4. Trigger a controlled, non-sensitive test exception in a non-production environment and verify it appears in Error Tracking.
 5. Confirm that no email, prompt, task content, credentials, or session payloads are present in captured events.
+
+## Review notes (2026-12-05)
+
+Task 61 (branch `muse/posthog-integration-review`) — clarity pass, docs only. No facts, numbers, or dates in the body above were changed; this section records what was checked live against code and AI_STATE.md, and what is on or off in production. Sources checked live 2026-12-05 (all HTTP 200 from `main`): this doc, `01_Projects/A30_AI_Executive/AI_STATE.md`, `apps/web/src/analytics.ts`, `apps/web/src/main.tsx`, `apps/web/src/App.tsx`, `apps/web/src/api/client.ts`, `apps/api/app/analytics.py`, `apps/api/app/main.py`, `apps/android/app/src/main/java/com/a30/executive/analytics/A30Analytics.kt`, `apps/web/functions/analytics-config.ts`, `apps/web/scripts/posthog-live-smoke.mjs`, `apps/web/scripts/prepare-posthog-sourcemaps.mjs`, `.github/workflows/posthog-live-verification.yml`, and `apps/web/tests/unit/analytics-idle-init.test.ts` (paths under `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`), plus live probes of `https://a30-ai-platform-api.onrender.com/api/v1/analytics/config` (enabled: true) and `/api/v1/readyz` (ready, db ok, no degraded components). The GitHub API was rate-limited during this task, so the cited Actions run outcomes were not re-checked; they are kept as written.
+
+### On in production (per AI_STATE.md, 2026-12-05 update, and live checks)
+
+- Web and API PostHog ingestion: on. Live `/api/v1/analytics/config` returns enabled true with host `https://us.i.posthog.com`; readyz is ready with no degraded components. AI_STATE.md records deployed main `aab4f7b0` on web and API (readyz ready).
+- Web SDK init: deferred, not blocking first paint — `main.tsx` schedules `initializePostHog()` after the `load` event via `requestIdleCallback` (timeout 4000 ms; 1500 ms `setTimeout` fallback). Early events queue in the stub and replay (`analytics.ts`, `analytics-idle-init.test.ts`). This is the "PostHog deferral" AI_STATE.md mentions; Lighthouse has not been re-run after it (AI_STATE.md, 2026-12-04 update).
+- Config fallback chain as documented: Vite variables, then `/analytics-config` (Pages Function), then `/api/v1/analytics/config` (`analytics.ts`, `analytics-config.ts`). On the current Render deployment the API endpoint is the live path (verified HTTP 200).
+- Identify by stable database user ID: on — `App.tsx` calls `identifyUser(currentUser.id)`; `app_screen_viewed` is captured for signed-in navigation; logout calls `resetAnalytics()`.
+- Correlation headers: on — web `api/client.ts` attaches `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID` to API requests; API `main.py` allows both headers.
+- API exception capture: on when configured — `PosthogASGIMiddleware` is added when the client exists (`main.py`), with `enable_exception_autocapture=True` (`analytics.py`); capture failures are swallowed by `capture_event` and do not affect requests.
+- Privacy scrubbing in code: on — web `before_send` strips query strings and fragments from URLs and masks all text and element attributes; API `scrub_event` drops `$ip` and exception message text and strips URL query/fragment, with `disable_geoip=True`.
+
+### Off / not in production
+
+- Session replay: off — `disable_session_recording: true` in code; matches the doc and AI_STATE.md guardrails (no model tasks in prod; skills execution stays off in production).
+- Console-log capture and performance capture: off per the doc (project settings; not re-verifiable from the code fetched in this task).
+- AI issue summaries: off per the doc — consistent with AI_STATE.md guardrails (no model tasks or TTS bursts in prod).
+- Session replay and console/network payload capture: not to be enabled without a data-minimisation review (the doc's own rule; unchanged).
+- PostHog reverse proxy: not configured (doc; no contrary code found in the files fetched).
+- Android on a physical device: not verified — no physical Galaxy A30 (Android 11) acceptance test has been performed (doc); AI_STATE.md still lists the owner's phone check as open. The Release APK is not configured with a production signing key (doc; unchanged).
+- Interactive API docs in production: off (`main.py` disables docs/openapi when `APP_ENV=production`) — context only, not a PostHog setting.
+
+### Clarity points found (wording only; body above unchanged — lead to decide)
+
+- "Automatic pageview and interaction capture are provided by the SDK" overstates the web setup: `analytics.ts` sets `autocapture: false` ("no click/text autocapture ... because chat content is on screen"), confirmed by `analytics-idle-init.test.ts`. Pageviews are still captured by default, but click/text interaction autocapture is deliberately off. Suggested wording for the lead: "Automatic pageview capture is provided by the SDK; click/text interaction autocapture is disabled by design."
+- "The API emits:" reads as exhaustive but is not: `main.py` also emits `user_password_reset` (line 1522) and `agent_instance_created` (line 2439) through the same `capture_event` helper. The three listed events were verified at lines 736 (`user_registered`, properties: `signup_method` only), 1156 (`user_logged_in`), and 2622 (`task_created`, properties: `initial_status` and `has_dependencies` only).
+- Task-completion / failure event properties ("task type, token count, and cost only; coarse failure class") were not re-verified in this task: no `task_completed` / `task_failed` capture call exists in `main.py`; the emitter lives in the worker module, which was not fetched (guessed paths `apps/api/app/worker.py` and `apps/api/app/tasks.py` returned 404, and the repo tree could not be re-listed because the GitHub API was rate-limited). The cited lifecycle test (run 46509386243) remains the evidence on record; kept as written.
+- The doc's "Checked: 2026-11-30 UTC" and its Cloudflare Pages references describe the 2026-11-30 verification setup, not the current deployment: the live web is Render (`https://ai-platform-0f4e.onrender.com` per AI_STATE.md), the smoke script still defaults its web URL to `https://a30-ai-executive.pages.dev`, and AI_STATE.md lists pages.dev retirement as not started (no Cloudflare credentials; the owner has the manual steps). The Pages Function `/analytics-config` fallback is therefore historical on the current deployment; the API config endpoint is the live path.
+
+### Open items
+
+- Re-run live ingestion verification against the Render web URL (the workflow/smoke script default is still the Pages URL) once the lead confirms the target. GitHub Actions has been failing since 2026-11-30 per AI_STATE.md (billing block noted in the workflow file itself), and the GitHub API was rate-limited during this task, so the four cited run outcomes could not be re-checked.
+- Confirm the task-completion / failure event emitter in the worker module, if the lead wants the API event list extended.
+- Project-dashboard privacy settings (IP anonymization, browser exception autocapture, console-log / performance capture, AI summaries) are stated in the doc but are dashboard settings, not code; confirm in the PostHog project if the lead wants them re-verified.
+- No Arabic wording in this doc; `arCopy.test.ts` was read first per task rules (tanwin-then-alef orthography; `sfStep2` carries no "(manifest)") — no Arabic decision arose.

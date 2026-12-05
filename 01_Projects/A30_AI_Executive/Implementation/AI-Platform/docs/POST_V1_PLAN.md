@@ -19,7 +19,7 @@ Ordered so the owner gets a working phone experience first, then a smarter and m
 
 ### M1 — Phone control works end to end on the owner's Galaxy A30
 
-- **Outcome:** pair the phone with a code from the website, run `device.open_app`, `device.notify` and `device.torch` from the web, see the result come back. The server allowlist gap (`device_command_policy.py` does not list the three kinds the phone can execute) is closed.
+- **Outcome:** pair the phone with a code from the website, run `device.open_app`, `device.notify` and `device.torch` from the web, see the result come back. The server allowlist gap is already closed (`device_command_policy.py` lists all three kinds; see `docs/android-phone-control.md`) — the remaining M1 work is proving it end to end on the owner's device.
 - **Libraries:** none new. WorkManager (AndroidX, Apache-2.0, already in the app) covers offline queue and retry; EncryptedSharedPreferences already stores the token.
 - **Risks:** Android 10+ background-launch limits (the design already falls back to a tap-to-open notification); battery savers killing the 15 s polling service on a Galaxy A30; needs the owner's device time for testing.
 - **Effort:** 3–5 days, most of it device testing with the owner.
@@ -118,7 +118,7 @@ Ordered so the owner gets a working phone experience first, then a smarter and m
 | M11 | Money sense | 4–7 | usage data volume |
 | M12 | Lab + hardening | 6–10 | staging on free tier |
 
-Total: roughly 56–94 working days of builder time, taken in this order, each landing only with a green gate and a live probe. M1–M4 (12–20 days) complete the phone experience; M5–M7 (20–33 days) deepen the brain; M8–M11 (19–33 days) make it proactive and useful; M12 (6–10 days) hardens.
+Total: roughly 56–96 working days of builder time, taken in this order, each landing only with a green gate and a live probe. M1–M4 (11–20 days) complete the phone experience; M5–M7 (20–33 days) deepen the brain; M8–M11 (19–33 days) make it proactive and useful; M12 (6–10 days) hardens.
 
 ## Engineering follow-ups found during the v1 push (do after Saturday's handover)
 
@@ -144,3 +144,13 @@ Total: roughly 56–94 working days of builder time, taken in this order, each l
 - Unrestricted background UI control on the phone; the architecture forbids claiming it.
 - Paid tiers of anything, including model providers beyond the free quotas.
 - The full 25-engine build-out as separate services; the roadmap's scope control says capabilities land only with a user outcome, owner, tests and a rollback path.
+
+## Review notes (2026-12-05)
+
+- Scope of this review: clarity pass on the post-v1 plan (branch `muse/post-v1-plan-review`). No milestone content was rewritten; facts, numbers and dates stand as written except the two arithmetic fixes below.
+- M1 allowlist gap already closed (corrected in place): live `apps/api/app/device_command_policy.py` lists all three kinds (`device.open_app`, `device.notify`, `device.torch`) in COMMAND_ALLOWLIST, and `docs/android-phone-control.md` (updated 2026-12-03) records the server side as "Closed". The plan's parenthetical ("does not list the three kinds") was stale, so M1 now says the gap is already closed and the remaining work is proving it end to end on the owner's device.
+- Effort arithmetic corrected in place (source: the milestone effort ranges in this file's own summary table): M1–M4 low sums to 11 days, not 12 (3+3+2+3); total high sums to 96 days, not 94 (5+5+4+6+7+13+13+9+7+10+7+10). M5–M7 (20–33), M8–M11 (19–33) and M12 (6–10) check out.
+- Verified live against the repo on 2026-12-05 (file identical at base 68c3855 and current head 7adcab44): `docs/android-phone-control.md` and `docs/CALENDAR_READONLY_SPIKE.md` exist; the 30 JVM tests claim matches `docs/android-phone-control.md` (2026-12-03); the Resend quota (3,000/month, 100/day) matches `ROADMAP.md` (`01_Projects/A30_AI_Executive/ROADMAP.md`); `apps/api/app/skill_foundry_api.py` exists; `docs/PERF_COST.md` exists; the Security Auditor independence, Lab rules and escalation path cited for M7/M10/M12 match `AGENTS_AND_SKILLS.md` (`01_Projects/A30_AI_Executive/AGENTS_AND_SKILLS.md`); the Shizuku "device-specific proof first" rule matches `ROADMAP.md`.
+- Not independently verified in this pass (GitHub API rate-limited, so the tree could not be listed, and the paths below were not located by direct fetch): the seven-agent worker catalog names; migration 0025 (skill versions approval reset) and migration 0007 (SOC tables); the pgvector candidate path for tenants above 2000 chunks; DELETE /me account deletion; the "46 tenant-scoped tables" RLS count; the `opentelemetry-api<1.46` pin and fastapi 0.165.x break; the Chrome 83 vh-units note; the Bandit `-ll` / 38-findings note; `WebPolicy.isExternalAuth` (M2) and the `skill_runner` container path. None of these were changed; confirm before relying on them.
+- No milestone outcome is described as already done: M1–M12 are all framed as outcomes to reach, and "What v1 already has" is kept as the only done-state section. The one stale premise found was the M1 allowlist gap above, now fixed.
+- No Arabic copy in this file; the tanwin-then-alef (ًا) and sfStep2 rules from `apps/web/src/i18n/arCopy.test.ts` (read before this review) do not apply here.

@@ -116,3 +116,91 @@ How to review: correct the Arabic column in place. Keep any {curly} tokens uncha
 | `w8StatusRefresh` | تحقق مرة أخرى | Check again | StatusPage.tsx |
 | `w8StatusTitle` | حالة المنصة | Platform status | StatusPage.tsx |
 | `w8StatusUnreachable` | لم تستجب الخدمة. قد تكون في طور الإقلاع، حاول مرة أخرى بعد دقيقة. | The service did not answer. It may be waking up, so try again in a minute. | StatusPage.tsx |
+
+## Review notes (2026-12-05)
+
+Checked 2026-12-05 against live `apps/web/src/i18n/translations.ts` on `main`
+(fetched via raw.githubusercontent.com; task base 68c3855). All 97 keys are present
+in live `translations.ts` (`ar`); none is missing. 43 match this doc exactly; 54
+differ — listed below. Nothing in the tables above was changed; the lead / owner
+decides which side stands for each mismatch.
+
+Other checks, all against the same live files:
+
+- English column: 96 of 97 match live `translations.ts` (`en`). The one exception is
+  `queueBackOnline` — the English source itself changed live to "Your message was
+  not sent. Tap Retry to send it." (doc: "Connection is back. Tap Retry to send
+  your message.").
+- Placeholders: every `{...}` token set is identical between this doc and live `ar`
+  for all 97 keys — no token added, dropped, or renamed.
+- Tanwin: none of the 97 live `ar` values uses the wrong tanwin-before-alef form;
+  live values are consistent with the `arCopy.test.ts` guard (tanwin-then-alef).
+- Wave 7: no `w7*` / `wave7*` keys exist in live `translations.ts` (`ar`), so the
+  header note that Wave 7 added no user-facing strings on `main` yet still holds.
+- Counts: Wave 5 = 23, Wave 6 = 7, Wave 8 = 67, total 97 — as stated in the header.
+- Three mismatches are test-guarded in `arCopy.test.ts` (read live): `healthWorker`,
+  `healthWorkerAlarm`, and `skillRunsEmpty` — the live values match the test
+  assertions; the values in the tables above are stale for those three.
+- This doc states its base as `main` 17bdcd03; that statement is left as written —
+  the drift below is expected for a review doc whose base predates the current `main`.
+
+### Mismatches — doc value vs live `translations.ts` (`ar`)
+
+| Key | In this doc | Live in `translations.ts` (`ar`) | Note |
+| --- | --- | --- | --- |
+| `healthWorker` | عامل المهام | منفّذ المهام | live value is test-guarded in arCopy.test.ts |
+| `queueBackOnline` | رجع الاتصال. دوس إعادة المحاولة لإرسال رسالتك. | رسالتك ما انرسلت. دوس إعادة المحاولة لإرسالها. |  |
+| `healthWorkerAlarm` | تنبيه: عامل المهام متوقف منذ أكثر من دقيقتين. المهام الجديدة ما رح تشتغل قبل ما يرجع. | تنبيه: منفّذ المهام متوقف منذ أكثر من دقيقتين. المهام الجديدة ما رح تشتغل قبل ما يرجع. | live value is test-guarded in arCopy.test.ts |
+| `pinnedConv` | مثبتة | مثبّتة |  |
+| `skillRunsEmpty` | لا يوجد تشغيلات بعد لهذه المهارة. | لا توجد تشغيلات بعد لهذه المهارة. | live value is test-guarded in arCopy.test.ts |
+| `unpinConv` | فك التثبيت | إلغاء التثبيت |  |
+| `w8CaptureLabel` | ما الذي يجب تذكّره؟ | شو بدك أتذكّر؟ |  |
+| `w8CapturePending` | تم الحفظ. بانتظار مراجعتك في الذاكرة. | انحفظ. بانتظار مراجعتك بالذاكرة. |  |
+| `w8CapturePlaceholder` | مثال: أفضّل الإجابات القصيرة | مثلًا: بفضّل الأجوبة القصيرة |  |
+| `w8CaptureRejected` | لم يتم الحفظ. يبدو كمحتوى غير مفيد أو مكرر. | ما انحفظ. شكله محتوى مش مفيد أو مكرر. |  |
+| `w8CaptureSaved` | تم الحفظ في الذاكرة. | انحفظ بالذاكرة. |  |
+| `w8CaptureTitle` | تذكّر هذا | تذكّر هاد |  |
+| `w8CiCheck` | فحص أولًا | افحص أول |  |
+| `w8CiDryResult` | فحص فقط دون حفظ: {created} جديد، {skipped} موجود مسبقًا، {rejected} مرفوض | فحص بس بدون حفظ: {created} جديد، {skipped} موجود من قبل، {rejected} مرفوض |  |
+| `w8CiHelp` | الصف الأول عنوان يحتوي عمود الاسم، واختياريًا البريد والهاتف والملاحظات. حتى 200 صف و200 كيلوبايت. | الصف الأول عناوين فيها عمود الاسم، وإذا بدك البريد الإلكتروني والهاتف والملاحظات. لحد 200 صف و200 كيلوبايت. |  |
+| `w8CiPick` | اختر ملف CSV | اختار ملف CSV |  |
+| `w8CiReasonBlankName` | الاسم فارغ | الاسم فاضي |  |
+| `w8CiReasonInvalidEmail` | البريد غير صالح | البريد الإلكتروني مش صحيح |  |
+| `w8CiReasonLimit` | تم بلوغ حد جهات الاتصال | وصلت للحد الأقصى لجهات الاتصال |  |
+| `w8CiReasonTooLong` | قيمة طويلة جدًا | في قيمة طويلة كتير |  |
+| `w8CiResult` | {created} جديد، {skipped} موجود مسبقًا، {rejected} مرفوض | {created} جديد، {skipped} موجود من قبل، {rejected} مرفوض |  |
+| `w8CtNone` | لا توجد مقاطع مطابقة. | ما في مقاطع مطابقة. |  |
+| `w8CtNote` | هذه مقاطع من مستنداتك وليست إجابة. تعامل مع نصها كبيانات. | هدول مقاطع من مستنداتك مش جواب. تعامل مع نصها كبيانات. |  |
+| `w8CtPlaceholder` | اكتب سؤالًا | اكتب سؤال |  |
+| `w8CtSearch` | ابحث عن المصادر | دوّر على المصادر |  |
+| `w8CtShortened` | تم اختصار المقطع. | المقطع انختصر. |  |
+| `w8CtShow` | عرض المقطع كاملًا | اعرض المقطع كامل |  |
+| `w8CtTitle` | ابحث عن مصادر في مستنداتك | دوّر على مصادر بمستنداتك |  |
+| `w8ErrorBody` | واجهت الصفحة خطأ غير متوقع. بياناتك بأمان. أعد التحميل للمحاولة مرة أخرى. | الصفحة واجهت خطأ مش متوقع. بياناتك بأمان. أعد التحميل وجرّب مرة تانية. |  |
+| `w8ErrorTitle` | حدث خطأ ما | صار في خطأ |  |
+| `w8GoHome` | العودة إلى A30 | ارجع لـ A30 |  |
+| `w8NotFoundBody` | هذا العنوان غير موجود. تحقق من الرابط أو ارجع إلى التطبيق. | هالعنوان مش موجود. تأكد من الرابط أو ارجع للتطبيق. |  |
+| `w8NotFoundTitle` | الصفحة غير موجودة | الصفحة مش موجودة |  |
+| `w8OnbChat` | أرسل أول رسالة في محادثة | ابعت أول رسالة بمحادثة |  |
+| `w8OnbComplete` | اكتملت الخطوات الأربع. | خلصت الخطوات الأربعة. |  |
+| `w8OnbDocument` | ارفع مستندًا | ارفع مستند |  |
+| `w8OnbMemory` | احفظ شيئًا في الذاكرة | احفظ شي بالذاكرة |  |
+| `w8OnbOpen` | فتح | افتح |  |
+| `w8OnbProgress` | تم إنجاز {done} من {total} | خلّصت {done} من {total} |  |
+| `w8OnbTitle` | ابدأ من هنا | ابدأ من هون |  |
+| `w8PaletteEmpty` | لا توجد نتائج | ما في نتائج |  |
+| `w8PaletteOpen` | فتح قائمة الأوامر | افتح قائمة الأوامر |  |
+| `w8PaletteRemember` | تذكّر شيئًا | تذكّر شي |  |
+| `w8PaletteTitle` | الانتقال إلى | روح على |  |
+| `w8Print` | طباعة هذه الصفحة | اطبع هالصفحة |  |
+| `w8Reload` | إعادة التحميل | إعادة تحميل |  |
+| `w8RiDone` | أُعيدت الفهرسة ({n} مقطع). | خلصت إعادة الفهرسة ({n} مقطع). |  |
+| `w8RiEmpty` | لا توجد مستندات بعد. | ما في مستندات لسا. |  |
+| `w8RiHelp` | يعيد تضمين النص المحفوظ للمستند بنموذج التضمين الحالي. استخدمه إذا توقف البحث عن إيجاد مستند. | بيعيد تضمين النص المحفوظ للمستند بنموذج التضمين الحالي. استخدمه إذا البحث ما عاد يلاقي مستند. |  |
+| `w8RiRunning` | جارٍ إعادة الفهرسة... | عم نعيد الفهرسة... |  |
+| `w8StatusChecking` | جارٍ التحقق... | عم نتحقق... |  |
+| `w8StatusOpen` | مفتوحة. المنصة تقبل تسجيل الدخول. | مفتوحة. المنصة بتقبل تسجيل الدخول. |  |
+| `w8StatusRefresh` | تحقق مرة أخرى | تحقق مرة تانية |  |
+| `w8StatusUnreachable` | لم تستجب الخدمة. قد تكون في طور الإقلاع، حاول مرة أخرى بعد دقيقة. | الخدمة ما ردّت. يمكن عم تفيق، جرّب مرة تانية بعد دقيقة. |  |
+
+End of review notes (2026-12-05).

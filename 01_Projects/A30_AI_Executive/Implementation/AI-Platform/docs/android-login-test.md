@@ -4,6 +4,8 @@ Purpose: physical-device Firebase Test Lab runs (and local device runs) now cove
 LOGGED-IN screen, not just the login card. The test drives the real WebView UI with
 espresso-web: waits for `#auth-email`, types email + password, submits the form, then
 asserts the logged-in chrome renders (`[data-testid='user-menu']` and `#main-content`).
+Each wait allows 150 s, and the test first pre-warms the web URL and the API
+`/health` endpoint, so a free-tier cold start does not eat the login wait.
 
 ## Credentials: secrets only, never committed
 
@@ -15,6 +17,9 @@ The test reads two instrumentation arguments:
 Use a dedicated QA account (same family as the qa27+ probe accounts). Do NOT use the owner's
 account or any account with real data: the run creates a real login session. Without
 both arguments the test self-skips (JUnit Assume), so secret-less CI stays green.
+This automated run must use the QA account, never the owner's account — unlike
+the manual owner-phone checklist in `docs/ANDROID_PHONE_TEST.md` (check 2), which
+signs in with the owner account on the owner's own phone.
 
 Store them as CI secrets, e.g. `A30_QA_EMAIL` / `A30_QA_PASSWORD`, and inject at run
 time as shown below.
@@ -76,3 +81,38 @@ login itself failed (wrong credentials, lockdown mode, or a login regression).
 Not done here: the instrumented test was written but not executed (no Android SDK /
 device in the builder sandbox); first run belongs to the lead's CI or a local machine
 with the SDK.
+
+## Review notes (2026-12-05)
+
+Checked against live `main`, fetched 2026-12-05: `apps/android/app/src/androidTest/java/com/a30/executive/WebLoginTest.kt`,
+`apps/android/app/src/main/java/com/a30/executive/WebHost.kt`, `apps/android/app/build.gradle.kts`,
+`apps/web/src/screens/AuthScreen.tsx`, `apps/web/src/components/chrome.tsx`, `apps/web/src/App.tsx`,
+and `docs/ANDROID_PHONE_TEST.md` (read only).
+
+- Verified: the selectors the test waits for exist in the live web code — `#auth-email`
+  and `#auth-password` (`AuthScreen.tsx`), submit button in the same login form (default
+  auth mode is `login`), `[data-testid='user-menu']` (`chrome.tsx`), `#main-content`
+  (`App.tsx`). Self-skip via JUnit `Assume`, WebView debugging only when
+  `BuildConfig.DEBUG`, debug APK defaulting to the live API
+  (`https://a30-ai-platform-api.onrender.com/api/v1/`) and live web
+  (`https://ai-platform-0f4e.onrender.com/`), runner
+  `androidx.test.runner.AndroidJUnitRunner` and package `com.a30.executive` all match
+  the commands in this file. The 150 s waits and the web + API `/health` pre-warm are
+  now stated in the Purpose above (they were in the test code, not in the doc).
+- Verified: Firebase Test Lab is deprecated and shuts down 2027-09-30, migration path
+  the Developer Device Platform — Firebase Test Lab deprecation FAQ, fetched live
+  2026-12-05.
+- Cross-doc: the QA-account-only rule for this automated run vs the owner account in
+  `ANDROID_PHONE_TEST.md` check 2 is a real difference of run, not a contradiction —
+  automated Test Lab runs must never use the owner account; the manual checklist signs
+  in with it on the owner's own phone. Noted in Credentials above.
+- Example FTL device `medium_phone.arm, version 34` is a generic medium phone, not the
+  owner's Samsung Galaxy A30 (`ANDROID_PHONE_TEST.md`); the doc already says to pick a
+  device close to the owner's phone — the example is a starting point, not that model.
+- Not verified: the "qa27+ probe accounts" family (no probe-account doc found at
+  `docs/qa-probe-accounts.md`); whether the instrumented test has since been executed
+  (stays as written); `--environment-variables` mirroring to `am instrument -e`
+  arguments (as stated, gcloud reference 2026-12-04 — not re-checked here).
+- Arabic: this file has no Arabic wording; `apps/web/src/i18n/arCopy.test.ts` was read
+  first per the task rules (tanwin-then-alef ًا; `sfStep2` has no "(manifest)") — no
+  Arabic change was needed.

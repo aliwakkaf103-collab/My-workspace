@@ -105,3 +105,41 @@ tenant-ctx). Same reasoning as users: defer.
 | contacts | LIVE (0036, user_id GUC policy) |
 | email_login_codes, invite_codes, mail_deliveries, password_reset_tokens | no RLS by design: base-session access, hashes only, app-layer control (accepted risk) |
 | users, tenants | deferred (identity backbone, pre-context access) |
+
+## Review notes (2026-12-05)
+
+- Reviewer: Muse, task 77 (batch 4), branch `muse/rls-audit-doc-review`. Docs only;
+  findings unchanged; no body text rewritten.
+- Files verified live (HTTP 200 via raw.githubusercontent.com, main as fetched
+  2026-12-05): this file, `docs/RLS_EMAIL_LOGIN_CODES_FINDING.md`, and
+  `apps/web/src/i18n/arCopy.test.ts` (read first, before any Arabic wording decision).
+  Neither doc contains Arabic strings, so the tanwin-then-alef rule and
+  the sfStep2 "(manifest)" rule do not apply here; no Arabic wording was changed.
+- Path disambiguation (checked live): every "main.py" line ref means
+  `apps/api/app/main.py`; "db.py" means `apps/api/app/db.py`; "contacts_tags.py" /
+  "contacts_import.py" mean `apps/api/app/contacts_tags.py` /
+  `apps/api/app/contacts_import.py`; "admin_purge.py" means
+  `apps/api/app/services/admin_purge.py`.
+- Line-number drift (checked against live main as fetched 2026-12-05; the body refs
+  were written against main bc179dd7 on 2026-12-04 and are kept as written): contacts
+  routes now at main.py 1937-2010 (list 1937, create 1953, update 1969, delete 1989)
+  vs 1887-1948 in the body; email-code request 821 / verify 860; register/code 573;
+  admin invites create 1564, list 1597, revoke 1621; password-reset confirm route
+  1456 (token lookup inside it); `_record_mail_delivery` def 779;
+  `admin_delete_account` 1836; admin_purge service deletes `email_login_codes` at
+  :137 after `set_user_context` at :133/:136; contacts_tags `set_user_context` at
+  :61/:74/:88; db.py schema-compat ALTERs around :933 confirmed (conversations /
+  invite_codes columns).
+- Claims spot-checked live and confirmed (sources named):
+  `migrations/versions/0036_contacts_rls.py` has ENABLE + FORCE RLS, policy
+  `user_isolation` with the exact user_id GUC expression quoted in the body, plus the
+  idempotent GRANT to ai_app_user; `migrations/versions/0027_contact_tags.py` exists;
+  `db.py:798-815` `set_user_context` / `set_tenant_context` set the GUCs
+  transaction-locally and re-apply after commit via `_restore_context`; the contacts
+  list route still runs `db_session()` + `set_user_context`.
+- Not re-verified (no DB access, no build/test run — the lead verifies): the per-table
+  site counts (19 / 7 / 8 / 6, 53, 23, 10) beyond the anchors above, and the
+  users/tenants deferral reasoning. Kept as written.
+- Open item: when the lead next edits this doc, re-anchor the main.py line numbers to
+  the then-current main, or drop line numbers in favour of route/function names —
+  they survive refactors, while line numbers drifted ~+15-50 lines in one day.

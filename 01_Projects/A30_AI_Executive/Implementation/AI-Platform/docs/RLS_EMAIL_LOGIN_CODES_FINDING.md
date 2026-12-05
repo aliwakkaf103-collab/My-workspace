@@ -21,3 +21,29 @@ Branch `wave7-rls-email-login-codes` (commit 78e1c0cd) makes `email_login_codes`
 - Check `SELECT rolbypassrls FROM pg_roles WHERE rolname = current_user;` for the owner role (it was true on the rehearsal branch).
 
 Status: keep unmerged until after v1.
+
+## Review notes (2026-12-05)
+
+- Reviewer: Muse, task 77 (batch 4), branch `muse/rls-audit-doc-review`. Docs only;
+  finding unchanged; this doc stays unmerged.
+- Verified live (HTTP 200 via raw.githubusercontent.com, main as fetched 2026-12-05):
+  this file, and `apps/api/render_entrypoint.py`, which confirms the two-URL split
+  the finding rests on — `alembic upgrade head` runs with MIGRATION_DATABASE_URL (the
+  owner URL), then DATABASE_URL is rebuilt with the `ai_app_user` role for the API and
+  the worker. The owner role name (`a30_app`) and BYPASSRLS were not visible in that
+  file and were not re-verified; kept as written.
+- Branch check (`git ls-remote --heads`, 2026-12-05): `wave7-rls-email-login-codes` is
+  no longer listed in remote heads, and commit 78e1c0cd could not be resolved from the
+  remote. This does not contradict the finding — the rehearsal record is dated
+  2026-12-04 and branches are routinely deleted after review; the finding is kept as
+  written. The migration-number chain it cites is partly verifiable live:
+  `0036_contacts_rls` and `0037_agent_registry_m7` both exist on main; no 0038
+  migration exists on main (expected — never merged).
+- No Arabic strings in this doc; the tanwin-then-alef and sfStep2 rules were
+  checked and do not apply.
+- Not re-verified (no rehearsal run, no DB access — the lead verifies): the 401/200
+  rehearsal results, the credential-sweep 0-rows observation, and the `rolbypassrls`
+  check. Kept as written.
+- Open item: the "What a working fix needs" rehearsal checklist is still the merge
+  gate; if the branch was deleted, the fix must be rebuilt from this note before any
+  retry.

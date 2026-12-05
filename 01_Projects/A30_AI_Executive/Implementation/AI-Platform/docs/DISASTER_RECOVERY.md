@@ -77,3 +77,72 @@ Do not use the current Redis stream as the only record for business-critical eve
 - [ ] Recovery evidence and rollback steps recorded in the operations record.
 
 A green CI backup test or healthy readiness endpoint does not satisfy these production recovery gates.
+
+## Review notes (2026-12-05)
+
+Task 48 (branch `muse/disaster-recovery-review`): clarity pass on
+`docs/DISASTER_RECOVERY.md`; checked whether the doc promises anything the
+free tier cannot do. Body text above is unchanged; findings are listed here
+only. Facts, numbers and dates stay as written unless a checked source says
+otherwise (sources named per item).
+
+- **Free-tier check: no over-promise found.** RPO/RTO are labelled design
+  targets, explicitly "not achieved service levels" and "do not advertise
+  either target as currently met". The doc states there is no verified
+  production dump/restore drill, managed backup, or point-in-time recovery
+  on the Render Free plan; Render Key Value is treated as volatile; the
+  worker is co-hosted, not independent always-on; the uptime monitor is
+  described as basic endpoint availability checking only, not continuous
+  telemetry or a guaranteed alert service. Nothing in the body promises a
+  free-tier capability that does not exist.
+- **Uptime-monitor frequency is stale (checked source:
+  `.github/workflows/a30-uptime-monitor.yml` at repo root, live 2026-12-05).**
+  Section 1 says "scheduled six-hour probes"; the live workflow runs once a
+  day (`cron: '23 5 * * *'`), and its own comment says "Once a day instead
+  of every 6 hours". The lead should correct section 1 to daily, or confirm
+  if the schedule changed back. Kept as written here per review rules.
+- **Neon status contradicts itself (checked source:
+  `01_Projects/A30_AI_Executive/AI_STATE.md`, live 2026-12-05).** The
+  2026-12-03 status banner and `AI_STATE.md` say production data lives in
+  Neon and a restore was proven 2026-12-03 (47 tables identical, 3 differing
+  only by rows added after the dump). Section 1 still says Neon "contains
+  the default empty database ... Neither contains migrated production rows;
+  Neon is a prepared destination, not the live database", and section 2
+  still says "The production database has not yet been copied" and
+  `A30_NEON_MIGRATION_URL` is empty. The banner does warn the sections
+  below are partly outdated (written 2026-11-30), but a reader cannot tell
+  which Neon statements are current. Lead to reconcile sections 1-2 with
+  the banner; nothing changed here.
+- **"See `AI_STATE.md`" path is ambiguous.** The file does not exist under
+  `Implementation/AI-Platform/` (`AI_STATE.md` and `docs/AI_STATE.md` both
+  404 live); it lives at `01_Projects/A30_AI_Executive/AI_STATE.md`. A
+  reader following the reference from `docs/` will not find it. Suggest
+  giving the repo-relative path.
+- **Weekly Neon dump: design confirmed, actual runs not repo-verifiable.**
+  `scripts/neon_backup.py` exists live and matches the banner (encrypted
+  `pg_dump -Fc` via the Neon API, AES-256-CBC); `docs/BACKUP_STATUS.md`
+  documents the weekly external runner and an 8-day max-age default. Whether
+  a new dump actually lands on the owner's cloud drive after each run is an
+  operational check outside the repo and was not verified here.
+- **Scripts and wiring verified live (all HTTP 200, 2026-12-05):**
+  `infra/backup/backup_postgres.sh` (custom-format dump, SHA-256,
+  `pg_restore --list` check), `infra/backup/restore_postgres.sh`
+  (checksum verify, restore into a verification database, RLS check),
+  `infra/backup/migrate_render_to_neon.py` (`ai_app_user` role, completion
+  marker, Alembic check), `apps/api/render_entrypoint.py`
+  (`A30_NEON_MIGRATION_URL` / `A30_MAINTENANCE_MODE` wiring). The
+  migration-test run number cited in section 2 (46507910680) was not
+  re-verified; the GitHub API returned rate-limited during this check.
+- **Not verified, kept as written:** the Render Postgres expiry timestamp
+  `2026-12-24T14:15:50Z` (suspension 2026-12-24 / deletion about
+  2027-01-07 is corroborated by `AI_STATE.md`, the exact timestamp is not);
+  the 2026-12-04 GitHub Actions health claim and run 47226802825 (GitHub
+  API rate-limited, could not confirm); the "47 tables matched" wording in
+  the banner vs "47 identical row counts" in `AI_STATE.md` (same fact,
+  different phrasing — no change).
+- **Arabic copy:** no Arabic wording in this file; `arCopy.test.ts` was read
+  first per task rules (tanwin-then-alef ًا, `sfStep2` has no "(manifest)")
+  and no Arabic decision arose.
+- **Open items for the lead:** (1) correct the six-hour probe claim to
+  daily; (2) reconcile sections 1-2 Neon/migration status with the
+  2026-12-03 banner; (3) fix the `AI_STATE.md` reference path.
