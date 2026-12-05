@@ -73,7 +73,7 @@ class TestUsageSeriesP18(unittest.TestCase):
             for i, (cost, actual) in enumerate([(1.5, 1), (0.25, 1), (9.0, 0)]):
                 conn.execute(
                     "INSERT INTO usage_records (id, tenant_id, provider, model, cost_usd, is_actual, created_at) VALUES (?,?,?,?,?,?,?)",
-                    (f"00000000-0000-4000-8000-0000000000{i:02d}", tenant_id, "p", "m", cost, actual, datetime.now(timezone.utc).isoformat()),
+                    (f"00000000-0000-4000-8000-0000000000{i:02d}", tenant_id, "p", "m", cost, bool(actual), datetime.now(timezone.utc).isoformat()),
                 )
         d = self.client.get("/api/v1/usage/series", headers=self.h).json()["data"]
         self.assertAlmostEqual(d["daily"][-1]["cost_usd"], 1.75)

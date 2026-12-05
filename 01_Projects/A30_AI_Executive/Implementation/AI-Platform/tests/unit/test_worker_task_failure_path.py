@@ -137,7 +137,8 @@ class TestWorkerTaskFailurePath(unittest.TestCase):
             self.assertEqual(int(row["attempt_count"]), 1)
             self.assertIsNotNone(row["next_retry_at"])
             self.assertIsNone(row["locked_by"])
-            notif_count = conn.execute("SELECT COUNT(*) AS c FROM notifications WHERE payload LIKE ?", (f"%{tid}%",)).fetchone()["c"]
+            payload_expr = "payload::text" if conn.dialect == "postgresql" else "payload"
+            notif_count = conn.execute(f"SELECT COUNT(*) AS c FROM notifications WHERE {payload_expr} LIKE ?", (f"%{tid}%",)).fetchone()["c"]
             self.assertEqual(int(notif_count), 0)  # a retrying task does not spam the user
         self.assertNotIn(f"ai:dlq:{self.tenant_id}:tasks", fake.lists)
         self._settle_task(tid)
@@ -157,12 +158,13 @@ class TestWorkerTaskFailurePath(unittest.TestCase):
             self.assertEqual(row["status"], "failed")
             self.assertEqual(int(row["attempt_count"]), 3)
             self.assertIsNone(row["locked_by"])
-            notif = conn.execute("SELECT title, body FROM notifications WHERE payload LIKE ? ORDER BY created_at DESC LIMIT 1", (f"%{tid}%",)).fetchone()
+            payload_expr = "payload::text" if conn.dialect == "postgresql" else "payload"
+            notif = conn.execute(f"SELECT title, body FROM notifications WHERE {payload_expr} LIKE ? ORDER BY created_at DESC LIMIT 1", (f"%{tid}%",)).fetchone()
             self.assertIsNotNone(notif)
             self.assertEqual(notif["body"], TASK_FAILURE_NOTIFICATION_BODY)  # localized safe body, not raw exception text
             self.assertNotIn("ZQX-991", notif["body"])
             self.assertIn("ما قدرت", notif["body"])
-            msg = conn.execute("SELECT sender_type, content FROM messages WHERE conversation_id = ? AND content LIKE '%WFP final fail%'", (conv_id,)).fetchone()
+            msg = conn.execute("SELECT sender_type, content FROM messages WHERE conversation_id = ? AND content LIKE ?", (conv_id, "%WFP final fail%")).fetchone()
             self.assertIsNotNone(msg)
             self.assertEqual(msg["sender_type"], "agent")
             self.assertIn("ما قدرت", msg["content"])
@@ -200,8 +202,10 @@ class TestWorkerTaskFailurePath(unittest.TestCase):
             self.assertEqual(int(b["attempt_count"]), 1)
             self.assertIsNotNone(b["next_retry_at"])
             self.assertIsNone(b["locked_by"])
-            self.assertIn("INTERNAL-XYZ-777", b["error_detail"])  # technical detail kept in the task record
-            notif_count = conn.execute("SELECT COUNT(*) AS c FROM notifications WHERE payload LIKE ?", (f"%{bad}%",)).fetchone()["c"]
+            ed = b["error_detail"]
+            self.assertIn("INTERNAL-XYZ-777", ed if isinstance(ed, str) else json.dumps(ed))  # technical detail kept in the task record
+            payload_expr = "payload::text" if conn.dialect == "postgresql" else "payload"
+            notif_count = conn.execute(f"SELECT COUNT(*) AS c FROM notifications WHERE {payload_expr} LIKE ?", (f"%{bad}%",)).fetchone()["c"]
             self.assertEqual(int(notif_count), 0)  # retrying stays silent
         self._settle_task(bad)
 

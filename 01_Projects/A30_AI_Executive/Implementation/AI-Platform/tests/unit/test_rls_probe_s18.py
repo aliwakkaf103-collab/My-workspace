@@ -29,7 +29,7 @@ TEST_DB_FILE.close()
 _DB_URL = f"sqlite:///{TEST_DB_FILE.name}"
 
 from fastapi.testclient import TestClient  # noqa: E402
-from app.db import init_db  # noqa: E402
+from app.db import get_connection, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.rate_limit import api_rate_limiter, auth_rate_limiter  # noqa: E402
 
@@ -117,6 +117,11 @@ class TestSqliteEmulation(unittest.TestCase):
         auth_rate_limiter.reset()
         api_rate_limiter.reset()
         init_db(_DB_URL)
+        probe = get_connection()
+        dialect = probe.dialect
+        probe.close()
+        if dialect != "sqlite":
+            raise unittest.SkipTest("sqlite emulation checks apply only to the sqlite dialect")
         cls.client = TestClient(app, raise_server_exceptions=False)
 
     @classmethod
