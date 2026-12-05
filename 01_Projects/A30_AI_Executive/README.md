@@ -22,7 +22,7 @@ Any AI or human starting work on A30 reads, in order: [AI_READ_FIRST.md](AI_READ
 | [UX and communication](UX_AND_COMMUNICATION.md) | Command Center, invocation, messaging policy, and interaction behavior |
 | [Business and resource governance](BUSINESS_AND_RESOURCE_GOVERNANCE.md) | Self-sufficiency, business intelligence, costs, and financial controls |
 | [Security](SECURITY.md) | A30 threat model, identity, permissions, defensive SOC scope, and controls (repo-wide policy: [root SECURITY.md](../../SECURITY.md)) |
-| [Decisions](AI_DECISIONS.md) | Single decision register: user-confirmed decisions U-001..U-027, delegated ADRs, and the dated decision log (`DECISIONS.md` is now a pointer) |
+| [Decisions](AI_DECISIONS.md) | Single decision register: user-confirmed decisions U-001..U-030, delegated ADRs, and the dated decision log (`DECISIONS.md` is now a pointer) |
 | [Delivery roadmap](ROADMAP.md) | Phases, dependencies, deliverables, and implementation gates |
 | [Validation plan](VALIDATION.md) | Test strategy, evidence levels, device matrix, and release criteria |
 
