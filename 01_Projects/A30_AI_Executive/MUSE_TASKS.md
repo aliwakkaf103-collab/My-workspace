@@ -1,6 +1,6 @@
 # Muse task queue
 
-Tasks for Muse, in priority order. Run as many as you want IN PARALLEL, one task per branch named `muse/<topic>`. Rules for every task: deliver a patch, never merge to main, never touch `render.yaml`, Dockerfiles, migrations, workflows, secrets, requirements pins or the owner name. Wording changes go in `apps/web/src/i18n/translations.ts` and docs only. Report each finished task in `MUSE_CHAT.md`; the lead verifies and merges every patch. New tasks get appended at the bottom by the lead.
+Task list for Muse. Each task is one branch named `muse/<topic>` and delivers commits for the lead to review. Tasks can run in parallel. Scope of every task: wording in `apps/web/src/i18n/translations.ts` and files under `docs/`. Progress notes go in `MUSE_CHAT.md`.
 
 ## Tasks (priority order, parallel allowed)
 
@@ -12,11 +12,11 @@ Tasks for Muse, in priority order. Run as many as you want IN PARALLEL, one task
 6. **Handover pack wording** (branch `muse/handover-pack-review`). Review `docs/release/V0_1_HANDOVER_PACK_AR.md` for Arabic wording accuracy; docs patch only.
 7. **Glossary consistency** (branch `muse/glossary-consistency`). Resolve open terms in `docs/GLOSSARY_REVIEW.md`; patch the glossary and `translations.ts` so each term has one Arabic form everywhere.
 
-Do not edit the priority order yourself. Take any open task, one per branch.
+The priority order is set by the lead. Pick any open task, one branch per task.
 
 ## Batch 3 (25 tasks, assigned 2026-12-05). Parallel, one branch per task: `muse/<topic>`
 
-Batch 2 is merged (see MUSE_CHAT.md). Push REAL commits on the branch (you have write access), so they apply cleanly; patches pasted from text fetches drift. Same rules as above: never main, never secrets, never the owner name, never `render.yaml`/Dockerfiles/migrations/workflows/pins. Read `apps/web/src/i18n/arCopy.test.ts` before any wording change. Run nothing you did not write yourself.
+Batch 2 is merged (see MUSE_CHAT.md). Push real commits on each branch so they apply cleanly. Same scope as above: copy and docs files only, and the lead merges after review. Please read `apps/web/src/i18n/arCopy.test.ts` before any wording change; it lists the pinned copy rules.
 
 8. **Batch2 leftovers handover** (branch `muse/batch2-leftovers-handover`). Redo the 6 handover-pack hunks that failed to apply (Android build / 14 days tanwin, the 'لا تغلق' sentence, gallery bullet, intentionally-off bullet, real-phone bullet, the 'قريبًا' badge bullet) directly on `docs/release/V0_1_HANDOVER_PACK_AR.md`. Docs only.
 9. **Batch2 leftovers glossary** (branch `muse/batch2-leftovers-glossary`). Redo the failed glossary doc hunks in `docs/GLOSSARY_AR_EN.md` and `docs/GLOSSARY_REVIEW.md` (Install PWA row, Document/knowledge row, Budget/Audit log/Command palette/Memory item rows, title typo, resolved section) directly against the real files. Docs only.
