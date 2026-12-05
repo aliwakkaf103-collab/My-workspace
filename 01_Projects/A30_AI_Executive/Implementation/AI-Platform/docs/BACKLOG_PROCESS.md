@@ -12,4 +12,4 @@ Front 2 UI (B001-B030), Front 4 Performance (B031-B050), Front 1 Security (B051-
 4. Free tier only. No secrets in files, logs or messages.
 
 ## Counter
-`done_total` counts finished tasks. At 25 the lead freezes, reviews, fixes and publishes. When a lane runs low, add real new tasks to the list instead of idling.
+`done_total` counts finished tasks. At 25 the lead freezes, reviews, fixes and publishes. When a lane runs low, add real new tasks to the list instead of idling. Standing rule (owner's standing order, 2026-12-05): the backlog keeps 100 or more open items at all times; the proposed B111-B140 batch lives in `BACKLOG.md`.
