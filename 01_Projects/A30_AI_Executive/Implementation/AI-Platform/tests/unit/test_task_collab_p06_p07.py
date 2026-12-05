@@ -25,6 +25,7 @@ _DB_URL = f"sqlite:///{TEST_DB_FILE.name}"
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.db import db_session, init_db  # noqa: E402
+from app.helpers import utc_now  # noqa: E402
 from app.main import app  # noqa: E402
 from app.rate_limit import api_rate_limiter, auth_rate_limiter  # noqa: E402
 
@@ -51,7 +52,8 @@ class TestTaskCollab(unittest.TestCase):
         cls.a_uid = me["user"]["id"]
         with db_session() as conn:
             conn.set_user_context(cls.a_uid)
-            cls.pid = conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (cls.tid,)).fetchone()["id"]
+            conn.set_tenant_context(cls.tid)
+            cls.pid = str(conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (cls.tid,)).fetchone()["id"])
         r = cls.client.post("/api/v1/tasks", headers=cls.a["h"], json={"project_id": cls.pid, "title": "p06 task"})
         assert r.status_code in (200, 201, 202), r.text
         cls.task_id = r.json()["data"]["id"]
@@ -59,8 +61,9 @@ class TestTaskCollab(unittest.TestCase):
         cls.b_uid = str(uuid4())
         with db_session() as conn:
             conn.set_user_context(cls.a_uid)
+            conn.set_tenant_context(cls.tid)
             a_row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (cls.a_uid,)).fetchone()
-            now = conn.execute("SELECT datetime('now')").fetchone()[0]
+            now = utc_now()  # PG has no datetime() function; utc_now() is dialect-safe
             conn.execute(
                 "INSERT INTO users (id, email, display_name, password_hash, status, access_tier, created_at, updated_at) VALUES (?, ?, ?, ?, 'active', 'chat_user', ?, ?)",
                 (cls.b_uid, "p06member@example.test", "P06 Member", a_row["password_hash"], now, now),

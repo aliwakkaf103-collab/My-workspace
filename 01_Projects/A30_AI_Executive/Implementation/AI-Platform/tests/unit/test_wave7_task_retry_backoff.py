@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from datetime import datetime, timezone
 from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -69,7 +70,7 @@ class TestReclaimExpiredLocks(unittest.TestCase):
         tenant_id, task_id, project_id, user_id = (str(uuid4()) for _ in range(4))
         with db_session(self.DB) as conn:
             conn.execute("INSERT INTO tenants (id, slug, name, plan, status, created_at, updated_at) VALUES (?, ?, ?, 'standard', 'active', ?, ?)", (tenant_id, f"t-{tenant_id[:8]}", "T", utc_now(), utc_now()))
-            conn.execute("INSERT INTO users (id, email, display_name, password_hash, token_version, mfa_enabled, status, invited, access_tier, created_at, updated_at) VALUES (?, ?, ?, 'x', 0, 0, 'active', 0, 'chat_user', ?, ?)", (user_id, f"u-{user_id[:8]}@t.test", "U", utc_now(), utc_now()))
+            conn.execute("INSERT INTO users (id, email, display_name, password_hash, token_version, mfa_enabled, status, invited, access_tier, created_at, updated_at) VALUES (?, ?, ?, 'x', 0, FALSE, 'active', FALSE, 'chat_user', ?, ?)", (user_id, f"u-{user_id[:8]}@t.test", "U", utc_now(), utc_now()))
             conn.execute("INSERT INTO projects (id, tenant_id, owner_id, key, name, description, status, created_at, updated_at) VALUES (?, ?, ?, 'main', 'P', '', 'active', ?, ?)", (project_id, tenant_id, user_id, utc_now(), utc_now()))
             conn.execute(
                 """INSERT INTO tasks (id, tenant_id, project_id, created_by, title, task_type, priority, status, input, plan_json,
@@ -88,7 +89,10 @@ class TestReclaimExpiredLocks(unittest.TestCase):
             row = conn.execute("SELECT status, attempt_count, next_retry_at, locked_by FROM tasks WHERE id = ?", (task_id,)).fetchone()
         self.assertEqual(row["status"], "retrying")
         self.assertEqual(int(row["attempt_count"]), 2)
-        self.assertGreater(str(row["next_retry_at"]), utc_now())
+        nra = row["next_retry_at"]
+        if isinstance(nra, str):  # SQLite returns text; PG returns datetime
+            nra = datetime.fromisoformat(nra.replace("Z", "+00:00"))
+        self.assertGreater(nra, datetime.now(timezone.utc))
         self.assertIsNone(row["locked_by"])
         self.assertEqual(q.dlq, [])
 
@@ -101,7 +105,9 @@ class TestReclaimExpiredLocks(unittest.TestCase):
             row = conn.execute("SELECT status, attempt_count, error_detail FROM tasks WHERE id = ?", (task_id,)).fetchone()
         self.assertEqual(row["status"], "failed")
         self.assertEqual(int(row["attempt_count"]), 3)
-        self.assertEqual(json.loads(row["error_detail"])["reason"], "max_attempts_exceeded_after_lock_expiry")
+        detail = row["error_detail"]
+        detail = json.loads(detail) if isinstance(detail, str) else detail  # jsonb: PG returns dict, SQLite str
+        self.assertEqual(detail["reason"], "max_attempts_exceeded_after_lock_expiry")
         self.assertEqual(len(q.dlq), 1)
         self.assertEqual(q.dlq[0]["task_id"], task_id)
 

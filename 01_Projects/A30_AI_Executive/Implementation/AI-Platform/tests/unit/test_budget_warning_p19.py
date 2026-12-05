@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -31,23 +32,30 @@ class TestBudgetWarning(unittest.TestCase):
         os.environ["DATABASE_URL"] = _DB_URL
         init_db(_DB_URL)
 
+    # PG-safe fixtures: id columns are uuid in the production schema, so the
+    # helpers generate real UUIDs and track the owner id per tenant (SQLite
+    # accepted the old readable ids like "t-p19-scan").
+    _owner_uids: dict = {}
+
     def _make_tenant(self, suffix: str, *, limit: float = 100.0, warn_pct: int = 80) -> str:
-        tid = f"t-p19-{suffix}"
+        tid = str(uuid4())
+        uid = str(uuid4())
+        self._owner_uids[tid] = uid
         with db_session() as conn:
             now = utc_now()
             conn.execute("INSERT INTO tenants (id, name, slug, status, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?)", (tid, suffix, suffix, now, now))
             conn.execute(
                 "INSERT INTO users (id, email, password_hash, display_name, status, created_at, updated_at) VALUES (?, ?, 'x', 'P19', 'active', ?, ?)",
-                (f"u-p19-{suffix}", f"p19-{suffix}@example.test", now, now),
+                (uid, f"p19-{suffix}@example.test", now, now),
             )
             conn.execute(
                 "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, created_at) VALUES (?, ?, ?, 'owner', ?)",
-                (f"m-p19-{suffix}", tid, f"u-p19-{suffix}", now),
+                (str(uuid4()), tid, uid, now),
             )
             conn.execute(
                 "INSERT INTO tenant_budgets (id, tenant_id, daily_limit_usd, monthly_limit_usd, warn_threshold_pct, critical_threshold_pct, updated_at) "
                 "VALUES (?, ?, 10.0, ?, ?, 90, ?)",
-                (f"b-p19-{suffix}", tid, limit, warn_pct, now),
+                (str(uuid4()), tid, limit, warn_pct, now),
             )
         return tid
 
@@ -64,12 +72,12 @@ class TestBudgetWarning(unittest.TestCase):
         with db_session(tenant_id=tid) as conn:
             conn.execute(
                 "INSERT INTO usage_records (id, tenant_id, user_id, provider, model, tokens_in, tokens_out, cost_usd, is_actual, created_at) "
-                "VALUES (?, ?, ?, 'test', 'test-model', 1, 1, ?, 1, ?)",
-                (f"ur-{tid}-{amount}-{created_at[:10]}", tid, f"u-p19-{tid.split('-', 2)[2]}", amount, created_at),
+                "VALUES (?, ?, ?, 'test', 'test-model', 1, 1, ?, TRUE, ?)",
+                (str(uuid4()), tid, self._owner_uids[tid], amount, created_at),
             )
 
     def _add_member(self, tid: str, suffix: str) -> str:
-        uid = f"u-p19-{suffix}"
+        uid = str(uuid4())
         with db_session() as conn:
             now = utc_now()
             conn.execute(
@@ -78,7 +86,7 @@ class TestBudgetWarning(unittest.TestCase):
             )
             conn.execute(
                 "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, created_at) VALUES (?, ?, ?, 'member', ?)",
-                (f"m-p19-{suffix}", tid, uid, now),
+                (str(uuid4()), tid, uid, now),
             )
         return uid
 
@@ -157,7 +165,7 @@ class TestBudgetWarning(unittest.TestCase):
         self.assertEqual(report["warn_pct"], 50)
 
     def test_no_budget_row_skips(self) -> None:
-        tid = "t-p19-nolimit"
+        tid = str(uuid4())
         with db_session() as conn:
             now = utc_now()
             conn.execute("INSERT INTO tenants (id, name, slug, status, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?)", (tid, "nolimit", "nolimit", now, now))
@@ -179,7 +187,7 @@ class TestBudgetWarning(unittest.TestCase):
                 "SELECT user_id, COUNT(*) AS n FROM notifications WHERE tenant_id = ? AND notification_type = 'budget_warning' GROUP BY user_id",
                 (tid,),
             ).fetchall()
-        self.assertEqual(sorted(str(r["user_id"]) for r in rows), sorted([f"u-p19-multi", second]))
+        self.assertEqual(sorted(str(r["user_id"]) for r in rows), sorted([self._owner_uids[tid], second]))
         for r in rows:
             self.assertEqual(int(r["n"]), 1)
 
