@@ -16,7 +16,7 @@ Reviewer-only preview switches. They are local to the browser tab: nothing is se
 
 ## Who imports it
 
-`App.tsx` (`qaItems`, `qaMode`), which wraps the loaded lists, for example `qaItems("tasks", d.items)` and `qaItems("memories", d.items)`. The translation key `qaPreviewBanner` is the on-screen note for the mode (see `docs/AR_REVIEW.md` row 65).
+`App.tsx` (`qaItems`, `qaMode`), which wraps the loaded lists, for example `qaItems("tasks", d.items)` and `qaItems("memories", d.items)`. `App.tsx` line 497 shows a `StateBanner` with the key `qaPreviewBanner` while a mode is active.
 
 ## Tests
 
