@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -42,6 +43,10 @@ COMMAND_ALLOWLIST: dict[str, dict[str, str]] = {
     "device.open_app": {"risk": "low", "description": "Open an installed app by package name."},
     "device.notify": {"risk": "low", "description": "Show a notification on the phone."},
     "device.torch": {"risk": "low", "description": "Turn the flashlight on or off."},
+    "device.vibrate": {"risk": "low", "description": "Vibrate the phone for up to 2 seconds."},
+    "device.clipboard_set": {"risk": "low", "description": "Put up to 300 characters of text on the phone clipboard."},
+    "device.open_url": {"risk": "low", "description": "Open an https link in the phone browser."},
+    "device.ring": {"risk": "low", "description": "Find my phone: ring at full alarm volume for up to 20 seconds."},
 }
 
 APPROVAL_PREFIXES = ("messages.", "calls.", "payments.")
@@ -51,6 +56,35 @@ MAX_TIMEOUT_SECONDS = 3600
 
 
 _PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$")
+
+
+MAX_VIBRATE_MS = 2000
+MAX_CLIPBOARD_CHARS = 300
+MAX_URL_CHARS = 2000
+MAX_RING_SECONDS = 20
+DEFAULT_RING_SECONDS = 20
+
+
+def _is_plain_int(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _https_url_error(url: Any) -> str | None:
+    """Only absolute https URLs with a host and no credentials. javascript:, intent:, file:, http: etc. are refused."""
+    msg = "payload.url must be an https:// URL"
+    if not isinstance(url, str) or not url or len(url) > MAX_URL_CHARS:
+        return msg
+    if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in url):
+        return msg
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+        parts.port  # noqa: B018 - raises ValueError on a bad port
+    except ValueError:
+        return msg
+    if parts.scheme != "https" or not host or parts.username is not None or parts.password is not None:
+        return msg
+    return None
 
 
 def validate_command_payload(kind: str, payload: dict[str, Any]) -> str | None:
@@ -68,6 +102,20 @@ def validate_command_payload(kind: str, payload: dict[str, Any]) -> str | None:
     elif kind == "device.torch":
         if not isinstance(payload.get("on"), bool):
             return "payload.on must be true or false"
+    elif kind == "device.vibrate":
+        ms = payload.get("ms")
+        if not _is_plain_int(ms) or not 1 <= ms <= MAX_VIBRATE_MS:
+            return f"payload.ms must be an integer from 1 to {MAX_VIBRATE_MS}"
+    elif kind == "device.clipboard_set":
+        text = payload.get("text")
+        if not isinstance(text, str) or not text.strip() or len(text) > MAX_CLIPBOARD_CHARS:
+            return f"payload.text is required (max {MAX_CLIPBOARD_CHARS} characters)"
+    elif kind == "device.open_url":
+        return _https_url_error(payload.get("url"))
+    elif kind == "device.ring":
+        seconds = payload.get("seconds", DEFAULT_RING_SECONDS)
+        if not _is_plain_int(seconds) or not 1 <= seconds <= MAX_RING_SECONDS:
+            return f"payload.seconds must be an integer from 1 to {MAX_RING_SECONDS}"
     return None
 
 

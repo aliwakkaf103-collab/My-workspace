@@ -5,7 +5,11 @@ object DeviceKinds {
     const val OPEN_APP = "device.open_app"
     const val NOTIFY = "device.notify"
     const val TORCH = "device.torch"
-    val SUPPORTED: Set<String> = setOf(OPEN_APP, NOTIFY, TORCH)
+    const val VIBRATE = "device.vibrate"
+    const val CLIPBOARD_SET = "device.clipboard_set"
+    const val OPEN_URL = "device.open_url"
+    const val RING = "device.ring"
+    val SUPPORTED: Set<String> = setOf(OPEN_APP, NOTIFY, TORCH, VIBRATE, CLIPBOARD_SET, OPEN_URL, RING)
 
     const val REFUSED_NOT_SUPPORTED = "refused:not_supported_on_device"
 }
