@@ -8,7 +8,7 @@ or explicitly accepted by the owner as out of scope.** Rules:
   count. Update a row only with probe evidence.
 - "Who": **Agent** = an Instinct agent can run the check against the live deployment.
   **the owner** = needs the owner, his account, or his phone.
-- Statuses pulled from `AI_STATE.md` (2026-12-04 ~01:55 update), `MATRIX_wave34.md`, and
+- Statuses pulled from `01_Projects/A30_AI_Executive/AI_STATE.md` (2026-12-04 ~01:55 update), `MATRIX_wave34.md`, and
   `OPEN_ITEMS.md` on 2026-12-04.
 - Read-only re-audit 2026-12-04 ~03:17 (+03) by builder B2: public endpoints, rendered
   pages in headless Chrome, no credentials and no authenticated calls. Rows touched: A1, A5,
@@ -51,11 +51,11 @@ or explicitly accepted by the owner as out of scope.** Rules:
 | B17 | Service-worker update notice (W18) | Deploy twice; the old tab offers the update | Agent | Not yet (needs two deploys to observe) |
 | B18 | Voice: one single TTS call | One text-to-speech call returns HTTP 200 with audio (no burst) | Agent | Not yet (Google quota 429; finish-line item 10) |
 | B19 | Print + web quality | Print a page; Lighthouse re-run after the PostHog deferral | Agent | Proven live 2026-12-04: print proven (`0188d09d`); Lighthouse 12.8.2 re-run 2026-12-04 ~03:18 against the live URL, mobile: performance 79, accessibility 100, best-practices 100, SEO 100 (B2 setup). Same-day run on a different machine (npm lighthouse, mobile profile, login page, 3 runs): performance 0.65-0.69, LCP about 5 s, TBT 490-620 ms. Numbers are not comparable across setups; compare only within one setup. |
-| B20 | Per-route rate limits (S21) | Trigger the 20/min route rule | Agent | Not provable live: stricter login limiters fire first (documented finding; AI_STATE.md) |
+| B20 | Per-route rate limits (S21) | Trigger the 20/min route rule | Agent | Not provable live: stricter login limiters fire first (documented finding; `01_Projects/A30_AI_Executive/AI_STATE.md`) |
 
 ## C. Android app (the owner's phone)
 
-Exact steps and order: `docs/ANDROID_PHONE_TEST.md`.
+Exact steps and order: `ANDROID_PHONE_TEST.md`.
 
 | # | Feature | Exact live check | Who | Status |
 |---|---|---|---|---|
@@ -168,3 +168,40 @@ Consistency observations — lead decides, no change made:
 - Not verified live: D3's run 47226802825 (GitHub API returned 403 rate-limit for
   the unauthenticated request) and C7's branch `fix-android-download-permission`
   (branch refs are not checkable via raw file fetch). Both left as written.
+
+Links-and-paths second pass (task 157, branch `muse/links-v1-acceptance`). Base HEAD
+`3211453d5c753d526fcda68ad92e732c86bda4cf` ("MUSE_TASKS: batch 7 (179-228)",
+2026-12-05 11:16:22 +03). Three path fixes made in the body above; no criterion,
+status, number or date was changed.
+
+Fixed:
+- Intro: bare `AI_STATE.md` is now `01_Projects/A30_AI_Executive/AI_STATE.md`
+  (raw fetch 200; `docs/AI_STATE.md` and repo-root `AI_STATE.md` both 404).
+- B20: the same fix in "(documented finding; AI_STATE.md)".
+- Section C intro: `docs/ANDROID_PHONE_TEST.md` is now `ANDROID_PHONE_TEST.md`
+  (sibling in the same `docs/` folder; `docs/docs/ANDROID_PHONE_TEST.md` and
+  repo-root `docs/ANDROID_PHONE_TEST.md` both 404).
+
+Verified live 2026-12-05 via raw.githubusercontent.com (main), all HTTP 200:
+`01_Projects/A30_AI_Executive/Implementation/AI-Platform/docs/MATRIX_wave34.md`,
+`.../docs/OPEN_ITEMS.md`, `.../docs/FINISH_LINE.md`, `.../docs/ANDROID_PHONE_TEST.md`,
+`01_Projects/A30_AI_Executive/AI_STATE.md`, `.github/workflows/a30-weekly-digest.yml`.
+No `http(s)://` URL appears in this file, so no external link was checked. API routes
+(`/api/v1/readyz`, `/api/v1/auth/google/start`,
+`/api/v1/conversations/.../messages`) are endpoints, not file paths, and were not
+re-probed here.
+
+Newly verified (task 41 could not check these): branch
+`fix-android-download-permission` exists (GitHub tree page 200) and Actions run
+47226802825 exists (GitHub run page 200).
+
+Left as written, lead decides:
+- D4's `.github/workflows/a30-weekly-digest.yml` is repo-root-anchored and exists;
+  the file now mixes doc-relative sibling paths (`MATRIX_wave34.md`,
+  `OPEN_ITEMS.md`, `ANDROID_PHONE_TEST.md`) with repo-root paths (AI_STATE.md,
+  the workflow). No single convention was imposed.
+- Task 41's review-notes block above still cites `docs/...` paths as "relative to
+  the repo root unless noted"; those were its own working paths and were left
+  untouched as a historical record.
+
+Arabic: this file holds no Arabic copy, so no tanwin spelling issue arises.

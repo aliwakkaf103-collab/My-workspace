@@ -123,3 +123,62 @@ restricted for new projects); (3) run the Neon check planned for
 2026-12-31 and record the actual CU-hours used; (4) decide whether to
 apply the Neon CU-hours wording and the 750 Render instance-hours gap
 to the table above.
+
+### Second pass (2026-12-05) - numbers and dates only
+
+Re-verified 2026-12-05 against live `main`, the live API, and the
+providers' public docs. No number in the table above was changed by
+this pass; findings are listed here.
+
+- Recomputed sums: 360000 s / 3600 = 100 h (exact); 100 CU-hours at
+  Neon's 0.25 CU minimum compute = about 400 h of runtime; one
+  always-on Render service uses 720 h in a 30-day month and 744 h in
+  a 31-day month, inside Render's 750 free instance-hours per
+  workspace per month. Arithmetic confirmed.
+- Neon 100 CU-hours per project per month re-verified live on
+  https://neon.com/docs/introduction/plans (checked 2026-12-05). The
+  table row still frames the cap as "account cap 360000 s per month";
+  the CU-hours correction from the first review is still pending a
+  lead decision - not restated in the table here.
+- Render 750 free instance-hours per workspace per month re-verified
+  live on https://render.com/docs/free (checked 2026-12-05); the gap
+  (table does not mention the pool) is still open.
+- Dates: suspension 2026-12-24 is 19 days after this review; the
+  exact timestamp is 2026-12-24T14:15:50Z and deletion is about
+  2027-01-07 (14 days later), per DISASTER_RECOVERY.md - the table's
+  "deleted soon after" is consistent but undated. The Neon check
+  planned for 2026-12-31 is 26 days after this review; it is a
+  planned check, not a completed one.
+- "10-45 s" (Render API first request) and "3-15 s" (static web cold
+  request): NEW - neither range appears in the live
+  `release/V0_1_KNOWN_LIMITS.md` (61 lines), DISASTER_RECOVERY.md, or
+  `01_Projects/A30_AI_Executive/AI_STATE.md` on `main` today, so the
+  first review's attribution of both ranges to KNOWN_LIMITS does not
+  verify. Both ranges are kept as measured figures; the source
+  document (or a fresh measurement) still needs naming. Listed as
+  unverified, not changed.
+- "tasks 24 h" in the `/admin/health` card: could not be verified
+  from the cited sources or public repo docs; listed as unverified,
+  not changed.
+- "artifacts kept 14 days": still unverified - it is a repo Settings
+  value, and GitHub's default is 90 days. "Smoke artifacts 1 day"
+  re-verified live in `.github/workflows/a30-android-smoke.yml`
+  (line 62, `retention-days: 1`).
+- Uptime cron `23 5 * * *` (daily) re-verified live in
+  `.github/workflows/a30-uptime-monitor.yml` (line 12, repo root).
+- Live API check 2026-12-05 (`/api/v1/readyz`): status ready, db ok,
+  worker_heartbeat_age_seconds 191, llm_key_present true,
+  degraded [] - the worker was alive at check time.
+- Conflict (unchanged since first review): DISASTER_RECOVERY.md
+  line 26 still says "scheduled six-hour probes" while this file
+  correctly says daily per the live workflow. DISASTER_RECOVERY.md's
+  own 2026-12-03 status update says the monitor runs daily, so that
+  file contradicts itself; this file is correct.
+- No conflict: KNOWN_LIMITS counts three external providers (Render,
+  Neon, GitHub) while this file lists seven service rows - providers
+  versus services (Render alone is four rows), plus Gemini.
+- No Arabic text in this file, so the tanwin rule does not apply.
+- Numeric claims in this file: nine (10-45 s; 3-15 s; 2026-12-24;
+  360000 s; 2026-12-31; 14 days; 1 day; cron 23 5 * * *; 24 h). Of
+  these, 10-45 s, 3-15 s, 24 h and 14 days are unverified as to
+  source; the rest are verified above.

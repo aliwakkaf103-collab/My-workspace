@@ -12,7 +12,8 @@ This repo is public, so this file has no private links.
 
 - Workflow: `.github/workflows/a30-android-apk.yml` at the repo root (not under
   `AI-Platform/`), name **A30 Android build**. It runs on every push that touches
-  `apps/android/` (or the workflow file itself) and by hand ("Run workflow"). It runs the
+  `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android/` (or the workflow
+  file itself) and by hand ("Run workflow"). It runs the
   JVM unit tests, compiles the instrumented tests, builds the debug APK, then uploads it
   (plus a 7-day unit-test-reports artifact).
 - Artifact: **A30-debug-apk** (a zip holding `app-debug.apk`), kept 14 days. Re-run the
@@ -51,3 +52,12 @@ This repo is public, so this file has no private links.
   a minute. Mobile data to `onrender.com` is not tested from the phone yet.
 - Everything used here is free: GitHub Actions on the public repo, the free hosting tier,
   and the debug signing key.
+
+## Review notes (2026-12-05)
+
+- Could not verify from here whether downloading a public repo's Actions artifact
+  needs a signed-in GitHub account (needs a signed-out browser check); the claim
+  in "Syria notes" is left as written.
+- "The first load or reply can take up to a minute" and "mobile data to
+  `onrender.com` is not tested from the phone yet" are untested-from-the-phone
+  claims; they are left as written until the owner tests them on the Galaxy A30.

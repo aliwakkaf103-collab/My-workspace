@@ -143,3 +143,56 @@ tenant-ctx). Same reasoning as users: defer.
 - Open item: when the lead next edits this doc, re-anchor the main.py line numbers to
   the then-current main, or drop line numbers in favour of route/function names —
   they survive refactors, while line numbers drifted ~+15-50 lines in one day.
+- Second pass (task 173, branch `muse/code-rls-audit`), checked against live
+  main 3211453d ("MUSE_TASKS: batch 7 (179-228)", 2026-12-05T11:16:22+03) as
+  fetched 2026-12-05 via raw.githubusercontent.com. Body line refs are kept as
+  written (anchored to bc179dd7); the current-main anchors are recorded here.
+  No body text changed: every claim spot-checked still holds in substance.
+- Current-main anchors (all in `apps/api/app/main.py` unless stated):
+  contacts routes 1937/1953/1969/1989 (unchanged since the task-77 pass), each
+  `db_session()` + `set_user_context` with `user_id = ?` in SQL, and no other
+  contacts-table access exists (`admin_purge.py` has none); contacts_tags
+  `set_user_context` :61/:74/:88; contacts_import :87-88; `admin_purge.py`
+  deletes `email_login_codes` at :137 after `set_user_context` at :133/:136;
+  `db.py` `set_user_context` :798, `set_tenant_context` :806, `_restore_context`
+  :813 (all unchanged); schema-compat ALTER block ~:924-937, invite_codes
+  access_tier ALTER at :936.
+- email_login_codes: `request_email_code` def 822, `verify_email_code` def 861
+  (both bare `db_session()`, no GUCs — base); INSERTs store `code_hash` only
+  (:607/:850/:983). `admin_delete_account` def 1836, deletes at 1870/1881 on
+  the owner-checked conn; disable-fallback DELETE at 1863.
+- invite_codes: register lookups 588/644/684 (base); create 1565, list 1598,
+  revoke 1622 — all `db_session(tenant_id=ctx.tenant_id)` (tenant-ctx). Raw
+  count in main.py is 7 occurrences, matching the doc's 7 sites.
+- mail_deliveries: `_record_mail_delivery` def 779; `admin_email_log` def 1759
+  and `admin_email_retry_failed` def 1791, both behind `_require_owner_conn`;
+  retry SELECT :1805, UPDATE :1813. The rate guard has moved out of main.py
+  into `apps/api/app/services/transactional_mail.py`: `check_mail_rate_guard`
+  def :252, COUNT queries :274/:281 (main.py 272-279 today is CORS config, not
+  the guard). `security_digest.py` COUNT :82 (unchanged), INSERT :129 (body
+  says 127). `transactional_mail.py` `owner_gmail_token` :135-166 opens a bare
+  session then a tenant session, matching the mixed-session note.
+- password_reset_tokens: request def 1406 (UPDATE :1436, INSERT :1444, token
+  stored as `token_hash`); failure-path cleanup UPDATE :1396; confirm def 1457
+  (lookup SELECT :1469, `set_user_context` :1477, UPDATE :1485,
+  `set_tenant_context` :1501, closing UPDATE :1518). Raw count in main.py is 6
+  occurrences, matching the doc's 6 sites.
+- Migrations (checked live): no migration after 0036 touches RLS on the 7
+  tables; latest is 0039_perf_indexes. `0036_contacts_rls.py` still has ENABLE
+  + FORCE, policy `user_isolation` with the exact GUC expression quoted in the
+  body, and the idempotent GRANT; `0027_contact_tags.py` the same shape.
+  Caution: the numbers 0037/0038 were reused — `0037_agent_registry_m7` (RLS
+  only on the new agent_evaluations/agent_messages/supervisor_findings tables)
+  and `0038_drop_duplicate_indexes` now exist on main, so the body's "Drafts
+  0037/0038 were dropped unmerged" means the RLS drafts of that day, not that
+  no 0037/0038 migration exists.
+- Checked, no impact on this doc: the B057 audit change, the CSP Report-Only
+  header and the phone-control kinds that landed 2026-12-05 — none appears in
+  `main.py` and none touches the 7 tables' RLS status.
+- Not re-verified (no DB access, no build/test run — the lead verifies): the
+  per-table site counts (19 / 8, 53, 23) beyond the raw-occurrence checks above
+  (invite_codes 7 and password_reset_tokens 6 match exactly; email_login_codes
+  has 19 occurrences in main.py plus admin_purge.py:137 plus the db.py ALTER,
+  so its "19 sites" groups statements per flow), and the users/tenants
+  deferral reasoning. No Arabic strings in this file, so the tanwin-then-alef
+  rule does not apply here.

@@ -26,12 +26,22 @@ Status (updated 2026-12-03 ~23:10): app v2.1.0 (3) installs and launches on a Fi
 
 Anything else (messages.*, calls.*, payments.*, device.ping, unknown) is never executed. It is acked
 `failed` with `result.error = "refused:not_supported_on_device"` (the server only accepts done or failed).
+Note: `device.ping`, `device.sync`, `device.locate`, `notifications.read` and the approval-gated
+messages/calls/payments kinds are allowlisted on the server and can be queued (see Server side); the Android
+executor still refuses them with `refused:not_supported_on_device` — they are never executed on the phone.
+Unknown kinds never reach the device at all: the server rejects them with 400 `COMMAND_NOT_ALLOWED`.
 
 ## Server side
-Closed. `apps/api/app/device_command_policy.py` COMMAND_ALLOWLIST lists `device.open_app`, `device.notify`,
-`device.torch`, `device.vibrate`, `device.clipboard_set`, `device.open_url` and `device.ring` (risk low), and
-`validate_command_payload` checks their payloads (package name, notify text/title limits, torch `on` boolean,
-vibrate ms, clipboard text, https-only url, ring seconds) before a command is queued in `device_pairing.py`. Covered by
+Closed. `apps/api/app/device_command_policy.py` COMMAND_ALLOWLIST lists 17 kinds: the seven the Android
+executor runs (`device.open_app`, `device.notify`, `device.torch`, `device.vibrate`, `device.clipboard_set`,
+`device.open_url`, `device.ring`, all risk low) plus `device.ping`, `device.sync`, `device.locate` (risk low),
+`notifications.read` (risk medium), and the approval-gated `messages.read`, `messages.send`, `calls.place`,
+`calls.end`, `payments.initiate`, `payments.status` (risk sensitive). `validate_command_payload` checks the
+payloads of the seven executor kinds (package name, notify text/title limits, torch `on` boolean, vibrate ms,
+clipboard text, https-only url, ring seconds) and returns no error for the other kinds; it runs before a command
+is queued in `device_pairing.py` (`queue_command`). Unknown kinds are rejected with 400 `COMMAND_NOT_ALLOWED`,
+and messages/calls/payments kinds wait in `pending_approval` until approved in the web UI (`decide_command` in
+`device_command_policy.py`) — they never reach the device before approval. Covered by
 `tests/unit/test_device_command_policy_op13_14.py`. The four newest kinds (vibrate, clipboard_set, open_url, ring) are unit-tested, not tested on device.
 
 ## Tests
@@ -65,21 +75,20 @@ Checked against live `main`, fetched 2026-12-05: the Android `phonecontrol` pack
   commands-only scope, result accepts only `done`/`failed`, queue validation in
   `device_pairing.py`; test file exists at `tests/unit/test_device_command_policy_op13_14.py`
   (AI-Platform root, not under `apps/api/tests/`).
-- CORRECTION NEEDED — the "Server side" paragraph above is wrong about the allowlist,
-  so it was left as written (batch-4 rule: findings listed here, not rewritten) for
-  the lead to decide: live `COMMAND_ALLOWLIST` in
-  `apps/api/app/device_command_policy.py` lists 13 kinds, not only the three —
-  `device.ping`, `device.sync`, `device.locate`, `notifications.read`, `messages.read`,
-  `messages.send`, `calls.place`, `calls.end`, `payments.initiate`, `payments.status`,
-  plus the three. Messages/calls/payments kinds are approval-gated (`pending_approval`
-  until approved in the web UI), not refused outright, and `device.ping` is allowlisted
-  and runs end-to-end in the server test (queued → delivered → done). The three-kinds
-  claim holds for the Android executor only. Unknown kinds never reach the device: the
-  server rejects them with 400 `COMMAND_NOT_ALLOWED`. Note also that an approved
+- FIXED in task 170 second pass (2026-12-05, base 3211453d): the "Server side" paragraph above
+  is now corrected — live `COMMAND_ALLOWLIST` in `apps/api/app/device_command_policy.py`
+  lists 17 kinds, not 13 (the batch-4 count missed the four newest executor kinds) and not only
+  the seven executor kinds: `device.ping`, `device.sync`, `device.locate`,
+  `notifications.read`, `messages.read`, `messages.send`, `calls.place`, `calls.end`,
+  `payments.initiate`, `payments.status`, plus the seven. Messages/calls/payments kinds are
+  approval-gated (`pending_approval` until approved in the web UI), not refused outright, and
+  `device.ping` is allowlisted and runs end-to-end in the server test (queued → delivered → done).
+  The seven-kinds claim holds for the Android executor only. Unknown kinds never reach the device:
+  the server rejects them with 400 `COMMAND_NOT_ALLOWED`. Note also that an approved
   messages/calls/payments command *can* reach the device, and the Android executor
   then refuses it with `refused:not_supported_on_device` — never executed.
-  `validate_command_payload` only validates the three kinds (returns no error for the
-  others), so "checks their payloads" is accurate for the three.
+  `validate_command_payload` only validates the seven executor kinds (returns no error for the
+  others), so "checks their payloads" is accurate for the seven.
 - "30 JVM unit tests": counted 26 `@Test` in the three phone-control unit-test files
   plus 7 in `WebPolicyTest` = 33 across the four files checked; the "30" figure is
   dated 2026-12-03 and no test run was done here — lead to confirm.
@@ -92,3 +101,27 @@ Checked against live `main`, fetched 2026-12-05: the Android `phonecontrol` pack
 - Arabic: this file has no Arabic wording; `apps/web/src/i18n/arCopy.test.ts` was read
   first per the task rules (tanwin-then-alef ًا; `sfStep2` has no "(manifest)") — no
   Arabic change was needed.
+
+- Second pass (task 170, 2026-12-05, base 3211453d — `MUSE_TASKS: batch 7 (179-228)`):
+  re-checked every behaviour claim against live code; per-kind citations: seven executor kinds
+  and their payload limits in `Models.kt` (`DeviceKinds.SUPPORTED`) and `SafeCommandExecutor.kt`
+  (`execute`, `openApp`, `notify`, `torch`, `vibrate`, `clipboardSet`, `openUrl`, `ring`); poll
+  15 s floor, doubling backoff capped at 5 min, 401 clears token and stops in `DevicePoller.kt`
+  (`pollOnce`, `backoff`); pair/poll/result endpoints, `dvt.` token prefix and done|failed-only
+  acks in `DeviceApiClient.kt`; token in EncryptedSharedPreferences file `a30_device_pairing` in
+  `DeviceTokenStore.kt`; tap-to-open notifications, flash-unit/vibrator/notification checks, ring
+  volume save/restore in `AndroidDeviceActions.kt`; foreground service in `PhoneControlService.kt`;
+  server allowlist (17 kinds), approval gate (`command_requires_approval`, `APPROVAL_PREFIXES`),
+  payload validation and 400 `COMMAND_NOT_ALLOWED` in `device_command_policy.py`
+  (`COMMAND_ALLOWLIST`, `validate_command_payload`); queue, 10-minute pairing-code TTL
+  (`CODE_TTL_SECONDS = 600`), pending_approval flow and audit event in `device_pairing.py`
+  (`queue_command`); server tests in `tests/unit/test_device_command_policy_op13_14.py`
+  (18 test methods, incl. `test_vibrate_clipboard_url_ring_payloads_validated`,
+  `test_pending_approval_is_invisible_to_device_until_approved`,
+  `test_queue_sets_expiry_and_poll_delivers_then_result_completes` with `device.ping`).
+  Settings-screen wording re-verified in `MainActivity.kt:304`. App version still
+  versionName 2.1.0, versionCode 3 in `app/build.gradle.kts`.
+- Still open (unchanged from the batch-4 notes above): the "30 JVM unit tests" figure and
+  the 2.0.0 vs 2.1.0 version note are dated 2026-12-03 claims; no test run was done here
+  (docs-only task, no build/test). No B057-audit or CSP-header claim appears in this file,
+  so nothing to fix on those; current main (3211453d) was used throughout.

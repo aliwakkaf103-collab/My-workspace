@@ -1,6 +1,6 @@
 # دليل المشغّل (Operator Runbook) - A30 AI Executive
 
-> **ملاحظة 2026-12-03:** فحص الجاهزية اليومي في GitHub Actions هو الموجود فقط، لكن Actions تفشل على مستوى الحساب منذ 2026-11-30، فلا مراقبة خارجية تعمل فعليًا حتى يُختار مسار CI. البوابة المحلية `scripts/pre_push_gate.sh` هي الفحص المعتمد. الحالة الفعلية في `AI_STATE.md`.
+> **ملاحظة 2026-12-03:** فحص الجاهزية اليومي في GitHub Actions هو الموجود فقط، لكن Actions تفشل على مستوى الحساب منذ 2026-11-30، فلا مراقبة خارجية تعمل فعليًا حتى يُختار مسار CI. البوابة المحلية `scripts/pre_push_gate.sh` هي الفحص المعتمد. الحالة الفعلية في `../../AI_STATE.md`.
 
 
 آخر مراجعة: 2026-12-02. هذا الدليل يغطي التشغيل اليومي فقط. النسخ الاحتياطي والاستعادة في `DISASTER_RECOVERY.md`، والنشر في `PRODUCTION_DEPLOYMENT_GUIDE.md`.
@@ -109,3 +109,12 @@ python scripts/coldstart_probe.py                  # قياس زمن الاست�
 ### ملاحظات وضوح صغيرة
 
 - نائب الخدمة في أمر النشر `srv-XXXX` هنا مقابل `srv-xxxx` هناك؛ نفس المعنى، اختلاف حالة أحرف فقط.
+
+### المراجعة الثانية: الروابط والمسارات فقط (2026-12-05)
+
+- الأساس: `main` عند `3211453d` («MUSE_TASKS: batch 7 (179-228)»، 2026-12-05 11:16 +03). كل المسارات والروابط أدناه أُعيد فحصها حيًا على هذا الأساس.
+- إصلاح في النص: الإحالة `AI_STATE.md` في ملاحظة 2026-12-03 صُححت إلى `../../AI_STATE.md` — المسار الوحيد الصحيح من موقع هذا الملف (`docs/`) إلى `01_Projects/A30_AI_Executive/AI_STATE.md` (HTTP 200 هناك، وHTTP 404 في جذر `AI-Platform` وفي `docs/`). هذا هو المسار الخاطئ الوحيد الذي وُجد في هذه المراجعة الثانية.
+- أُعيد التحقق حيًا (HTTP 200) من كل المسارات الأخرى: `DISASTER_RECOVERY.md` و`PRODUCTION_DEPLOYMENT_GUIDE.md` و`OPERATIONS_RUNBOOK.md` في `docs/`؛ وكل السكربتات المذكورة في `scripts/` (`pre_push_gate.sh`، و`postdeploy_smoke.py`، و`smoke_with_auth.py`، و`coldstart_probe.py`، و`render_deploy.py`، و`backup_export.py`، و`migration_dryrun_check.py`، و`run_tests_isolated.sh`، و`run_tests_isolated.py`، و`run_unit_sharded.sh`، و`secret_scan.py`)؛ و`tests/unit/test_operator_runbook_j04.py`؛ و`render.yaml`؛ وسير العمل `.github/workflows/a30-uptime-monitor.yml`.
+- المجلدات المذكورة في أمر `PYTHONPATH`: `apps/api` و`apps/worker` موجودان (صفحة شجرة GitHub؛ خدمة raw لا تعرض المجلدات فتعيد 404 للمجلدات نفسها)، وكذلك `packages/` وفيه `contracts` و`domain` و`policies` و`providers`.
+- النقاط الحية أُعيد فحصها 2026-12-05: الواجهة `https://ai-platform-0f4e.onrender.com` 200، و`livez` 200، و`readyz` 200 (الحالة `ready`، وقاعدة البيانات `ok`)، و`public/status` 200.
+- لا مسارات أو روابط لم يُحسم أمرها في هذه المراجعة؛ لا شيء معلّق.

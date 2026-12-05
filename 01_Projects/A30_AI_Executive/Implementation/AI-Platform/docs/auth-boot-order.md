@@ -54,16 +54,21 @@ tokens):
 - Active sessions keep the hint fresh: every `/auth/refresh` re-sets it because the
   middleware keys off `ai_access_token`, which refresh also rotates.
 - Third-party-cookie-blocked browsers never let the web page read the hint cookie
-  (it belongs to the API origin), but they are exactly the browsers holding
-  Bearer tokens in localStorage, which `hasSessionHint()` also accepts. Both
-  session models stay covered.
+  (it belongs to the API origin), but those browsers hold Bearer tokens in
+  localStorage once they have logged in on that device, which `hasSessionHint()`
+  also accepts. Both session models stay covered (the cleared-localStorage
+  exception is the gap the session-state probe closes below).
 
 ## Alternatives considered
 
 - **Catch the 401s quietly.** Rejected: Chrome logs `Failed to load resource: 401`
   regardless of JS handling; the console errors (and Lighthouse deduction) remain.
 - **Gate on localStorage tokens only.** Rejected: breaks cookie-only sessions
-  (browsers with third-party cookies allowed, where no Bearer copy is needed).
+  with cleared localStorage — site data wiped for the web origin while valid
+  HttpOnly session cookies survive on the API origin, so no readable hint and
+  no stored tokens exist even though the session is live. (Tokens *are* stored
+  at login in every browser, so an uncleared localStorage gates fine; it is
+  the cleared case that breaks.)
 - **Server-set hint inside `_set_auth_cookies`.** Equivalent behavior, but edits the
   shared auth hotspot; the middleware keys off the Set-Cookie headers those functions
   already emit, so no auth logic changes.
@@ -133,4 +138,54 @@ the live code at base commit 68c3855 (file identical on `main` at check time).
   rules (tanwin-then-alef ًا, `sfStep2` has no "(manifest)") — nothing in this
   doc needed it.
 - Open item: none for this doc. The lead verifies; no build/test run was done
+  (docs only).
+
+Second pass (2026-12-05), re-verified against live `main` at `3211453d`
+("MUSE_TASKS: batch 7 (179-228)", 2026-12-05 11:16:22 +03). Every behaviour
+below was checked against the code named; no behaviour changed since the
+batch-4 pass at `68c3855`.
+
+- Fixed: "they are exactly the browsers holding Bearer tokens" overstated it —
+  third-party-cookie-blocked browsers hold stored tokens only once they have
+  logged in on that device and localStorage has not been cleared since
+  (`AuthScreen.tsx` stores them at password / email-code login, same
+  `/auth/session` call, lines 148-152, and at Google exchange, lines 92-94).
+  Softened to that verified claim.
+- Fixed: the "gate on localStorage only" rejection named the wrong breakage —
+  tokens *are* stored at login even where cookies work, so an uncleared
+  localStorage gates fine; what breaks is the cleared-localStorage
+  cookie-only session, which is the gap the session-state probe closes.
+- Verified, unchanged: the three boot 401s — `GET /me` in the `App.tsx` boot
+  effect, `GET /users/me/preferences` via `fetchServerPrefs`
+  (`apps/web/src/i18n/I18nContext.tsx:13`), `POST /auth/refresh` via
+  `tryRefreshSession` on a 401 (`apps/web/src/api/client.ts:191-222, 285-289`);
+  the session model (`apps/web/src/api/client.ts:7-16`); `_set_auth_cookies` /
+  `_clear_auth_cookies` in `apps/api/app/main.py` (lines 501/533); the hint
+  middleware mirroring any `ai_access_token` Set-Cookie
+  (`apps/api/app/session_hint_mw.py`), registered at `main.py:426`; hint
+  `Max-Age` is `refresh_token_ttl_seconds` (default 2592000s,
+  `apps/api/app/config.py:21`) with the same `SameSite`/`Secure` settings as
+  the real cookies; hint setters are password login (`main.py:766`),
+  email-code login (`main.py:892`) and Google handoff (`main.py:1009, 1066`)
+  via `_issue_session`, plus refresh setting cookies directly (`main.py:1321`);
+  register still returns 201 with ids only and never calls `_issue_session`
+  (`main.py:629-743`); logout clears cookies (`main.py:1369`) and password
+  reset does too (`main.py:1524`), so both delete the hint; the no-hint probe
+  (`App.tsx:210-220`) sends `GET /api/v1/auth/session-state` and goes to the
+  login screen when the probe reports no session — a failed probe (`null`)
+  is treated the same way; the probe is always-200, needs no DB and rotates
+  nothing, verifying the access or refresh cookie by signature and expiry
+  (`apps/api/app/session_state_api.py`), and lives under `/api/v1/auth/` so
+  the `Path=/api/v1/auth` refresh cookie is sent (`main.py:514-520`);
+  `App.tsx` clears the hint on a 401 (line 231; `apiFetch` throws
+  `ApiClientError` 401 after a failed refresh, `client.ts:302-306`) but not
+  on network errors (line 236, retry offer only); `I18nContext` skips the
+  preferences pull with no hint except forced after login
+  (`I18nContext.tsx:90`); the 401 handler retries once via
+  `POST /auth/refresh` (`client.ts:285-289, 336-337`).
+- Open item: `session_hint_mw.py`'s own module docstring still says the hint
+  is set on "(login, register, refresh, Google handoff)" — register sets no
+  `ai_access_token`, so that docstring is stale. It is code, not this doc,
+  so it is flagged here for the lead, not fixed here. No Arabic wording in
+  this file; nothing needed the tanwin-then-alef (ًا) rule. No build/test run
   (docs only).

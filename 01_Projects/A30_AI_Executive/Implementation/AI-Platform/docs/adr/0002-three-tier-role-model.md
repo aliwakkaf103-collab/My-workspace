@@ -33,3 +33,9 @@
 
 1. هل المشترك والمالك ضمن مستأجر واحد أم لكل مشترك مستأجر خاص؟ (تؤثر على RLS وعلى كلفة التشغيل).
 2. هل يستطيع مستخدم المحادثة أن يترقى إلى مشترك ذاتيًا أم بقرار المالك فقط؟
+
+## Review notes (2026-12-05)
+
+- Orthography and grammar: no change made by this patch — all 11 tanwin forms in this file are already tanwin-then-alef (ًا): رسميًا، جزءًا، كبيرًا، فعلًا، دمجًا، حذرًا، ترحيلًا، قرارًا، صريحًا، بديلًا، ذاتيًا; both «يصل إلى» forms and «بلا دعوة تُحدِّد الفئة» are already in place. These are the batch-4 fixes, already applied on main by the lead's tanwin sweep (the batch-4 patch conflicted with it). Source: `apps/web/src/i18n/arCopy.test.ts` (tanwin-then-alef rule, forbids «اً»).
+- Verified live at base 3211453d: the six technical roles (`owner`, `admin`, `operator`, `developer`, `reviewer`, `member`) are the `Role` enum in `packages/domain/domain/__init__.py`; `ROLE_PERMISSIONS` lives in `packages/policies/policies/__init__.py:8`, not in `packages/domain` — the decision text only places the roles in `packages/domain`, so no change was made. Test `tests/unit/test_adr_tier_model_j08.py:19` pins the word «مقترح» — kept. A01–A07 exist in `docs/BOARD.md`; `docs/MATRIX_wave34.md` records S12/S13 live PASS and S16/S17 unit-only.
+- Open item (not changed, needs the lead/owner): the status line «المسارات A01 إلى A07 في `docs/BOARD.md` ما زالت قيد الانتظار أو البناء» is stale — `docs/BOARD.md` itself carries a STALE notice (2026-12-03) saying the tier chain shipped, and the 2026-12-03 implementation note in this file already says a large part is implemented. Whether to update the status line is the owner's decision (the j08 test pins «مقترح» until adoption).

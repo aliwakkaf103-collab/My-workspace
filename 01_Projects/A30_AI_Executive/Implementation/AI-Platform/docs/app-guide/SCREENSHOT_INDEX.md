@@ -36,3 +36,40 @@ Checks before marking a row verified:
 - Arabic reads RTL with nothing cut off, on the emulator screen.
 - The «قريبًا» badge shows where the guide says soon.
 - New-UI rows: drawer expanded «المحادثات», «⋯» overflow menu open, «تحديث جديد» dialog (simulated build).
+
+## Review notes (2026-12-05)
+
+Checked 2026-12-05 against `main`: none of the 22 screenshot files named in
+the table exists yet. Each was checked by a raw fetch of
+`01_Projects/A30_AI_Executive/Implementation/AI-Platform/docs/images/app-guide/<name>.png`
+(all returned HTTP 404), and the `docs/images/app-guide/` directory itself
+does not exist (HTTP 404 on its tree page); `docs/images/` currently holds
+only `A30_Project_Map.png`. This matches the index: every row is still
+`pending` the first emulator run, so no row can be marked captured or
+verified until the screenshots are taken.
+
+Missing files (all under `docs/images/app-guide/`, relative to
+`01_Projects/A30_AI_Executive/Implementation/AI-Platform/`):
+
+- `start.png`
+- `top_bar.png`
+- `bottom_bar.png`
+- `drawer.png`
+- `dashboard.png`
+- `chat.png`
+- `history.png`
+- `tasks.png`
+- `agents.png`
+- `projects.png`
+- `memory.png`
+- `knowledge.png`
+- `tools_approvals.png`
+- `budgets.png`
+- `soc.png`
+- `audit.png`
+- `notifications.png`
+- `my_space.png`
+- `admin.png`
+- `account.png`
+- `preferences.png`
+- `quick_tools.png`
