@@ -1,0 +1,22 @@
+# Live audit, 2026-12-05 (read-only probes against production)
+
+Probes ran against the deployed build (web f924a500). No login, no writes, no model calls.
+
+## B052 CORS allowlist (live)
+Preflight `OPTIONS /api/v1/auth/login` with three origins:
+- The web app origin: 200, `access-control-allow-origin` echoes it, credentials allowed.
+- `https://evil.example`: 400, no `access-control-allow-origin` header.
+- `http://localhost:5173`: 400, no `access-control-allow-origin` header.
+Result: PASS. Only the deployed web origin is allowed. Allowed headers are a fixed list; methods are GET, POST, PUT, PATCH, DELETE, OPTIONS.
+
+## B053 Security headers (live)
+- API: strict-transport-security (1 year, includeSubDomains), content-security-policy `default-src 'none'; frame-ancestors 'none'`, x-content-type-options nosniff, x-frame-options DENY, referrer-policy strict-origin-when-cross-origin.
+- Web: strict-transport-security (preload), x-frame-options DENY, nosniff, referrer-policy no-referrer, permissions-policy (camera, geolocation, payment, usb off; microphone self), CSP header with `frame-ancestors 'none'` plus a full CSP in the page meta tag (script-src limited to self, two hashes and PostHog; object-src none; base-uri self).
+Result: PASS. Note: the full CSP lives in a meta tag, so `frame-ancestors` only comes from the header (meta CSP cannot set it); both are present.
+
+## B065 Error messages leak nothing (live)
+- 404 on an unknown route, 401 on a bad token, 422 on a missing-field body, malformed JSON, and a non-UUID `device_id` all return the standard error envelope with a request id.
+- No traceback, file path, library name or SQL text in any body (grep for traceback, site-packages, psycopg, sqlalchemy: 0 hits).
+Result: PASS.
+
+Not covered here: cookie flags (B063), rate-limit brute force (B054), JWT expiry (B055). Those need an authenticated or repeated-request probe and stay open.
