@@ -46,8 +46,8 @@ Counts: 591 new keys, 3 changed keys.
 | 38 | inviteOwnerOnly | أكواد الدعوة متاحة لحساب مالك المنصة فقط. | Invite codes are available to the platform owner account only. | new | |
 | 39 | memorySaveRejected | ما انحفظت: النظام اعتبرها بسيطة أو ما فيها معلومة مفيدة. اكتب جملة أوضح وجرّب مرة تانية. | Not saved: the system judged it too trivial to keep. Write a clearer statement and try again. | new | |
 | 40 | emptyNotifications | ما في إشعارات جديدة. | No new notifications. | new | |
-| 41 | notifBellUnread | الإشعارات ({n} غير مقروءة) | Notifications ({n} unread) | new | |
-| 42 | emptyInvites | ما في دعوات حالياً. | No invites right now. | new | |
+| 41 | notifBellUnread | الإشعارات ({n} مش مقروءة) | Notifications ({n} unread) | new | OK — applied 2026-12-05, muse/arabic-review |
+| 42 | emptyInvites | ما في دعوات هلق. | No invites right now. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 43 | emptyDevices | ما في أجهزة مسجّلة لسا. | No devices enrolled yet. | new | |
 | 44 | emptyAssets | ما في أصول مسجّلة لسا. | No assets registered yet. | new | |
 | 45 | emptyIncidents | ما في حوادث، كل شي تمام. | No incidents, all clear. | new | |
@@ -108,8 +108,8 @@ Counts: 591 new keys, 3 changed keys.
 | 100 | deviceCommandColActions | إجراءات | Actions | new | |
 | 101 | deviceCommandApproveTitle | الموافقة على الأمر | Approve command | new | |
 | 102 | deviceCommandRejectTitle | رفض الأمر | Reject command | new | |
-| 103 | deviceCommandApproveMsg | إرسال هذا الأمر إلى الجهاز؟ سيتم تنفيذه على الهاتف. | Send this command to the device? It will run on the phone. | new | |
-| 104 | deviceCommandRejectMsg | رفض هذا الأمر؟ لن يصل إلى الجهاز أبدًا. | Reject this command? The device will never receive it. | new | |
+| 103 | deviceCommandApproveMsg | نبعت هالأمر للجهاز؟ رح ينفّذ على الهاتف. | Send this command to the device? It will run on the phone. | new | OK — applied 2026-12-05, muse/arabic-review |
+| 104 | deviceCommandRejectMsg | ترفض هالأمر؟ ما رح يوصل للجهاز أبدًا. | Reject this command? The device will never receive it. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 105 | cmdStatusPendingApproval | بانتظار الموافقة | Awaiting approval | new | |
 | 106 | cmdStatusQueued | في قائمة الانتظار | Queued | new | |
 | 107 | cmdStatusDelivered | وصل إلى الجهاز | Delivered to device | new | |
@@ -117,7 +117,7 @@ Counts: 591 new keys, 3 changed keys.
 | 109 | cmdStatusFailed | فشل | Failed | new | |
 | 110 | cmdStatusExpired | انتهت المهلة | Expired | new | |
 | 111 | cmdStatusRejected | مرفوض | Rejected | new | |
-| 112 | confirmRevokeDeviceMsg | سيتوقف هذا الجهاز عن استلام الأوامر فورا. هل تريد المتابعة؟ | This device will stop receiving commands immediately. Continue? | new | |
+| 112 | confirmRevokeDeviceMsg | هالجهاز رح يتوقف عن استلام الأوامر فورًا. بدك تكمل؟ | This device will stop receiving commands immediately. Continue? | new | OK — applied 2026-12-05, muse/arabic-review |
 | 113 | sourcesLabel | مرجع | Sources | new | |
 | 114 | recentChats | آخر المحادثات | Recent chats | new | |
 | 115 | notifGmailExpiringTitle | ربط Gmail عم يقرّب ينتهي | Gmail connection expiring soon | new | |
@@ -207,7 +207,7 @@ Counts: 591 new keys, 3 changed keys.
 | 199 | subDocsColUploaded | رُفع | Uploaded | new | |
 | 200 | subIntegrationsTitle | تكاملاتي | My integrations | new | |
 | 201 | subIntegrationsEmpty | لا توجد تكاملات متصلة. | No connected integrations. | new | |
-| 202 | confirmDisconnectIntegrationMsg | هل أنت متأكد من قطع هذا التكامل؟ سيتوقف عن العمل فورًا. | Are you sure you want to disconnect this integration? It will stop working immediately. | new | |
+| 202 | confirmDisconnectIntegrationMsg | متأكد من قطع هالتكامل؟ رح يتوقف عن الشغل فورًا. | Are you sure you want to disconnect this integration? It will stop working immediately. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 203 | subIntegrationsColProvider | المزوّد | Provider | new | |
 | 204 | subIntegrationsColName | الاسم | Name | new | |
 | 205 | subIntegrationsColScopes | الأذونات | Scopes | new | |
@@ -218,7 +218,7 @@ Counts: 591 new keys, 3 changed keys.
 | 210 | subNotificationsTitle | الإشعارات | Notifications | new | |
 | 211 | subNotificationsEmpty | لا توجد إشعارات. | No notifications. | new | |
 | 212 | notifPrefsTitle | تفضيلات الإشعارات | Notification preferences | new | |
-| 213 | notifPrefsHint | اختر أنواع الإشعارات التي تريد استلامها. | Choose which kinds of notifications you want to receive. | new | |
+| 213 | notifPrefsHint | اختار أنواع الإشعارات اللي بدك توصلك. | Choose which kinds of notifications you want to receive. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 214 | notifPrefsTypeTask | اكتمال المهام | Task completed | new | |
 | 215 | notifPrefsTypeGmail | تنبيهات اتصال Gmail | Gmail connection alerts | new | |
 | 216 | notifPrefsSaved | تم حفظ التفضيلات. | Preferences saved. | new | |
@@ -252,7 +252,7 @@ Counts: 591 new keys, 3 changed keys.
 | 244 | subAgentStateStarting | قيد البدء | Starting | new | |
 | 245 | subProfileTitle | ملفي الشخصي | My profile | new | |
 | 246 | subProfileMfaOn | التحقق بخطوتين مفعّل | MFA on | new | |
-| 247 | subProfileMfaOff | التحقق بخطوتين غير مفعّل | MFA off | new | |
+| 247 | subProfileMfaOff | التحقق بخطوتين مش مفعّل | MFA off | new | OK — applied 2026-12-05, muse/arabic-review |
 | 248 | subRoleOwner | مالك | Owner | new | |
 | 249 | subRoleAdmin | مشرف | Admin | new | |
 | 250 | subRoleMember | عضو | Member | new | |
@@ -263,7 +263,7 @@ Counts: 591 new keys, 3 changed keys.
 | 255 | subExportButton | تنزيل التصدير | Download export | new | |
 | 256 | subExportRunning | جارٍ التجميع... | Assembling... | new | |
 | 257 | subExportDone | تم تنزيل التصدير. | Export downloaded. | new | |
-| 258 | subExportHonestScope | يُجمَّع التصدير في المتصفح من البيانات التي يمكنك الاطلاع عليها أصلًا؛ لا توجد حاليًا عملية تصدير خلفية منفصلة. | The export is assembled in your browser from data you can already view; there is no separate backend export pipeline yet. | new | |
+| 258 | subExportHonestScope | التصدير بينجم بمتصفحك من بيانات بتشوفها أصلًا؛ لسا ما في تصدير منفصل من السيرفر. | The export is assembled in your browser from data you can already view; there is no separate backend export pipeline yet. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 259 | subExportSection_profile | الملف الشخصي والعضويات | Profile and memberships | new | |
 | 260 | subExportSection_tasks | المهام | Tasks | new | |
 | 261 | subExportSection_memory | الذاكرة | Memory | new | |
@@ -389,7 +389,7 @@ Counts: 591 new keys, 3 changed keys.
 | 381 | socResponseAction | إجراء الاستجابة | Response action | new | |
 | 382 | socRuleSeverity | خطورة القاعدة | Rule severity | new | |
 | 383 | confirmRevokeAssetMsg | هل أنت متأكد من إلغاء اعتماد هذا الأصل؟ سيؤدي ذلك إلى إيقاف مراقبته. | Are you sure you want to revoke this asset's authorization? Monitoring for it will stop. | new | |
-| 384 | confirmRevokeInviteMsg | هل أنت متأكد من إلغاء رمز الدعوة هذا؟ لن يتمكن أحد من استخدامه بعد الآن. | Are you sure you want to revoke this invite code? Nobody will be able to use it anymore. | new | |
+| 384 | confirmRevokeInviteMsg | متأكد من إلغاء رمز الدعوة؟ ما حدا رح يقدر يستعمله بعد هلق. | Are you sure you want to revoke this invite code? Nobody will be able to use it anymore. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 385 | authRegisterDone | تم إنشاء الحساب. سجّل دخولك هلّق. | Account created. Sign in now. | new | |
 | 386 | authSlugInvalid | معرّف مساحة العمل يجب أن يحتوي على حرفين إنجليزيين صغيرين على الأقل أو أرقام، ويمكن استخدام الشرطة (-). | Workspace slug must contain at least two lowercase English letters or numbers; hyphens are allowed. | new | |
 | 387 | approvalStatusRejected | مرفوض | Rejected | new | |
@@ -438,7 +438,7 @@ Counts: 591 new keys, 3 changed keys.
 | 430 | templateNone | بدون قالب | No template | new | |
 | 431 | templateSave | حفظ كقالب | Save as template | new | |
 | 432 | templateDelete | حذف القالب | Delete template | new | |
-| 433 | confirmCancelTaskMsg | هل أنت متأكد من إلغاء هذه المهمة؟ لا يمكن التراجع عن الإلغاء. | Are you sure you want to cancel this task? Cancelling cannot be undone. | new | |
+| 433 | confirmCancelTaskMsg | متأكد من إلغاء هالمهمة؟ ما في تراجع عن الإلغاء. | Are you sure you want to cancel this task? Cancelling cannot be undone. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 434 | approvalFilterLabel | تصفية الموافقات | Filter approvals | new | |
 | 435 | approvalFilterAll | الكل | All | new | |
 | 436 | approvalFilterPending | المعلقة | Pending | new | |
@@ -448,7 +448,7 @@ Counts: 591 new keys, 3 changed keys.
 | 440 | approvalSelectedCount | المحدد: | Selected: | new | |
 | 441 | approvalBulkApprove | الموافقة على المحدد | Approve selected | new | |
 | 442 | approvalBulkReject | رفض المحدد | Reject selected | new | |
-| 443 | approvalBulkConfirmMsg | سيتم تطبيق قرارك على كل الطلبات المحددة. هل تريد المتابعة؟ | Your decision will be applied to every selected request. Continue? | new | |
+| 443 | approvalBulkConfirmMsg | قرارك رح ينطبّق على كل الطلبات المحددة. بدك تكمل؟ | Your decision will be applied to every selected request. Continue? | new | OK — applied 2026-12-05, muse/arabic-review |
 | 444 | approvalBulkResultOk | تم | Done | new | |
 | 445 | approvalBulkResultFail | فشل | Failed | new | |
 | 446 | noApprovalsForFilter | لا توجد موافقات لهذا الفلتر | No approvals match this filter | new | |
@@ -459,7 +459,7 @@ Counts: 591 new keys, 3 changed keys.
 | 451 | makeSkill | حوّل هذا إلى مهارة | Make this a skill | new | |
 | 452 | makeSkillBusy | جارٍ إنشاء المسودة... | Building draft... | new | |
 | 453 | sfFromChat | هذه مسودة أُنشئت من المحادثة. راجعها قبل الحفظ. لم يُحفظ أو يُنشر شيء. | This draft was built from your chat. Review it before saving. Nothing is saved or published yet. | new | |
-| 454 | sfDroppedTools | أُزيلت أدوات غير مسموحة: {tools} | Removed tools that are not allowed: {tools} | new | |
+| 454 | sfDroppedTools | انشالت أدوات مش مسموحة: {tools} | Removed tools that are not allowed: {tools} | new | OK — applied 2026-12-05, muse/arabic-review |
 | 455 | back | رجوع | Back | new | |
 | 456 | newChat | محادثة جديدة | New chat | new | |
 | 457 | searchConvs | ابحث في المحادثات... | Search conversations... | new | |
@@ -475,8 +475,8 @@ Counts: 591 new keys, 3 changed keys.
 | 467 | startChatHint | اكتب رسالتك لبدء محادثة جديدة | Type a message to start a new chat | new | |
 | 468 | loadMessagesFailed | تعذّر تحميل الرسائل. تحقّق من الاتصال وحاول مجدداً. | Couldn't load messages. Check your connection and try again. | new | |
 | 469 | retryLoad | حاول مجدداً | Try again | new | |
-| 470 | unreadLabel | رسائل غير مقروءة | unread messages | new | |
-| 471 | unreadMessages | رسائل غير مقروءة | Unread messages | new | |
+| 470 | unreadLabel | رسائل مش مقروءة | unread messages | new | OK — applied 2026-12-05, muse/arabic-review |
+| 471 | unreadMessages | رسائل مش مقروءة | Unread messages | new | OK — applied 2026-12-05, muse/arabic-review |
 | 472 | rowMenu | خيارات | Options | new | |
 | 473 | navChatHistory | سجل المحادثات | Chat history | new | |
 | 474 | youPrefix | أنت:  | You:  | new | |
@@ -508,7 +508,7 @@ Counts: 591 new keys, 3 changed keys.
 | 500 | attachmentUploading | جارٍ الرفع… | Uploading… | new | |
 | 501 | typingDots | يكتب الآن… | Typing… | new | |
 | 502 | attachmentFailed | فشل الرفع | Upload failed | new | |
-| 503 | attachmentUnsupported | هذا النوع من الملفات غير مدعوم | This file type isn't supported | new | |
+| 503 | attachmentUnsupported | هالنوع من الملفات مش مدعوم | This file type isn't supported | new | OK — applied 2026-12-05, muse/arabic-review |
 | 504 | attachmentTooManyImages | 4 صور كحد أقصى في الرسالة الواحدة | Up to 4 images per message | new | |
 | 505 | attachmentTooLarge | الملف أكبر من الحد المسموح | File is larger than the allowed limit | new | |
 | 506 | attachmentEmpty | الملف فارغ | The file is empty | new | |
@@ -521,7 +521,7 @@ Counts: 591 new keys, 3 changed keys.
 | 513 | removeAttachment | أزل المرفق | Remove attachment | new | |
 | 514 | uploadDocFormats | الصيغ المدعومة: TXT, MD, CSV, PDF, DOCX | Supported formats: TXT, MD, CSV, PDF, DOCX | new | |
 | 515 | chooseFileBtn | اختر ملف | Choose file | new | |
-| 516 | unreadNotifSr | إشعار غير مقروء. | Unread notification. | new | |
+| 516 | unreadNotifSr | إشعار مش مقروء. | Unread notification. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 517 | skillStatusDraft | مسودة | Draft | new | |
 | 518 | skillStatusRejected | مرفوضة | Rejected | new | |
 | 519 | skillStatusPending | بانتظار الموافقة | Pending approval | new | |
@@ -532,9 +532,9 @@ Counts: 591 new keys, 3 changed keys.
 | 524 | integrationsLabel | التكاملات | Integrations | new | |
 | 525 | sfTitle | مصنع المهارات | Skill foundry | new | |
 | 526 | sfOpenExisting | افتح مهارة موجودة | Open an existing skill | new | |
-| 527 | sfStep1 | ١. صف المهارة | 1. Describe the skill | new | |
-| 528 | sfStep2 | ٢. راجع ملف التعريف (manifest) | 2. Review the manifest | new | |
-| 529 | sfStep3 | ٣. تشغيل تجريبي واختبار ونشر | 3. Dry-run, test and publish | new | |
+| 527 | sfStep1 | 1. صف المهارة | 1. Describe the skill | new | OK — already live, no code change |
+| 528 | sfStep2 | 2. راجع ملف التعريف | 2. Review the manifest | new | OK — applied 2026-12-05, muse/arabic-review |
+| 529 | sfStep3 | 3. تشغيل تجريبي واختبار ونشر | 3. Dry-run, test and publish | new | OK — already live, no code change |
 | 530 | sfName | اسم المهارة | Skill name | new | |
 | 531 | sfDescription | ماذا يجب أن تفعل؟ | What should it do? | new | |
 | 532 | sfTools | أدوات للقراءة فقط | Read-only tools | new | |
@@ -550,20 +550,20 @@ Counts: 591 new keys, 3 changed keys.
 | 542 | sfDryRun | تشغيل تجريبي | Dry-run | new | |
 | 543 | sfRunTest | تشغيل الاختبار | Run test | new | |
 | 544 | sfPublish | نشر | Publish | new | |
-| 545 | sfTested | نجح الاختبار. يمكنك النشر الآن. | Test passed. You can publish now. | new | |
+| 545 | sfTested | نجح الاختبار. فيك تنشر هلق. | Test passed. You can publish now. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 546 | sfPublished | تم النشر كإصدار {n}. | Published as version {n}. | new | |
-| 547 | sfRolledBack | تمت استعادة الإصدار {from}. وهو الآن فعّال كإصدار {n}. | Restored version {from}. It is now live as version {n}. | new | |
+| 547 | sfRolledBack | رجّعنا الإصدار {from}. وهو هلق الفعّال كإصدار {n}. | Restored version {from}. It is now live as version {n}. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 548 | sfPlanTitle | نتيجة التشغيل التجريبي | Dry-run result | new | |
-| 549 | sfPlanOk | سيعمل | Would run | new | |
+| 549 | sfPlanOk | رح يشتغل | Would run | new | OK — applied 2026-12-05, muse/arabic-review |
 | 550 | sfPlanBlocked | محظور | Blocked | new | |
 | 551 | sfNotExecuted | لم يُنفَّذ شيء ولم يُحفظ شيء. | Nothing was executed and nothing was saved. | new | |
 | 552 | sfAdapterOn | تشغيل المهارات مفعّل على هذا الخادم. | Skill execution is enabled on this server. | new | |
-| 553 | sfAdapterOff | تشغيل المهارات معطّل على هذا الخادم، لذا سيُرفض التشغيل الفعلي حاليًا. | Skill execution is disabled on this server, so a real run would be refused for now. | new | |
+| 553 | sfAdapterOff | تشغيل المهارات معطّل عهالسيرفر، فالتشغيل الفعلي رح ينرفض هلق. | Skill execution is disabled on this server, so a real run would be refused for now. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 554 | sfStepOk | مسموح (للقراءة فقط) | allowed (read-only) | new | |
-| 555 | sfStepUnknown | أداة غير معروفة | unknown tool | new | |
+| 555 | sfStepUnknown | أداة مش معروفة | unknown tool | new | OK — applied 2026-12-05, muse/arabic-review |
 | 556 | sfStepNotAllowed | ليست ضمن الأدوات المسموحة للمهارة | not in the skill's allowed tools | new | |
 | 557 | sfStepSideEffect | محظورة: هذه الأداة لها آثار جانبية | blocked: this tool has side effects | new | |
-| 558 | sfEgressDenied | الوصول إلى {host} غير مدرج في قائمة الوصول الشبكي المسموح. | Network access to {host} is not in the egress allowlist. | new | |
+| 558 | sfEgressDenied | الوصول لـ{host} مش موجود بقائمة الشبكة المسموحة. | Network access to {host} is not in the egress allowlist. | new | OK — applied 2026-12-05, muse/arabic-review |
 | 559 | sfBudget | أقصى تكلفة | Max cost | new | |
 | 560 | sfTimeout | المهلة | Timeout | new | |
 | 561 | sfHistory | سجل الإصدارات | Version history | new | |
