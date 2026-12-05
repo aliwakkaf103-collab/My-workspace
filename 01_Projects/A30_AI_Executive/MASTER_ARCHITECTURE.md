@@ -76,6 +76,38 @@ The boxes are logical responsibilities. They do not imply one microservice or se
 | 24 | Knowledge-to-Action & Decision Governance | Convert verified knowledge into proposals, evidence-backed options, approved decisions, and traceable implementation |
 | 25 | Human Control & Transparency | Owner visibility, consent, explanations, activity history, pause/cancel, review, export, deletion, and emergency controls |
 
+### Engine status pages
+
+Per-engine status is tracked in [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) (checked 2026-12-05; 5 engines have no code — 10, 13, 21, 23, 24 — and 7 are partial — 07, 08, 11, 14, 18, 19, 25 — per `MASTER_PLAN_FULL_VERSION.md` section 9). Where a separate status page exists for an engine's capability, it is linked as well. Every link below was verified to exist at base commit 39aaf91. Per-engine gap pages for the engines with no code or partial coverage are being added in batch 10 (tasks 351-362) and do not exist at this commit yet; this table will link them once they are merged.
+
+| # | Engine | Status page(s) |
+|---|---|---|
+| 01 | Central Intelligence Core | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 02 | Agent Orchestration Engine | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md), [SKILL_EXECUTION_STATUS.md](Implementation/AI-Platform/docs/status/SKILL_EXECUTION_STATUS.md) |
+| 03 | Task Lifecycle Manager | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 04 | A30 Execution Engine | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 05 | Permission & Governance Engine | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md), [MFA_STATUS.md](Implementation/AI-Platform/docs/status/MFA_STATUS.md) |
+| 06 | Memory & Knowledge Core | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 07 | Knowledge Research & Intelligence | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 08 | Proactive Intelligence & Autonomous Operations | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 09 | Model Intelligence & Model Gateway | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 10 | AI Evaluation & Quality Assurance | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 11 | API & Integration Intelligence | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 12 | Communication & Digital Interaction | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md), [VOICE_AND_SPEECH_STATUS.md](Implementation/AI-Platform/docs/status/VOICE_AND_SPEECH_STATUS.md) |
+| 13 | Digital Identity & Reputation | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 14 | Project & Business Intelligence | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 15 | Financial Intelligence & Resource Governance | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 16 | Monitoring, Observability & Reliability | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md), [MONITORS_STATUS.md](Implementation/AI-Platform/docs/status/MONITORS_STATUS.md) |
+| 17 | Cybersecurity / A30 Cyber Defense | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 18 | Privacy, Data Governance & Digital Rights | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md), [ACCOUNT_DELETION_STATUS.md](Implementation/AI-Platform/docs/status/ACCOUNT_DELETION_STATUS.md) |
+| 19 | File, Document & Digital Asset Intelligence | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 20 | User Experience & Human Interaction | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 21 | Scheduling, Calendar & Time Intelligence | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 22 | Operations & Maintenance Engineering | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 23 | Legal, Compliance & Platform Policy | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 24 | Knowledge-to-Action & Decision Governance | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md) |
+| 25 | Human Control & Transparency | [ENGINES_STATUS.md](Implementation/AI-Platform/docs/status/ENGINES_STATUS.md), [ACCOUNT_DELETION_STATUS.md](Implementation/AI-Platform/docs/status/ACCOUNT_DELETION_STATUS.md) |
+
 ## 4. Central Intelligence Core internals
 
 - Intent Engine — interpret the requested outcome and retrieve applicable constraints.
@@ -246,3 +278,19 @@ review. Engines not listed here have at least one supporting code module
   19, 20, 21, 22, and 24 have no box in the top-level diagram, and the
   single box "Project / Business / Financial Intelligence" covers two
   tabled engines (#14 and #15).
+
+### Batch 10, task 363 (2026-12-05)
+- Added the "Engine status pages" table after the section 3 engine list
+  (branch `muse/p10-engine-links`, base 39aaf91). Every link in it was
+  verified by curl fetch at 39aaf91 (HTTP 200). No existing text was
+  changed. The per-engine gap pages from batch 10 tasks 351-362 do not
+  exist at this base yet, so the table links the shared
+  `ENGINES_STATUS.md` for every engine plus the separate status pages
+  that do exist; it will need a follow-up to link the gap pages once
+  they are merged. The extra page-to-engine mappings (skill execution
+  to 02, MFA to 05, voice to 12, account deletion to 18 and 25,
+  monitors to 16) are the reviewer's mapping from each page's content
+  to the engine remits, except monitors to 16, which
+  `ENGINES_STATUS.md` itself cross-references; the lead may reassign
+  them. This file has no Arabic copy, so no Arabic wording decision
+  arose.

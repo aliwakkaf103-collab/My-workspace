@@ -192,3 +192,52 @@ Numbers-and-dates pass (batch 6, task 165): sums recomputed from this file; no b
 - Cross-doc check against MATRIX_wave34.md (live, main): "Wave 5 (13 ops)" matches W5 (13). Conflict: MATRIX_wave34.md says W21 "existed before" (not live-tested, not counted), while this file lists W21 as an op to build. Lead to confirm whether W21 stays in the 100.
 - No dates appear in the body other than this "Review notes (2026-12-05)" heading; nothing else to date-check.
 - Unverified, left as written (no live source found, no as-of date in the file): budget note "18.5 percent used" (no source, no as-of date); "12-15 builders at once" and "~10 agents" (no live source). The remaining numbers are design decisions, not measured claims, so they need no source: 30-day purge (S25), 2000-message cap (P01), max 50 templates per tenant (P05), cap 20 per call (P25), 80 percent warning (P19), 44px touch targets (W09), 390px / 1280px viewports (W11), 4 steps (P28), ~150 lines per op, migrations 0031 / 0032.
+
+## Waves 6-8 ticket split (batch 10, task 349)
+
+All 35 ops below are taken from the wave plan lines in this file (W6 13 + W7 12 + W8 10 = 35); every id matches its one-line label in Areas 1-3 above. Status per MASTER_PLAN_FULL_VERSION.md section 9: waves 6-8 are "not yet split into tickets", so all 35 are **not built**. Sizes are rough guesses only (S = small, M = medium, L = large), not estimates. "Must exist first" is read from the op's own label and from wave order (waves run in dependency order, so a W7 op may build on W6 work and a W8 op on W7 work). No dates: the plan carries no calendar dates.
+
+### Wave 6 (13 ops)
+- S24 | Document delete cascades chunks/embeddings (verify no orphans) | M | Document delete endpoint; chunks and embeddings storage
+- S25 | Soft-delete retention sweep for conversations (30-day purge job, dry-run flag) | M | Conversation soft-delete flag
+- S26 | Audit export endpoint (owner, CSV, capped) | S | Audit events written (S16, W4)
+- S27 | Secrets redaction test over all logger calls | S | Logger call inventory (the sweep itself; no prior op)
+- S30 | Worker heartbeat staleness alarm in admin/health | S | Worker heartbeat reported (S29, W3)
+- W23 | Chat: message timestamps with Western digits, RTL-safe | S | Chat message rendering with timestamps
+- W24 | Conversation rename + pin | M | Conversation list; rename/pin fields on the conversation
+- W25 | Search UI over conversations with highlight | M | Conversation list
+- W26 | Tasks screen: filter by status, persisted in URL | S | Tasks screen with a status field
+- P02 | Conversation share-to-self email summary (uses existing Gmail path, owner only) | M | Gmail send path; conversation export (P01, W3)
+- P11 | Memory import from Markdown (bounded, noise-filtered) | M | Memory store
+- P17 | Skill run history per skill | M | Skill runs recorded
+- P19 | Budget soft-warning notification at 80 percent | S | Budget counters (P18, W3); notification preferences (P04, W2)
+
+### Wave 7 (12 ops)
+- S31 | Idempotency-Key support on task create | M | Task create endpoint
+- S32 | Task retry with capped exponential backoff + max attempts | M | Task worker/queue
+- S33 | Dead-letter view for failed tasks (read-only endpoint) | S | Task failure records (S32)
+- S34 | Graceful LLM-quota exhaustion: 503 with Retry-After and user-safe message | S | LLM call path; error envelope (S28, W3)
+- W27 | Memory screen: bulk approve/reject | S | Memory approval flow on the memory screen
+- W28 | Documents screen: upload progress + cancel | M | Document upload endpoint (upload guards S22/S23, W2)
+- W29 | Settings: language and theme persisted server-side | M | Settings storage; /me (S12, W3)
+- W30 | Table to card layout at 390px for admin tables | S | Admin tables
+- P03 | Daily digest (tasks done, approvals pending), in-app notification only | M | Task and approval data; notification preferences (P04, W2)
+- P06 | Task comments (own tenant) | M | Task detail view; comments storage
+- P07 | Task cancel with reason shown in timeline | S | Task cancel; timeline view
+- P14 | Persona settings: tone slider (formal/Levantine-leaning) stored per user; Levantine/MSA copy untouched | M | Persona settings storage
+
+### Wave 8 (10 ops)
+- W32 | 404 and error boundary screens (localised) | S | Routing; error boundary
+- W33 | Print/export stylesheet for audit log and memory export | S | Audit log view; memory export (P12, W2)
+- P16 | Skill gallery: built-in read-only skills list with descriptions (AR/EN) | S | Built-in skills inventory
+- P21 | Contacts: import CSV (bounded) | M | Contacts store (P20 tags + search, W2); CSV parsing
+- P23 | Documents: re-index button with status | S | Document indexing (embeddings pipeline)
+- P24 | Document Q&A citations shown with source chunk | M | Document Q&A; chunk retrieval
+- P28 | Onboarding checklist for a new account (4 steps, dismissible) | M | Onboarding state per account
+- P29 | Quick-capture: one-field "remember this" from any screen | M | Memory create
+- P30 | Command palette (Ctrl/Cmd-K) for navigation | M | Navigation/routes; page titles (W31, W1)
+- P32 | Public status page (/public/status exists) styled and localised | S | /public/status endpoint (exists per the label above)
+
+Notes for the lead:
+- P03 conflict: MASTER_PLAN_FULL_VERSION.md section 2 says "Staged monitors and daily digest: digest built; monitors off in prod", but this file still lists P03 (daily digest) as a W7 op to build. Lead to confirm whether P03 is done or still to build; the table above keeps it as listed here.
+- No op is missing: the wave plan lines enumerate all 35 (13 + 12 + 10) and every id above matches its Area 1-3 label in this file.
