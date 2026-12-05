@@ -41,6 +41,33 @@ export function buildCsp({ apiOrigin, scriptHashes }: CspInput): string {
   return Object.entries(directives).map(([k, v]) => `${k} ${v.join(" ")}`).join("; ");
 }
 
+/**
+ * Policy for the Content-Security-Policy-Report-Only header in render.yaml.
+ * Render static headers are fixed values, so they cannot carry the per-build
+ * sha256 hashes the enforced <meta> uses for the two inline bootstrap
+ * scripts; 'unsafe-inline' stands in for them here. The header never blocks:
+ * it watches for drift (a new third-party call, an unexpected inline handler)
+ * while the <meta> keeps enforcing the strict policy.
+ */
+export function buildReportOnlyCsp({ apiOrigin }: { apiOrigin?: string }): string {
+  const connect = ["'self'", ...(apiOrigin ? [apiOrigin] : []), "https://*.i.posthog.com"];
+  const directives: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "'unsafe-inline'", "https://*.i.posthog.com"],
+    "connect-src": connect,
+    "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+    "font-src": ["'self'", "https://fonts.gstatic.com"],
+    "img-src": ["'self'", "data:", "blob:"],
+    "media-src": ["'self'", "blob:", "data:"],
+    "worker-src": ["'self'", "blob:"],
+    "manifest-src": ["'self'"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+  };
+  return Object.entries(directives).map(([k, v]) => `${k} ${v.join(" ")}`).join("; ");
+}
+
 /** Contents of every attribute-less inline <script> block, exactly as the browser will hash them. */
 export function inlineScripts(html: string): string[] {
   return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
