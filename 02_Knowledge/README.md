@@ -47,3 +47,8 @@ Possible organization:
 - Verified: the Prompt Library link `Prompt_Library/README.md` returns HTTP 200 live; the `02_Knowledge/` directory listing confirms `Prompt_Library/` exists.
 - Checked, no change: the suggested subfolders `Research/`, `Technical/`, `Ideas/`, `Resources/` do not exist yet. That matches the file's own rule ("Create a subfolder or file only when real content requires it"), so nothing was added.
 - Typo pass: no typos found. No Arabic strings in this file, so the `arCopy.test.ts` Arabic-copy rules (read before this pass) do not apply here.
+
+## Index
+
+- [Ideas backlog and prompt sources](Ideas_Backlog.md)
+- [Prompt Library](Prompt_Library/README.md)

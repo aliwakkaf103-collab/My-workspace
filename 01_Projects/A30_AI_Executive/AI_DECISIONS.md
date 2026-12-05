@@ -202,6 +202,8 @@ _Last verified: 2026-12-03_
 ## 2026-12-05 (from the full export read)
 - **Builder rule (OR-23).** The owner's standing instruction to any build AI: fix, test, and do not come back to him until all tests pass, even if it takes hours. Practice today: the local gate before every push. **Why:** his repeated chat instructions in the build phase.
 - **No self-creating agents in the workspace (OR-42).** The owner said no when asked about agents that create themselves, in the workspace project. A30's Skill Foundry stays post-v1 and approve-first. **Why:** his chat answer.
+- **Workspace requirements (OR-43).** From the owner's chat: the workspace works from phone and computer, may run real tasks within granted permissions, keeps running when the chat app is closed, and only proposes new agents, skills or tools. Open: whether it acts inside granted permissions or asks at every step.
+- **Exposed keys (OR-46).** Any key the owner ever pasted into a chat or uploaded file counts as exposed. Rotate each one at its provider. No key value is recorded here. The no-secrets rule for this repo still holds.
 - **Coverage table.** `REQUIREMENTS_COVERAGE.md` maps his stated requirements to the repo. Personal and third-party items stay out of the repo.
 
 _Last verified: 2026-12-05_

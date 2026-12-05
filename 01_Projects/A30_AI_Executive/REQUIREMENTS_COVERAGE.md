@@ -1,8 +1,7 @@
 # Owner requirements: coverage in this repo
 
 - **Status:** Coverage check, 2026-12-05. Docs only. Nothing here was run or deployed.
-- **Source:** the owner's own chat messages in the ChatGPT export (75 conversations, 2026-07-07 to 2026-11-29). The export is private and is not in this repo. Rows use short IDs and my own wording, no quotes.
-- **Not read:** four conversations were blocked by the provider filter (one after its opening message, three whole), so anything the owner said there is not covered.
+- **Source:** the owner's own chat messages in the ChatGPT export (all 75 conversations, 2026-07-07 to 2026-11-29, read in full on the second pass). The export is private and is not in this repo. Rows use short IDs and my own wording, no quotes.
 - **Rule:** where the owner only answered "yes" to a ChatGPT proposal, the content was ChatGPT's. It counts as endorsed, not authored (see `AI_DECISIONS.md`).
 
 Status words: **Match** = stated in a canonical doc. **Partial** = stated, but a limit or detail was missing; the fix is named. **Out of scope** = personal or about third parties, kept out of this public repo on purpose.
@@ -46,6 +45,7 @@ Status words: **Match** = stated in a canonical doc. **Partial** = stated, but a
 | OR-30 | Source uploaded to GitHub, then copied into this workspace | Match | `PROJECT_HISTORY.md` repository section |
 | OR-31 | Build and test ran in Actions and a cloud dev box | Partial: Codespaces use and the prompt relay to another AI developer are not recorded | `PROJECT_HISTORY.md` (addendum) |
 | OR-32 | Hosting moved from paid-looking to free tiers | Match | `AI_STATE.md`, mirror runbook |
+| OR-33 | Deploy status in the chats (API live, worker merged into the free web service, no payment method) | Match; history only | `AI_STATE.md`, `PROJECT_HISTORY.md` |
 
 ## My-workspace project
 
@@ -54,10 +54,15 @@ Status words: **Match** = stated in a canonical doc. **Partial** = stated, but a
 | OR-40 | One central workspace for projects, knowledge, learning, content, decisions | Match (folders 00 to 06) | `README.md`, `00_System/Directory_Map.md` |
 | OR-41 | Folders 02 to 05 hold only READMEs | Open: needs owner content, none invented | `02_Knowledge/` to `05_Automations/` |
 | OR-42 | He declined self-creating agents for the workspace | Partial: recorded now | `AI_DECISIONS.md` (2026-12-05) |
+| OR-43 | Workspace works from phone and computer, can run real tasks within granted permissions, keeps running when the chat app is closed, proposes but never creates its own agents or tools | Partial: recorded now. Still open: act inside granted permissions, or approve every step | `AI_DECISIONS.md` (2026-12-05); A30 covers the runtime side in FR-08 and FR-09 |
+| OR-44 | Idea backlog for the workspace: Skill Foundry, coding agent, RAG assistant, voice assistant, Arabic assistant, prompt library | Partial: listed now as not started | `02_Knowledge/Ideas_Backlog.md` |
+| OR-45 | Five public prompt sources reviewed for coding, RAG, tools, Arabic and voice prompts; plan of five topic projects | Partial: sources listed now | `02_Knowledge/Ideas_Backlog.md`; library in `02_Knowledge/Prompt_Library/` |
+| OR-46 | Any key pasted into a chat or an uploaded file must be treated as exposed | Partial: recorded now; the owner must rotate such keys (values are not in this repo) | `AI_DECISIONS.md` (2026-12-05) |
+| OR-47 | Security tests only on his own devices and systems | Match | FR-15 and the out-of-scope list in `REQUIREMENTS.md` section 5 |
 
 ## Out of scope of the repo
 
-Study material, a lab on a family member's computer, and research on a named public figure's posts. They are personal or about third parties, so they are not recorded in this public repo.
+Study material, a lab on a family member's computer, security-lab experiments, a profile held by the chat app, and research on a named public figure's posts. They are personal or about third parties, so they are not recorded in this public repo.
 
 ## Scope note (OR-02)
 
