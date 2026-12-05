@@ -11,6 +11,10 @@ DOC = mod.DOC.read_text(encoding="utf-8")
 TS = mod.TRANSLATIONS.read_text(encoding="utf-8")
 
 
+_APPLIED = 'w8NotFoundTitle: "الصفحة مش موجودة"' in TS
+
+
+@unittest.skipIf(_APPLIED, "Wave 8 review already applied to translations.ts (muse/w8-confirm-list)")
 class TestApplyArW8(unittest.TestCase):
     def test_doc_has_49_rows_and_all_match_current_translations(self):
         self.assertEqual(len(mod.parse_rows(DOC)), 49)

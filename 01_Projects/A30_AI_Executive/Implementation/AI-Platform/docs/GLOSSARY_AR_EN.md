@@ -9,9 +9,11 @@ Terms as they appear in the app and docs. Arabic labels are the UI strings in `a
 | Conversation | محادثة | A chat thread with the assistant. |
 | Memory item | عنصر ذاكرة | A fact the assistant remembers about you. |
 | Pin | تثبيت | A pinned memory item is always added to chat context (up to 10). |
+| Install (PWA) | تثبيت التطبيق | Install the A30 app on the device (PWA install button). |
 | Expiry | تاريخ الانتهاء | After this date a memory item never enters a reply. |
 | Candidate (pending review) | بانتظار المراجعة | A memory item waiting for your approval. |
-| Document / knowledge | مستند / معرفة | An uploaded file, indexed so search and answers can use it. |
+| Document | مستند | An uploaded file, indexed so search and answers can use it. |
+| Knowledge (section) | المعرفة | The Knowledge section of the app (navigation group). |
 | Task | مهمة | A unit of work an agent runs; actions with outside effects need approval. |
 | Approval | موافقة | Your explicit yes or no before an outside action. |
 | Agent | وكيل | A specialised worker (seven in the catalog). |

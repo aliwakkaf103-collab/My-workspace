@@ -533,7 +533,7 @@ Counts: 591 new keys, 3 changed keys.
 | 525 | sfTitle | مصنع المهارات | Skill foundry | new | |
 | 526 | sfOpenExisting | افتح مهارة موجودة | Open an existing skill | new | |
 | 527 | sfStep1 | 1. صف المهارة | 1. Describe the skill | new | OK — already live, no code change |
-| 528 | sfStep2 | 2. راجع ملف التعريف | 2. Review the manifest | new | OK — applied 2026-12-05, muse/arabic-review |
+| 528 | sfStep2 | 2. راجع ملف التعريف | 2. Review the manifest | new | OK — already live, no code change |
 | 529 | sfStep3 | 3. تشغيل تجريبي واختبار ونشر | 3. Dry-run, test and publish | new | OK — already live, no code change |
 | 530 | sfName | اسم المهارة | Skill name | new | |
 | 531 | sfDescription | ماذا يجب أن تفعل؟ | What should it do? | new | |

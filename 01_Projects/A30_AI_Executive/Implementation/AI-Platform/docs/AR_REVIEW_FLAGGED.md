@@ -1,7 +1,7 @@
 # AR_REVIEW first pass: 594 strings -> 26 proposed changes (2026-12-04, B2)
 
 ## Applied 2026-12-05 — branch muse/arabic-review (Muse, Task 1)
-All 26 proposals applied as proposed, except: sfStep1 and sfStep3 were already live with the proposed wording (no code change); sfStep2 was live with a Western digit already, only "(manifest)" was added. 24 translations.ts lines changed. The 27 flagged-but-correct rows were left unchanged. See muse-arabic-review-handoff.md. Lead to verify (git apply --check, tsc/vitest) before merging. Nothing merged to main by Muse.
+All 26 proposals applied as proposed, except: sfStep1, sfStep2 and sfStep3 were already live with the proposed wording (no code change). 23 translations.ts lines changed. Tanwin in the affected strings uses the tanwin-then-alef form (ًا): فورًا, أبدًا, أصلًا. The 27 flagged-but-correct rows were left unchanged. See muse-arabic-review-handoff.md. Lead to verify (git apply --check, tsc/vitest) before merging. Nothing merged to main by Muse.
 
 Method: all 594 rows in AR_REVIEW.md checked mechanically (Arabic-Indic digits, ASCII
 punctuation inside Arabic, placeholder parity with the English, double spaces,
