@@ -98,3 +98,32 @@ Support quiet periods, channel preferences, deduplication, and escalation for un
 - Clear ordinary messages can follow the direct-send policy; ambiguous/sensitive actions pause for approval.
 - A revoked or expired communication approval cannot be reused.
 - The user can manage the system from web and enrolled devices without losing identity or task continuity.
+
+## Review notes (2026-12-05)
+
+Clarity pass (batch 5, task 98) against the voice rules in
+`Implementation/AI-Platform/apps/web/src/i18n/arCopy.test.ts`
+(live-fetched 2026-12-05, HTTP 200). No content rewritten; findings only.
+
+- No Arabic UI strings in this file: 0 lines contain Arabic script, so the
+  test file's tanwin orthography rule (tanwin-then-alef `ًا`, never `اً`),
+  one-term-per-concept rules (تفويض، التوكنات، استخراج، تصفية، التكلفة،
+  مساحة العمل), gender-agreement rules, and spelling rules have no direct
+  application here. Source: live-fetched `UX_AND_COMMUNICATION.md`
+  (HTTP 200, 6659 bytes) checked by script.
+- No plain-English-leftover issue: this document is English design prose, not
+  Arabic UI copy; the test file's Latin allowance for brand/code identifiers
+  would cover identifiers in any case. The only `token` mention (§2,
+  "token expiry") is English prose about connector tokens, not the Arabic
+  UI string `budgetTokens` (`التوكنات`).
+- §8 "Arabic-first interaction and right-to-left layout" agrees with the
+  Arabic-copy guards in `arCopy.test.ts` (Arabic-first UI copy). No
+  contradiction with the voice rules was found.
+- §1 "A web command center should be available": verified live 2026-12-05 —
+  `https://ai-platform-0f4e.onrender.com/` returned HTTP 200. The design
+  statement is satisfied by the live deployment; no edit made.
+- Open items (not checked in this task): (a) §2 center names against the live
+  navigation labels in `translations.ts` — that comparison was out of scope
+  here; (b) §3–§4 Android claims (wake word, foreground service, Shizuku,
+  VirtualDisplay) are design statements, not verified against implementation
+  code in this task.

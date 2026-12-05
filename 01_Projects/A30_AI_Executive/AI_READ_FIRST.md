@@ -13,3 +13,36 @@ Rules that apply to every AI here: never claim untested success; free tier only;
 - Parallel builders must not collide on files. Notify the owner when a batch goes live.
 
 _Last verified: 2026-12-02_
+
+## Review notes (2026-12-05)
+
+Task 85 (link check, branch `muse/ai-read-first-review`): every file this document names was checked live against branch `main` (base commit 68c3855) via raw.githubusercontent.com on 2026-12-05. All returned HTTP 200; no broken names found.
+
+Files named directly in this document (all exist):
+- `AI_STATE.md`
+- `AI_DECISIONS.md`
+- `AI_PERSONA.md`
+- `Implementation/AI-Platform/docs/INDEX.md`
+- `Implementation/AI-Platform/docs/OPEN_ITEMS.md`
+- `README.md`
+- `ROADMAP.md`
+- `ARCHITECTURE.md`
+
+Files in the wider set indexed in `README.md` (all exist):
+- `AGENTS_AND_SKILLS.md`
+- `AI_HANDOFF.md`
+- `BUSINESS_AND_RESOURCE_GOVERNANCE.md`
+- `DATA_AND_API_CONTRACTS.md`
+- `DECISIONS.md`
+- `MASTER_ARCHITECTURE.md`
+- `PROJECT_HISTORY.md`
+- `REQUIREMENTS.md`
+- `SECURITY.md`
+- `TRACEABILITY.md`
+- `UX_AND_COMMUNICATION.md`
+- `VALIDATION.md`
+- `SECURITY.md` at the repo root (named in `README.md` as `../../SECURITY.md`)
+
+Broken names: none.
+
+No Arabic wording was changed in this task, so no Arabic copy decision was needed. `arCopy.test.ts` was read first per the task rules (live fetch from `main`, HTTP 200, 105 lines).

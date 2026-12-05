@@ -30,4 +30,12 @@ This file describes the intended purpose of each top-level folder. Create folder
 
 Update this document whenever a top-level folder is added, renamed, or repurposed.
 
-_Last verified: 2026-12-02_
+## Review notes (2026-12-05)
+
+- Verified live on `main` (2026-12-05): every folder named in the table above exists — `00_System/`, `.github/workflows/`, `01_Projects/`, `01_Projects/A30_AI_Executive/`, `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`, `01_Projects/Image_to_PDF/`, `02_Knowledge/`, `02_Knowledge/Prompt_Library/`, `03_Learning/`, `04_Content/`, `05_Automations/`, `06_Decisions/`, `07_Archive/`. No listed folder is missing. Source: GitHub tree page for each path on `main` (HTTP 200).
+- New top-level folder not in the map: `chat-samples/` — contains `index.html`, `.nojekyll`, and one HTML page per business (`icon`, `impala`, `express`, `hush`, `dentalboutique`, `lenguophilia`, `bazar`, `concepts`, `khoury`, `languageskills`, `monarch`, `nahed`, `noa`, `nova`). No README states its purpose. It is reported here only; it was not added to the table above — placement and purpose to be confirmed by the owner before the map is updated. Source: live tree page `chat-samples` on `main` (HTTP 200).
+- No other new top-level folders: the live root listing shows only the folders in the table plus `chat-samples/`.
+- Reserved folders `03_Learning/`, `04_Content/`, `05_Automations/`, `06_Decisions/` each contain only a `README.md`, matching "Reserved, no content yet". Source: live tree pages for each path (HTTP 200).
+- `07_Archive/A30_AI_Executive/` still holds the old handoff history, the status/deployment log to 2026-12-01, the one-time migration workflow, and `Repository_History/`, matching the map's examples. Source: live tree page `07_Archive/A30_AI_Executive` on `main` (HTTP 200).
+
+_Last verified: 2026-12-05_

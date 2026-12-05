@@ -55,3 +55,12 @@ If repository changes are authorized, inspect the current file version, make the
 - **Intended reuse:** [Who or what may need this information later]
 - **Preferred destination:** [Optional; otherwise use the directory map]
 - **Source date:** [If known]
+
+## Review notes (2026-12-05)
+
+- Scope: typos and clarity only. No typos found; no body text was rewritten.
+- Arabic wording: this file contains no Arabic strings, so `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/src/i18n/arCopy.test.ts` (read live 2026-12-05, base 68c3855) imposes no wording constraint here.
+- Clarity — ambiguous `00_System/Directory_Map.md` reference (step 6): read as relative to this file's directory (`02_Knowledge/Prompt_Library/`), that path does not exist (HTTP 404 live). The live file is at repo root `00_System/Directory_Map.md` (HTTP 200), and its content confirms step 6: `02_Knowledge/` is reusable reference material and `02_Knowledge/Prompt_Library/` holds reusable prompts. Suggested fix, not applied — for the lead to decide: write the reference as repo-root-anchored `/00_System/Directory_Map.md`.
+- Verified: the sibling reference `00_Shared_Preamble.md` resolves correctly relative to this file (`02_Knowledge/Prompt_Library/00_Shared_Preamble.md`, HTTP 200 live).
+- Verified: step 6's location guidance matches the live Directory Map (`02_Knowledge/` for reusable cross-project knowledge; project folders for project-specific material).
+- No other changes proposed. Facts, numbers, and dates in the prompt were not altered.

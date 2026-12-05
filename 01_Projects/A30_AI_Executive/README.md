@@ -59,3 +59,40 @@ Treat the copied P9.3 + PR #10 source snapshot as the current advanced baseline 
 
 
 _Last verified: 2026-12-02_
+
+## Review notes (2026-12-05)
+
+Link check and stale-statement review (task 93, branch `muse/project-readme-review`, base main `68c3855`). No content above was rewritten; this section lists what was checked live and what is stale. Checked 2026-12-05 ~10:43 +03.
+
+### Links verified live (HTTP 200 via raw.githubusercontent.com)
+
+All 18 in-project links resolve: AI_STATE.md, AI_READ_FIRST.md, AI_DECISIONS.md, AI_PERSONA.md, AI_HANDOFF.md, PROJECT_HISTORY.md, ARCHITECTURE.md, MASTER_ARCHITECTURE.md, REQUIREMENTS.md, TRACEABILITY.md, AGENTS_AND_SKILLS.md, DATA_AND_API_CONTRACTS.md, UX_AND_COMMUNICATION.md, BUSINESS_AND_RESOURCE_GOVERNANCE.md, SECURITY.md, ROADMAP.md, VALIDATION.md, DECISIONS.md. Root `SECURITY.md` also returns 200. The archive path `../../07_Archive/A30_AI_Executive/` exists (GitHub tree page, crawled 2026-12-05 07:43 UTC) and holds `Repository_History`, `A30_README_status_and_deployment_log_to_2026-12-01.md`, `AI_HANDOFF_history_to_2026-12-01.md`, and `complete-ai-platform-migration.yml`. The external CI link (run 46540436902) resolves; GitHub API reports it `completed` with conclusion `success` on head `e838dc7d8d0d840357523c153bdd1daf97b94b0b`, and the run page lists the six jobs named in this README.
+
+### Stale statements
+
+1. `_Last verified: 2026-12-02_` is out of date. Source: `AI_STATE.md` (live) carries an update dated 2026-12-05 ~03:30 (+03); today is 2026-12-05.
+2. "This README deliberately holds no commit hashes, run IDs or dated checkpoints" is contradicted by the README itself: the "Existing implementation evidence" paragraph holds commit hashes (`0e4a9f18…`, `79ce75a0…`, `e838dc7d…`), Render deploy IDs (`dep-dc70p6…`, `dep-dc70m6…`), a Cloudflare Pages deploy ID, and CI run `46540436902`. Source: this file.
+3. "Latest verified Render API deployment is `dep-dc70p6vavr4c73fc4t8g` on commit `0e4a9f18…`; latest Render Web deployment is `dep-dc70m6favr4c73fc14i0` on `79ce75a0…`" is superseded. Source: `AI_STATE.md` (live, update 2026-12-05 ~03:30) states the deployed main is `aab4f7b0` on web and API; GitHub API shows main has since advanced to `9402a78` (2026-12-05T07:41:38Z). The live API `readyz` probe on 2026-12-05 ~10:43 +03 returned `ready`, `db: ok`, no degraded components.
+4. "My-workspace is now private" is false. Sources: GitHub API (live) returns `"private": false, "visibility": "public"`; `AI_STATE.md` (live, update 2026-12-04 ~01:55) states "Repo is PUBLIC since 2026-12-04 01:30 (the owner's choice)". The unauthenticated raw fetch of this file returning 200 confirms the same.
+5. "…`main` remains unprotected because the available GitHub Rulesets flow states that enforcement on this private repository requires GitHub Team" rests on the false private-repo premise in item 4, so the stated reason is stale. The actual branch-protection status of `main` was not verified live (GitHub API rate-limited that call) and is not asserted here.
+6. "Dated handoff and deployment history up to 2026-12-02 lives in `../../07_Archive/A30_AI_Executive/`" does not match the archive contents: the dated log file there is named `A30_README_status_and_deployment_log_to_2026-12-01.md` (ends 2026-12-01 per filename). Source: GitHub tree page (live). Whether a 2026-12-02 history exists elsewhere in the archive needs the lead's confirmation.
+7. "user-confirmed decisions U-001..U-027" needs confirmation: the register table in `AI_DECISIONS.md` (live) now also lists U-028 (Defensive security team), U-029 (Unified Command Center) and U-030 (Device-independent future) in the same table, while that file's own intro still says "27 user-confirmed product decisions (U-001..U-027)". This README repeats the intro range; the lead should confirm whether U-028..U-030 are user-confirmed.
+
+### Verified as still accurate
+
+- CI run 46540436902 passed (see link check above); PR #38 exists (run page title: "Correct A30 latest Render deployment references (#38) · …@e838dc7").
+- `DECISIONS.md` is a pointer into `AI_DECISIONS.md` (live content verified).
+- "The original Render PostgreSQL Free source expires 2026-12-24" is consistent with `AI_STATE.md` (live: "suspended 2026-12-24, deleted about 2027-01-07").
+
+### Not verified live (not asserted either way)
+
+- Cloudflare Pages deployment `eb5528a7-c6d0-408b-b077-680801ce05bd` live status (no Pages URL or credentials in this README to probe; `AI_STATE.md` lists pages.dev retirement as pending, not done).
+- "The pre-PR #32 account still has no primary project; no production backfill has been performed."
+- "Neon public connections remain enabled with an empty IP allowlist and need a planned network-access review."
+- "The debug APK is for device testing; the release APK is unsigned."
+- Individual PRs #31–#33, #35, #37 (GitHub API rate-limited the pulls call; PR #38 confirmed, see above).
+- Branch-protection status of `main` (see item 5).
+
+### Arabic copy
+
+This README contains no Arabic copy. `Implementation/AI-Platform/apps/web/src/i18n/arCopy.test.ts` was read before this review (per task rules); no Arabic wording decision arises from it and no Arabic text was changed.

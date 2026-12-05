@@ -59,3 +59,18 @@ Give a concise but complete report of the actual result: task completed, files i
 - **Relevant area:** [Project, knowledge, learning, content, automation, decision, or archive]
 - **Required output:** [Describe expected result]
 - **Constraints:** [List task-specific constraints, if any]
+
+## Review notes (2026-12-05)
+
+- Scope: typos and clarity only. No content rewritten.
+- No typos found: full read plus checks for doubled words, common misspellings, trailing whitespace, and non-ASCII characters — all clean.
+- Cross-references verified live on `main` (HTTP 200, 2026-12-05): `00_Shared_Preamble.md`, `AGENTS.md`, `00_System/Rules.md`, `00_System/Directory_Map.md`, `00_System/Identity.md`, `00_System/Preferences.md`.
+- "Before acting" step 2 lists the same four `00_System` files, in the same order, as `AGENTS.md` lines 19-22 — consistent.
+- The preamble summary "(tools, no fabrication, scope, secrets, honest reporting)" matches `00_Shared_Preamble.md` rules 2, 3, 6, 7, 8 — accurate.
+- No Arabic wording in this file; `arCopy.test.ts` (read before the review) constrains `translations.ts` keys only, so it imposes no change here.
+- Also read per `AGENTS.md` section 2 (prompt-review tasks): `02_Knowledge/Prompt_Library/README.md`, `00_Prompt_Standards.md`, and `Prompt_Test_Suite.md` (all HTTP 200). No test cases were executed — out of scope for a typos/clarity review, and none are claimed as passed.
+- Clarity observations (not applied; owner/lead decision):
+  1. Step 2 does not mention `00_System/Build_Lessons.md`, which `AGENTS.md` line 24 says to skim before build, CI, or deployment work (verified live, HTTP 200). A conditional pointer would help readers doing that kind of work.
+  2. Step 4 and the "Permissions and safety" section re-copy shared rules that live in `00_Shared_Preamble.md` (rules 1, 5, 6, 7); the library README's maintenance rule says shared rules live only in the preamble and should not be re-copied into role prompts.
+  3. The file paths in "Before acting" are repo-root-relative, but nothing in this file says so; the library README says prompts are designed to work as standalone instructions, so a reader opening this prompt alone could read them as relative to `02_Knowledge/Prompt_Library/`. (`AGENTS.md` and the preamble use the same bare-path convention, so this is workspace-wide, not an error in this file alone.)
+  4. `00_Prompt_Standards.md` section 1 asks a prompt to state observable success criteria; this prompt states an outcome but no explicit success criteria. Whether to add them is a design decision, not a typo fix.

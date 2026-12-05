@@ -37,3 +37,12 @@ A centralized, Git-based workspace for organizing projects, knowledge, learning,
 ## Privacy and security
 
 This repository is public by owner decision (2026-12-04); material written while it was private may still live in older Git history. Never commit passwords, API keys, access tokens, private credentials, or sensitive personal data. The root `.gitignore` excludes common local metadata and secret-file patterns, but it is only a safeguard against accidental additions; it does not protect files already tracked by Git or replace review before committing. Follow the repository [Security Policy](SECURITY.md) for prevention and incident handling.
+
+## Review notes (2026-12-05)
+
+- Link check (task 103, base commit 68c3855): all 15 file links in this README returned HTTP 200 from `raw.githubusercontent.com/.../main` on 2026-12-05 — AGENTS.md, 00_System/Directory_Map.md, 00_System/Rules.md, 00_System/Identity.md, 00_System/Preferences.md, 02_Knowledge/Prompt_Library/README.md, 01_Projects/README.md, 02_Knowledge/README.md, 03_Learning/README.md, 04_Content/README.md, 05_Automations/README.md, 06_Decisions/README.md, 07_Archive/README.md, SECURITY.md. No broken links found.
+- All 8 section directories exist on main: confirmed live because each section's README.md (or, for 00_System, its four named files) returned HTTP 200.
+- Privacy claim verified: the live root `.gitignore` (HTTP 200) excludes local metadata (`.DS_Store`, `Thumbs.db`, `Desktop.ini`) and secret-file patterns (`.env`, `*.pem`, `*.key`, `credentials.json`, `secrets.json`, `secrets/`, `.ssh/`, `id_rsa`, `id_ed25519`), matching the wording in the "Privacy and security" section. The public-visibility statement is consistent with unauthenticated raw fetches succeeding; the date 2026-12-04 is the owner's own statement and was not independently re-verified.
+- Clarity observation, no change made: in the sections table the 00_System row's "Guide" link points to the same directory as its "Section" link, unlike the other rows whose Guide links point to a section README.md. `00_System/README.md` was checked live and returns 404, so no better target exists without creating a new file; left unchanged (out of scope for a docs-only review).
+- Arabic wording: `apps/web/src/i18n/arCopy.test.ts` was read before this review as required; this README contains no Arabic text, so no Arabic wording decision applied.
+- No content changes were needed; no new claims added.

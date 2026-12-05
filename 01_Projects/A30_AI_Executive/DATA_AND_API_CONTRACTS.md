@@ -214,3 +214,95 @@ Consumers must acknowledge durable messages and be idempotent. Treat event deliv
 - Support user export and deletion.
 - Back up PostgreSQL and object storage consistently; keep versioned encrypted copies.
 - Test restores into a clean environment and verify object references, ownership, checksums, and permissions.
+
+## Review notes (2026-12-05)
+
+Task 88 — data API contracts review (branch `muse/data-api-contracts-review`).
+Checked each of the 54 endpoints named in section 5 against
+`01_Projects/A30_AI_Executive/Implementation/AI-Platform/docs/API_REFERENCE.md`
+(live, main @ 68c3855) and, as a second source,
+`01_Projects/A30_AI_Executive/Implementation/AI-Platform/openapi.yaml`
+(live, main @ 68c3855; 176 paths, 209 operations).
+Matching is by method + path, treating the `/api/v1` base prefix and
+`{id}`-style parameter names as equivalent to the `/v1` + `{task_id}` forms
+used in section 5. No endpoint was added, removed, or reworded by this review;
+the lists below are the finding.
+
+Result: 11 of 54 named in API_REFERENCE.md; 43 missing from it as named.
+
+Named in API_REFERENCE.md (11):
+- POST /v1/auth/session
+- POST /v1/auth/refresh
+- POST /v1/approvals/{approval_id}/decision
+- POST /v1/tasks
+- GET /v1/tasks/{task_id}
+- GET /v1/tasks
+- POST /v1/tasks/{task_id}/cancel
+- POST /v1/memory/items
+- DELETE /v1/memory/items/{memory_id}
+- GET /v1/conversations
+- GET /v1/projects
+
+Missing from API_REFERENCE.md but present in openapi.yaml (10) — these exist
+in the spec but the reference summary does not list them:
+- POST /v1/devices/enroll
+- GET /v1/devices
+- POST /v1/devices/{device_id}/revoke
+- POST /v1/skills/{skill_id}/test
+- POST /v1/skills/{skill_id}/activate
+- POST /v1/skills/{skill_id}/rollback
+- PATCH /v1/memory/items/{memory_id}
+- GET /v1/contacts
+- GET /v1/integrations
+- GET /v1/audit/events
+
+Missing from both API_REFERENCE.md and openapi.yaml as named (33):
+- GET /v1/devices/{device_id}/capabilities
+- GET /v1/permissions/effective
+- POST /v1/approvals (same path exists in openapi.yaml with GET only)
+- POST /v1/tasks/{task_id}/pause
+- POST /v1/tasks/{task_id}/resume
+- GET /v1/tasks/{task_id}/events
+- POST /v1/executions/route
+- POST /v1/executions/{execution_id}/ack
+- POST /v1/executions/{execution_id}/result
+- GET /v1/agents
+- POST /v1/agents/proposals
+- POST /v1/agents/{agent_id}/assignments
+- POST /v1/agents/{agent_id}/isolate
+- POST /v1/skills/proposals
+- POST /v1/skills/{skill_id}/build
+- POST /v1/memory/query
+- POST /v1/memory/export (same path exists in openapi.yaml with GET only)
+- POST /v1/knowledge/search (same path exists in openapi.yaml with GET only)
+- POST /v1/knowledge/sources
+- POST /v1/knowledge/claims/verify
+- POST /v1/messages/drafts
+- POST /v1/messages/send
+- POST /v1/integrations/proposals
+- POST /v1/integrations/{integration_id}/test
+- POST /v1/webhooks/{connector_id}
+- POST /v1/opportunities/score
+- GET /v1/finance/usage
+- POST /v1/finance/budget-proposals
+- GET /v1/security/findings
+- POST /v1/security/tests
+- POST /v1/incidents
+- GET /v1/health (openapi.yaml has GET /api/v1/health/live, /api/v1/health/ready,
+  /api/v1/livez and /api/v1/readyz, but no plain GET /api/v1/health)
+- POST /v1/backups/restore-drills
+
+Notes:
+- Section 5 already states these are logical contracts, not implemented
+  endpoints, so the 33 absent from the spec are consistent with that
+  disclaimer; they are listed here for traceability, not as errors.
+- The actionable gap is the 10 endpoints that are in openapi.yaml but not
+  listed in API_REFERENCE.md: the reference presents itself as the unified
+  reference yet lists only 32 method+path operations explicitly and defers
+  the rest to openapi.yaml.
+- Count drift in API_REFERENCE.md itself: its heading says 36 paths while its
+  Health bullet says 175 paths; the live openapi.yaml has 176 paths.
+- Sources checked live on 2026-12-05: DATA_AND_API_CONTRACTS.md,
+  API_REFERENCE.md, openapi.yaml (all main @ 68c3855), and
+  apps/web/src/i18n/arCopy.test.ts (read before any wording decision; no
+  Arabic wording was changed by this review).

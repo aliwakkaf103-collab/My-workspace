@@ -452,3 +452,14 @@ The database cutover and basic production frontend/API connectivity are verified
 - The current production tenant has no project record. Multi-project UI is deployed, but the first project must be created through the Projects screen before project-scoped work can begin.
 - Main remains unprotected because GitHub Rulesets enforcement for this private repository requires GitHub Team. Repository visibility remains private.
 - Physical Galaxy A30 / Android 11 acceptance, Android release signing, durable independent worker/event delivery, external knowledge-provider integrations, measured RPO/RTO, and independent penetration/load testing remain incomplete.
+
+## Review notes (2026-12-05)
+
+Task 99 (branch `muse/validation-md-review`): typos and clarity review of this file only. Base commit 68c3855. No results, verdicts, numbers, dates, or claims were changed. `arCopy.test.ts` was read first (live fetch, 2026-12-05); this file contains no Arabic copy, so no Arabic wording decision was needed.
+
+- Spelling and grammar: full read of all 454 lines found no spelling errors, no doubled words, no trailing whitespace, and no malformed links. No wording was rewritten.
+- Duplicate heading number: there are two `## 11.` sections — "Latest PR #16 and deployment recheck" and "Live Neon cutover and Cloudflare Pages proxy checks" (2026-11-30 22:55–23:05 UTC). The second one sits chronologically after section 13 and before section 14, so the numbering is ambiguous; left unchanged for the lead to renumber (likely 14, with the current 14 becoming 15) or to drop numbers on the dated appendices.
+- Numbering gaps: sections after 9 are inconsistently numbered. "Canonical My-workspace validation and archival restore" (2026-11-30) and "Current production-readiness recheck" (2026-11-30) carry no number, and the seven dated sections after section 14 ("Latest verified validation checkpoint" through "Remaining external activation gates", 2026-12-01) are also unnumbered. Suggest one consistent scheme for the dated appendices.
+- Header date: the header still says "Date: 2026-11-29" while dated sections run through 2026-12-01. Left unchanged — the 2026-11-29 date may be the original plan date; suggest either updating it or labelling it as the original date.
+- Open item, not verified in this review: section 9 says "PR #10 remains open and unmerged" (as of 2026-11-30). That status was not re-checked against the live repository in this review; recheck before relying on it.
+- Not a contradiction, no edit: the 2026-11-30 recheck records repository visibility as Public, while the 2026-12-01 sections record it as private. The file is chronological, so this reads as a visibility change between those dates.
