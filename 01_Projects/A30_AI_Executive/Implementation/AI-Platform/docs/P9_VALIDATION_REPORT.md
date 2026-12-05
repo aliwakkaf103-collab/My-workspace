@@ -14,3 +14,16 @@ This report records the exact verification status of every P9 gate in the curren
 | Android Gradle Build & APK (`assembleDebug`) | **Blocked** | Offline environment without Android SDK / Gradle cache. |
 | Live `gVisor (runsc)` / `Firecracker` Sandbox Execution | **Blocked** | `runsc` / `firecracker` / Docker daemon not installed in this VM; fail-closed gate (`503`) verified in `test_sandbox_hardening_p7_1.py`. |
 | Live PostgreSQL Backup & Restore Execution | **Blocked** | Requires running PostgreSQL server (`pg_dump` / `pg_restore` against live DB). |
+
+## Review notes (2026-12-05)
+
+Second pass, numbers and dates only (task 200, branch `muse/p3-p9-validation-report`). No body text changed.
+
+- Totals recomputed: 10 gates — 4 Passed, 6 Blocked; 4 + 6 = 10. No percentages anywhere in this file.
+- No dates anywhere in this file; the report carries no "as of" date. Last change to the file on main: commit `7b4056c9`, 2026-12-05 03:05 +0300 ("ci: remove dead in-project workflow copies; p9 test checks the live one (N8)").
+- Git Integrity row is stale (not corrected here — no replacement SHAs invented): `e2656c6`, `1e8a2f5`, `64f0074` do not exist in this repo (checked against a full clone of all refs on 2026-12-05; the GitHub commit pages also return 404). The branches `feat/p7-1-sandbox-hardening`, `feat/p8-defensive-security-soc` and `feat/p9-production-readiness` do not exist among remote branches. `main` is now at `3211453d` ("MUSE_TASKS: batch 7 (179-228)", 2026-12-05 11:16 +0300), not `e2656c6`. Needs the lead to re-verify or re-date this row.
+- HTTP `429` verified: `tests/security/test_production_readiness_p9.py`, `test_02_auth_rate_limiter_enforces_429` (lines 62-73): 3 requests return 401, the 4th returns 429 with code `RATE_LIMITED` and a `Retry-After` header. The "3" is a test-only limit set inside the test.
+- HTTP `503` verified in code, not in the cited test: `apps/api/app/main.py:5132-5133` maps `SkillSandboxUnavailableError` to `ApiError(503, "SERVICE_UNAVAILABLE")`, and `apps/skill_runner/main.py:75` raises `HTTPException(status_code=503)`. The cited `tests/security/test_sandbox_hardening_p7_1.py` asserts only the exception (`test_01`) and never contains the literal `503`. The source for the 503 is the API code, not the test file.
+- File paths verified live on main: `docker-compose.prod.yml` is `infra/containers/docker-compose.prod.yml`; `nginx.prod.conf` is `infra/nginx/nginx.prod.conf`; the workflow is the repo-root `.github/workflows/a30-source-validation.yml`. The bare filenames in the table are correct names but not repo paths.
+- Conflict with `docs/P9.1_VALIDATION_REPORT.md`: its row 2.1 marks the "Skill Sandbox Fail-Closed Gate (503 without runsc/firecracker)" **PASSED**, verified in the same test file, while this report marks live sandbox execution **Blocked**. Same underlying check, different verdicts — needs a lead decision, not a silent edit. P9.1 also supplies counts this report omits (62/62 local tests; 3/3 web; 3/3 Android; 4/4 model router; 2/2 SOC; OpenAPI 3.1, 61+ paths) — flagged only, not imported here.
+- No live UI strings in this file; nothing removed or altered.

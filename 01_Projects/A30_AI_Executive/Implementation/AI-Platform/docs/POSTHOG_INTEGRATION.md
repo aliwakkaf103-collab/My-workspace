@@ -10,14 +10,14 @@ PostHog is used for product analytics and exception tracking. It is not a replac
 
 ### Web client
 
-The Vite/React client loads the official PostHog JavaScript snippet from the project host. It first uses build-time Vite variables; if those are unavailable, it obtains the public ingestion configuration from the Cloudflare Pages Function `/analytics-config` or the API endpoint `/api/v1/analytics/config`. Configure these variables on every web deployment target:
+The Vite/React client loads the official PostHog JavaScript library (`array.js`) from the PostHog asset host derived from the configured host. It first uses build-time Vite variables; if those are unavailable, it obtains the public ingestion configuration from the Cloudflare Pages Function `/analytics-config` or the API endpoint `/api/v1/analytics/config`. Configure these variables on every web deployment target:
 
 - `VITE_POSTHOG_PROJECT_TOKEN`
 - `VITE_POSTHOG_HOST=https://us.i.posthog.com`
 
 The project token is a client-side ingestion key, not a personal API key. Keep it in the hosting provider's environment configuration rather than committing it to Git. The API configuration endpoint returns only this public ingestion key and host; it never returns personal API keys or user data. If the token is absent, production builds and app startup continue without analytics; development emits a warning.
 
-Automatic pageview and interaction capture are provided by the SDK. The app additionally captures `app_screen_viewed` for internal navigation and identifies a signed-in user by the stable database user ID. Browser API requests carry PostHog distinct/session IDs so server-side events can be correlated with the originating session. Logout resets the PostHog identity.
+Automatic pageview capture is provided by the SDK. Click/text interaction autocapture is disabled by design (`autocapture: false` in `analytics.ts`) because chat content is on screen. The app additionally captures `app_screen_viewed` for internal navigation and identifies a signed-in user by the stable database user ID. Browser API requests carry PostHog distinct/session IDs so server-side events can be correlated with the originating session. Logout resets the PostHog identity.
 
 ### API service
 
@@ -26,13 +26,15 @@ Configure:
 - `POSTHOG_PROJECT_TOKEN`
 - `POSTHOG_HOST=https://us.i.posthog.com`
 
-The optional Python SDK client is created once per process. FastAPI/ASGI exception capture is enabled when configured, and the middleware consumes the PostHog correlation headers from web and Android requests. Capture failures do not affect application requests. The API emits:
+The optional Python SDK client is created once per process. FastAPI/ASGI exception capture is enabled when configured, and the API allows the PostHog correlation headers from web and Android requests through CORS. Capture failures do not affect application requests. The API emits, among others:
 
 - `user_registered`
 - `user_logged_in`
 - `task_created`
+- `user_password_reset`
+- `agent_instance_created`
 
-Event properties are intentionally limited to operational classifications. Task completion events include task type, token count, and cost only; failure events include a coarse failure class. Passwords, email addresses, prompts, task titles/content, uploaded documents, tokens, raw error messages, and raw request bodies must not be sent to analytics.
+Event properties are intentionally limited to operational classifications. Task completion events (`task_completed`, emitted by the worker) include task type, token count (`tokens_used`), and cost (`cost_usd`) only; failure events (`task_failed`) include a coarse failure class (`budget_exceeded` or `execution_error`). Passwords, email addresses, prompts, task titles/content, uploaded documents, tokens, raw error messages, and raw request bodies must not be sent to analytics.
 
 ## Privacy settings
 
@@ -56,11 +58,11 @@ The CI browser uses a synthetic bot-classified user agent. The smoke test overri
 
 ### Automated live ingestion verification
 
-The root workspace workflow `.github/workflows/posthog-live-verification.yml` runs after relevant changes reach `main` and can also be started manually. It waits for the public API analytics configuration, opens the deployed Cloudflare Pages application in a real Chromium browser, verifies that the PostHog SDK initializes against the configured host, sends a non-sensitive `a30_live_integration_smoke_test` event, and requires a successful PostHog ingestion response. The smoke event uses `$process_person_profile=false` and contains no account credentials or user content.
+The root workspace workflow `.github/workflows/posthog-live-verification.yml` runs only when started manually (`workflow_dispatch`); it has no push trigger. It waits for the public API analytics configuration, opens the deployed Cloudflare Pages application in a real Chromium browser, verifies that the PostHog SDK initializes against the configured host, sends a non-sensitive `a30_live_integration_smoke_test` event, and requires a successful PostHog ingestion response. The smoke event uses `$process_person_profile=false` and contains no account credentials or user content.
 
 The live-ingestion workflow uses the public ingestion configuration endpoint. The separate A30 source-validation workflow uses the `POSTHOG_PERSONAL_API_KEY` repository secret only for source-map and native-symbol uploads. The secret is stored in GitHub Actions Secrets, not in the repository.
 
-GitHub Actions run [46509386243](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46509386243) passed the new API/worker lifecycle integration test `test_06_posthog_auth_and_task_lifecycle_events`: it registers a synthetic user, logs in, creates a project and task, runs the worker to completion, and asserts the registration, login, task-created, and task-completed PostHog capture calls. The test verifies that task title, input, prompt, and email are absent from completion-event properties. PostHog capture is mocked in this test; actual ingestion is covered separately by the live smoke workflow. The Playwright browser suite still focuses on UI locale/RTL and responsive behavior; it is not yet a full browser-driven signup-to-task journey.
+GitHub Actions run [46509386243](https://github.com/aliwakkaf103-collab/My-workspace/actions/runs/46509386243) passed the new API/worker lifecycle integration test `test_06_posthog_auth_and_task_lifecycle_events`: it registers a synthetic user, logs in, uses the project provisioned at registration, creates a task, runs the worker to completion, and asserts the registration, login, task-created, and task-completed PostHog capture calls. The test verifies that task title, input, prompt, and email are absent from completion-event properties. PostHog capture is mocked in this test; actual ingestion is covered separately by the live smoke workflow. The Playwright browser suite still focuses on UI locale/RTL and responsive behavior; it is not yet a full browser-driven signup-to-task journey.
 
 ## Operational checks
 
@@ -107,3 +109,36 @@ Task 61 (branch `muse/posthog-integration-review`) — clarity pass, docs only. 
 - Confirm the task-completion / failure event emitter in the worker module, if the lead wants the API event list extended.
 - Project-dashboard privacy settings (IP anonymization, browser exception autocapture, console-log / performance capture, AI summaries) are stated in the doc but are dashboard settings, not code; confirm in the PostHog project if the lead wants them re-verified.
 - No Arabic wording in this doc; `arCopy.test.ts` was read first per task rules (tanwin-then-alef orthography; `sfStep2` carries no "(manifest)") — no Arabic decision arose.
+
+### Task 203 (branch `muse/p3-posthog-integration`) — second pass, claims against code / live source
+
+Base: `main` at `3211453d` (2026-12-05). All paths below are under `01_Projects/A30_AI_Executive/Implementation/AI-Platform/` unless stated. Live probes 2026-12-05: `https://a30-ai-platform-api.onrender.com/api/v1/analytics/config` returns `enabled: true`, host `https://us.i.posthog.com` (HTTP 200); `/api/v1/readyz` returns ready, db ok, no degraded components; web `https://ai-platform-0f4e.onrender.com/` returns HTTP 200.
+
+#### Wrong statements fixed in the body above (with source)
+
+- "Loads the official PostHog JavaScript snippet from the project host" — the client loads `array.js` from the PostHog asset host, not the project host: `apps/web/src/analytics.ts` (`ensurePostHogStub`, `queue.init`) builds the script URL from the configured `api_host` by replacing `.i.posthog.com` with `-assets.i.posthog.com` and appending `/static/array.js`.
+- "Automatic pageview and interaction capture are provided by the SDK" — interaction autocapture is off: `apps/web/src/analytics.ts:114` sets `autocapture: false` ("no click/text autocapture ... because chat content is on screen"). Pageview capture stays on by default (no `capture_pageview: false`); the body now says so. This resolves the clarity point task 61 raised.
+- "The middleware consumes the PostHog correlation headers" — nothing server-side reads them; the API only allows them through CORS: `apps/api/app/main.py:270-271` lists `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID` in `allow_headers`. The PostHog ASGI middleware itself is for exception capture (`main.py:254-255`).
+- "The API emits:" (read as exhaustive) — `apps/api/app/main.py` also emits `user_password_reset` (line 1522, properties `session_revocation: "refresh_tokens"`) and `agent_instance_created` (line 2439, properties `state: "queued"`) through the same `capture_event` helper. Both added to the list.
+- "Runs after relevant changes reach `main` and can also be started manually" — the workflow is manual-only: `.github/workflows/posthog-live-verification.yml` (repo root) has `on: workflow_dispatch` only, with a comment that push runs failed within 3-4 seconds and emailed a failure notice each time.
+- Lifecycle-test wording: the test uses the project provisioned at registration, it does not create one — `tests/test_platform.py::test_06_posthog_auth_and_task_lifecycle_events` (line 173) GETs `/api/v1/projects` and uses the provisioned `project_id`.
+
+#### Claims verified (no change needed)
+
+- Config fallback chain: Vite variables, then `/analytics-config` (Pages Function), then `/api/v1/analytics/config` — `apps/web/src/analytics.ts` (`initializePostHog`); live API endpoint verified HTTP 200 above.
+- Token-absent behaviour: `initializePostHog` returns without initialising; `DEV` only logs `console.warn("PostHog is not configured...")` — app startup continues without analytics.
+- Identify by stable database user ID: `apps/web/src/App.tsx:161` calls `identifyUser(currentUser.id)`; `app_screen_viewed` captured for signed-in navigation (`App.tsx:261`); logout calls `resetAnalytics()` (`App.tsx:353`).
+- Correlation headers: web `apps/web/src/api/client.ts:180-184` attaches `X-POSTHOG-DISTINCT-ID` / `X-POSTHOG-SESSION-ID` from `window.posthog`.
+- API client once per process, exception autocapture when configured, failures swallowed: `apps/api/app/analytics.py` (module-level `Posthog`, `enable_exception_autocapture=True`, `before_send=scrub_event`, `disable_geoip=True`; `capture_event` try/except); middleware added only when the client exists (`main.py:254-255`).
+- `/api/v1/analytics/config` returns only the public key and host: `main.py:431-438` returns `{enabled, project_token, host}`; live response confirmed above.
+- Task completion / failure properties — this resolves task 61's open item (emitter not found then): the emitter is the worker, `apps/worker/worker/main.py` (not under `apps/api/app/`). `task_completed` carries `task_type`, `cost_usd` (rounded to 6 dp) and `tokens_used` (lines 558-565); `task_failed` carries `task_type` and `failure_class` `budget_exceeded` (lines 461-465) or `execution_error` plus `attempt_count` (in `_handle_task_failure`, lines 651-655). The doc's "task type, token count, and cost only; coarse failure class" is accurate. Note also a dynamic `task_{aborted_status}` event (e.g. `task_cancelled`) with `task_type` + `completed_steps` (lines 421-426).
+- Lifecycle test as cited: `tests/test_platform.py:173` asserts `user_registered`, `user_logged_in`, `task_created` (mocked `app.main.capture_event`) and one `task_completed` (mocked `worker.main.capture_event`) with `task_type: research` and no `title`/`input`/`prompt`/`email` properties. PostHog capture is mocked; live ingestion is covered separately by the smoke workflow.
+- Android paragraph as written: `apps/android/app/src/main/java/com/a30/executive/analytics/A30Analytics.kt` — async init on a background thread, config from `API_BASE_URL + "/analytics/config"`, up to 6 fetch attempts with 2 s sleeps, `errorTrackingConfig.autoCapture = true`, `tracingHeaders` set to the API host, identify/reset/capture with pending identify/reset queued until ready.
+- Playwright sentence as written: the e2e specs under `apps/web/tests/e2e/` are UI/locale/RTL/responsive (ar-flow, auth-screen, chat layouts, dashboard); no browser-driven signup-to-task journey spec exists.
+- Smoke script defaults: `apps/web/scripts/posthog-live-smoke.mjs:5-7` — API config URL defaults to the Render API, web URL still defaults to `https://a30-ai-executive.pages.dev` (task 61's Pages-vs-Render note stands).
+
+#### Still open / not re-verified
+
+- The four cited GitHub Actions runs (46468524151, 46502792151, 46504382624, 46509386243) could not be re-checked: the GitHub API returned rate-limit exceeded during this task, so the source-map, R8-mapping, live-ingestion and lifecycle-test run outcomes are kept as written (same limitation as task 61).
+- Privacy dashboard settings (IP anonymization, browser exception autocapture, console-log / performance capture, AI issue summaries) are project settings, not code; not re-verifiable from the repo.
+- No Arabic wording in this doc; no Arabic decision arose.

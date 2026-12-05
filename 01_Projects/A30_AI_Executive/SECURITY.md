@@ -92,7 +92,7 @@ All financial commitments are R3. Unknown price, currency, budget, or scope mean
 
 ## 9. Cyber Defense and SOC operating model
 
-The three-agent security team operates continuously in the cloud where infrastructure permits:
+The three-agent security team is the target operating model for the cloud, where infrastructure permits:
 1. Cyber Defense Agent — defensive monitoring, asset inventory, vulnerability triage, scoped testing, and remediation proposals.
 2. Security Auditor — independent review of findings, controls, and the Cyber Defense agent's actions.
 3. Incident Response Agent — incident triage, evidence preservation, containment, and recovery coordination.
@@ -231,3 +231,90 @@ only, so no Arabic wording decision arises here.
     2026-12-05 live audit, which are the current evidence. Open item: add a
     pointer to those two docs when the file is next revised (not done here:
     no policy/content change in this task).
+
+### Second pass (2026-12-05)
+
+Task 223 (batch 7, branch `muse/p3-security-root-doc`): re-checked every claim
+in the Task 96 notes above against the live files at main HEAD
+`3211453d5c753d526fcda68ad92e732c86bda4cf` (fetched 2026-12-05 ~11:30 +03) and
+against the implementation tree at the same HEAD. One policy sentence was
+corrected (§9, see finding 3); the rest of the policy text is unchanged. No
+code was changed. No Arabic strings in this file; the `arCopy.test.ts` tanwin
+rules do not apply here.
+
+#### Re-verification of the Task 96 notes
+
+- B052/B053/B055/B059/B060/B061/B063/B065: all match the current
+  `Implementation/AI-Platform/docs/LIVE_AUDIT_2026-12-05.md` (unchanged since
+  the first pass).
+- Audit-log integrity, `/metrics` 401, `/docs` and `openapi.json` 404: all match
+  the current `Implementation/AI-Platform/docs/PENTEST_CHECKLIST.md`.
+- Differences 1, 2, 3, 5, 6, 8, 9, 10 from the first pass are still open and
+  still accurate against the current checklist.
+- Difference 4 (cleartext exception) is superseded by code — see finding 1.
+- Difference 7 (MFA) is strengthened by code search — see finding 2.
+- The root `SECURITY.md` (header link `../../SECURITY.md`) still exists at HEAD
+  (HTTP 200). All four reference links at the end of §11 return HTTP 200
+  (OWASP ASVS, OWASP MASVS, OWASP API Security Top 10, Android security best
+  practices).
+
+#### New findings, checked against code at HEAD 3211453d
+
+1. Cleartext exception is debug-only, not release (corrects difference 4).
+   `apps/android/app/src/main/res/xml/network_security_config.xml` (release):
+   `cleartextTrafficPermitted="false"`, comment "no cleartext anywhere". The
+   localhost / 10.0.2.2 / 127.0.0.1 exception lives only in
+   `apps/android/app/src/debug/res/xml/network_security_config.xml`, comment
+   "This overlay never ships in a release APK". `apps/android/app/build.gradle.kts`
+   throws unless the release `A30_API_BASE_URL` starts with `https://`. So §8
+   "Require secure transport" is consistent with the release build; the
+   checklist Known gap ("exception ships in the release APK") is stale at this
+   HEAD and needs correcting in the checklist itself (outside this file, not
+   changed here). Not build-verified: no build was run in this task.
+2. MFA (§3) has a flag and a UI badge but no enforcement in code. `mfa_enabled`
+   exists (`apps/api/app/db.py:49`, DEFAULT 0), is read into the profile
+   response (`apps/api/app/main.py:1533`) and shown as on/off
+   (`apps/web/src/subscriber/SubscriberProfileSettings.tsx:69-70`,
+   `translations.ts` subProfileMfaOn/Off). No code path ever sets it to 1 and
+   no TOTP / enrolment / verification endpoint or login-time check exists (no
+   `mfa_enabled = 1` / `SET mfa_enabled` anywhere; no MFA route in
+   `openapi.yaml` or `API_REFERENCE.md`). The badge can therefore only show
+   "off" today. §3 "require MFA..." stays a design requirement; it is not
+   implemented, not merely unverified.
+3. SOC three-agent team (§9) is a target model, not a running one. SOC tables
+   exist (`migrations/versions/0007_p8_defensive_soc.py`: authorized_assets,
+   detection_rules, security_events, security_incidents, incident_responses),
+   but no Cyber Defense / Security Auditor / Incident Response agent code
+   exists in `apps/`, `packages/` or `services/`, and
+   `docs/POST_V1_PLAN.md` (M10) frames the auditor role, incident playbooks
+   and rehearsal as post-v1 work (6–10 days). §9's opening sentence was
+   corrected in this pass from "operates continuously" to "is the target
+   operating model", so it no longer reads as a current-state claim.
+4. VirtualDisplay (§8) is design-only. Zero hits in the whole implementation
+   tree; only design docs mention it. Shizuku, by contrast, has code backing
+   (`packages/domain/domain/intent.py`, `contracts/__init__.py`,
+   `openapi.yaml` `shizuku_available`, `migrations/versions/0002_...`).
+5. Encryption (§7) is partly backed. Integration OAuth tokens are encrypted at
+   rest via Fernet (`apps/api/app/services/crypto_vault.py`,
+   `encrypt_secret` / `decrypt_secret`; used in `apps/api/app/main.py:5375-5376`
+   and `5452-5453`). No evidence was found for encryption of memory rows or
+   of backups beyond this; that part of §7 stays design-only.
+6. Model routing records (§6) are mostly backed. `usage_records` records
+   provider, model, tokens in/out and cost (`apps/api/app/db.py:638-653`,
+   `migrations/versions/0002_p1_rls_and_core_tables.py:165`), with
+   `agent_key` / `task_id` as the purpose proxy. Data class and latency are
+   not columns there, so those two fields of §6 stay design-only.
+7. Skill approval (§5) is backed; signing is not. `skill_versions.py` has an
+   approval workflow (`approval_status` published/disabled, `skill:approve`
+   permission, `approved_by` / `approved_at`). No cryptographic signature
+   check on skill artifacts was found.
+8. Device task envelopes (§8) are partly backed. Commands expire
+   (`device_command_policy.py`: `expire_due_commands`, `expires_at`) and only
+   allowlisted kinds can be queued (`COMMAND_ALLOWLIST`); no signed-envelope /
+   HMAC mechanism was found in the device code.
+
+Open items carried forward: differences 1, 2, 3, 5, 6, 8, 9, 10 from the first
+pass, plus findings 2, 3, 4, 5, 6, 7, 8 above (MFA enforcement, SOC agents,
+VirtualDisplay, memory/backup encryption, model-record data class and latency,
+skill signing, envelope signing), plus the stale cleartext gap line in the
+pentest checklist (finding 1 — the fix belongs in that file).

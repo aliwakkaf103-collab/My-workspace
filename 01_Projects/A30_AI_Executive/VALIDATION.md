@@ -463,3 +463,21 @@ Task 99 (branch `muse/validation-md-review`): typos and clarity review of this f
 - Header date: the header still says "Date: 2026-11-29" while dated sections run through 2026-12-01. Left unchanged — the 2026-11-29 date may be the original plan date; suggest either updating it or labelling it as the original date.
 - Open item, not verified in this review: section 9 says "PR #10 remains open and unmerged" (as of 2026-11-30). That status was not re-checked against the live repository in this review; recheck before relying on it.
 - Not a contradiction, no edit: the 2026-11-30 recheck records repository visibility as Public, while the 2026-12-01 sections record it as private. The file is chronological, so this reads as a visibility change between those dates.
+
+Task 225 (branch `muse/p3-validation-root`): numbers-and-dates second pass. Base commit 3211453d. No results, verdicts, numbers, dates, or claims were changed; notes only.
+
+- Recomputed sums, all check out: §2 table 22 rows (CORE 9 + MEM 3 + DEV 3 + SKL 2 + SOC 2 + COM 2 + AUD 1); §4 matrix 10 rows; §6 gates 16 checkboxes; recheck blockers 8 numbered items; §11 acceptance boundary 7 items; §14 gaps 6 bullets; §3 13 bullets and §5 8 bullets (no counts claimed). No percentages anywhere in the file.
+- Test counts rise consistently with run IDs: 78 (PR #16, run 46411322644) → 81 (PR #40 checkpoint, run 46624647866) → 89 (PR #44, run 46632645855). No conflict; the PR #42 and PR #43 sections state no test count.
+- "Six jobs" enumerated lists check out at 6 in the canonical section, §12, and §14 run 46538648045.
+- Repeated figures consistent wherever they recur: 147/147 files, 12 branches / 0 tags, 33 tables with a 1-row aggregate, PostgreSQL expiry 2026-12-24T14:15:50Z.
+- Date conflict: §10 heading window "2026-11-30 01:09–01:22 UTC" vs deployment `dep-dc6d3mcipgvc73ciogbg` "became live at 2026-11-30 01:31:44 UTC" — the live timestamp falls 9m44s outside the heading window. Left unchanged; suggest widening the window or noting the deployment completed after the check window.
+- Date ordering: "Multi-project UI" (PR #44, main CI run 46632645855) is listed before "PR #43 deployment verification" (main CI run 46630231255), but the run IDs show PR #43's CI ran earlier. Sections are out of chronological order; left unchanged.
+- Snapshot name date: manual Neon snapshot `a30-prod-pre-hardening-2026-12-01` is recorded in the 2026-11-30 22:55–23:05 UTC section, i.e. named for the day after its section date. Left unchanged; likely named ahead, flagging only.
+- Unsourced counts with no 'as of' in the file: worker plan `0.5c-512mb` at "$7/month" (§8, Render pricing, no date); Cloudflare "10 browser minutes/day and 3 concurrent Browser Sessions" (§13, no source); snapshot size "43,778,048 bytes" (§11 Neon, single source). Suggest adding "(as of 2026-11-30)" or a source link; not edited here.
+- PR #34 gap closed: PR #34 ("Record A30 live deployment, Neon recovery, and release limits") exists, so §14 jumping from PR #33 to PR #35 is not a missing PR. Its merge status was not shown in the fetched excerpt and is not asserted here.
+- Batch-5 open item still open: "PR #10 remains open and unmerged" (as of 2026-11-30) could not be re-checked — a live fetch of the AI-Platform PR #10 page returned HTTP 404 on 2026-12-05. Do not rely on that status without a fresh check by someone with access to the AI-Platform repo.
+- Visibility update (live, 2026-12-05): the repo visibility label is currently "Public" (live repo page fetch), so the 2026-12-01 sections recording it as private are now stale; the repo has been public since 2026-12-04 per project record. Body left as a dated record; note for the next dated appendix.
+- Expiry countdown (live, 2026-12-05): Free PostgreSQL expiry 2026-12-24T14:15:50Z is 19 days out; no replacement or upgrade is evidenced in this file.
+- Live recheck 2026-12-05: API `/api/v1/readyz` returned HTTP 200 with `status=ready`, `db=ok`; web returned HTTP 200. The file's latest dated section is 2026-12-01, so the validation record is 4 days old as of this review; live readiness re-verified, nothing else re-probed.
+- Header date: still "Date: 2026-11-29" (already noted by task 99); now 6 days behind the latest section date.
+- Numbering: duplicate `## 11.` already recorded by task 99; no further numbering error found in this pass.

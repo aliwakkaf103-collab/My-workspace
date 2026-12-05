@@ -38,3 +38,19 @@ no "(manifest)") required no change. Checked live against main on
 - The 100-plus open-items rule is stated consistently in both files. The
   voice-note reference (voice 61280415, 2026-12-05 02:49) could not be
   checked from a doc fetch; left as written.
+
+Second pass — links and paths only (2026-12-05, base 3211453d):
+- `BACKLOG.md` resolves: `docs/BACKLOG.md` exists on live main (HTTP 200);
+  there is no `BACKLOG.md` at the `AI-Platform/` root (HTTP 404), so the
+  bare name only works as a same-directory reference from `docs/`. Not
+  plainly wrong; lead to confirm whether it should be written
+  `docs/BACKLOG.md`.
+- `tests/unit/test_docs_b7.py` exists on live main (HTTP 200).
+- No URLs are named anywhere in this file, so there is nothing to check
+  externally.
+- No plainly wrong path found; no path changed in this pass.
+- Open: the note above names `muse/backlog-doc-review` as "this review's
+  branch", but no such branch exists on the remote (no `muse/*` branch
+  listed at all) and this task's assigned branch is
+  `muse/p3-backlog-process`. Cannot decide whether the name was a planned
+  branch that was never pushed or a wrong name; left as written.

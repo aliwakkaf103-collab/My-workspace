@@ -167,3 +167,46 @@ written except where a checked source below says otherwise. Base commit
 - Reviewer follow-ups go to the developer contact information and the
   support email on the consent screen (step 3): keep both inboxes watched.
   Source: https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification
+
+### Second pass — links and paths (2026-12-05)
+
+Re-checked 2026-12-05 against live main @ 3211453d ("MUSE_TASKS: batch 7
+(179-228)"). Links and paths only; no checklist step was changed. The
+first-pass base line above ("Base commit 68c3855 … byte-identical on main @
+7adcab44") is superseded by this base.
+
+- File paths, all HTTP 200 on raw.githubusercontent.com/main:
+  `scripts/gmail_token_maintenance.py`, `render.yaml`,
+  `apps/api/app/main.py`, `packages/providers/providers/oauth.py`,
+  `apps/api/app/services/google_signin.py`.
+- Code references re-confirmed at the same line numbers: GET
+  `/api/v1/auth/google/callback` (`apps/api/app/main.py:941`, POST at :1030),
+  GET `/api/v1/integrations/google/callback` (`apps/api/app/main.py:5279`);
+  `INSERT INTO mail_deliveries (… channel …)` at `apps/api/app/main.py:783`;
+  integrations callback in the default allowed list
+  (`packages/providers/providers/oauth.py:69`); `gmail.send` in the allowed
+  scopes there (`:45`); sign-in scopes `openid email profile`
+  (`apps/api/app/services/google_signin.py:26`).
+- Redirect URIs live on the deployed API: GET
+  `https://a30-ai-platform-api.onrender.com/api/v1/auth/google/callback`
+  returns 200; GET `…/api/v1/integrations/google/callback` returns 400
+  (route exists — it rejects the request for the missing OAuth `code`
+  parameter; a missing route would be 404).
+- Google help URLs, all live: Manage App Audience
+  (https://support.google.com/cloud/answer/15549945 — curl returned 429
+  rate-limit, confirmed by fetched page text instead), Gmail scopes
+  (https://developers.google.com/workspace/gmail/api/auth/scopes — 200),
+  brand verification
+  (https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification
+  — 200), sensitive-scope verification
+  (https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification
+  — 200), demo video
+  (https://support.google.com/cloud/answer/13804565 — curl 429, confirmed by
+  fetched page text instead).
+
+### Open items (second pass — links/paths only)
+
+- None: no plainly wrong path or URL was found, so nothing was fixed and
+  nothing is left undecided. The first-pass open item stands unchanged:
+  `render.yaml` (fetched live) still defines no cron service or schedule,
+  so where the daily G01 run is actually scheduled remains unconfirmed.

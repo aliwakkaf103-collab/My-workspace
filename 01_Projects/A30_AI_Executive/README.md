@@ -96,3 +96,7 @@ All 18 in-project links resolve: AI_STATE.md, AI_READ_FIRST.md, AI_DECISIONS.md,
 ### Arabic copy
 
 This README contains no Arabic copy. `Implementation/AI-Platform/apps/web/src/i18n/arCopy.test.ts` was read before this review (per task rules); no Arabic wording decision arises from it and no Arabic text was changed.
+
+### Second pass — links only (task 220, branch `muse/p3-root-readme`, base main `3211453d`)
+
+Re-checked 2026-12-05 ~11:24 +03. All 18 in-project links still return HTTP 200 from raw.githubusercontent.com on current main, as does root `SECURITY.md`; the archive folder `../../07_Archive/A30_AI_Executive/` (tree page 200) still holds `Repository_History`, `A30_README_status_and_deployment_log_to_2026-12-01.md`, `AI_HANDOFF_history_to_2026-12-01.md` and `complete-ai-platform-migration.yml`; the external CI link (run 46540436902) still resolves (200); `Implementation/AI-Platform/` still exists (tree page 200); `Implementation/AI-Platform/apps/web/src/i18n/arCopy.test.ts` still returns 200. No link or path in this file was found wrong, so no link was changed. The stale statements listed in the first pass (items 1–7 above) are unchanged by this pass and still stand for the lead; this pass did not re-verify them (links-only scope).

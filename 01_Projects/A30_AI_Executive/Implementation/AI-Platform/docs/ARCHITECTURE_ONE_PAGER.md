@@ -39,7 +39,7 @@ plan, SPA rewrite to            (same image, started by apps/api/render_entrypoi
 - **apps/skill_runner**: isolated runner for drafted skills. Skill execution is off in
   production.
 - **packages/**: shared domain, contracts, policies and provider code used by api/worker.
-- **infra/**: Dockerfile.api, backup and Neon migration scripts.
+- **infra/**: containers/Dockerfile.api, backup and Neon migration scripts.
 
 ## Data and tenancy
 
@@ -118,3 +118,36 @@ Wording observations (not changed — lead decides):
 - The Deploys line says agents work on `b7/` branches. Current practice for Muse
   is `muse/<topic>` branches per the lead's protocol; the lead may want to update
   the branch prefix named here.
+
+Task 180 — Architecture one pager, links second pass (branch `muse/p3-architecture-one-pager`,
+base `3211453d`, "MUSE_TASKS: batch 7 (179-228)", committed 2026-12-05T11:16:22+03:00).
+Every path, folder and URL named in this file was re-checked live against the repo at
+base `3211453d` (raw.githubusercontent.com file fetches plus GitHub tree pages; the
+GitHub REST API was rate-limited, so no API calls were used). Body lines 1-67 are
+unchanged since `7adcab44` except for the one fix below; the only change between
+`7adcab44` and `3211453d` in this file was the Task 65 review notes.
+
+Fixed (plainly wrong path):
+
+- `infra/Dockerfile.api` does not exist (HTTP 404 at base `3211453d`). The Dockerfile
+  now lives at `infra/containers/Dockerfile.api` (HTTP 200), alongside
+  `Dockerfile.web`, `Dockerfile.worker` and `Dockerfile.skill_runner`. The "infra/"
+  line now names `containers/Dockerfile.api`. This is the same rename Task 65
+  flagged; the body text had not been updated.
+
+Confirmed to exist at base `3211453d` (all HTTP 200): `docs/PRODUCTION_DEPLOYMENT_GUIDE.md`,
+`docs/OPERATIONS_RUNBOOK.md`, `docs/SECURITY_SOC_ARCHITECTURE.md`,
+`docs/DISASTER_RECOVERY.md`, `docs/FREE_TIER_LIMITS_AND_MONITORING.md`,
+`apps/api/render_entrypoint.py`, `apps/web/src/i18n/translations.ts`,
+`scripts/render_deploy.py`, `render.yaml`; folders `apps/web`, `apps/api`,
+`apps/worker`, `apps/android`, `apps/skill_runner`, `packages/`, `infra/` (GitHub tree
+pages, HTTP 200); `packages/contracts`, `packages/domain`, `packages/policies`,
+`packages/providers`; `infra/backup/` (contains `migrate_render_to_neon.py`,
+`backup_postgres.sh`, `restore_postgres.sh`, `restore_rehearsal.py`,
+`regrant_app_role.sql`) and `infra/scripts/` (contains `verify_gvisor.sh`) — so the
+"backup and Neon migration scripts" wording in the "infra/" line is supported.
+
+No URLs are named in this file, so there were no links to check beyond the repo paths
+above. No other path was changed; the Task 65 wording observations (Android Google
+sign-in wording, `b7/` branch prefix) are out of scope for a links-only pass and
+remain for the lead to decide.

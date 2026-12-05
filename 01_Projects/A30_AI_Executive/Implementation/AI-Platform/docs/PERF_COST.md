@@ -114,3 +114,28 @@ Clarity notes (no change made, facts left as written):
 - "75 ms for 80k chunks" (DB side, retrieval section) has no matching row in the measured tables; left as written — it is a measurement claim, not a unit error, and this check did not re-measure it.
 - The WORKER_IDLE_MAX_SECONDS option says "300+": Neon scale-to-zero is 5 min (300 s), so the value must exceed 300 s for Neon to sleep at all — "300+" is correct as written; 300 flat would not be enough.
 - The "364 MB" dataset size and the EXPLAIN table times were not recomputed; no source available to this check contradicts them, so they stay as written.
+
+Task 201 (muse/p3-perf-cost): second pass, numbers and dates only, at base 3211453d. No body numbers changed. No percentages exist in this file (the only "%" characters are LIKE '%x%' patterns). Every count and date below carries its source or as-of date.
+
+Sums recomputed, all consistent:
+- EXPLAIN dataset rows: 150k + 150k + 120k + 50k + 150k + 150k = 770k rows. The "(364 MB)" total cannot be recomputed from the row counts (no per-row sizes given) — a measurement claim, left as written, as of the 2026-12-04 review date in the title.
+- CU: 0.25 CU x 24 h = 6 CU-h/day; x 30 days = 180 CU-h/month, 80 CU-h over the 100 CU-h cap. (Neon docs add that 0.25 CU runs 400 h/month inside the 100 CU-h allowance — consistent.)
+- Worker queries: 5 per tenant + 13 fixed (T=1: 18, T=20: 113, T=100: 513) — rechecked.
+- Vectors: 1536 dims x 4 B = 6,144 B, about 6 KB; 100k chunks is about 614 MB ("about 600 MB" as stated).
+- RAM: 10k chunks x about 40 KB is about 400 MB; the table peak is 404 MB with a 48 MB baseline, which implies about 36 KB/chunk net — "about 40 KB" is approximate, left as written. 50k chunks extrapolates to about 1.9 GB ("about 2 GB" as stated).
+- Tenant split: 80/20 of 150k messages is 120k/30k. The EXPLAIN table is "one tenant" and the retrieval table is "one tenant per size" — different experiments, not a conflict.
+
+Re-verified live at base 3211453d (checked 2026-12-05):
+- apps/api/app/services/knowledge.py: KNOWLEDGE_FULL_SCAN_MAX default 2000, KNOWLEDGE_ANN_CANDIDATES default 200, 1536-d, "about 40 KB of RAM per 1536-d chunk (measured)" — unchanged since task 53.
+- apps/worker/worker/main.py: WORKER_IDLE_MIN_SECONDS default 5, WORKER_IDLE_MAX_SECONDS default 60.
+- migrations/versions/0038_drop_duplicate_indexes.py: drops exactly idx_messages_tenant_conv_seq and idx_idempotency_tenant_key; downgrade recreates both.
+- apps/api/app/memory_pins.py: pin_limit() default 10, clamped 1-50; load_pinned returns out[:pin_limit()].
+- .github/workflows/a30-uptime-monitor.yml: cron '23 5 * * *' — daily 05:23 UTC, as stated; confirms the monitor is daily, not six-hourly.
+- Neon Free limits re-checked live 2026-12-05 (neon.com/docs/introduction/plans): 100 CU-h per project per month, scale to zero after 5 min idle, 1 GB storage per project, 5 GB egress, 6-hour restore — all as stated.
+
+Conflicts / open (no change made):
+- "Profiled 23 GET endpoints" has no stated denominator, and endpoint totals conflict across docs (batch-5 finding: 33 of 54 endpoints in neither API_REFERENCE nor openapi.yaml; API_REFERENCE counts vary). 23 is a measured subset, not a total — left as written; needs an endpoint-count reconciliation, not a wording fix here.
+- docs/PERF_BUDGET.md reports live /readyz 123-148 ms vs this file's 4-8 ms local SQLite latency — different contexts (live network vs local SQLite), not a conflict.
+- "75 ms for 80k chunks" and "150 MB at 61k vectors locally" still have no matching measured row — carried over from task 53, left as written.
+
+Dates: the only dates in the file are the title review date (2026-12-04, the as-of date for all local measurements) and the review-notes date (2026-12-05); no other date claims exist.

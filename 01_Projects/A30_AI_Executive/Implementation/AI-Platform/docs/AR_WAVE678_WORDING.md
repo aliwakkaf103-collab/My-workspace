@@ -209,3 +209,61 @@ Note: the audit's "~67 keys" count for the `w8*` block checks out — 67
 - No product strings were modified by this task; only this notes
   section was added to the doc. No build or test run was done — the lead
   verifies.
+
+### Second pass — Arabic read-through (2026-12-05)
+
+Read-through of every Arabic sentence in this doc (original findings and
+the 2026-12-05 review notes above), as a Syrian reader. Register kept as
+written; no sentence was rewritten here — unsure sentences are listed
+below for the owner/lead. Base: main HEAD `3211453d`.
+
+Re-verification at the new HEAD: all 21 statuses were re-checked against
+live `translations.ts` at `3211453d` and all still hold — the open and
+partial items are unchanged (`w8OnbTask` "أنشئ مهمة",
+`approvalBulkApprove` / `approvalBulkReject`, `tablePrev` / `tableNext` /
+`tablePageOf`, `w8StatusFrozen`, `healthWorkerAlarm` still register-mixed,
+`skillRunsEmpty` still MSA, `approvalSelectAll` still MSA). Two quoted
+values have grown a second sentence since the notes were written; the
+statuses are unaffected: `w8CaptureRejected` is now "ما انحفظ. شكله محتوى
+مش مفيد أو مكرر. جرّب بجملة أوضح." and `w8CiReasonLimit` is now "وصلت
+للحد الأقصى لجهات الاتصال. احذف بعض جهات الاتصال وحاول مرة تانية."
+(`arCopy.test.ts` guards re-checked live: `skillRunsEmpty`,
+`uploadingFile`, `healthWorker` / `healthWorkerAlarm` — all as noted.)
+
+Digits and tanwin scan of this file: no Eastern Arabic digits anywhere;
+tanwin is tanwin-then-alef throughout (حالًا, مؤقتًا, قريبًا, مستندًا).
+The single alef-then-tanwin occurrence (line 102) is the intentional
+"never اً" citation, not an error.
+
+Reads naturally, no change: `w8NotFoundBody` "هالعنوان مش موجود. تأكد من
+الرابط أو ارجع للتطبيق.", `w8OnbTitle` "ابدأ من هون", `w8Print` "اطبع
+هالصفحة", `w8CaptureSaved` "انحفظ بالذاكرة.", `w8CaptureRejected` (first
+sentence), `w8CiReasonLimit` (first sentence), `w8StatusUnreachable`
+"الخدمة ما ردّت. يمكن عم تفيق، جرّب مرة تانية بعد دقيقة.",
+`personaToneHint`, `w8RiHelp`, and `uploadingFile` "جارٍ رفع {name}"
+(consistent MSA, as the finding chose).
+
+Unsure sentences — listed, not rewritten:
+
+1. `w8ErrorBody` (applied rewrite): "الصفحة واجهت خطأ مش متوقع.
+   بياناتك بأمان. أعد التحميل وجرّب مرة تانية." — "أعد التحميل" is an
+   MSA imperative inside an otherwise Levantine sentence; the register
+   mix the finding warned about is reintroduced here. Levantine would
+   say "أعيد التحميل" or "حدّث الصفحة". Owner/lead to decide.
+2. `w8CiHelp` (applied rewrite): "الصف الأول عناوين فيها عمود الاسم،
+   وإذا بدك البريد الإلكتروني والهاتف والملاحظات. لحد 200 صف و200
+   كيلوبايت." — "الصف الأول عناوين" (plural predicate for a single row)
+   reads off, and the "وإذا بدك…" clause dangles. Owner/lead to decide
+   whether to smooth it.
+3. Digest Arabic body (`digest_api.py`, `_DIGEST_STRINGS["ar"]`): "خلصت
+   {tasks} مهمة اليوم، وفي {approvals} موافقة بانتظارك." — singular
+   "مهمة" / "موافقة" with a variable count reads wrong for any count
+   other than 1 (e.g. "خلصت 5 مهمة"). Needs a plural-aware form or a
+   count-neutral phrasing. Owner/lead to decide; the code comment
+   already marks this copy as pending Ali's review.
+4. `healthWorkerAlarm` — no new finding: the register mix noted as
+   partially applied above is confirmed still present ("متوقف منذ أكثر
+   من دقيقتين" MSA + "ما رح تشتغل قبل ما يرجع" Levantine).
+
+No product strings were modified by this task; only this notes section
+was added to the doc. No build or test run was done — the lead verifies.

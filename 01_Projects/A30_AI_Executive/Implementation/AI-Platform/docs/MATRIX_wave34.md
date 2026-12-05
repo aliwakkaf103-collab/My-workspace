@@ -112,3 +112,90 @@ Suggestion for the lead (not applied): one spelling per state —
 live-tested / live-partial / not-live-tested / not-provable-live /
 built-gated / unit-only / not-wired / local-only / not-counted /
 parked / reverted.
+
+### Task 196 (p3-matrix-wave34): numbers-and-dates second pass
+
+Base main 3211453d. No numbers, facts or dates in the body were changed.
+`apps/web/src/i18n/arCopy.test.ts` was read first — no Arabic wording was
+added, so the tanwin-then-alef (ًا) and sfStep2 "(manifest)" rules do not
+arise here.
+
+#### Sums recomputed — check out
+- Line 21: "7 tables" — 7 names listed (contacts, users, tenants,
+  email_login_codes, invite_codes, mail_deliveries,
+  password_reset_tokens). 7 = 7.
+- Line 36: "Wave 5 (13 ops)" — 13 recomputed from
+  `docs/PROBE_wave5_8_2026-12-04.md`: S04, S05, S06, S07, S08, P10, P13,
+  P15, P27, W17, W18, W22, W21. Also matches
+  `docs/counts-reconciliation.md` ("Waves 5-8: 13+13+12+10 = 48";
+  52 + 48 = 100).
+- Lines 43, 51: "command palette (19 options)" — confirmed by
+  `docs/PROBE_wave5_8_2026-12-04.md` line 166 ("palette lists
+  19 commands").
+- Lines 5-6 Live PASS list: 18 entries, no total claimed — nothing to
+  recompute.
+- Line 57: "API 885 + 845" — no total stated in the file; 885 + 845 =
+  1730 if summed, but the "+" reads as two separate suites, so no sum
+  is asserted and none was added.
+
+#### Numbers verified against code (live, main 3211453d)
+- Line 17 "voice cap 4": `apps/api/app/main.py:3558` —
+  VOICE_MAX_CONCURRENT default "4". Confirmed.
+- Line 30 "S21 20/min rule": `apps/api/app/route_limits.py:31` —
+  auth_login POST /api/v1/auth/session, 20 per 60 s sliding window.
+  Confirmed.
+- Line 30 "after 10 tries" (per-email login limiter):
+  `apps/api/app/rate_limit.py:57-59` — login_email_limiter default
+  10/min. Confirmed.
+- Line 1 "as of b6017329", lines 40/43/49/60 prod codes 4cc4b379,
+  3150ecc8, b814d162, 4b6bbc70, tag commit 6f8f3c8f: all six commits exist
+  on the repo (HTTP 200 on their commit pages). The tag `v0.1-rc1`
+  itself was not verified (no tag listing checked).
+
+#### Conflicts and open items (not changed — lead to confirm)
+1. Line 13 "Op 15 Android local-only (30 JVM tests)": does not
+   reconcile. At the file's own as-of commit b6017329 only one JVM test
+   file existed (AuthAndShizukuUnitTest.kt, 1 @Test); the other three
+   test files 404 there. At current main the suite is 15 @Test in 4
+   files (AuthAndShizukuUnitTest 1, ManifestTest 2, NetworkErrorsTest 5,
+   WebPolicyTest 7; no parameterized tests). "30" matches neither.
+   Source of "30" unknown — possibly a local run or a different suite.
+2. Line 21 "7 tables without tenant RLS" (dated 2026-12-03): now stale.
+   `docs/rls-audit-7-tables.md` records contacts as LIVE via migration
+   0036 (merged, main bc179dd7); the other six remain without RLS
+   (four by design, users/tenants deferred). Current count is 6, not 7.
+   Historical 2026-12-03 claim left as written; needs a dated update,
+   not an edit of the old line.
+3. Line 30 "after 7 tries with distinct emails": code default is
+   20/min (auth_rate_limiter, `rate_limit.py:48-50`), not 7. The "7" is
+   a dated probe observation (2026-12-03 22:02) — possibly a prod env
+   var (AUTH_RATE_LIMIT_PER_MINUTE) differs from the default. Needs the
+   lead to confirm which value prod runs.
+4. Line 30 "those 429 responses carry no Retry-After header": current
+   code sets Retry-After on both limiters (`main.py:395-402`, ~750) and
+   a handler backfills it for 429s (`main.py:305`). The 2026-12-03
+   finding may predate that fix; needs a live re-probe to confirm
+   Retry-After is now present. Note line 43's 2026-12-04 probe already
+   reports "429 with Retry-After" — the two findings contradict each
+   other across the two dates.
+5. Line 18 "approvals filter 44px": a CSS value with no source named in
+   the file; not verified against web code (file path not located in
+   this pass). Unsourced, not changed.
+6. Line 56 "projected total 0.020439 equals the forecast's projected
+   month end": equality claim with no source named (no forecast value
+   quoted). Not verifiable from docs; needs the forecast card as the
+   source.
+7. Line 57 "Gate: web 466, API 885 + 845": gate-run counts with no run
+   id or date named; "885 + 845" is ambiguous (two API suites, or one
+   total?). Not verifiable from docs.
+8. Line 61 "75 PASS, 0 FAIL" and line 43 "16 of 16 screens, 34 PASS":
+   probe-run counts; no independent recompute possible from docs (the
+   pack list on line 62 names 14 areas, not 75 checks — checks are not
+   areas, so no contradiction, just no second source).
+9. Line 63 "APK: run 47319994660 ... expires 2026-12-18 10:53 UTC":
+   run id not verifiable from docs (needs the Actions run page);
+   expiry date is stated.
+10. Line 1 title date "(2026-12-03, as of b6017329 + nits)": the file's
+    updates run to 2026-12-04 13:58, so the title as-of date no longer
+    covers the content. Dated per-section headers carry the real dates;
+    title refresh is the lead's call.

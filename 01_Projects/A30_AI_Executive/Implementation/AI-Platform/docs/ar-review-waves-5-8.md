@@ -203,4 +203,106 @@ Other checks, all against the same live files:
 | `w8StatusRefresh` | تحقق مرة أخرى | تحقق مرة تانية |  |
 | `w8StatusUnreachable` | لم تستجب الخدمة. قد تكون في طور الإقلاع، حاول مرة أخرى بعد دقيقة. | الخدمة ما ردّت. يمكن عم تفيق، جرّب مرة تانية بعد دقيقة. |  |
 
+### Second pass — Arabic read-through (task 212, branch `muse/p3-ar-review-waves-5-8`, base `main` 3211453d)
+
+Read-through of all 97 Arabic values in the tables above, as written in this
+doc (not the live values). Nothing in the tables was changed; unsure sentences
+are listed below instead of rewritten, for the lead / owner to decide. The
+tone target in the header is Levantine, friendly and plain, with Western
+digits — so an MSA sentence below is flagged on register, not on grammar.
+
+Mechanical checks (whole file, byte-level):
+- Tanwin: 0 occurrences of the wrong alef-then-tanwin form; 22 occurrences of
+  the correct tanwin-then-alef form (11 table values, repeated in the mismatch
+  table above). No change needed.
+- Digits: only Western digits (`200` in `w8CiHelp` / `w8CiTooBig`); no Eastern
+  Arabic digits anywhere. No change needed.
+- `{...}` tokens were not re-checked here; the first pass above already
+  verified the token sets match live `translations.ts` (`ar`) for all 97 keys.
+
+#### A. Unclear or misleading as written — needs a decision, not just a register call
+
+| Key | Sentence in this doc | Why it is unsure for a Syrian reader |
+| --- | --- | --- |
+| `w8CiHelp` | الصف الأول عنوان يحتوي عمود الاسم، واختياريًا البريد والهاتف والملاحظات. حتى 200 صف و200 كيلوبايت. | "الصف الأول عنوان" reads as if the row *is* a title; a Syrian reader cannot tell it means "the first row is the header row". Also "حتى 200 صف" is MSA for "لحد 200 صف". Strongest flag in this pass. |
+| `memoryExpiryClear` | إزالة الانتهاء | "إزالة الانتهاء" is odd — you remove the expiry *date*, not "the ending". Unclear what the button does. |
+| `skillRunsEmpty` | لا يوجد تشغيلات بعد لهذه المهارة. | "لا يوجد" (masculine) disagrees with "تشغيلات", and "تشغيلات" itself is an awkward plural of "تشغيل". (Live value is test-guarded in `arCopy.test.ts`.) |
+| `queueOfflineWaiting` | أوفلاين. في {n} رسالة بانتظار الإرسال، دوس إعادة المحاولة لما يرجع الاتصال. | "في {n} رسالة" uses the singular after a count, which breaks for {n} > 1; and "دوس" for tapping a button is understood but not the usual Syrian verb ("اضغط" / "كبّس" is). |
+| `healthWorker` / `healthWorkerAlarm` | عامل المهام / تنبيه: عامل المهام متوقف منذ أكثر من دقيقتين... | "عامل" for a background worker reads as a labourer; the label does not say what the worker is. (Live value "منفّذ المهام" is test-guarded in `arCopy.test.ts`.) |
+| `w8CiCheck` | فحص أولًا | As a button label, noun + adverb ("فحص أولًا") reads odd; a verb reads naturally. |
+| `w8CiReasonLimit` | تم بلوغ حد جهات الاتصال | "تم بلوغ" is a stiff MSA passive; it does not read like something the app would say to the user. |
+| `w8StatusFrozen` | مغلقة للتطوير. تسجيل الدخول متوقف حاليًا. | "مغلقة للتطوير" is ambiguous — closed *for* development, or closed *because of* development? The reader cannot tell whether the platform is down or just in a dev freeze. |
+| `w8StatusUnreachable` | لم تستجب الخدمة. قد تكون في طور الإقلاع، حاول مرة أخرى بعد دقيقة. | "في طور الإقلاع" is a strange calque for "waking up" — "الإقلاع" suggests taking off, not waking. The sentence is hard to parse. |
+| `queueBackOnline` | رجع الاتصال. دوس إعادة المحاولة لإرسال رسالتك. | Same "دوس" note as `queueOfflineWaiting`; "إعادة المحاولة" as the name of the Retry button is clunky. (Live English source itself changed; see the first-pass notes.) |
+| `swUpdateReady` | نسخة جديدة من التطبيق جاهزة. أعد التحميل لتشتغل عليها. | "أعد التحميل" is an MSA imperative inside an otherwise plain sentence, and "لتشتغل عليها" leaves unclear what "عليها" refers to (the version? the app?). |
+
+#### B. Register notes — grammatical MSA sitting in a Levantine-toned screen
+
+Most of these already appear in the mismatch table above with a live Levantine
+value, so the open question for the lead is usually just "doc stale, live
+stands". Grouped by pattern; no rewrites proposed.
+
+- `تم` / `لم يتم` passive openings (formal MSA, not spoken Syrian):
+  `w8CapturePending` ("تم الحفظ. بانتظار مراجعتك في الذاكرة.")،
+  `w8CaptureRejected` ("لم يتم الحفظ. يبدو كمحتوى غير مفيد أو مكرر.")،
+  `w8CaptureSaved` ("تم الحفظ في الذاكرة.")،
+  `w8CtShortened` ("تم اختصار المقطع.")،
+  `w8RiDone` ("أُعيدت الفهرسة ({n} مقطع).").
+- `لا توجد` for "there is no" (Syrian: "ما في"):
+  `w8CtNone` ("لا توجد مقاطع مطابقة.")،
+  `w8PaletteEmpty` ("لا توجد نتائج")،
+  `w8RiEmpty` ("لا توجد مستندات بعد.").
+- `جارٍ` for an ongoing action (Syrian: "عم ..."):
+  `w8RiRunning` ("جارٍ إعادة الفهرسة...")،
+  `w8StatusChecking` ("جارٍ التحقق...").
+- MSA imperatives where Syrian uses another verb:
+  `w8CtSearch` / `w8CtTitle` ("ابحث" — Syrian: "دوّر")،
+  `w8OnbChat` ("أرسل أول رسالة في محادثة" — Syrian: "ابعت")،
+  `w8CiReasonBlankName` ("الاسم فارغ" — Syrian: "فاضي")،
+  `w8CiReasonInvalidEmail` ("البريد غير صالح" — Syrian: "مش صحيح").
+- MSA demonstratives / pronouns where Syrian uses "هاد / هدول / شي":
+  `w8CaptureTitle` ("تذكّر هذا")،
+  `w8CtNote` ("هذه مقاطع من مستنداتك وليست إجابة...")،
+  `w8NotFoundBody` ("هذا العنوان غير موجود...")،
+  `w8NotFoundTitle` ("الصفحة غير موجودة")،
+  `w8OnbMemory` ("احفظ شيئًا في الذاكرة")،
+  `w8PaletteRemember` ("تذكّر شيئًا").
+- Noun-phrase button labels where a verb reads more naturally:
+  `w8CtShow` ("عرض المقطع كاملًا")،
+  `w8GoHome` ("العودة إلى A30")،
+  `w8PaletteOpen` ("فتح قائمة الأوامر")،
+  `w8PaletteTitle` ("الانتقال إلى")،
+  `w8Print` ("طباعة هذه الصفحة").
+- "مرة أخرى" (MSA) for "again":
+  `w8ErrorBody` ("...أعد التحميل للمحاولة مرة أخرى.")،
+  `w8StatusRefresh` ("تحقق مرة أخرى")،
+  `w8StatusUnreachable` (see table A).
+- Longer MSA sentences that read stiffly end to end:
+  `w8CaptureLabel` ("ما الذي يجب تذكّره؟")،
+  `w8CapturePlaceholder` ("مثال: أفضّل الإجابات القصيرة")،
+  `w8CiDryResult` ("فحص فقط دون حفظ: ... موجود مسبقًا ...")،
+  `w8CiResult` ("... موجود مسبقًا ...")،
+  `w8ErrorBody` ("واجهت الصفحة خطأ غير متوقع. بياناتك بأمان. أعد التحميل للمحاولة مرة أخرى.")،
+  `w8ErrorTitle` ("حدث خطأ ما")،
+  `w8NotFoundBody` ("هذا العنوان غير موجود. تحقق من الرابط أو ارجع إلى التطبيق.")،
+  `w8OnbComplete` ("اكتملت الخطوات الأربع.")،
+  `w8RiHelp` ("يعيد تضمين النص المحفوظ للمستند بنموذج التضمين الحالي. استخدمه إذا توقف البحث عن إيجاد مستند.")،
+  `w8StatusOpen` ("مفتوحة. المنصة تقبل تسجيل الدخول.")،
+  `w8CiReasonTooLong` ("قيمة طويلة جدًا" — understandable, minor: Syrian "كتير" rather than "جدًا").
+
+#### C. Read cleanly — no flag
+
+The remaining 48 doc values read naturally for a Syrian reader as written
+(labels, short states, and the Levantine sentences such as
+`healthLoadFailed`، `queueOffline`، `w8CiTooBig`، `w8CtPage`، `w8OnbDismiss`).
+No change proposed for any of them.
+
+Source note: this pass is a read-through of the Arabic in this doc only. No
+live UI string was removed or altered, and no claim about code was changed;
+the only live checks were the byte-level tanwin/digit counts on this file and
+the base-HEAD confirmation (commit 3211453d, "MUSE_TASKS: batch 7 (179-228)",
+verified on github.com 2026-12-05 11:23 +03; the GitHub REST API was
+rate-limited for unauthenticated requests in this run, so the SHA is confirmed
+from the commit page, not the API).
+
 End of review notes (2026-12-05).

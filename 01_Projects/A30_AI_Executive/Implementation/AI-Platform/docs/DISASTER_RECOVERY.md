@@ -1,6 +1,6 @@
 # Disaster Recovery & Backup Runbook (A30 AI Executive)
 
-> **Status update 2026-12-03 (read this first; sections below were written 2026-11-30 and are partly outdated).** Production data lives in **Neon** (main branch; project identifiers are kept out of this public repo and passed to tooling via environment variables); the Render Postgres is an old copy that is suspended on 2026-12-24 and deleted about 2027-01-07. Do not remove `A30_NEON_MIGRATION_URL` or `MIGRATION_DATABASE_URL`. An encrypted `pg_dump` of each database is on the owner's cloud drive and a restore of a dump was proven on 2026-12-03 (47 tables matched, 3 differed only by rows added after the dump). A weekly Neon dump is scheduled as an Instinct backup task running `scripts/neon_backup.py`; verify a new encrypted dump lands on the owner's cloud drive after each run. The uptime-monitor GitHub workflow runs daily. GitHub Actions had been failing account-wide since 2026-11-30, but is healthy again as of 2026-12-04 (main CI and Android builds succeeding, e.g. run 47226802825), so the external monitor runs on schedule. See `AI_STATE.md` for the verified state.
+> **Status update 2026-12-03 (read this first; sections below were written 2026-11-30 and are partly outdated).** Production data lives in **Neon** (main branch; project identifiers are kept out of this public repo and passed to tooling via environment variables); the Render Postgres is an old copy that is suspended on 2026-12-24 and deleted about 2027-01-07. Do not remove `A30_NEON_MIGRATION_URL` or `MIGRATION_DATABASE_URL`. An encrypted `pg_dump` of each database is on the owner's cloud drive and a restore of a dump was proven on 2026-12-03 (47 tables matched, 3 differed only by rows added after the dump). A weekly Neon dump is scheduled as an Instinct backup task running `scripts/neon_backup.py`; verify a new encrypted dump lands on the owner's cloud drive after each run. The uptime-monitor GitHub workflow runs daily. GitHub Actions had been failing account-wide since 2026-11-30, but is healthy again as of 2026-12-04 (main CI and Android builds succeeding, e.g. run 47226802825), so the external monitor runs on schedule. See `01_Projects/A30_AI_Executive/AI_STATE.md` for the verified state.
 
 
 - **Status:** Scripts and a CI-only restore test exist; scheduled public-endpoint probes are configured; production backup and recovery are not operationally verified.
@@ -23,7 +23,7 @@ Current hosted prototype constraints:
 - The Render PostgreSQL external IP allowlist remains empty. Do not open it to `0.0.0.0/0` to run a one-off backup.
 - Render Key Value is Free with `persistenceMode=off`; treat it as volatile. The Docker Compose Redis AOF configuration does not apply to this hosted Render instance.
 - The worker is co-hosted with the Free API service and is not an independent always-on worker.
-- GitHub Actions workflow `.github/workflows/a30-uptime-monitor.yml` performs scheduled six-hour probes of the Cloudflare Pages frontend, Render API readiness, and the Pages-to-API proxy, with retries for Free-tier cold starts. This is basic endpoint availability checking only; it is not continuous telemetry, queue/worker monitoring, database monitoring, or a guaranteed alert-delivery service. Failed runs are visible in GitHub Actions; notification delivery depends on the repository owner's GitHub notification settings.
+- GitHub Actions workflow `.github/workflows/a30-uptime-monitor.yml` performs scheduled daily probes of the Cloudflare Pages frontend, Render API readiness, and the Pages-to-API proxy, with retries for Free-tier cold starts. This is basic endpoint availability checking only; it is not continuous telemetry, queue/worker monitoring, database monitoring, or a guaranteed alert-delivery service. Failed runs are visible in GitHub Actions; notification delivery depends on the repository owner's GitHub notification settings.
 
 ## 2. PostgreSQL backup procedure
 
@@ -146,3 +146,99 @@ otherwise (sources named per item).
 - **Open items for the lead:** (1) correct the six-hour probe claim to
   daily; (2) reconcile sections 1-2 Neon/migration status with the
   2026-12-03 banner; (3) fix the `AI_STATE.md` reference path.
+
+Task 192 (branch `muse/p3-disaster-recovery`): second pass, claims against
+code or live source. Base: main `3211453d` (live 2026-12-05). Two body fixes
+below; everything else is listed here, not silently rewritten. Facts,
+numbers and dates stay as written unless a checked source says otherwise.
+
+- **Six-hour probes fixed in the body (verified live:
+  `.github/workflows/a30-uptime-monitor.yml` at repo root, 2026-12-05).**
+  Section 1 said "scheduled six-hour probes"; the live workflow runs once a
+  day (`cron: '23 5 * * *'`) and its own comment says "Once a day instead
+  of every 6 hours". Body now says "scheduled daily probes". This closes
+  open item (1) from the task-48 note above. The rest of the sentence is
+  accurate: the workflow probes the Cloudflare Pages frontend, the Render
+  API readiness endpoint and the Pages-to-API proxy, with retries (20x wake
+  call, 12x per check) for Free-tier cold starts.
+- **`AI_STATE.md` reference fixed in the banner (verified live,
+  2026-12-05).** The banner said "See `AI_STATE.md`"; that path 404s under
+  `Implementation/AI-Platform/` and under `docs/`. The file lives at
+  `01_Projects/A30_AI_Executive/AI_STATE.md` (HTTP 200) and the banner now
+  gives that repo-relative path.
+- **Neon contradiction still open — not rewritten (checked source:
+  `01_Projects/A30_AI_Executive/AI_STATE.md`, refreshed 2026-12-03 ~22:45,
+  re-checked by the lead 2026-12-03 ~23:10).** The 2026-12-03 banner and
+  `AI_STATE.md` say production data lives in Neon (db
+  `a30_ai_platform_migrated`) and a restore was proven 2026-12-03 (50 of 50
+  tables, 47 identical row counts, 3 differing only by rows written after
+  the dump). Sections 1-2 (written 2026-11-30) still say Neon "contains the
+  default empty database ... Neither contains migrated production rows",
+  "The production database has not yet been copied" and
+  `A30_NEON_MIGRATION_URL` is empty. The banner warns the sections below
+  are partly outdated, so the contradiction is flagged, not silently
+  rewritten: the current Render env values (`A30_NEON_MIGRATION_URL`,
+  `A30_MAINTENANCE_MODE`) are live service state, not repo-verifiable.
+  Lead to reconcile sections 1-2 with the banner (task-48 open item 2).
+- **Render Free-plan claims verified live (`render.yaml` at
+  `Implementation/AI-Platform/`, 2026-12-05):** API service
+  `a30-ai-platform-api`, `plan: free`, Docker, runs
+  `render_entrypoint.py`; Key Value `a30-ai-platform-redis`, `plan: free`,
+  `persistenceMode: off` (section 1 Redis-volatility claim correct);
+  database `a30-ai-platform-db`, `plan: free`, `postgresMajorVersion: 16`,
+  `ipAllowList: []` (empty allowlist and PG16 claims correct). No separate
+  worker service exists in `render.yaml`.
+- **Worker co-hosting verified live (`apps/api/render_entrypoint.py`,
+  2026-12-05):** the entrypoint spawns the worker as a subprocess
+  (`subprocess.Popen([sys.executable, "-m", "worker.main"])`, lines 75-76;
+  restarted if it exits, lines 110-112) and skips it in maintenance mode
+  (`A30_MAINTENANCE_MODE`, line 74). Section 1 "co-hosted with the Free
+  API service and is not an independent always-on worker" is correct.
+  The same file reads `A30_NEON_MIGRATION_URL` (line 28, validated as a
+  PostgreSQL URL with a database name, lines 43-49) — the wiring claim in
+  section 2 is correct.
+- **Backup/restore/migration scripts verified live (all HTTP 200,
+  2026-12-05):** `infra/backup/backup_postgres.sh` (`pg_dump
+  --format=custom`, `sha256sum`, `pg_restore --list` readability check);
+  `infra/backup/restore_postgres.sh` (SHA-256 verify, restore into
+  verification database `ai_platform_restore_verify`, RLS forced-table
+  count check); `infra/backup/migrate_render_to_neon.py` (recreates
+  `ai_app_user` with restricted grants, completion marker tied to the
+  configured source database, Alembic version comparison, lines 58, 199-219,
+  316-322). Section 2's description of all three matches the code.
+- **Weekly Neon dump verified as designed, runs not repo-verifiable
+  (`scripts/neon_backup.py`, `docs/BACKUP_STATUS.md`, live 2026-12-05):**
+  the script does an encrypted `pg_dump -Fc` via the Neon API
+  (AES-256-CBC, pbkdf2) and optionally reports to the app;
+  `BACKUP_STATUS.md` documents the weekly external runner and an 8-day
+  max-age default (`A30_BACKUP_MAX_AGE_DAYS`, default 8) and states the
+  cadence lives in the external Instinct backup task, not the repo. Whether
+  a new dump actually lands on the owner's cloud drive after each run is
+  an operational check outside the repo and was not verified here. Same
+  finding as task 48; unchanged.
+- **Cited Actions runs exist and show success (run pages, HTTP 200,
+  2026-12-05):** migration-test run 46507910680 (section 2) and the
+  2026-12-04 health run 47226802825 (banner) both load and show a Success
+  status. The GitHub API was rate-limited during this check, so run
+  conclusions were read from the run pages, not the API.
+- **Section 3 outbox claim not verified against code.** The publisher
+  sentence is phrased as a requirement ("the publisher must require a
+  reachable broker before marking an outbox row as published"), not as a
+  statement of current behaviour, and the section itself says no durable
+  consumer-acknowledgement path is currently evidenced. The publisher
+  source file was not located from the raw repo (candidate paths under
+  `apps/api/` 404; no directory listing available; GitHub API
+  rate-limited), so no behaviour claim is made here either way. Lead or a
+  code search can pin the file (`worker.main` is spawned by
+  `render_entrypoint.py`).
+- **Not verified, kept as written:** the Render Postgres expiry timestamp
+  `2026-12-24T14:15:50Z` (suspension 2026-12-24 / deletion about
+  2027-01-07 is corroborated by `AI_STATE.md`, the exact timestamp is
+  not); the banner's "47 tables matched" vs `AI_STATE.md`'s "47 identical
+  row counts" (same fact, different phrasing — no change).
+- **Arabic copy:** no Arabic wording in this file; no Arabic decision arose.
+- **Open items for the lead:** (1) reconcile sections 1-2 Neon/migration
+  status with the 2026-12-03 banner (see above); (2) pin the outbox
+  publisher source file for the section 3 requirement; (3) nothing else —
+  the six-hour claim and the `AI_STATE.md` path are fixed in the body by
+  this task.
