@@ -2801,6 +2801,19 @@ body.auth-screen .pwa-install-banner {
 .support-link-label { font-weight: 700; font-size: 14px; }
 .support-link-value { font-size: 13px; color: var(--text-secondary); }
 
+/* The floating Remember button (.w8-fab, fixed, ~40px tall) sat on top of the last cards of every
+   page. Reserve room under the content so the page can scroll clear of it. The chat screen
+   (chat-immersive) is excluded: it raises the button above the composer instead.
+   (additive; W09 below stays last). */
+.app-shell:not(.chat-immersive) .main-content {
+  padding-bottom: 72px;
+}
+@media (max-width: 768px) {
+  .app-shell:not(.chat-immersive) .main-content {
+    padding-bottom: calc(58px + 16px + 56px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* W09: touch targets >= 44px on phones (390px). Keep this block last so it
    wins over the desktop-compact sizes above (WCAG 2.5.5 / 2.5.8). */
 @media (max-width: 480px) {
