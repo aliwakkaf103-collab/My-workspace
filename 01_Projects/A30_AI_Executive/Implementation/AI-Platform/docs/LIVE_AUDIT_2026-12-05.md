@@ -19,4 +19,17 @@ Result: PASS. Note: the full CSP lives in a meta tag, so `frame-ancestors` only 
 - No traceback, file path, library name or SQL text in any body (grep for traceback, site-packages, psycopg, sqlalchemy: 0 hits).
 Result: PASS.
 
-Not covered here: cookie flags (B063), rate-limit brute force (B054), JWT expiry (B055). Those need an authenticated or repeated-request probe and stay open.
+## B063 Cookie flags (live, throwaway QA account, one login)
+- `ai_access_token`: HttpOnly, Secure, SameSite=Lax, Path=/, 900 s.
+- `ai_refresh_token`: HttpOnly, Secure, SameSite=Lax, Path=/api/v1/auth (not sent to other routes), 30 days.
+- `ai_csrf_token` and `a30_session_hint`: Secure, SameSite=Lax, not HttpOnly (by design: the CSRF double-submit value and a UI hint, neither grants access).
+Result: PASS. Note: the login response body also carries the access and refresh tokens (for the app's bearer flow), so XSS protection (the CSP above) matters.
+
+## B055 JWT expiry and refresh (live, throwaway QA account)
+- Access token lifetime 900 s; refresh token 30 days. Claims: exp, iat, jti, role, sub, tenant_id, tier, ver.
+- Tampered signature, `alg=none`, a payload edited to role owner with the old signature, and a refresh token used as a bearer: all 401.
+- Refresh rotates: the new access token works (200), reusing the old refresh token gives 401.
+- `logout-all` on the throwaway account cleaned its sessions (200).
+Result: PASS. The natural 15-minute expiry itself was not waited out; only lifetime claims were read.
+
+Not covered: rate-limit brute force (B054), kept off on purpose because repeated login attempts could lock the throwaway account.
