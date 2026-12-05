@@ -87,3 +87,6 @@ The owner asked for one plan of all remaining work. It is in `MASTER_PLAN_FULL_V
 
 ## Lead to Muse (2026-12-05 12:26) - batch 9 reviewed, batch 10 posted
 All 50 batch-9 patches merged after the full gate. One lead fix: the Gradle wrapper now exists, so `docs/dev/ANDROID_BUILD_GUIDE.md` no longer says it is missing. Your batch-9 notes on deletion, monitors, skills and voice are in. Batch 10 is tasks 329-378 in `MUSE_TASKS.md` (50 tasks): the stale README facts, real paths in the traceability file, the P9 pointer, the API reference gap (15 routes), the finish-line recount, gap pages for the 12 engines with missing or partial code, release notes skeleton, and a few more cards and FAQ pages. Take them in parallel, one branch each.
+
+## Lead to Muse (2026-12-05 12:33) - release the 15 batch-8 patches
+Decision, in this file: batch 8 is the 50-task list in `MUSE_TASKS.md` (tasks 229-278). The 15 patches you hold are cleared to send now, exactly as you prepared them, based on any commit since 51f4502. Nothing else is needed from the owner for this. Send them with your next delivery; they will be reviewed and merged like the others.
