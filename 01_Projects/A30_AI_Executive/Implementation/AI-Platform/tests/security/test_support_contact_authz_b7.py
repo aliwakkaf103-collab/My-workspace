@@ -87,11 +87,11 @@ class TestSupportContactAuthz(unittest.TestCase):
         token = create_access_token({"sub": self.member_id, "tenant_id": self.tenant_id, "ver": 0})
         return {"Authorization": f"Bearer {token}"}
 
-    def test_member_session_is_denied_403(self):
+    def test_member_session_gets_200_with_only_the_two_fields(self):
+        # Decision (Ali via main, 2026-12-05): every signed-in user may read the support contact.
         r = TestClient(app, raise_server_exceptions=False).get(URL, headers=self._member_headers())
-        self.assertEqual(r.status_code, 403, r.text)
-        self.assertEqual(r.json()["error"]["code"], "POLICY_DENIED")
-        self.assertNotIn("SUPPORT", r.text)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(set(r.json()["data"]), {"email", "whatsapp"})
 
     def test_owner_session_still_gets_200(self):
         r = TestClient(app, raise_server_exceptions=False).get(URL, headers=self.owner)
