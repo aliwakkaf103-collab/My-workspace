@@ -134,7 +134,7 @@ class TestForecastRoute(unittest.TestCase):
             for i, (cost, actual) in enumerate([(3.5, 1), (7.0, 0)]):
                 conn.execute(
                     "INSERT INTO usage_records (id, tenant_id, provider, model, cost_usd, is_actual, created_at) VALUES (?,?,?,?,?,?,?)",
-                    (f"00000000-0000-4000-8000-0000000011{i:02d}", tenant_id, "p", "m", cost, actual, now),
+                    (f"00000000-0000-4000-8000-0000000011{i:02d}", tenant_id, "p", "m", cost, bool(actual), now),  # is_actual is boolean on PG
                 )
         r = self.client.get("/api/v1/usage/forecast", headers=self.h)
         self.assertEqual(r.status_code, 200, r.text)
@@ -154,7 +154,7 @@ class TestForecastRoute(unittest.TestCase):
             for i, (prov, model, cost, actual) in enumerate([("prov", "mx", 2.0, 1), ("prov", "my", 1.0, 1), ("prov", "mz", 9.0, 0)]):
                 conn.execute(
                     "INSERT INTO usage_records (id, tenant_id, provider, model, cost_usd, is_actual, created_at) VALUES (?,?,?,?,?,?,?)",
-                    (f"00000000-0000-4000-8000-0000000012{i:02d}", tenant_id, prov, model, cost, actual, now),
+                    (f"00000000-0000-4000-8000-0000000012{i:02d}", tenant_id, prov, model, cost, bool(actual), now),  # is_actual is boolean on PG
                 )
         r = self.client.get("/api/v1/usage/outlook", headers=self.hc)
         self.assertEqual(r.status_code, 200, r.text)
