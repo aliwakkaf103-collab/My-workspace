@@ -6,6 +6,7 @@ import { SoonTag } from "../components/Soon";
 import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
+import { buildPayload, payloadFieldsFor } from "./deviceCommandPayload";
 
 // Phone control ops 13/14: queue allowlisted commands to an enrolled device and
 // decide approvals. Anything touching messages/calls/payments stays in
@@ -123,6 +124,7 @@ export function DeviceCommandsPanel({ refreshKey, soon = false }: { refreshKey?:
   const [allowlist, setAllowlist] = useState<AllowlistItem[]>([]);
   const [deviceId, setDeviceId] = useState("");
   const [kind, setKind] = useState("");
+  const [payloadValues, setPayloadValues] = useState<Record<string, string>>({});
   const [commands, setCommands] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -211,8 +213,13 @@ export function DeviceCommandsPanel({ refreshKey, soon = false }: { refreshKey?:
               if (!deviceId || !kind) return;
               setError(null);
               setNotice(null);
+              const built = buildPayload(kind, payloadValues);
+              if (!built.ok) {
+                setError(t("cmdPayloadInvalid").replace("{field}", t(built.field.label)));
+                return;
+              }
               try {
-                const r = await apiFetch<Row>(`/devices/${deviceId}/commands`, { method: "POST", body: JSON.stringify({ kind, payload: {} }) });
+                const r = await apiFetch<Row>(`/devices/${deviceId}/commands`, { method: "POST", body: JSON.stringify({ kind, payload: built.payload }) });
                 setNotice(r.status === "pending_approval" ? t("deviceCommandAwaitingApproval") : t("deviceCommandQueued"));
                 await reloadCommands(deviceId);
               } catch (err) {
@@ -226,11 +233,22 @@ export function DeviceCommandsPanel({ refreshKey, soon = false }: { refreshKey?:
                 <option key={String(d.id)} value={String(d.id)}>{String(d.device_name)}</option>
               ))}
             </select>
-            <select className="input" disabled={soon} style={{ flex: "1 1 180px" }} aria-label={t("deviceCommandLabel")} value={kind} onChange={(e) => setKind(e.target.value)} dir="ltr">
+            <select className="input" disabled={soon} style={{ flex: "1 1 180px" }} aria-label={t("deviceCommandLabel")} value={kind} onChange={(e) => { setKind(e.target.value); setPayloadValues({}); }} dir="ltr">
               {allowlist.map((a) => (
                 <option key={a.kind} value={a.kind}>{a.kind}</option>
               ))}
             </select>
+            {payloadFieldsFor(kind).map((f) =>
+              f.type === "bool" ? (
+                <select key={f.name} className="input" disabled={soon} style={{ flex: "1 1 140px" }} aria-label={t(f.label)} value={payloadValues[f.name] ?? ""} onChange={(e) => setPayloadValues((v) => ({ ...v, [f.name]: e.target.value }))}>
+                  <option value="">{t(f.label)}</option>
+                  <option value="true">{t("cmdPayloadTorchOn")}</option>
+                  <option value="false">{t("cmdPayloadTorchOff")}</option>
+                </select>
+              ) : (
+                <input key={f.name} className="input" disabled={soon} style={{ flex: "1 1 180px" }} aria-label={t(f.label)} placeholder={t(f.label)} maxLength={f.max} inputMode={f.type === "int" ? "numeric" : undefined} dir={f.ltr ? "ltr" : "auto"} value={payloadValues[f.name] ?? ""} onChange={(e) => setPayloadValues((v) => ({ ...v, [f.name]: e.target.value }))} />
+              ),
+            )}
             <Button type="submit" disabled={soon || !deviceId || !kind}>{t("deviceCommandQueue")}</Button>
             {selected?.requires_approval && <span style={{ alignSelf: "center", display: "inline-flex" }}><Badge tone="warning">{t("deviceCommandNeedsApproval")}</Badge></span>}
           </form>
