@@ -1,11 +1,14 @@
 """B7/B062+B079: /api/v1/support-contact authorization review tests (on top of the p17 branch).
 
-Front 2's tests cover 401-anonymous and owner-200. These add the missing 403 case: an
-authenticated MEMBER of a tenant must be denied. They also pin the review finding: every
-registration creates a fresh tenant owned by the registrant, so Role.OWNER covers every
-registered account and the 403 path is unreachable through registration alone - the member
-has to be seeded directly. If the endpoint is meant for the platform owner only, the check
-must move to the allowed_emails allowlist used by the /admin routes.
+Final design (Ali's rule, 2026-12-05, commit 6100afc): the endpoint serves the env-backed
+support contacts to ANY signed-in user - the privacy page sends every user to the in-app
+Help and Support screen - and anonymous callers get 401. These tests pin that contract:
+401 for anonymous, 200 with exactly the two contact fields for a tenant owner, and 200 for
+an authenticated MEMBER of a tenant (seeded directly, since every registration creates a
+fresh tenant owned by the registrant, so Role.OWNER covers every registered account).
+
+History: an earlier design restricted the endpoint to the platform owner; it was superseded
+by the 2026-12-05 decision. Ticket 465's "owner only" premise referred to that old design.
 """
 from __future__ import annotations
 
