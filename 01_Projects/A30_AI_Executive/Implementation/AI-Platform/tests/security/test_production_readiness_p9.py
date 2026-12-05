@@ -98,6 +98,19 @@ class TestProductionReadinessP9(unittest.TestCase):
         self.assertIn("runtime: runsc", prod_compose)
         self.assertIn("no-new-privileges:true", prod_compose)
         self.assertIn("read_only: true", prod_compose)
+        # Every service must carry no-new-privileges:true, not just some (N10 review).
+        services_block = prod_compose.split("\nnetworks:", 1)[0]
+        blocks: dict[str, list[str]] = {}
+        current = None
+        for line in services_block.splitlines():
+            if line.startswith("  ") and not line.startswith("    ") and line.strip().endswith(":"):
+                current = line.strip()[:-1]
+                blocks[current] = []
+            elif current is not None:
+                blocks[current].append(line)
+        self.assertGreaterEqual(len(blocks), 10, f"expected every compose service parsed, got {sorted(blocks)}")
+        for svc, body in blocks.items():
+            self.assertIn("no-new-privileges:true", "\n".join(body), f"{svc} lacks no-new-privileges")
 
         nginx_conf = (ROOT_DIR / "infra" / "nginx" / "nginx.prod.conf").read_text(encoding="utf-8")
         self.assertIn("Strict-Transport-Security", nginx_conf)

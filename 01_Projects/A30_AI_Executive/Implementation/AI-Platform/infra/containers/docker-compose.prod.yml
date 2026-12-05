@@ -26,6 +26,8 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:?POSTGRES_ADMIN_USER is required}
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is required}
@@ -47,6 +49,8 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     command:
       [
         "redis-server",
@@ -74,6 +78,8 @@ services:
     build:
       context: ../..
       dockerfile: infra/containers/Dockerfile.api
+    security_opt:
+      - no-new-privileges:true
     command: ["alembic", "-c", "migrations/alembic.ini", "upgrade", "head"]
     environment:
       DATABASE_URL: postgresql://${POSTGRES_ADMIN_USER}:${POSTGRES_ADMIN_PASSWORD}@postgres:5432/${POSTGRES_DB:-ai_platform}
@@ -228,6 +234,8 @@ services:
   prometheus:
     image: prom/prometheus:v2.54.1
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ../monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
@@ -238,6 +246,8 @@ services:
   grafana:
     image: grafana/grafana:11.2.0
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}
