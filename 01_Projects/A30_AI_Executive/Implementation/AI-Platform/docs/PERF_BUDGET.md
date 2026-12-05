@@ -26,7 +26,7 @@ Login screen on the live site, headless Chrome, 4x CPU slowdown, 1.6 Mbit/s down
 | Layout shift (CLS) | 0.009 | 0.033 | 0.033 |
 | Requests / bytes transferred | 9 / 105.7 KB | same as run 1 | same as run 1 |
 
-Static API calls from this machine (6 calls to each endpoint): `/readyz` 123-148 ms, `/public/status` 116-143 ms (one 317 ms),
+Static API calls from this machine (6 calls to each endpoint, 18 calls in total): `/readyz` 123-148 ms, `/public/status` 116-143 ms (one 317 ms),
 `/auth/session-state` 117-144 ms (one 267 ms). Warm, not a cold start of the sleeping free service.
 I could not measure signed-in screens or `/chat`: the qa credentials live only in repo secrets.
 
@@ -60,6 +60,8 @@ Limits, with the measured sizes alongside them:
 | entry JS | 90 KB | 71.8 KB |
 | CSS | 12 KB | 8.8 KB |
 | any single lazy chunk | 25 KB | 18 KB |
+
+The Measured sizes here carry no measurement date in this file; they differ slightly from the Baseline table — see Review notes.
 
 The pure check is unit tested in `tests/unit/bundle-budget.test.ts`. Not wired into CI or `npm run build` on purpose, to keep shared files untouched; add
 `&& node scripts/check-bundle-budget.mjs` to the `build` script if the lead wants it enforced.
@@ -109,3 +111,33 @@ Open items (flagged, not silently fixed):
   unauthenticated GitHub API; code search needs auth). Lead to confirm the workflow's location.
 - Baseline timings (TTFB/FCP/LCP, API latencies, `dist/` 716 KB) were not re-measured here — no
   build or test runs in this task; the lead verifies.
+
+Second pass, numbers and dates only (2026-12-05, task 167, main HEAD `3211453d`):
+
+Recomputed sums — all check out, no numbers changed:
+
+- Fonts: 166 KB + 31 KB = 197 KB, so "about 200 KB" holds.
+- Guard initial load: 71.8 + 8.8 + 15.5 + ~1.2 KB (html) = 97.3 KB, as stated.
+- `max-age=31536000` is exactly 365 days, so "one-year" holds.
+- "Three cold loads" matches the three runs in the table; 6 calls x 3 endpoints = 18 calls
+  in total (now stated in the text).
+- Baseline date verified: commit `3144ee7e` (full `3144ee7e80822ebe26780203e6f58bca1dc3c392`)
+  was committed 2026-12-04T18:00:18+03:00, matching "Measured 2026-12-04 ~18:00 (+03)".
+  The file itself did not exist at that ref (raw fetch 404) — it was written later about that
+  measurement; that is consistent, not an error.
+- Live sources re-checked at main HEAD `3211453d`: guard limits in
+  `apps/web/scripts/check-bundle-budget.mjs` are still 115/90/12/25 KB; `apps/web/index.html`
+  still sets the font link `media = "print"` and swaps to `all` on load; `apps/web/package.json`
+  build script still has no bundle-budget check; live API `/api/v1/readyz` returns ready, db ok.
+
+Still open / unverified (carried forward, not silently fixed):
+
+- Guard Measured column has no measurement date and differs from the Baseline table (entry JS
+  74.3 vs 71.8 KB, CSS 9.1 vs 8.8 KB, largest lazy chunk 18.5 vs 18 KB) — needs a re-measure,
+  not a wording fix. Flagged in the text above the Guard section.
+- First-load transfer 105.7 KB vs the sum of its named parts (74.3 + 9.1 + 15.5 = 98.9 KB):
+  the remaining ~6.8 KB is not itemised in the file — unverified, needs a re-measure.
+- Baseline timings, API latencies and `dist/` 716 KB were not re-measured here — no build or
+  test runs in this task.
+- The "uptime workflow's scheduled ping" sentence is still unconfirmed: no workflow file was
+  found at the checked locations.

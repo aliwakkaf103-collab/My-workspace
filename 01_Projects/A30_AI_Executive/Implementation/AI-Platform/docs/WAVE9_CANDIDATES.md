@@ -62,7 +62,7 @@ One short message with five answers, Arabic, voice-friendly:
 1. `AR_REVIEW.md` (594 strings): "$" vs "دولار", chart bar direction, Levantine wording.
    Also the `w8*` MSA placeholders: convert to Levantine, yes or no (`ar-w8-confirm-list.md`).
 2. ADR-0002: backfill of existing users' tiers, now or later.
-3. The stray zips in `Implementation/AI-Platform/`: move to `07_Archive/`, yes or no.
+3. The stray zips in `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`: move to `07_Archive/`, yes or no.
 4. B15 and B17: accept as out of scope for v1.
 5. CI route (finish line 9): keep GitHub Actions on the public repo. It is green, so this is
    probably only a yes.
@@ -185,13 +185,13 @@ Status per candidate (done = a checked source confirms it; otherwise still open)
   and backup monitors), the quiet-hours flag, and the budget-warning
   once-per-month check on real PostgreSQL, and its header says it runs in the
   `postgres-rls-integration` CI job when `TEST_POSTGRES_URL` is set. That job
-  exists in `.github/workflows/a30-source-validation.yml` (line 221): Postgres 16
+  exists in `.github/workflows/a30-source-validation.yml` (repo root, line 221): Postgres 16
   (`pgvector/pgvector:pg16`), runtime role `ai_app_user`, and it runs
   `unittest discover -s tests/integration`. Caveat: this review verified the
   module and the job wiring live, not a green run of the job itself.
 - **6. Backups, weekly digest, single TTS call — still open.** D2 is still "Not
   yet verified end-to-end" (`V1_ACCEPTANCE.md`); no second dump landing was
-  found. D4 is still unwired: `.github/workflows/a30-weekly-digest.yml` is
+  found. D4 is still unwired: `.github/workflows/a30-weekly-digest.yml` (repo root) is
   `workflow_dispatch` only, its schedule commented out until the secrets exist.
   B18 is still "Not yet" (Google quota 429). D5 stays a 2026-12-31 check.
 - **7. Phone control end to end (M1) — still open, one step done.** The "close
@@ -221,3 +221,48 @@ gated" line with `AI_STATE.md` "Waves 6–8 not assigned"; (b) confirm a green
 run of the `postgres-rls-integration` job now that item 5's module exists;
 (c) the owner decision pack (item 4) is the blocker for finish-line item 5,
 ADR-0002, B15/B17 and the stray zips — nothing in this review answers it.
+
+Second pass — links and paths only (2026-12-05, task 158, branch `muse/links-wave9`).
+Checked live against main at `3211453d` ("MUSE_TASKS: batch 7 (179-228)"; parent
+`2648f4ec`). Every path below was fetched raw (HTTP 200) or listed with
+`git ls-tree -r HEAD` on a shallow clone of main at that HEAD. Paths are resolved
+against this doc's own location (`.../Implementation/AI-Platform/docs/`) unless
+stated otherwise.
+
+Fixes in this pass: item 4 question 3 now names the full repo-relative folder
+path (the short form resolved from neither the repo root nor this doc's
+location); the two workflow paths in the notes above now say "(repo root)".
+
+- Body bare filenames, all exist in `docs/`: `FINISH_LINE.md`, `OPEN_ITEMS.md`,
+  `V1_ACCEPTANCE.md`, `POST_V1_PLAN.md`, `ANDROID_INSTALL.md`,
+  `ANDROID_PHONE_TEST.md`, `MATRIX_wave34.md`, `AR_REVIEW.md`,
+  `ar-w8-confirm-list.md`, `android-phone-control.md`, `RENDER_HEADERS_STEP.md`.
+- Bare module filenames in the body are filenames, not paths, and each exists at
+  its full platform-relative path: `budget_warnings.py` at
+  `apps/api/app/services/budget_warnings.py`, `device_command_policy.py` at
+  `apps/api/app/device_command_policy.py`, `test_n_jsonb_like_guard.py` at
+  `tests/unit/test_n_jsonb_like_guard.py`, `test_postgres_new_sql.py` at
+  `tests/integration/test_postgres_new_sql.py`, `monitors.py` at
+  `apps/api/app/services/monitors.py`.
+- Workflows are at the repo root, not under `Implementation/AI-Platform/`:
+  `.github/workflows/a30-source-validation.yml` (the `postgres-rls-integration`
+  job is at line 221; Postgres 16 `pgvector/pgvector:pg16`, runtime role
+  `ai_app_user`) and `.github/workflows/a30-weekly-digest.yml`
+  (`workflow_dispatch` only, schedule commented out).
+- `07_Archive/` exists at the repo root (`07_Archive/README.md` and
+  `07_Archive/A30_AI_Executive/...`); there is no `07_Archive/` under
+  `Implementation/AI-Platform/`.
+- Branch `fix-android-download-permission` exists (tree page 200).
+- `AI_STATE.md` is at `01_Projects/A30_AI_Executive/AI_STATE.md`, as the notes
+  above already state.
+
+Open / cannot decide from the repo tree alone:
+
+- (a) Item 4, question 3 ("the stray zips"): no `*.zip` file exists anywhere in
+  the tree at HEAD `3211453d` (`git ls-tree -r HEAD` matches zero `.zip`
+  paths), so the premise cannot be confirmed from the repo; the folder named in
+  the question is fixed above to its full repo-relative path. Whether zips exist
+  outside the repo (local disk, a release asset) is for the owner/lead.
+- (b) The `A30-debug-apk` artifact and the `A30 Android build` run are GitHub
+  Actions artifacts/runs, not repo paths — not verifiable from the tree.
+- (c) `monitors._notify` is a code symbol, not a path; not checked as a path.

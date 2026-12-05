@@ -18,8 +18,8 @@
 - `VALIDATION_ERROR` (422 / 400): مدخلات غير صالحة أو احتواء الذاكرة على أسرار.
 - `INTERNAL_ERROR` (500): خطأ داخلي آمن دون كشف Stack Trace.
 
-## مجموعات المسارات الموثقة (36 مسارًا)
-- **Health:** `GET /api/v1/livez`, `GET /api/v1/readyz` (and `/api/v1/health/live`). The full route list is `openapi.yaml` (175 paths on 2026-12-05); this file only describes the envelope and error codes. `python scripts/check_api_reference.py` verifies every path mentioned here exists in the spec.
+## مجموعات المسارات الموثقة (25 مسارًا)
+- **Health:** `GET /api/v1/livez`, `GET /api/v1/readyz` (and `/api/v1/health/live`). The full route list is `openapi.yaml` (176 paths, 209 operations, on 2026-12-05); this file only describes the envelope and error codes. `python scripts/check_api_reference.py` verifies every path mentioned here exists in the spec.
 - **Auth:** `POST /auth/register`, `POST /auth/session`, `POST /auth/refresh`, `POST /auth/logout`, `GET /me`
 - **Projects:** `GET/POST /projects`, `GET/PATCH/DELETE /projects/{project_id}`
 - **Agents:** `GET/POST /agents/definitions`, `POST /agents/definitions/{id}/approve`, `GET/POST /agents/instances`, `POST /agents/instances/{id}/stop`
@@ -247,3 +247,22 @@
 | GET | `/api/v1/budgets` | Get tenant budget limits and current actual spend |
 | PUT | `/api/v1/budgets` | Update tenant daily and monthly budget limits |
 | GET | `/api/v1/usage` | Get usage and cost records |
+
+### المراجعة الثانية: المطابقة مع الكود (2026-12-05)
+
+تحققٌ ثانٍ لكل سلوك يذكره هذا الملف، مقابل الكود الحي في `main` عند الأساس `3211453d` (2026-12-05). كل المسارات الـ25 المذكورة أعلاه (33 عملية) موجودة في `openapi.yaml` (176 مسارًا، 209 عمليات) وفي الكود.
+
+- **الغلاف الموحد:** `apps/api/app/envelope.py` — `ok_response` و `error_response`؛ `SCHEMA_VERSION = "1.0"`. `request_id` مولَّد `uuid4` افتراضيًا، ويُعاد صدى `X-Request-ID` المقدَّم من العميل إن كان آمنًا (`get_request_id`، `sanitize_request_id`).
+- **أكواد الأخطاء:**
+  - `UNAUTHENTICATED` (401): `apps/api/app/main.py` — `ApiError(401, ...)` في مواضع عدة؛ إعادة استخدام رمز التحديث `main.py:1239`.
+  - `CSRF_FAILED` (403): `apps/api/app/deps.py` — `verify_csrf_if_cookie_auth`، يقارن كعكة `ai_csrf_token` مع ترويسة `X-CSRF-Token` بـ `hmac.compare_digest`، ويُطبَّق على طلبات التعديل بمصادقة الكعكة فقط.
+  - `POLICY_DENIED` (403): `apps/api/app/main.py:1110` و `main.py:1262`.
+  - `NOT_FOUND` (404): `apps/api/app/agent_registry.py` و `apps/api/app/agent_definition_ops.py`، وخريطة الحالات في `main.py:332`.
+  - `CONFLICT` (409): تعارض الإصدار `main.py:2335` و `memory_versions.py:78`؛ إعادة استخدام `Idempotency-Key` بحمولة مختلفة `main.py:2052`؛ موافقة منتهية الصلاحية `decide_approval` في `main.py`.
+  - `VALIDATION_ERROR` (422 / 400): معالج `RequestValidationError` في `main.py:322` (422)؛ `ApiError(400, ...)` مثل منع الأسرار في الذاكرة `memory_versions.py:70`. ملاحظة: خطأ HTTP عام برمز 400 يُحوَّل إلى `BAD_REQUEST` في خريطة `main.py:332`؛ `VALIDATION_ERROR` برمز 400 يأتي من `ApiError` صريح فقط.
+  - `INTERNAL_ERROR` (500): `main.py:379`؛ منع كشف التتبع في `envelope.py` (`_LEAK_PATTERNS`، `scrub_error_text`).
+- **المسارات:** كل عملية من العمليات الـ33 موجودة في `openapi.yaml` وفي الكود، مثل `GET /api/v1/tasks/{task_id}` في `main.py:2667` و `decide_approval` في `main.py:4104` و `GET /api/v1/me` في `main.py:1528` و `GET /api/v1/health/live` في `main.py:441`. الصيغة `{id}` في هذا الملف اختصار متعمَّد؛ الأسماء الفعلية في الكود هي `{definition_id}` و `{instance_id}` و `{task_id}` و `{conversation_id}` و `{item_id}` و `{approval_id}`، و `scripts/check_api_reference.py` يوحّد العناصر النائبة عند التحقق.
+- **سكربت التحقق:** `scripts/check_api_reference.py` يتحقق من وجود كل مسار مذكور هنا في المواصفة بعد توحيد العناصر النائبة وإضافة بادئة `/api/v1`؛ أُعيد تنفيذ منطقه يدويًا على الأساس نفسه فوجد كل المسارات الـ25 موجودة، ولا مسار مذكور هنا غائب عن المواصفة.
+- **التصحيحات في هذه المراجعة:** عنوان المجموعات صُحِّح من 36 إلى 25 مسارًا (33 عملية) بعد العدّ من القائمة نفسها؛ وعدد مسارات `openapi.yaml` صُحِّح من 175 إلى 176 (209 عمليات) بعد العدّ المباشر لملف YAML. ملاحظة الدفعة 4 التي تركت الرقم 36 بانتظار تأكيد القائد ما زالت في الأعلى؛ إن قصد القائد بالـ36 عددًا آخر غير مسارات القائمة، فليُبيّن المقصود.
+- **الملف المولَّد:** `docs/API_ENDPOINTS.generated.md` يحوي 132 عملية في 106 مسارات عند هذا الأساس، وترويسته ما زالت تقول 130 عملية؛ الملف للقراءة فقط ولم يُصحَّح هنا.
+- **أصناف التحكم بالهاتف:** `apps/api/app/device_command_policy.py` — `COMMAND_ALLOWLIST` فيها 17 صنفًا (`device.ping` و `device.sync` و `device.locate` و `notifications.read` و `messages.read` و `messages.send` و `calls.place` و `calls.end` و `payments.initiate` و `payments.status` و `device.open_app` و `device.notify` و `device.torch` و `device.vibrate` و `device.clipboard_set` و `device.open_url` و `device.ring`)، والأصناف الحساسة (`messages.*` و `calls.*` و `payments.*`) تتطلب موافقة بشرية (`APPROVAL_PREFIXES`). هذا الملف لا يسرد الأصناف، فسطر الأجهزة العام و `openapi.yaml` يغطيانها، ولا تغيير مطلوبًا هنا. ترويسة CSP Report-Only في `render.yaml` خاصة باستضافة الويب وليست سلوكًا من API، فلا أثر لها على هذا الملف.

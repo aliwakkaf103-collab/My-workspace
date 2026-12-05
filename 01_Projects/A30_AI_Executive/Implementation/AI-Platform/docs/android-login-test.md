@@ -5,7 +5,11 @@ LOGGED-IN screen, not just the login card. The test drives the real WebView UI w
 espresso-web: waits for `#auth-email`, types email + password, submits the form, then
 asserts the logged-in chrome renders (`[data-testid='user-menu']` and `#main-content`).
 Each wait allows 150 s, and the test first pre-warms the web URL and the API
-`/health` endpoint, so a free-tier cold start does not eat the login wait.
+`/health` path (`API_BASE_URL + "/health"`), so a free-tier cold start does not
+eat the login wait. That path is not a real API route — the live API answers 404
+there (the real health routes are `/api/v1/health/live` and `/api/v1/health/ready`)
+— but the hit still wakes the free-tier service, and the pre-warm is best-effort,
+so the 404 is harmless.
 
 ## Credentials: secrets only, never committed
 
@@ -116,3 +120,14 @@ and `docs/ANDROID_PHONE_TEST.md` (read only).
 - Arabic: this file has no Arabic wording; `apps/web/src/i18n/arCopy.test.ts` was read
   first per the task rules (tanwin-then-alef ًا; `sfStep2` has no "(manifest)") — no
   Arabic change was needed.
+
+Second pass (claims against code), 2026-12-05 — base HEAD `3211453d`:
+
+- Corrected: the API pre-warm target is not a real endpoint — `API_BASE_URL + "/health"` is `https://a30-ai-platform-api.onrender.com/api/v1/health`, live 404 (checked 2026-12-05); the API only exposes `/api/v1/health/live`, `/api/v1/health/ready`, `/api/v1/livez` and `/api/v1/readyz` (`apps/api/app/main.py`, lines 440-441, 458-459). Purpose wording fixed above; the test itself is untouched (no code change).
+- Verified: selectors and submit — `#auth-email` / `#auth-password` and the single submit button in login mode (`AuthScreen.tsx`, lines 248, 334, 340; default mode is `login`, line 44; the other submit at line 291 is the mutually exclusive reset branch), `[data-testid='user-menu']` (`chrome.tsx`, line 146), `#main-content` (`App.tsx`, line 485). The test's `//form//button[@type='submit']` therefore hits the login form's only submit button.
+- Verified: waits — both `waitForElement` calls use 150_000 ms; `#main-content` is asserted immediately after the user-menu wait succeeds, with no separate wait (`WebLoginTest.kt`). Pre-warm calls `prewarm(BuildConfig.WEB_URL)` and `prewarm(API_BASE_URL + "/health")` with 20 s timeouts, best-effort (`WebLoginTest.kt`).
+- Verified: debug defaults are the live API `https://a30-ai-platform-api.onrender.com/api/v1/` and the live web `https://ai-platform-0f4e.onrender.com/` (`build.gradle.kts`, lines 40, 48-51); self-skip via JUnit `assumeTrue`; WebView debugging only when `BuildConfig.DEBUG` (`WebHost.kt`); runner `androidx.test.runner.AndroidJUnitRunner`, package `com.a30.executive` (`build.gradle.kts`, lines 33, 38).
+- Verified: lockdown as a login-failure cause — `email_allowed()` gates the login paths (`apps/api/app/main.py`, lines 639, 757, 890, 973, 979, 1058; `apps/api/app/lockdown.py`), so a non-allowlisted QA account fails login while lockdown is on.
+- Verified: no CI workflow runs the test — `a30-android-apk.yml` compiles it only ("No emulator/device here, so nothing runs it"), `a30-android-emulator.yml` runs monkey + screenshots, `a30-android-smoke.yml` runs `tools/android-smoke/smoke.mjs`. The "not executed" line stays as written; whether it was ever run manually cannot be verified from the repo.
+- Not verified (unchanged): the "qa27+ probe accounts" family (no such doc in the repo tree at HEAD `3211453d`); Firebase Test Lab deprecation/migration (verified in the first pass, 2026-12-05, not re-checked).
+- No impact: the phone-control kinds (`docs/android-phone-control.md`), the B057 audit change and the CSP Report-Only header that landed 2026-12-05 — none is referenced by this doc and none changes the login-test selectors, waits or pre-warm.

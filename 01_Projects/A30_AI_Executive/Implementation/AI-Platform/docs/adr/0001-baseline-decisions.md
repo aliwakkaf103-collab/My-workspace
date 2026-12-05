@@ -20,3 +20,9 @@
    - تطبيق Kotlin أصلي يستهدف **Samsung Galaxy A30 (Android 11, 4GB RAM, دون Root)** مع توفر جهاز فعلي للاختبار الميداني، ودعم `WorkManager` و`Foreground Service` وتكامل `Shizuku` الاختياري ضمن الأذونات الرسمية فقط.
 5. **قاعدة البيانات الإنتاجية:**
    - توحيد التشغيل على **PostgreSQL 16 + pgvector + FORCE ROW LEVEL SECURITY** عبر دور تطبيق غير مالك لقاعدة البيانات، وحصر SQLite بالاختبارات المحلية السريعة فقط.
+
+## Review notes (2026-12-05)
+
+- Orthography: no change needed in this redo — the batch-4 tanwin fix («بدلاً» → «بدلًا») is already in main; the lead's tanwin sweep applied it. Verified live: the file contains «بدلًا» in tanwin-then-alef form and zero instances of alef-then-tanwin (اً). Source: `apps/web/src/i18n/arCopy.test.ts` (tanwin-then-alef rule, lines 76–78).
+- Verified live at HEAD 3211453 («MUSE_TASKS: batch 7 (179-228)», 2026-12-05 11:16 +03): `apps/api/app/envelope.py` exists (`ok_response` / `error_response`); `ModelProvider` / `MockModelProvider` are in `packages/providers/providers/__init__.py:30,34`, `ModelRouter` in `packages/providers/providers/router.py:53`; the Argon2id hasher is in `apps/api/app/security.py:19` (`$argon2id$`); session cookies are set with `httponly=True`, `secure` and `samesite` in `apps/api/app/main.py` (502–526).
+- Not re-verified in this pass (decision text untouched): `MockModelProvider` restricted to `development` / `test` (no instantiation in `main.py` / `deps.py`; the factory site was not checked), PostgreSQL 16 + pgvector + FORCE RLS (the DDL lives in migrations, not `db.py`), and the Android target / Shizuku (separate app, not checked).

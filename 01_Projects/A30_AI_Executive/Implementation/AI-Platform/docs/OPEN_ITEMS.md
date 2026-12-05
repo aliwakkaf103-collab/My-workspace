@@ -1,6 +1,6 @@
 # A30 open items
 
-Single list of open work, newest first by priority. Owner column: Lead = merging agent, Builder = branch agent, the owner = needs his decision or his phone. State comes from `AI_STATE.md`; update both together.
+Single list of open work, newest first by priority. Owner column: Lead = merging agent, Builder = branch agent, the owner = needs his decision or his phone. State comes from `../../AI_STATE.md`; update both together.
 
 ## P0, in progress
 | # | Item | Owner | Done when |
@@ -13,7 +13,7 @@ Single list of open work, newest first by priority. Owner column: Lead = merging
 |---|---|---|---|
 | 3 | Waves 6 to 8 (35 ops) unassigned (`ops_plan.md`) | Lead | Each op: gated + live-probed + matrix row |
 | 4 | Ops built but not live-counted: S14, S15 (not wired), S16, S17, P25 retry, P26 owner, S13 owner, owner POST /admin/invites, op 10 retry | Lead + the owner (owner elevation needed) | Probed live or explicitly accepted as unit-only by the owner |
-| 5 | S21: Retry-After + per-route limits shipped on main (route_limits.py + middleware, unit-tested). Open: how to count S21 - unit-only by design, or a cheap low-limit live probe | Lead | Counting decision recorded in AI_STATE.md |
+| 5 | S21: Retry-After + per-route limits shipped on main (route_limits.py + middleware, unit-tested). Open: how to count S21 - unit-only by design, or a cheap low-limit live probe | Lead | Counting decision recorded in ../../AI_STATE.md |
 | 6 | W14 rendered-UI check: DONE 2026-12-04 on b814d162 (wrong-password login renders Arabic text in AR and "Invalid credentials" in EN, headless Chrome). Only the one login code was rendered; other codes are in the served table only | Lead | Closed for the login code |
 | 7 | GitHub Actions: failures 2026-11-30 to 12-03 were a billing block on the private repo; repo is public since 2026-12-04 and runs are green (Android build, emulator). Open: on-device login run needs QA secrets in GitHub (the owner) | the owner | Optional: secrets added, or accept no on-device login run |
 | 8 | Voice TTS: one single live call once Google quota recovers | Lead | HTTP 200 with audio |
@@ -23,23 +23,23 @@ Single list of open work, newest first by priority. Owner column: Lead = merging
 - Google sign-in inside the Android wrapper: today the flow opens the system browser and the session lands there, not in the app, so the button is hidden in the app's WebView (v1 decision 2026-12-04, `fix-web-google-btn-android`). Proper fix: custom-tab + deep-link back into the app, wiring the unused `WebPolicy.isExternalAuth`.
 
 ## Needs the owner
-- Review `docs/AR_REVIEW.md` (594 Arabic strings). Questions: "$" vs "دولار", chart bar direction in Arabic, Levantine wording.
+- Review `AR_REVIEW.md` (594 Arabic strings). Questions: "$" vs "دولار", chart bar direction in Arabic, Levantine wording.
 - ADR-0002 decision: backfill of existing users' tiers (nothing changes until decided).
-- RLS on the 7 flagged tables: RESOLVED 2026-12-04, no approval needed. contacts hardened (migration 0036, live); the 4 pre-auth tables (email_login_codes, invite_codes, mail_deliveries, password_reset_tokens) stay without RLS by design - runtime connects as ai_app_user so no GUC policy fits; they store hashes only and are app-layer controlled (accepted risk, docs/rls-audit-7-tables.md v2); users/tenants deferred pending ADR-0002.
+- RLS on the 7 flagged tables: RESOLVED 2026-12-04, no approval needed. contacts hardened (migration 0036, live); the 4 pre-auth tables (email_login_codes, invite_codes, mail_deliveries, password_reset_tokens) stay without RLS by design - runtime connects as ai_app_user so no GUC policy fits; they store hashes only and are app-layer controlled (accepted risk, rls-audit-7-tables.md v2); users/tenants deferred pending ADR-0002.
 - Approve what to do with the stray zips (below).
 - Neon free cap check on 2026-12-31 (compute under 360000 s). Render's old DB is deleted about 2027-01-07.
 
 ## Repo hygiene (proposed, nothing deleted)
 Stray archives at `Implementation/AI-Platform/`: `7x1last.zip`, `7x7.zip`, `7x8.zip`, `7x9.zip`, `7x10.zip`, `A30_AI_Executive_Developer_Package_v5.zip`. Proposal for the owner: move them to `07_Archive/A30_AI_Executive/` in a later commit with a one-line note each. Not done, needs his OK. The lead is merging; do not move code files meanwhile.
 
-## Done recently (see AI_STATE.md for evidence)
-Neon migration and restore proof; RLS live probe; owner-session live probes; 404 stale conversation; readiness and worker backoff; weekly Neon backup verification scheduled and run (scripts/neon_backup.py: read-only pg_dump -Fc, AES-256 encrypted, size/table-count/sha256 printed, decrypt path verified).
+## Done recently (see ../../AI_STATE.md for evidence)
+Neon migration and restore proof; RLS live probe; owner-session live probes; 404 stale conversation; readiness and worker backoff; weekly Neon backup verification scheduled and run (../scripts/neon_backup.py: read-only pg_dump -Fc, AES-256 encrypted, size/table-count/sha256 printed, decrypt path verified).
 
 
 ## Live-proven 2026-12-04 (prod f2e6578e, qa28)
 - s08 owner-only 403, logged-out 401; login and wrong-password error; memory import skips key-shaped text; B1 chat send and reply (API); AR 390 px probe 16 of 16 screens (34 PASS); command palette; CSP meta with 0 browser violations; prod alembic head 0036_contacts_rls; emulator cold start, 0 FATAL, language button fixed.
 - Deployed but unit-only: chat reply fallback, worker task failure path, error reporting events, invite uses race, documents project tenant check, session expiry notice, boot retry and timeout, Google button hidden in the app.
-- Not live: security response headers (render.yaml ignored; dashboard step in `RENDER_HEADERS_STEP.md`, the owner, optional), lang-split (re-merged and live in b814d162; EN and AR cold login and EN to AR toggle probed on prod), weekly digest, owner paths.
+- Not live: security response headers (../render.yaml ignored; dashboard step in `RENDER_HEADERS_STEP.md`, the owner, optional), lang-split (re-merged and live in b814d162; EN and AR cold login and EN to AR toggle probed on prod), weekly digest, owner paths.
 
 ## Added 2026-12-05
 | # | Item | Owner | Done when |
@@ -65,3 +65,12 @@ Task 39 (branch muse/open-items-currency): each open item compared live against 
 - Not covered by either comparison source, left as written: the two Post-v1 Google items (OAuth login-CSRF branch fix-google-oauth-state-cookie; Android sign-in custom-tab fix), the AR_REVIEW.md review (594 strings), the stray-zips proposal, and the "Done recently" weekly Neon backup line. A GitHub API check of the stray-zip files was rate-limited, so their presence was not verified live.
 - Deploy-commit note: this file cites 4cc4b379-era commits as provenance of fixes (historical, still true). Current deployed commit per both comparison sources is now aab4f7b0, rollback point 6100afc2. No change made; provenance is historical, not a current-deploy claim.
 - Neon dates: the 2026-12-31 free-cap check is still ahead (today 2026-12-05) and the Render old-DB deletion about 2027-01-07 matches AI_STATE.md. Both left as written.
+
+Task 159 (branch muse/links-open-items): links-and-paths second pass on HEAD 3211453d ("MUSE_TASKS: batch 7 (179-228)", 2026-12-05 11:16 +03), verified by raw.githubusercontent.com fetches (200 = exists, 404 = does not). All relative paths resolved against this file's own folder, docs/.
+
+- Fixed (plainly wrong as written): bare `AI_STATE.md` (3 places: intro, item 5, "Done recently") to `../../AI_STATE.md`; `docs/AR_REVIEW.md` to `AR_REVIEW.md`; `docs/rls-audit-7-tables.md` to `rls-audit-7-tables.md`; `scripts/neon_backup.py` to `../scripts/neon_backup.py`; bare `render.yaml` to `../render.yaml`. Each target fetched HTTP 200; each as-written form fetched 404 (docs/AI_STATE.md, docs/docs/AR_REVIEW.md, docs/docs/rls-audit-7-tables.md, docs/scripts/neon_backup.py, docs/render.yaml).
+- Verified correct as written (same-dir bare names, HTTP 200 in docs/): `ops_plan.md`, `MATRIX_wave34.md`, `RENDER_HEADERS_STEP.md`, `BACKLOG_PROCESS.md`.
+- Verified existing elsewhere: `route_limits.py` at Implementation/AI-Platform/apps/api/app/route_limits.py (HTTP 200); branches `fix-google-oauth-state-cookie` and `fix-web-google-btn-android` both return 200 on their GitHub tree pages.
+- Cannot decide, left as written: the stray-zips line. All six named zips return 404 at 01_Projects/A30_AI_Executive/Implementation/AI-Platform/ on this HEAD, and the proposed destination folder 01_Projects/A30_AI_Executive/07_Archive/A30_AI_Executive/ also 404s (GitHub tree page). Either the zips were already moved or deleted, or the hygiene section is stale; lead to confirm before the proposal is acted on. The folder paths `Implementation/AI-Platform/` and `07_Archive/A30_AI_Executive/` are shorthand relative to 01_Projects/A30_AI_Executive/, not to this file's folder.
+- Not paths: `WebPolicy.isExternalAuth` is a code symbol (not verified - GitHub code search needs sign-in, no file path given to fetch); `muse/<topic>` is a branch pattern; `onrender.com` is a bare domain, not a checkable URL. The task-39 note above is a historical record and was left untouched; its `docs/PROJECT_STATUS.md` and `apps/web/src/i18n/arCopy.test.ts` shorthand paths are relative to the AI-Platform root (both fetch 200 there), not to docs/.
+- No Arabic wording added or changed, so the tanwin-then-alef rule was not triggered. No facts, numbers or dates changed.

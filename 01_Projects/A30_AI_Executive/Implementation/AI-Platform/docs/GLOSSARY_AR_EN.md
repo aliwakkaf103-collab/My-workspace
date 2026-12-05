@@ -32,3 +32,8 @@ Terms as they appear in the app and docs. Arabic labels are the UI strings in `a
 | Gate | البوابة | The local check before any merge: tsc, vitest, pytest. |
 | Smoke test | اختبار الدخان | Emulator run on production with a qa account. |
 | APK | ملف التطبيق | The Android install file. The debug build is unsigned for distribution. |
+
+## Review notes (2026-12-05)
+
+- The intro says the Arabic labels are the UI strings in `apps/web/src/i18n/translations.ts`. 21 of the 28 labels appear there verbatim; the 7 below do not, so they read as glossary glosses rather than quoted UI strings — lead to confirm they are intended as glosses: عنصر ذاكرة، اقتران جهاز، بدء بارد، عزل الصفوف، البوابة، اختبار الدخان، ملف التطبيق.
+- No Arabic sentence needed rewording: the file is a table of short labels, MSA register throughout. No wrong tanwin form (اً) found; the one tanwin (قريبًا) is already tanwin-then-alef (ًا). Western digits only.

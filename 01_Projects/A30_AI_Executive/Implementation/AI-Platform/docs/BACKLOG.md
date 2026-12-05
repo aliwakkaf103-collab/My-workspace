@@ -98,7 +98,7 @@ Standing rule (owner's standing order): the backlog keeps 100 or more open items
 - [ ] B135 After B113 lands, update the support-contact doc (`docs/` B100 deliverable) with the render.yaml keys and a screenshot of the Help and Support screen showing both contacts.
   - Acceptance: doc updated with `live` evidence tag.
   - Risk: depends on B113; order the work.
-- [ ] B136 Add a regeneration header note to `docs/API_REFERENCE.md`: the command (`python scripts/gen_api_reference.py`) and the freshness date convention already used for the 175-path route list.
+- [ ] B136 Add a regeneration header note to `docs/API_REFERENCE.md`: the command (`python scripts/gen_api_reference.py`) and the freshness date convention already used for the 175-path route list (as of 2026-12-05).
   - Acceptance: header lines added; `check_api_reference.py` still passes.
   - Risk: trivial.
 - [ ] B137 Play Console data-safety sync checklist: before each APK upload, walk `DATA_SAFETY.md` and `DATA_SAFETY_AR.md` against the Play form answers and log the check.
@@ -203,3 +203,29 @@ the lead verifies at implementation time.
   B048, B063, B087, B090 appear in item evidence notes) — lead to confirm
   those are covered elsewhere or intentionally deferred. B127's "pairs with
   B005/B035" refers to master-list items not in this file; not verified.
+
+- Numbers-and-dates second pass (task 163, 2026-12-05):
+  - Item counts verified: 30 items total, B111-B140 complete with no gaps,
+    6 per lane (Tests and CI B111-B116, UI B117-B122, Performance B123-B128,
+    Security B129-B134, Docs B135-B140).
+  - B111 baseline verified against `docs/COVERAGE_CI.md` (live main):
+    web 124 files / 571 tests, API 1947 tests collected, dated 2026-12-05.
+    Conflict in the source doc, not changed here: the per-directory file
+    split in COVERAGE_CI.md adds to 123
+    (41+22+20+11+9+7+5+3+2+1+1+1), one short of the 124 headline; lead to
+    reconcile in COVERAGE_CI.md.
+  - B136: the 175-path figure now carries its as-of date (2026-12-05, per
+    `docs/API_REFERENCE.md` line 22). Live `openapi.yaml` on main now lists
+    176 top-level paths, so the 175 figure is dated, not current; the
+    freshness-date convention in B136 is the right fix for exactly this
+    drift.
+  - Dates: the only date in the file is 2026-12-05 (header and review
+    notes); consistent, no stale date found.
+  - Unverified, left as written: B114 run IDs (47441323642, 47433352507,
+    47432286688) need CI history, and the open-item count behind the
+    "100 or more open items" rule needs the master list B001-B110, which
+    is not in this repo. `docs/BOARD.md` (live) confirms the 100-plus rule
+    applies to the B-series backlog, not the board's 100 tracks.
+  - B127 (30-row / 10-row / empty), B124 (weekly), B125 (monthly), B140
+    (monthly) and B114 ("three consecutive green runs") state proposed
+    measurements or cadences, not claims; nothing to verify.
