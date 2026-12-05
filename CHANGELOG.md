@@ -1,0 +1,11 @@
+# Change log
+
+Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
+
+## 2026-12-06
+- Workspace reorganized once: one router (`AGENTS.md`), one map (`00_System/Directory_Map.md`), four top folders (`00_System`, `01_Projects`, `02_Knowledge`, `03_Archive`). Why: the owner asked for one clean structure with no repeats or filler.
+- Removed folders that held only READMEs (learning, content, automations, decisions) and the redirect stubs `DECISIONS.md` and `00_System/README.md`. Create a folder again only when real content exists.
+- Verification-log blocks that were appended to live docs moved unchanged to `03_Archive/review-notes-2026-12-05.md`.
+- Muse task queue and chat file moved to `03_Archive/A30_AI_Executive/muse/`.
+- Point-in-time A30 reports and index pages with no inbound links moved to `03_Archive/A30_AI_Executive/docs-history/`.
+- Repo history rewritten to remove sensitive data; the repository is public by owner decision.

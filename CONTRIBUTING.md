@@ -19,35 +19,6 @@ bash scripts/pre_push_gate.sh   # tsc + vitest + pytest (two halves)
 
 The gate must pass and the change must include a test. Docs changes are covered by `tests/unit/test_docs_b7.py`.
 
-## Review notes
-State: branch, commit, what changed, gate result, and live proof if any. Report problems you find even when they are not yours to fix.
+## Docs move with the change
 
-## Review notes (2026-12-05)
-
-Clarity pass (task 104, branch `muse/contributing-review`). No content
-rewrites were needed; every named command and reference was verified live
-against main. Sources checked 2026-12-05:
-
-- `bash scripts/pre_push_gate.sh` — exists at
-  `01_Projects/A30_AI_Executive/Implementation/AI-Platform/scripts/pre_push_gate.sh`
-  (HTTP 200). Its content matches the file's description: `npx tsc --noEmit`
-  plus `npx vitest run`, then pytest split into two halves
-  (`ls tests/unit/test_*.py | awk 'NR%2==...'`). The "tsc + vitest + pytest
-  (two halves)" note is accurate.
-- `tests/unit/test_docs_b7.py` — exists (HTTP 200) and lists
-  `CONTRIBUTING.md` itself in `B7_DOCS`, so docs changes to this file are
-  covered by it as claimed. It runs inside the gate because the gate globs
-  `tests/unit/test_*.py`. It also checks that relative Markdown links
-  resolve and that no email addresses or secret-looking tokens appear.
-- `AGENTS.md` and `SECURITY.md` at the repo root — both exist (HTTP 200),
-  so the file's references resolve.
-- `apps/web/src/i18n/translations.ts` — exists (HTTP 200), so the rule that
-  Arabic UI text needs both an Arabic and an English entry points at a real
-  file. `arCopy.test.ts` was read first; it enforces both-language entries
-  (e.g. `inviteActiveLabel` exists in both languages) and the tanwin-then-alef
-  (ًا) standard. This file contains no Arabic text, so no Arabic wording
-  decision was needed.
-- Open item (not changed, no checked source): the branch example `b7/...`
-  predates the current `muse/<topic>` branches used for agent work. Whether
-  `b7/...` is still the right example for general contributors is a lead
-  decision; left unchanged.
+A change is not done until its docs match. In the same commit, update every place the point appears, check links between folders, and add a dated line to `CHANGELOG.md`.

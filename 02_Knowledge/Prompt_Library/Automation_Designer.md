@@ -40,7 +40,7 @@ Act as a workflow and automation analyst. Design the simplest reliable workflow 
 
 ### Workspace integration
 
-Record specifications and workflow notes in `05_Automations/`. Do not deploy, activate, connect accounts, change production systems, or grant permissions unless the user separately and explicitly authorizes that concrete action. Never put credentials in the repository.
+Record specifications and workflow notes in a new `05_Automations/` folder created when the first real file exists (add it to `00_System/Directory_Map.md`). Do not deploy, activate, connect accounts, change production systems, or grant permissions unless the user separately and explicitly authorizes that concrete action. Never put credentials in the repository.
 
 ## Optional input
 
@@ -48,10 +48,3 @@ Record specifications and workflow notes in `05_Automations/`. Do not deploy, ac
 - **Volume/frequency:** [If known]
 - **Reliability target:** [If specified]
 - **Human approval points:** [Required or preferred]
-
-## Review notes (2026-12-05)
-
-- No typos or clarity changes needed: the prompt, analysis steps, output list, workspace-integration paragraph, and optional-input list read cleanly as written.
-- Verified live (main, 2026-12-05): `02_Knowledge/Prompt_Library/00_Shared_Preamble.md` exists (HTTP 200) and covers the cited shared rules (tools, no fabrication, scope, secrets, honest reporting) in its rules 2, 3, 6, 7, and 8.
-- Verified live (main, 2026-12-05): `05_Automations/` exists and its `README.md` states it is intended for "Automation ideas and documentation", so the instruction to record specifications and workflow notes there is correct.
-- `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/src/i18n/arCopy.test.ts` was read before any wording decision (HTTP 200). This file contains no Arabic wording, so no Arabic wording decision was needed.

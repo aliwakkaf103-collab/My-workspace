@@ -32,29 +32,3 @@ Do not report vulnerabilities or exposed secrets in a public issue. Use GitHub's
 ## Review
 
 Revisit this policy when repository access, integrations, or the sensitivity of stored information materially changes.
-
-## Review notes (2026-12-05)
-
-Clarity pass on the live file (base commit 68c3855); no content above was
-rewritten — no checked source contradicted any claim.
-
-- No private contact data: the full live file (34 lines) contains no email
-  address, phone number, personal name, handle, or mailto/tel link (checked
-  by targeted pattern scan of the live-fetched bytes, 2026-12-05). The
-  reporting section deliberately names no contact channel ("contact the
-  repository owner through a private channel already known to the
-  reporter"), so nothing private needs adding or removing.
-- Root `.gitignore` exists live (HTTP 200) and lists `.env`, `.env.*`,
-  `*.pem`, `*.key`, `credentials.json`, `secrets.json` and similar patterns,
-  which supports the line that it is "a convenience safeguard, not a
-  security boundary".
-- `arCopy.test.ts` was read first (HTTP 200, 105 lines) before any wording
-  decision: this file has no Arabic copy, so no Arabic wording decision
-  applies; the test's tanwin and one-term-per-concept rules concern
-  `translations.ts` only.
-- Not verified, left unchanged: whether GitHub private vulnerability
-  reporting is enabled for this repository — the GitHub REST API returned
-  403 (rate limit exceeded) on 2026-12-05, so the file's conditional wording
-  ("if it is enabled for this repository") stays as-is. The 2026-12-04
-  public date was likewise not re-verified live for the same reason and
-  stays as-is; no claim was changed without a checked source.

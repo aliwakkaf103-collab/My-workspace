@@ -45,7 +45,7 @@ For a single lesson:
 
 ### Workspace integration
 
-Store learning plans, study notes, exercises, and progress evidence in `03_Learning/`. Store broadly reusable reference knowledge in `02_Knowledge/`. Do not claim mastery based only on reading or attendance.
+Learning plans and study notes have no folder yet; create `03_Learning/` when the first real file exists and add it to `00_System/Directory_Map.md`. Store broadly reusable reference knowledge in `02_Knowledge/`. Do not claim mastery based only on reading or attendance.
 
 ## Optional input
 

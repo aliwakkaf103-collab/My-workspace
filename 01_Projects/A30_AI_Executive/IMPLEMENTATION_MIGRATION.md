@@ -3,7 +3,7 @@
 - Destination repository: `aliwakkaf103-collab/My-workspace`
 - Destination source path: `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`
 - Source repository: public `aliwakkaf103-collab/AI-Platform` (GitHub API visibility verified 2026-11-30; the earlier `private` label was outdated)
-- Destination repository visibility: **private**, verified through GitHub repository metadata on 2026-12-01. This resolves the earlier public-visibility discrepancy and now matches the workspace privacy baseline. Earlier dated public-visibility observations below are historical and superseded. No production credentials were copied into Git.
+- Destination repository visibility: **public** by owner decision on 2026-12-04 (it was private at the 2026-12-01 migration). No secrets or personal data may be committed.
 - Captured branch: `fix/p9-3-bandit-render-bind`
 - Captured commit: `45021654a09f3b23c3fd619234d4585a2730a95d`
 - Deployed P9.3 base: `29a8f9637c3b6927c2b1cb8d27fe870738339de4`
@@ -36,7 +36,7 @@
 | `fix/p9-2-production-hardening-v2` | `ef1d881eb8432886aafa39c9e5577e8adc193f75` |
 | `ops/production-gemini-smoke` | `29a8f9637c3b6927c2b1cb8d27fe870738339de4` |
 
-The destination holds the current advanced implementation snapshot, all PR #7–#10 patch files, and the portable `07_Archive/A30_AI_Executive/Repository_History/AI-Platform-full-history.bundle`. The bundle preserves the original Git object graph and all 12 source branch heads (0 tags existed). It is not recreated as 12 live destination branch refs; the bundle itself was verified by `git bundle verify`, clean mirror clone, and `git fsck --full`.
+The destination holds the current advanced implementation snapshot, all PR #7–#10 patch files, and the portable `03_Archive/A30_AI_Executive/Repository_History/AI-Platform-full-history.bundle`. The bundle preserves the original Git object graph and all 12 source branch heads (0 tags existed). It is not recreated as 12 live destination branch refs; the bundle itself was verified by `git bundle verify`, clean mirror clone, and `git fsck --full`.
 
 ## Pull request state at capture
 
@@ -48,10 +48,10 @@ The destination holds the current advanced implementation snapshot, all PR #7–
 | #10 | Bandit line exception and real Android release API URL | Open, not merged; CI succeeded on captured application commit |
 
 Patch archive paths:
-- `07_Archive/A30_AI_Executive/Repository_History/PR_7.patch`
-- `07_Archive/A30_AI_Executive/Repository_History/PR_8.patch`
-- `07_Archive/A30_AI_Executive/Repository_History/PR_9.patch`
-- `07_Archive/A30_AI_Executive/Repository_History/PR_10.patch`
+- `03_Archive/A30_AI_Executive/Repository_History/PR_7.patch`
+- `03_Archive/A30_AI_Executive/Repository_History/PR_8.patch`
+- `03_Archive/A30_AI_Executive/Repository_History/PR_9.patch`
+- `03_Archive/A30_AI_Executive/Repository_History/PR_10.patch`
 
 ## CI evidence
 
@@ -82,7 +82,7 @@ Completed gates:
 Open gates:
 5. Render services and the Blueprint still reference AI-Platform. They have not been retargeted or redeployed from My-workspace; deleting the source repository can break future automatic deployments.
 6. A complete backup was generated and restore-tested, including both Git bundles and the working-tree snapshot. The owner-facing package is provided separately; it must be downloaded and stored somewhere outside GitHub before deletion. The GitHub Actions artifact itself expires 2027-02-28 and is not a permanent off-site backup.
-7. Both GitHub repositories currently report `public`, contrary to the workspace privacy baseline. Resolve repository visibility before adding any confidential material or treating the workspace as private.
+7. (Resolved 2026-12-04) Repository visibility is public by owner decision; the old private-baseline conflict no longer applies.
 
 Deleting AI-Platform does not back up or transfer Render services, PostgreSQL/Redis production data, provider credentials, GitHub Actions secrets, or billing configuration. Those remain separate migration/recovery work and are not complete.
 
@@ -134,7 +134,7 @@ The independent worker remains undeployed. The earlier Blueprint plan failed wit
 
 ## Portable Git history and complete backup (2026-11-30)
 
-- Source Git bundle: `07_Archive/A30_AI_Executive/Repository_History/AI-Platform-full-history.bundle` (all 12 AI-Platform branch heads, 0 tags; 6,376,169 bytes in the repository tree).
+- Source Git bundle: `03_Archive/A30_AI_Executive/Repository_History/AI-Platform-full-history.bundle` (all 12 AI-Platform branch heads, 0 tags; 6,376,169 bytes in the repository tree).
 - The source bundle passed `git bundle verify`, a clean mirror clone, and `git fsck --full`; the restored mirror contained 12 branches and retained captured commit `45021654a09f3b23c3fd619234d4585a2730a95d`.
 - My-workspace full-history bundle and working-tree snapshot were also restored and integrity-checked.
 - Complete Actions backup artifact: `my-workspace-full-backup`, artifact ID `15336788705`, 26,569,231 bytes, expires 2027-02-28. The owner-facing complete ZIP package is supplied separately and includes the current web dist, Android APK bundle, and Gitleaks SARIF.
@@ -182,7 +182,7 @@ This section supersedes earlier statements in this historical record that Render
 
 ### Repository visibility
 
-- My-workspace currently reports `visibility=public` (`private=false`), which conflicts with the privacy baseline in `AGENTS.md` and the root `README.md`.
+- Repository visibility is public by owner decision (2026-12-04); see `AGENTS.md` section 7.
 - No visibility change was made. Treat the repository as publicly readable and do not add secrets, credentials, or confidential personal information. Changing visibility can affect integrations and is recorded as an owner-controlled security decision.
 
 ### Render cutover applied and verified
@@ -317,23 +317,3 @@ This update supersedes the earlier standby-only status in the preceding historic
 - Android debug build accepts `A30_DEBUG_API_BASE_URL`; local builds retain `http://10.0.2.2:8000/api/v1/` by default, while CI sets `https://a30-ai-platform-api.onrender.com/api/v1/`.
 - PR CI run `46539646160` passed all six jobs and produced artifact `a30-workspace-android-apks` (`15435099406`). The archive contains a debug APK and an unsigned release APK. The debug APK's DEX strings were verified to contain the production API URL.
 - The debug APK is signed with the standard Android debug key for testing only. No owner signing key is configured; production release signing and physical Galaxy A30 / Android 11 testing remain open.
-## Review notes (2026-12-05)
-
-- Scope of this review: typos and clarity only. No run IDs, commit SHAs, deployment IDs, resource IDs, dates, or other identifiers were changed.
-- No spelling, grammar, repeated-word, double-space, or trailing-whitespace errors were found in the full file.
-- Arabic copy: this file contains no Arabic wording (only a mention of the Arabic login page). `Implementation/AI-Platform/apps/web/src/i18n/arCopy.test.ts` was read live before deciding, as required; no Arabic wording decision was needed and no change was made.
-- Internal counts cross-checked against the file itself and consistent: 141 text files + 6 binary ZIPs = 147 files; 12 branch rows in the historical branch inventory; 4 PR rows (#7–#10); 6 artifact rows (3 per CI run) in the CI artifacts table.
-- Visibility staleness — flagged, not rewritten; needs the lead's decision. The header states the destination repository is private, verified 2026-12-01, and that earlier public-visibility observations are superseded. The repository is publicly fetchable today: an unauthenticated fetch of this file from raw.githubusercontent.com returned HTTP 200 on 2026-12-05 (a private repository returns 404 without a token). A GitHub API metadata check to confirm independently was blocked by the unauthenticated rate limit (HTTP 403, 0 requests remaining). Recommendation: the lead confirms current visibility and, if public, adds a new dated note superseding the 2026-12-01 private claim; do not treat that claim as current until confirmed.
-- Clarity gap: the binary-archive table names only 3 of the 6 ZIP archives (the three copied by the archival workflow, with blob SHAs). The other three archives, transferred through the GitHub Contents API, are not named in this file; recording their names and SHAs would complete the inventory.
-- The "Deletion checklist — NOT PASSED" gates 5–7 are a dated 2026-11-30 record and are partly superseded by later sections (Render cutover applied, AI-Platform deleted, visibility re-stated in the header). Left as dated history without rewriting; readers should follow the later "Post-cutover state" and "Latest source and hosting state" sections for current state.
-- Run IDs, commit SHAs, deployment IDs, and resource IDs were not re-verified live (GitHub API unauthenticated rate limit exhausted) and were left unchanged per scope.
-
-### Links second pass — 2026-12-05 (task 228)
-
-- Scope: links and paths only, on current main (base HEAD `3211453d5c753d526fcda68ad92e732c86bda4cf`). Every file path, folder, and URL named in the file was checked live by unauthenticated raw fetch, the recursive GitHub git-trees API, or HTTP status. No other text was changed.
-- Verified live and OK: 14 repo paths (nested `Implementation/AI-Platform/render.yaml`, `IMPLEMENTATION_MIGRATION.md` itself, the `AI-Platform-full-history.bundle`, PR_7–PR_10 patches, `.github/workflows/a30-source-validation.yml`, `apps/web/functions/api/[[path]].ts`, `infra/backup/backup_postgres.sh` and `restore_postgres.sh`, `apps/web/src/i18n/arCopy.test.ts`, root `AGENTS.md` and `README.md`, the `Implementation/` tree and the `apps/web` Render rootDir); 8 pull-request links (#1, #2, #4, #6, #16, #31, #32, #35); 14 My-workspace Actions run links; `https://a30-ai-executive.pages.dev`, the `4300ad0a` Pages deployment URL, and `https://a30-ai-platform-api.onrender.com/api/v1/readyz` (all HTTP 200 on 2026-12-05). Relative paths written against the source root (`Implementation/AI-Platform/...`, `infra/backup/...`, `apps/web/...`) resolve to the existing nested paths under `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`.
-- Dead path — deployment manifest: `01_Projects/A30_AI_Executive/render.yaml` no longer exists on current main. It was deleted 2026-12-03 by commit `6c6067120b6ef1ed754f1f6f56c9dbfe7ca0e749` ("housekeeping: drop stale duplicate render.yaml at 01_Projects/A30_AI_Executive (live service is not Blueprint-managed; canonical spec stays at Implementation/AI-Platform/render.yaml)"). The six mentions in this file (lines 148, 150, 161, 162, 198, 313) are all inside dated 2026-11-30 / 2026-12-01 sections where the path was true at the time, so they are left as history and not rewritten; the current canonical spec is `01_Projects/A30_AI_Executive/Implementation/AI-Platform/render.yaml`, verified live on current main — its head now declares the API and static-site services with the nested rootDirs, i.e. it holds the deployment manifest content. The Blueprint `exs-dc6ceccipgvc73cgmid0` "now reads" claim in those sections is likewise superseded: the live service is not Blueprint-managed, per the same deletion commit.
-- ZIP archives — retained in the bundle, not in the tree: no `.zip` file exists anywhere in the current main tree (full recursive tree at the base HEAD: 1559 entries, 0 `.zip`). The three named archives (`7x10.zip`, `7x1last.zip`, `7x9.zip`) were added 2026-11-30 and untracked from the Git tree 2026-12-03 ("housekeeping: untrack stray zips, empty root ai_platform.db, ..."). All six survive inside the preserved bundle: the bundle was downloaded and cloned live; its HEAD is the captured commit `45021654a09f3b23c3fd619234d4585a2730a95d` with 147 files, and its six ZIPs are `7x7.zip`, `7x8.zip`, `7x9.zip`, `7x10.zip`, `7x1last.zip`, and `A30_AI_Executive_Developer_Package_v5.zip`. So the file's "retained" claim holds via the bundle, not as tree files — and this answers the batch-5 clarity gap above: the three previously unnamed archives are `7x7.zip`, `7x8.zip`, and `A30_AI_Executive_Developer_Package_v5.zip`.
-- Historical links to the deleted source repository: the two AI-Platform Actions run links (46309571719, 46309566915) return HTTP 404 because `aliwakkaf103-collab/AI-Platform` was deleted, which this file itself records. They are dated capture evidence and are left unchanged.
-- Not live-verifiable by design, left as-is: `http://10.0.2.2:8000/api/v1/` is the Android emulator loopback default for local builds. The historical branch-inventory SHAs for the deleted source repository were not re-verified (no live source remains) and are left unchanged.
-- No other broken path, folder, or URL was found. Nothing else was changed.

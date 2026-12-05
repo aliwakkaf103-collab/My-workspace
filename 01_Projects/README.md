@@ -15,11 +15,7 @@ When adding projects, keep their context in a dedicated folder with overview, cu
 
 - Keep each project's working context in its own folder.
 - Update the existing project record as progress is made.
-- Record durable cross-project decisions in `../06_Decisions/` when appropriate.
-- Move inactive projects to `../07_Archive/` only when the user confirms or clearly requests archiving.
+- Record a project's decisions in that project's own folder; workspace-wide rules go in `../00_System/Rules.md`.
+- Move inactive projects to `../03_Archive/` only when the user confirms or clearly requests archiving.
 
 _Last verified: 2026-12-05_
-
-## Review notes (2026-12-05)
-
-- Workspace reorganization pass (branch `reorg/2026-12-05-workspace-navigation`): the A30 register entry's state pointer now cites AI_STATE.md's latest update block (2026-12-05) instead of the 2026-12-02 sweep. Project register re-checked against the live tree: two projects (A30 AI Executive, Image to PDF), both entries still accurate.

@@ -18,27 +18,18 @@ This section stores material that is no longer active but may still be useful fo
 - Remove duplicates only when the retained canonical copy is clear.
 - Never store passwords, API keys, tokens, or other secrets here.
 
-## Suggested structure
-
-Create subfolders when the archive grows, for example:
-
-- `Projects/`
-- `Documents/`
-- `Experiments/`
-- `Workflows/`
-
-Keep the structure lightweight; create folders only when they are needed.
-
 ## Current contents
 
 - `A30_AI_Executive/README.md`: index of the archived A30 material below.
 - `A30_AI_Executive/AI_HANDOFF_history_to_2026-12-01.md`: the old 74k-character A30 handoff (deployment and PR checkpoints). Replaced by the short `01_Projects/A30_AI_Executive/AI_HANDOFF.md` and `AI_STATE.md`.
 - `A30_AI_Executive/A30_README_status_and_deployment_log_to_2026-12-01.md`: dated status and deployment sections removed from the A30 README.
 - `A30_AI_Executive/Repository_History/`: Git bundle of the old AI-Platform repository and PR patches (provenance).
+- `A30_AI_Executive/muse/`: the task queue and chat file of the outside helper (Muse), stopped on 2026-12-06 by the owner's order. History only.
+- `review-notes-2026-12-05.md`: verification logs and flags that helper reviews had appended to the live documents, moved here unchanged on 2026-12-06.
 - `A30_AI_Executive/complete-ai-platform-migration.yml`: the one-time migration workflow, no longer run.
 - `a30-gitlab-ci-archived-2026-12-05.yml`: the root `.gitlab-ci.yml` (free-tier GitLab CI for A30). Archived 2026-12-05 because GitLab pipelines are blocked for the owner (phone verification; Syria is not in GitLab's country list — see `01_Projects/A30_AI_Executive/AI_STATE.md`); the local gate `scripts/pre_push_gate.sh` is the standing check. Restore to the repo root if GitLab access is ever unblocked.
 
 All archived 2026-12-02 except where a newer date is noted.
 
 
-_Last verified: 2026-12-05_
+_Last verified: 2026-12-06_

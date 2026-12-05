@@ -1,49 +1,28 @@
 # Directory Map
 
-This file describes the intended purpose of each top-level folder. Create folders when they are needed; empty folders do not require placeholder files.
+One map of the whole workspace. Update it in the same change that adds, renames or removes a folder.
 
-| Path | Purpose | Examples |
+| Path | Purpose | Start at |
 |---|---|---|
-| `00_System/` | Workspace-wide instructions and structure | Rules, directory map, identity, preferences, build lessons |
-| `.github/workflows/` | CI/CD pipelines (A30 validation, tests, uptime monitor, PostHog check; Image_to_PDF Android build). Not content. | `a30-source-validation.yml`, `image-to-pdf-android.yml` |
-| `01_Projects/` | Active and completed projects | Project briefs, plans, progress notes |
-| `01_Projects/A30_AI_Executive/` | A30 project records: AI entry docs (`AI_READ_FIRST.md`, `AI_STATE.md`, `AI_DECISIONS.md`, `AI_PERSONA.md`), design docs, roadmap | Start at `AI_READ_FIRST.md` |
-| `01_Projects/A30_AI_Executive/Implementation/AI-Platform/` | A30 application code tree (API, web, migrations, infra, tests, docs). Under active development; not workspace documentation. | `apps/`, `migrations/`, `tests/`, `infra/`, `docs/` |
-| `01_Projects/Image_to_PDF/` | Android Image-to-PDF app (Kotlin/Compose) with build notes | `AndroidApp/`, `BUILD.md` |
-| `02_Knowledge/` | Reusable reference material | Research notes, concepts, guides |
-| `02_Knowledge/Prompt_Library/` | Reusable prompts and prompt design standards | Workspace, research, knowledge, projects, decisions, learning, content, automation, document review, data analysis, information extraction, prompt engineering |
-| `03_Learning/` | Reserved, no content yet | |
-| `04_Content/` | Reserved, no content yet | |
-| `05_Automations/` | Reserved, no content yet | |
-| `06_Decisions/` | Reserved, no content yet (A30 decisions live in `01_Projects/A30_AI_Executive/AI_DECISIONS.md`) | |
-| `07_Archive/` | Inactive or superseded material | `A30_AI_Executive/` (old handoff history, repository history bundle, one-time migration workflow); `a30-gitlab-ci-archived-2026-12-05.yml` (root GitLab CI, archived because GitLab pipelines are blocked for the owner) |
-| `chat-samples/` | A30-built demo chat-assistant pages (one self-contained HTML page per business, built from public sites only; served through GitHub Pages) | `index.html`, one `.html` per business; see its [README](../chat-samples/README.md) |
+| `AGENTS.md` | The one routing file for any AI or contributor | itself |
+| `README.md` | Front door for a human reader | itself |
+| `CHANGELOG.md` | Dated log of changes, newest first; add a line with every change | |
+| `SECURITY.md`, `CONTRIBUTING.md` | Security policy; how to propose a change (GitHub reads these two at the root) | |
+| `00_System/` | Workspace-wide facts and rules | `Identity.md`, `Preferences.md`, `Rules.md`, `Build_Lessons.md` |
+| `01_Projects/` | One folder per project | `README.md` (project register) |
+| `01_Projects/A30_AI_Executive/` | A30 project records: entry docs (`AI_READ_FIRST.md`, `AI_STATE.md`, `AI_DECISIONS.md`, `AI_PERSONA.md`), design docs, roadmap | `AI_READ_FIRST.md` |
+| `01_Projects/A30_AI_Executive/Implementation/AI-Platform/` | A30 application code (API, web, worker, Android, migrations, infra, tests) and its code-level docs | its `README.md`, `docs/INDEX.md` |
+| `01_Projects/Image_to_PDF/` | Android Image-to-PDF app with build notes | `README.md` |
+| `02_Knowledge/` | Reusable knowledge that belongs to no single project | `README.md` |
+| `02_Knowledge/Prompt_Library/` | Reusable prompts and prompt standards | `README.md` |
+| `03_Archive/` | Superseded or inactive material, kept for history: old A30 handoff, repository history bundle, the Muse helper queue and chat, the archived GitLab CI file, moved review notes | `README.md` |
+| `chat-samples/` | Demo chat-assistant pages, one per business, built from public sites only; served through GitHub Pages and pinned by tests, so the folder stays at the root | `README.md` |
+| `.github/workflows/` | CI for A30 and Image_to_PDF. Not content. | |
 
-## Placement guidance
+## Placement
 
-- If a document belongs to one specific project, place it under that project in `01_Projects/`.
-- If information is useful across multiple projects, place it in `02_Knowledge/`.
-- Reusable AI prompts and prompt design standards belong in `02_Knowledge/Prompt_Library/`.
-- If it describes a decision that should remain traceable, record it in `06_Decisions/`.
-- If it is no longer active but should be retained, move it to `07_Archive/`.
-
-## Change this map
-
-Update this document whenever a top-level folder is added, renamed, or repurposed.
-
-## Review notes (2026-12-05)
-
-### Workspace reorganization pass (branch `reorg/2026-12-05-workspace-navigation`)
-
-- Added `chat-samples/` to the table with its purpose (previously reported as unmapped below); its purpose is now documented in `chat-samples/README.md`.
-- Noted the archival of the root `.gitlab-ci.yml` to `07_Archive/a30-gitlab-ci-archived-2026-12-05.yml`. Grounds: `01_Projects/A30_AI_Executive/AI_STATE.md` records that GitLab pipelines are blocked for the owner (phone verification; Syria not in GitLab's country list) and that the local gate `scripts/pre_push_gate.sh` is the standing check. Nothing in the repo references `.gitlab-ci.yml` (grep, 2026-12-05), and GitHub Actions ignores it.
-
-### Earlier notes from 2026-12-05
-
-- Verified live on `main` (2026-12-05): every folder named in the table above exists — `00_System/`, `.github/workflows/`, `01_Projects/`, `01_Projects/A30_AI_Executive/`, `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`, `01_Projects/Image_to_PDF/`, `02_Knowledge/`, `02_Knowledge/Prompt_Library/`, `03_Learning/`, `04_Content/`, `05_Automations/`, `06_Decisions/`, `07_Archive/`. No listed folder is missing. Source: GitHub tree page for each path on `main` (HTTP 200).
-- Earlier note, now resolved: `chat-samples/` was reported as a new top-level folder with no stated purpose. Its purpose is documented in `chat-samples/README.md` and it is now in the table above.
-- No other new top-level folders: the live root listing shows only the folders in the table plus `chat-samples/`.
-- Reserved folders `03_Learning/`, `04_Content/`, `05_Automations/`, `06_Decisions/` each contain only a `README.md`, matching "Reserved, no content yet". Source: live tree pages for each path (HTTP 200).
-- `07_Archive/A30_AI_Executive/` still holds the old handoff history, the status/deployment log to 2026-12-01, the one-time migration workflow, and `Repository_History/`, matching the map's examples. Source: live tree page `07_Archive/A30_AI_Executive` on `main` (HTTP 200).
-
-_Last verified: 2026-12-05_
+- Belongs to one project: put it in that project's folder.
+- Useful across projects: `02_Knowledge/`.
+- A decision: record it where it applies (A30 decisions are in `01_Projects/A30_AI_Executive/AI_DECISIONS.md`; workspace rules are in `00_System/Rules.md`).
+- No longer active: `03_Archive/`, with a note on where its replacement lives.
+- A new area (learning, content, automations): create its folder when the first real file exists, number it after the last one, and add it to this map.

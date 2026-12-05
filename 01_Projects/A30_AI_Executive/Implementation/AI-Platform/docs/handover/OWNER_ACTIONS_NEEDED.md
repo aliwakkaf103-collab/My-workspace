@@ -199,7 +199,7 @@ decide them.
 | # | Decision | Source | Status |
 |---|---|---|---|
 | 1 | ADR-0002: backfill of existing users' tiers (nothing changes until decided) | `OPEN_ITEMS.md`, "Needs the owner" | not built |
-| 2 | Stray zips: approve moving `7x1last.zip`, `7x7.zip`, `7x8.zip`, `7x9.zip`, `7x10.zip`, `A30_AI_Executive_Developer_Package_v5.zip` to `07_Archive/A30_AI_Executive/` with a one-line note each (proposal; nothing deleted) | `OPEN_ITEMS.md`, "Repo hygiene" | not built |
+| 2 | Stray zips: approve moving `7x1last.zip`, `7x7.zip`, `7x8.zip`, `7x9.zip`, `7x10.zip`, `A30_AI_Executive_Developer_Package_v5.zip` to `03_Archive/A30_AI_Executive/` with a one-line note each (proposal; nothing deleted) | `OPEN_ITEMS.md`, "Repo hygiene" | not built |
 | 3 | Neon free-cap check on 2026-12-31: compute under 360000 s; endpoint idles (finish-line item 8) | `OPEN_ITEMS.md`; `FINISH_LINE.md` item 8 | in progress |
 | 4 | Weekly encrypted Neon dump to the owner's cloud drive is running (finish-line item 6): the drive holds at least 2 dumps, 7 days apart, and the newest decrypts and lists with pg_restore | `FINISH_LINE.md` item 6 | in progress |
 | 5 | First slice for skill foundry and multi-agent (the lead builds only after the owner picks it) | Master plan sections 2 and 7 | not built |

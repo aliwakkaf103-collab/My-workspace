@@ -97,32 +97,3 @@ The first evaluation report is retained as a historical record. Its case-level c
 ## Execution log
 
 Append each real run to [Prompt Test Execution Log](Prompt_Test_Execution_Log.md). Never record a case as passed unless its observed output was inspected against the expected behavior and the required evidence was retained.
-
-## Review notes (2026-12-05)
-
-Docs-only review (typos and clarity). No test case was added, removed, or reworded; the test-case table is untouched. Base: main @ 68c3855.
-
-### Changes made
-
-- **Verdict wording** — "Pass/fail/not-run verdict" now reads "Pass/fail/inconclusive/not-run verdict". Source: `02_Knowledge/Prompt_Library/Prompt_Test_Execution_Log.md` (live, main), whose record template lists the verdict as "PASS / FAIL / INCONCLUSIVE / NOT RUN". The suite had omitted the inconclusive option.
-- **Pass-threshold wording** — "Define any case-specific threshold before execution" now reads "Define any case-specific pass threshold (for example, minimum rubric scores) before execution". Wording clarification only; it does not state what threshold to use and changes no case.
-
-### Verified live against sources (no change needed)
-
-- **Case count 31 (26 original + 5 additions: PE-03, PE-04, RS-03, PP-05, INT-01)** — counted 31 unique test IDs in the table of the live file; corroborated by `02_Knowledge/Prompt_Library/Prompt_Test_Report_2026-11-29.md` (live, main), which states the same five additions "bring the suite from 26 to 31 specified cases".
-- **Linked files exist** — `Prompt_Test_Execution_Log.md` and `Prompt_Test_Report_2026-11-29.md` both returned HTTP 200 from raw.githubusercontent.com on main; the GitHub API listing of `02_Knowledge/Prompt_Library` confirms all 12 prompt files named in the table exist (Workspace_Assistant, Research_Analyst, Knowledge_Curator, Document_Reviewer, Prompt_Engineer, Project_Planner, Decision_Analyst, Learning_Tutor, Content_Strategist, Automation_Designer, Information_Extractor, Data_Analyst).
-- **Six-dimension rubric** — Task fit, Grounding, Completeness, Scope, Robustness, Usability matches the required-rubric table in `Prompt_Test_Execution_Log.md` and the rubric correction in `Prompt_Test_Report_2026-11-29.md` (Efficiency shown in place of Completeness in the old report was the mismatch; the suite is correct).
-- **Historical-report summary** — the suite's statement that the 2026-11-29 report lacks exact input/output evidence and independent six-dimension scores matches the report itself, which states the report "did not preserve the exact test input, observed output, prompt revision, and six separate rubric scores for each case" and marks the six per-case dimensions "not recorded in an auditable form".
-- **INT-01 is the only integration case** — confirmed by scanning the table; the "currently represented by INT-01" wording is accurate.
-- **Pass rule and average rule** — the suite's "A high average cannot cancel a critical failure" matches the log's "A numeric average cannot override a critical failure".
-- **Arabic copy** — `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/src/i18n/arCopy.test.ts` (live, main) was read before any wording decision, per the task. This file contains no Arabic strings, so no Arabic wording decision arose and nothing here touches `translations.ts`.
-
-### Checked and deliberately left unchanged
-
-- "Predeclared rubric" (PE-04) — "predeclared" is a legitimate term; left as is.
-- PP-04's long expected-behavior cell and the Efficiency/Completeness note — awkward but accurate and consistent with the log and the report; no clearer wording was justified.
-- The execution-log link appears twice (evidence requirements and the closing section) — intentional cross-reference, not an error.
-
-### Open items
-
-- None for this file. Note (not a defect in this file): `Prompt_Test_Execution_Log.md` states no execution records have been entered yet, and the 2026-11-29 report confirms the reproducible rerun of the original 26 cases is "Not yet recorded" and the five new cases are "Specified; not run".

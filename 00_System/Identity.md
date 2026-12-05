@@ -18,7 +18,7 @@ The workspace is comprehensive rather than limited to programming or technology.
 ## Working expectations
 
 - Preserve context so work can continue without repeatedly starting from zero.
-- Keep projects, knowledge, learning, content, automations, and decisions organized in their appropriate sections.
+- Keep projects and knowledge in their sections (see `Directory_Map.md`); decisions stay with the project they belong to.
 - Update existing canonical documents when information changes instead of creating unnecessary duplicates.
 - Distinguish confirmed information, user decisions, proposals, and open questions.
 - Do not invent personal details, preferences, goals, or project facts. Add them only when the user provides or confirms them.
@@ -26,7 +26,7 @@ The workspace is comprehensive rather than limited to programming or technology.
 
 ## Current profile information
 
-Confirmed facts only. Source: the user's own statements and decisions recorded in this repository (`01_Projects/A30_AI_Executive/DECISIONS.md` merged into `AI_DECISIONS.md`, `AI_PERSONA.md`) and confirmed to the assistant by the user on 2026-12-02. Anything not listed is unknown; do not infer it.
+Confirmed facts only. Source: the user's own statements and decisions recorded in this repository (`01_Projects/A30_AI_Executive/AI_DECISIONS.md`, `AI_PERSONA.md`) and confirmed to the assistant by the user on 2026-12-02. Anything not listed is unknown; do not infer it.
 
 - **Name:** Ali (surname intentionally omitted in this public repo).
 - **Location:** not recorded in this public repo.

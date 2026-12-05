@@ -1,6 +1,6 @@
 # P9 Validation & Gate Status Report
 
-> Pointer: this is the earlier record, from the offline sandbox. The live-deployment record that followed is `docs/P9.1_VALIDATION_REPORT.md`. Keep both: this one still covers the gates it lists; P9.1 covers the live checks.
+> Pointer: this is the earlier record, from the offline sandbox. The live-deployment record that followed is `03_Archive/A30_AI_Executive/docs-history/P9.1_VALIDATION_REPORT.md`. Keep both: this one still covers the gates it lists; P9.1 covers the live checks.
 
 This report records the exact verification status of every P9 gate in the current execution environment, distinguishing locally executed checks from gates blocked by missing external runtimes/network access.
 
@@ -27,5 +27,5 @@ Second pass, numbers and dates only (task 200, branch `muse/p3-p9-validation-rep
 - HTTP `429` verified: `tests/security/test_production_readiness_p9.py`, `test_02_auth_rate_limiter_enforces_429` (lines 62-73): 3 requests return 401, the 4th returns 429 with code `RATE_LIMITED` and a `Retry-After` header. The "3" is a test-only limit set inside the test.
 - HTTP `503` verified in code, not in the cited test: `apps/api/app/main.py:5132-5133` maps `SkillSandboxUnavailableError` to `ApiError(503, "SERVICE_UNAVAILABLE")`, and `apps/skill_runner/main.py:75` raises `HTTPException(status_code=503)`. The cited `tests/security/test_sandbox_hardening_p7_1.py` asserts only the exception (`test_01`) and never contains the literal `503`. The source for the 503 is the API code, not the test file.
 - File paths verified live on main: `docker-compose.prod.yml` is `infra/containers/docker-compose.prod.yml`; `nginx.prod.conf` is `infra/nginx/nginx.prod.conf`; the workflow is the repo-root `.github/workflows/a30-source-validation.yml`. The bare filenames in the table are correct names but not repo paths.
-- Conflict with `docs/P9.1_VALIDATION_REPORT.md`: its row 2.1 marks the "Skill Sandbox Fail-Closed Gate (503 without runsc/firecracker)" **PASSED**, verified in the same test file, while this report marks live sandbox execution **Blocked**. Same underlying check, different verdicts — needs a lead decision, not a silent edit. P9.1 also supplies counts this report omits (62/62 local tests; 3/3 web; 3/3 Android; 4/4 model router; 2/2 SOC; OpenAPI 3.1, 61+ paths) — flagged only, not imported here.
+- Conflict with `03_Archive/A30_AI_Executive/docs-history/P9.1_VALIDATION_REPORT.md`: its row 2.1 marks the "Skill Sandbox Fail-Closed Gate (503 without runsc/firecracker)" **PASSED**, verified in the same test file, while this report marks live sandbox execution **Blocked**. Same underlying check, different verdicts — needs a lead decision, not a silent edit. P9.1 also supplies counts this report omits (62/62 local tests; 3/3 web; 3/3 Android; 4/4 model router; 2/2 SOC; OpenAPI 3.1, 61+ paths) — flagged only, not imported here.
 - No live UI strings in this file; nothing removed or altered.
