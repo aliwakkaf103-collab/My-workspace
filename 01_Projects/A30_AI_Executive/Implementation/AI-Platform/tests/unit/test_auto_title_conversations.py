@@ -1,6 +1,8 @@
 """Auto-titles for conversations: default-only overwrite guard, Arabic/3-word cleanup, error fallback, API flow."""
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import sqlite3
 import sys
@@ -278,3 +280,16 @@ class TestAutoTitleApi(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_audit_metadata_stores_title_hash_not_the_title(self) -> None:
+        # B057: the audit log is append-only and owner-exportable, so user content
+        # (the generated title) must not be written into it - only its digest.
+        conn = _Conn("", messages=10)
+        self.assertEqual(maybe_autotitle(conn, "t1", CID, lambda m: "خطة السفر"), "خطة السفر")
+        row = conn.execute("SELECT metadata FROM audit_events WHERE action='conversation.autotitled'").fetchone()
+        self.assertIsNotNone(row)
+        meta = json.loads(row["metadata"])
+        self.assertNotIn("title", meta)
+        self.assertNotIn("خطة السفر", row["metadata"])
+        self.assertEqual(meta["title_hash"], hashlib.sha256("خطة السفر".encode("utf-8")).hexdigest())
+        self.assertEqual(meta["messages"], 10)
