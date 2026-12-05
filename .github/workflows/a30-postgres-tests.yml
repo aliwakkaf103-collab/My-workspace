@@ -1,0 +1,68 @@
+name: A30 Postgres Integration Tests
+
+# Manual only on purpose: a new always-on check would gate Render's
+# autoDeployTrigger=checksPass. Promote to pull_request once it has proven stable.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Runs the PG-gated integration suite (tests/integration) against a throwaway
+# PostgreSQL 16 + pgvector service container - the same version DATA_SAFETY.md
+# was validated on. All credentials below are CI-only throwaway values for the
+# ephemeral container, never real secrets. Nothing here touches production Neon.
+jobs:
+  postgres-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-postgres-password
+          POSTGRES_DB: a30_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d a30_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # APP_ENV=production mirrors prod settings; tests that register throwaway
+      # tenants patch the lockdown flags off themselves.
+      APP_ENV: production
+      APP_SECRET_KEY: ci-only-throwaway-secret-key-not-real-000
+      DATABASE_URL: postgresql://postgres:ci-postgres-password@localhost:5432/a30_ci
+      TEST_POSTGRES_URL: postgresql://postgres:ci-postgres-password@localhost:5432/a30_ci
+      # Migration 0002 creates the least-privilege ai_app_user role from this
+      # value and requires 24+ characters. Throwaway, CI container only.
+      POSTGRES_APP_PASSWORD: ci-app-password-0123456789abcdef
+      TEST_POSTGRES_APP_URL: postgresql://ai_app_user:ci-app-password-0123456789abcdef@localhost:5432/a30_ci
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - run: pip install pytest -r requirements.txt -r requirements-dev.txt -c requirements-constraints.txt
+      # The pgvector image ships the extension files but no migration creates
+      # the extensions (prod Neon has them); create them before alembic.
+      - name: Create extensions
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+              conn.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
+          PY
+      - name: Apply migrations
+        run: alembic -c migrations/alembic.ini upgrade head
+      - name: Run integration suite against Postgres
+        run: python3 -m pytest tests/integration -q
