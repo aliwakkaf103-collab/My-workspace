@@ -9,6 +9,39 @@ live in the owner's password manager and in the hosting dashboard, not in this r
 - Daily operation in Arabic: `docs/OPERATOR_RUNBOOK.md`. Backup/restore detail:
   `docs/DISASTER_RECOVERY.md`. Fresh-host deploy: `docs/PRODUCTION_DEPLOYMENT_GUIDE.md`.
 
+## Current hosting (2026-12-05 evening)
+
+The Render services are suspended for billing. A Railway mirror runs a build of `main` from
+`2efebbd0` (redeployed 16:43 +03, API only, worker off). Later `main` commits are not
+deployed anywhere (source: `docs/PROJECT_STATUS.md`). Sections 2 to 4 below were written for
+Render. Where they say "provider dashboard", use the Railway dashboard for the mirror. The
+Render deploy script in 2.1 does not apply to Railway.
+
+### Worker off: `A30_WORKER_DISABLED`
+
+`apps/api/render_entrypoint.py` starts the queue worker as a subprocess unless
+`A30_WORKER_DISABLED` or `A30_MAINTENANCE_MODE` is `1`, `true` or `yes`. The difference:
+`A30_WORKER_DISABLED` runs the API alone and keeps it serving normally. `A30_MAINTENANCE_MODE`
+also stops the worker, and the API answers with a maintenance error. With the worker off, the
+log has no worker lines and queued background work waits until a worker runs again.
+
+### Boot from Neon
+
+When `A30_NEON_MIGRATION_URL` is set, the entrypoint checks
+`a30_migration_control.migration_state` on Neon:
+
+- Latest row is `completed` with source database `a30_ai_platform_db`: boot from Neon and skip
+  the Render database. `MIGRATION_DATABASE_URL` is not needed.
+- No such marker: `MIGRATION_DATABASE_URL` must be a PostgreSQL URL for the Render database.
+  The entrypoint copies it to Neon first (`infra/backup/migrate_render_to_neon.py`). If the
+  Render database is gone and there is no marker, boot stops with an error.
+
+Then it runs `alembic upgrade head` as the database owner and starts the API (and worker, if
+enabled) as `ai_app_user` using `POSTGRES_APP_PASSWORD` (at least 24 characters). Without
+`A30_NEON_MIGRATION_URL`, `DB_HOST` and `DB_NAME` are also required.
+
+Not verified from the repo: the Railway project settings and which variables are set there.
+
 ## 1. Check health
 
 1. Open the API's readiness endpoint: `https://<api-host>/api/v1/readyz`. Expect HTTP 200
@@ -26,7 +59,7 @@ live in the owner's password manager and in the hosting dashboard, not in this r
 1. Open the provider dashboard and select the API service.
 2. Open its Logs view. The API and the background worker run in the same service (the
    worker is a supervised subprocess that the entrypoint restarts on exit), so both log
-   streams appear together.
+   streams appear together. On the Railway mirror the worker is off, so expect API lines only.
 3. Normal: HTTP access lines and periodic worker activity. Worry when you see repeated
    5xx responses, repeated worker restart lines, or database connection errors in bursts.
 4. Logs are transient on the free plan. For anything you need to keep, copy the lines out
