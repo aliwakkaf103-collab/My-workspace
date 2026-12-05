@@ -744,7 +744,7 @@ export function ConversationsScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openRequest?.key]);
 
-  // Auto-grow the composer up to ~6 lines, then let it scroll internally.
+  // Auto-grow the composer up to 5 lines (122px, B015), then let it scroll internally.
   // Empty content clears the inline height: a wrapped placeholder inflates
   // scrollHeight, which would leave the composer stuck tall after sending.
   useEffect(() => {
@@ -755,7 +755,7 @@ export function ConversationsScreen({
       return;
     }
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 122)}px`;
   }, [content]);
 
   // After messages render: jump to the matched message from search; otherwise

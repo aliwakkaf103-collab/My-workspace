@@ -16,7 +16,7 @@ def test_composer_is_auto_growing_textarea_not_input():
     assert "scrollHeight" in screen  # auto-grow
     # Empty content clears the inline height (wrapped-placeholder inflation).
     assert 'el.style.height = ""' in screen
-    assert "132" in screen  # growth cap ~6 lines
+    assert "122" in screen  # B015: growth cap 5 lines
 
 
 def test_enter_sends_shift_enter_newline():
@@ -44,4 +44,4 @@ def test_conv_input_css_prevents_manual_resize():
     css = (WEB / "styles" / "global.css").read_text()
     assert ".conv-input" in css
     assert "resize: none" in css
-    assert "max-height: 132px" in css
+    assert "max-height: 122px" in css  # B015: 5 lines
