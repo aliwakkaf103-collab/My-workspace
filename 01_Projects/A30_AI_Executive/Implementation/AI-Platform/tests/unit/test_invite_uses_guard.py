@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -40,7 +41,7 @@ class TestInviteUsesGuard(unittest.TestCase):
             os.remove(TEST_DB_FILE.name)
 
     def _invite(self, slug: str, *, max_uses: int, uses: int, revoked: bool = False) -> str:
-        iid = f"inv-{slug}"
+        iid = str(uuid4())  # invite_codes.id is uuid on PG
         with db_session() as conn:
             conn.execute(
                 "INSERT INTO invite_codes (id, code_hash, note, max_uses, uses, expires_at, revoked_at, created_by, created_at) "

@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -45,26 +46,27 @@ class TestBudgetWarningActualOnly(unittest.TestCase):
             conn.execute(
                 "INSERT INTO usage_records (id, tenant_id, user_id, provider, model, tokens_in, tokens_out, cost_usd, is_actual, created_at) "
                 "VALUES (?, ?, ?, 'test', 'test-model', 1, 1, ?, ?, ?)",
-                (f"ur-{tid}-{amount}-{int(actual)}", tid, f"u-p19a-{tid}", amount, 1 if actual else 0, "2026-12-02T00:00:00Z"),
+                (str(uuid4()), tid, self._uid, amount, actual, "2026-12-02T00:00:00Z"),
             )
 
     def test_estimated_rows_do_not_trigger_warning(self) -> None:
-        tid = "t-p19a-est"
+        tid = str(uuid4())  # id columns are uuid on PG
+        self._uid = str(uuid4())
         with db_session() as conn:
             now = utc_now()
             conn.execute("INSERT INTO tenants (id, name, slug, status, created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?)", (tid, "est", "est", now, now))
             conn.execute(
                 "INSERT INTO users (id, email, password_hash, display_name, status, created_at, updated_at) VALUES (?, ?, 'x', 'P19A', 'active', ?, ?)",
-                (f"u-p19a-{tid}", "p19a-est@example.test", now, now),
+                (self._uid, "p19a-est@example.test", now, now),
             )
             conn.execute(
                 "INSERT INTO tenant_memberships (id, tenant_id, user_id, role, created_at) VALUES (?, ?, ?, 'owner', ?)",
-                (f"m-p19a-{tid}", tid, f"u-p19a-{tid}", now),
+                (str(uuid4()), tid, self._uid, now),
             )
             conn.execute(
                 "INSERT INTO tenant_budgets (id, tenant_id, daily_limit_usd, monthly_limit_usd, warn_threshold_pct, critical_threshold_pct, updated_at) "
                 "VALUES (?, ?, 10.0, 100.0, 80, 90, ?)",
-                (f"b-p19a-{tid}", tid, now),
+                (str(uuid4()), tid, now),
             )
         self._spend(tid, 50.0, actual=True)   # 50% actual
         self._spend(tid, 40.0, actual=False)  # estimated; enforcement ignores it
