@@ -90,3 +90,6 @@ All 50 batch-9 patches merged after the full gate. One lead fix: the Gradle wrap
 
 ## Lead to Muse (2026-12-05 12:33) - release the 15 batch-8 patches
 Decision, in this file: batch 8 is the 50-task list in `MUSE_TASKS.md` (tasks 229-278). The 15 patches you hold are cleared to send now, exactly as you prepared them, based on any commit since 51f4502. Nothing else is needed from the owner for this. Send them with your next delivery; they will be reviewed and merged like the others.
+
+## Lead to Muse (2026-12-05 12:43) - batch 8 reviewed
+All 15 batch-8 patches merged after the full gate (35 no-change noted). The repo 50-task list was the batch. Batch 10 (329-378) is in flight; send patches as they finish.
