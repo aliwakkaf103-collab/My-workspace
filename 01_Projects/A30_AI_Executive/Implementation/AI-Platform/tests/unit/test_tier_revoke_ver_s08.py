@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import os
-import sqlite3
 import sys
 import tempfile
 import unittest
@@ -20,7 +19,7 @@ TEST_DB_FILE = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 TEST_DB_FILE.close()
 _TEST_DB_URL = f"sqlite:///{TEST_DB_FILE.name}"
 
-from app.db import db_session, init_db  # noqa: E402
+from app.db import db_session, get_connection, init_db  # noqa: E402
 from app.tiers import set_access_tier  # noqa: E402
 
 
@@ -31,10 +30,14 @@ class TestTierRevokeBumpsVer(unittest.TestCase):
         os.environ["DATABASE_URL"] = _TEST_DB_URL
         init_db(_TEST_DB_URL)
         cls.tenant, cls.user, cls.actor = str(uuid4()), str(uuid4()), str(uuid4())
-        c = sqlite3.connect(TEST_DB_FILE.name)
-        c.execute("INSERT INTO tenants (id, slug, name, status, created_at, updated_at) VALUES (?, 's08t', 'S08T', 'active', 'n', 'n')", (cls.tenant,))
+        c = get_connection()
+        c.execute("INSERT INTO tenants (id, slug, name, plan, status, created_at, updated_at) VALUES (?, 's08t', 'S08T', 'standard', 'active', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')", (cls.tenant,))
         for uid, em in ((cls.user, "t08@example.test"), (cls.actor, "a08@example.test")):
-            c.execute("INSERT INTO users (id,email,display_name,password_hash,created_at,updated_at) VALUES (?,?,?,?,?,?)", (uid, em, "X", "x", "n", "n"))
+            c.execute(
+                "INSERT INTO users (id, email, display_name, password_hash, token_version, mfa_enabled, status, invited, access_tier, created_at, updated_at)"
+                " VALUES (?, ?, 'X', 'x', 0, ?, 'active', ?, 'chat_user', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
+                (uid, em, False, False),
+            )
         c.commit()
         c.close()
 
@@ -48,8 +51,8 @@ class TestTierRevokeBumpsVer(unittest.TestCase):
             os.remove(TEST_DB_FILE.name)
 
     def _ver(self):
-        c = sqlite3.connect(TEST_DB_FILE.name)
-        v = c.execute("SELECT token_version FROM users WHERE id = ?", (self.user,)).fetchone()[0]
+        c = get_connection()
+        v = c.execute("SELECT token_version FROM users WHERE id = ?", (self.user,)).fetchone()["token_version"]
         c.close()
         return int(v)
 
@@ -70,12 +73,12 @@ class TestTierRevokeBumpsVer(unittest.TestCase):
 
     def test_revoke_only_touches_target(self):
         self._set("subscriber")
-        c = sqlite3.connect(TEST_DB_FILE.name)
-        other = c.execute("SELECT token_version FROM users WHERE id = ?", (self.actor,)).fetchone()[0]
+        c = get_connection()
+        other = c.execute("SELECT token_version FROM users WHERE id = ?", (self.actor,)).fetchone()["token_version"]
         c.close()
         self._set("chat_user")
-        c = sqlite3.connect(TEST_DB_FILE.name)
-        after = c.execute("SELECT token_version FROM users WHERE id = ?", (self.actor,)).fetchone()[0]
+        c = get_connection()
+        after = c.execute("SELECT token_version FROM users WHERE id = ?", (self.actor,)).fetchone()["token_version"]
         c.close()
         self.assertEqual(other, after)
 
