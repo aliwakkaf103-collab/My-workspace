@@ -30,9 +30,10 @@ Standing rule (owner's standing order): the backlog keeps 100 or more open items
 
 ## UI (Front 2)
 
-- [ ] B117 Purge drafts on logout: `drafts.ts` documents that `purgeDrafts(false)` runs at logout, but no production caller exists (only `drafts.test.ts`). Draft text survives logout on shared devices.
-  - Acceptance: the logout flow calls `purgeDrafts(false)`; a vitest covers the wiring.
-  - Risk: a user loses an unsent draft at logout; that matches the documented intent.
+- [ ] B117 Decide: keep drafts at logout (live behaviour) or purge them: logout and session expiry KEEP the user's drafts by design (`apps/web/src/drafts.ts:4-6`), so the same user finds the text again on the next sign-in. Drafts are scoped per user id, so another account on the same browser never sees them; the wipe happens on account switch (`setDraftScope` -> `purgeOtherUsers`, `apps/web/src/drafts.ts:13-36`, wired at sign-in in `apps/web/src/App.tsx:402`). `purgeDrafts(false)` is the explicit wipe (e.g. logout from all devices, `apps/web/src/drafts.ts:63-65`), not the plain-logout path: `handleLogout` (`apps/web/src/App.tsx:346-357`) only clears the scope (`setDraftScope("")`) and never calls `purgeDrafts`. The only production `purgeDrafts` call is `purgeDrafts(true)` at startup (`App.tsx:27`), which drops legacy unscoped keys only.
+  - Acceptance: the owner decides keep vs purge; if purge wins, the logout flow calls `purgeDrafts(false)` and a vitest covers the wiring; if keep wins, this item closes as decided with the behaviour documented (already covered by `apps/web/src/drafts.test.ts:102-145`).
+  - Risk: if kept, an unsent draft stays in this browser's localStorage until the same user returns or another account signs in (which wipes it); if purged, a user loses an unsent draft at logout.
+  - Evidence: corrected 2026-12-05 from live code at 39aaf91 (task 345); supersedes the earlier inverted wording, which claimed `drafts.ts` documents a logout purge and that draft text survives logout on shared devices.
 - [ ] B118 Move the `WakingHint` AR/EN strings into `translations.ts`: the component keeps a local dict (`apps/web/src/components/WakingHint.tsx`), outside the single i18n review surface.
   - Acceptance: strings live in `translations.ts`; the waking-hint tests pass unchanged.
   - Risk: key naming collision; trivial.
@@ -144,20 +145,25 @@ the lead verifies at implementation time.
 - B116 — verified in part: `ERROR_COPY_BY_CODE` exists in
   `apps/web/src/api/errorCopy.ts:14`. Full coverage of every API error code
   was not checked here.
-- B117 — CORRECTION, checked source `apps/web/src/drafts.ts` (live main):
-  the item as written is inverted. `drafts.ts` documents that "Logout and
-  session expiry KEEP the user's drafts so the same user finds the text
-  again on the next sign-in (B117)"; drafts are scoped per user id, so
-  another account never sees them, and the wipe happens on account switch
-  (`setDraftScope` -> `purgeOtherUsers`). `purgeDrafts(false)` is the
-  explicit wipe ("e.g. logout from all devices"), not the plain-logout
-  path. The item's premise ("documents that `purgeDrafts(false)` runs at
-  logout") and its risk ("Draft text survives logout on shared devices") do
-  not match the cited file. Item text left unchanged here — the lead should
-  rewrite B117 as a decision (keep drafts at logout vs purge) rather than
-  as a missing-wiring fix. The test file `apps/web/src/drafts.test.ts`
-  exists; a repo-wide check for production callers was not possible from a
-  doc fetch.
+- B117 — CORRECTED (task 345, 2026-12-05, checked at base 39aaf91): the
+  item text above is now rewritten as a decision, replacing the inverted
+  wording. Verified live at 39aaf91: `apps/web/src/drafts.ts:4-6` states
+  logout and session expiry KEEP drafts so the same user finds the text
+  again on the next sign-in, and a different account signing in wipes the
+  previous account's drafts; `setDraftScope` (`drafts.ts:13-26`) wipes on
+  account switch via `purgeOtherUsers` (`drafts.ts:28-36`), wired at
+  sign-in in `apps/web/src/App.tsx:402`. `handleLogout` (`App.tsx:346-357`)
+  only clears the scope (`setDraftScope("")`, with the comment "B117:
+  drafts stay (scoped to this user) so they are back after the next
+  sign-in") and never calls `purgeDrafts`; `purgeDrafts(false)` is the
+  explicit wipe ("e.g. logout from all devices", `drafts.ts:63-65`). A
+  repo-wide sweep of `apps/web/src` (226 files at 39aaf91) found the only
+  production `purgeDrafts` call is `purgeDrafts(true)` at startup
+  (`App.tsx:27`, legacy unscoped keys only); no production caller of
+  `purgeDrafts(false)` exists. The behaviour is already covered by
+  `apps/web/src/drafts.test.ts:102-145` ("B117: drafts survive logout and
+  session expiry"). Open: the owner decision (keep vs purge) — see the
+  item's acceptance line.
 - B118 — verified: `apps/web/src/components/WakingHint.tsx` keeps a local
   `WAKING_HINT_COPY` dict (line 7) and never references `translations`.
 - B121 — verified in part: `notifySessionExpired` exists in

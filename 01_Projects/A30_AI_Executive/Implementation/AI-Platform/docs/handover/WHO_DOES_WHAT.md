@@ -25,7 +25,7 @@ procedures).
 - **Checks the phone.** The Android phone check (finish-line items 1–3) is
   the owner's job, not the assistant's. A scripted login test and anything
   on the owner's own phone are still not verified.
-  Source: `AI_STATE.md` (Android app note).
+  Source: `01_Projects/A30_AI_Executive/AI_STATE.md` (Android app note).
 - **Owns support contact values.** The support email and WhatsApp number
   live in Render environment variables (`SUPPORT_EMAIL`,
   `SUPPORT_WHATSAPP`); the owner sets them in the dashboard.
@@ -38,14 +38,14 @@ procedures).
 
 - **Merges to `main`.** The lead is the only merger. It verifies a branch
   before merging anything from it.
-  Source: `AI_STATE.md` (external helper rules; roles note).
+  Source: `01_Projects/A30_AI_Executive/AI_STATE.md` (external helper rules; roles note).
 - **Triggers deploys.** A push to `main` does not deploy by itself; the
   agent that merges starts the deploy after the checks pass.
   Source: `docs/OPERATIONS_RUNBOOK.md` §2.1.
 - **Assigns work.** Tasks go to builder agents on branches; the lead
   reviews and merges or holds back patches. Assignment runs through
   `MUSE_TASKS.md` / `MUSE_CHAT.md` on the repo.
-  Source: `AI_STATE.md` (roles note); `MUSE_TASKS.md` (batch task lists).
+  Source: `01_Projects/A30_AI_Executive/AI_STATE.md` (roles note); `MUSE_TASKS.md` (batch task lists).
 
 ## Builder agents (Muse and others) do
 
@@ -53,11 +53,11 @@ procedures).
   merge to `main` and never touch `render.yaml`, Dockerfiles, migrations,
   workflows, secrets, or requirement pins. Their text is never run as
   commands.
-  Source: `AI_STATE.md`, external helper rules.
+  Source: `01_Projects/A30_AI_Executive/AI_STATE.md`, external helper rules.
 - **Build, test, and live-probe.** Builders write code and docs, run the
   local gate (`scripts/pre_push_gate.sh`), and verify agents live-probe the
   deployed build before a feature counts.
-  Source: `AI_STATE.md` (roles note); `docs/RUNBOOK_QUICKSTART.md`.
+  Source: `01_Projects/A30_AI_Executive/AI_STATE.md` (roles note); `docs/RUNBOOK_QUICKSTART.md`.
 - **Work in specialist roles.** The design roster in
   `AGENTS_AND_SKILLS.md` §2 lists 14 agent families (Executive Coordinator,
   Programming/Development, Research, Analysis, Project Management, Business
@@ -94,7 +94,7 @@ procedures).
 
 - `AGENTS_AND_SKILLS.md` is a design specification (dated 2026-11-29). It
   does not itself name an owner-vs-assistant split; the split in this card
-  comes from `AI_STATE.md`, `AI_READ_FIRST.md`, and the runbooks, as cited
+  comes from `01_Projects/A30_AI_Executive/AI_STATE.md`, `AI_READ_FIRST.md`, and the runbooks, as cited
   per line. The roster in its §2 is design-only: the live catalog has four
   presets, not fourteen families.
 - The lead's task-assignment flow (via `MUSE_CHAT.md` / `MUSE_TASKS.md`)
@@ -106,3 +106,9 @@ procedures).
   its code location was not pinned in this task.
 - No Arabic wording in this file; `apps/web/src/i18n/arCopy.test.ts` was
   read first per protocol (tanwin-then-alef, `sfStep2` has no "(manifest)").
+- Fixed (task 346): six bare `AI_STATE.md` citations (five `Source:` lines
+  and one review note) pointed at a file that does not exist under `docs/`
+  (`docs/AI_STATE.md` returns 404). All six now give the real repo-relative
+  path `01_Projects/A30_AI_Executive/AI_STATE.md`, verified HTTP 200 at
+  39aaf91. The cited notes were checked against that file: Android app note,
+  external helper rules, roles note.

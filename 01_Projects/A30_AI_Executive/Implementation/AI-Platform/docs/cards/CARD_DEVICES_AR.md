@@ -31,11 +31,19 @@
 - الاهتزاز لحد 2000 ميلي ثانية؛ الحافظة لحد 300 حرف؛ الرابط لازم https ولحد 2000 حرف؛ الرنين لحد 20 ثانية والافتراضي 20 ثانية (المصدر: `apps/api/app/device_command_policy.py`).
 - المهلة الافتراضية لاستلام الأمر 120 ثانية، والأقصى 3600 ثانية؛ الأوامر يلي ما استلمها الجهاز بتصير "منتهية" (المصدر: نفس الملف — `DEFAULT_TIMEOUT_SECONDS`، `MAX_TIMEOUT_SECONDS`، `expire_due_commands`).
 
-## تنبيه مهم
+## تنبيه مهم: لوحة الأوامر من الموقع
 
-- لوحة أوامر الهاتف معطّلة حاليًا ومكتوب عليها "قريبًا": جهة الخادم مختبرة، بس جهة الهاتف ما بتستلم الأوامر يلي بالقائمة بعد (المصدر: `apps/web/src/featureAvailability.ts` — `deviceCommands: true`).
+- اللوحة معطّلة حاليًا ومكتوب عليها "قريبًا": الأزرار مقفلة، وما في أمر بينبعت من الموقع اليوم (المصدر: `apps/web/src/featureAvailability.ts` — `deviceCommands: true`؛ `apps/web/src/screens/KnowledgeAndGovernanceScreens.tsx` — اللوحة بتنعرض مع `soon={FEATURE_SOON.deviceCommands}`).
+- وحتى لو تفعلت اللوحة، الكود بيبعت حمولة فاضية (`payload: {}`) مع كل أمر، من دون أي حقول (المصدر: `apps/web/src/screens/DeviceCommandsPanel.tsx` — السطر 215: `body: JSON.stringify({ kind, payload: {} })`).
+- مع الحمولة الفاضية، الخادم بيقبل الرنين بس من أوامر التحكم (المدة الافتراضية 20 ثانية)، وبيرفض open_app وnotify وtorch وvibrate وclipboard_set وopen_url بخطأ تحقق (422) لأن كل واحد منهم بيحتاج حقل بالحمولة (المصدر: `apps/api/app/device_command_policy.py` — `validate_command_payload`؛ `apps/api/app/device_pairing.py` — `queue_command`).
+- ping وsync وlocate بيمرّوا من التحقق كمان لأنهم ما بيحتاجوا حقول بالحمولة، بس هم فحص اتصال وتزامن وتحديد موقع، مش أوامر تحكم بتغيّر شي على الهاتف.
+- الأنواع الحساسة (رسائل، مكالمات، مدفوعات) بتنشأ بحالة "بانتظار الموافقة" وما بتوصل للهاتف قبل موافقة صريحة من الواجهة.
+- الخلاصة: من الموقع اليوم، أمر التحكم الوحيد يلي ممكن ينبعت هو الرنين؛ باقي أوامر التحكم بتحتاج حقول حمولة اللوحة ما بتبعتها بعد — الحالة حسب `MASTER_PLAN_FULL_VERSION.md` §9: "not built".
+- جهة الهاتف أصلًا ما بتستلم الأوامر يلي بالقائمة بعد (المصدر: `apps/web/src/featureAvailability.ts` — `deviceCommands: true`).
 
 ## Review notes (2026-12-05)
 
 - حالات الأمر يلي شفتها بالكود: pending_approval، وqueued، وdelivered، وexpired، وrejected (المصدر: `apps/api/app/device_command_policy.py`؛ `apps/web/src/screens/DeviceCommandsPanel.tsx`)؛ ما تأكدت إذا في حالة "مكتمل" منفصلة، لأن الهاتف ما بيستلم الأوامر بعد.
 - أمر locate بيطلب من الهاتف يبعت موقعه الحالي؛ ما راجعت كيف بينعرض الموقع بالواجهة.
+- مراجعة 2026-12-05 (المهمة 375): اللوحة بتبعت `payload: {}` فاضي — اتأكدت من الكود (`DeviceCommandsPanel.tsx`، السطر 215) ومن تحقق الخادم (`validate_command_payload`، و`queue_command`).
+- ملاحظة على صياغة `MASTER_PLAN_FULL_VERSION.md` §9 ("only the ring command can be queued"): الكود بيقبل الحمولة الفاضية لـ ping وsync وlocate كمان (ما بيحتاجوا حقول بالحمولة)، فصياغة الخطة أضيق من الكود؛ القرار عند الليد إذا بدو يعدّل صياغة الخطة أو يقيّد التحقق.
