@@ -8,6 +8,8 @@
 
 ## 1. Recovery objectives and current evidence
 
+> Note (lead, 2026-12-05): the Render-era statements in this section are history. Current state is in the status banner at the top of this page: production data is in Neon, and the Render Postgres is an old copy.
+
 The following are **design targets, not achieved service levels**:
 
 - **Target RPO:** <= 15 minutes.
@@ -26,6 +28,8 @@ Current hosted prototype constraints:
 - GitHub Actions workflow `.github/workflows/a30-uptime-monitor.yml` performs scheduled daily probes of the Cloudflare Pages frontend, Render API readiness, and the Pages-to-API proxy, with retries for Free-tier cold starts. This is basic endpoint availability checking only; it is not continuous telemetry, queue/worker monitoring, database monitoring, or a guaranteed alert-delivery service. Failed runs are visible in GitHub Actions; notification delivery depends on the repository owner's GitHub notification settings.
 
 ## 2. PostgreSQL backup procedure
+
+> Note (lead, 2026-12-05): the migration to Neon is done. The steps below that describe it as pending are history; the banner at the top is current. The weekly encrypted dump is `scripts/neon_backup.py`; see `docs/BACKUP_STATUS.md` for what has actually run.
 
 Scripts:
 
