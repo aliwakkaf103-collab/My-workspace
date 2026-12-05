@@ -318,7 +318,23 @@ export function SidebarNav({
   const asideRef = React.useRef<HTMLElement>(null);
   // Ali (2026-12-05): the chat rows nest under "سجل المحادثات" (expand/collapse),
   // and "show more" unfolds the full conversation list inline, no page navigation.
-  const [historyOpen, setHistoryOpen] = useState(false);
+  // B004: the expanded state survives reloads via localStorage.
+  const HISTORY_OPEN_KEY = "a30-drawer-history-open";
+  const [historyOpen, setHistoryOpenState] = useState(() => {
+    try {
+      return window.localStorage.getItem(HISTORY_OPEN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setHistoryOpen = (open: boolean) => {
+    setHistoryOpenState(open);
+    try {
+      window.localStorage.setItem(HISTORY_OPEN_KEY, open ? "1" : "0");
+    } catch {
+      // Storage unavailable (private mode): the toggle still works for the session.
+    }
+  };
   const [showAll, setShowAll] = useState(false);
   // Mobile drawer: focus moves in, Tab wraps, focus returns to the menu button on close.
   useFocusTrap(open, () => asideRef.current, onClose, ".drawer-head .icon-btn");
@@ -356,7 +372,7 @@ export function SidebarNav({
         type="button"
         className={`nav-item nav-history-toggle ${screen === item.id ? "active" : ""}`}
         aria-expanded={historyOpen}
-        onClick={() => setHistoryOpen((v) => !v)}
+        onClick={() => setHistoryOpen(!historyOpen)}
       >
         {item.icon}
         <span>{t(item.labelKey)}</span>
@@ -378,13 +394,19 @@ export function SidebarNav({
             <I.IconAudit width={16} height={16} />
             <span>{t("showMore")}</span>
           </button>
-          {showAll &&
-            allChats.map((chat) => (
-              <button key={chat.id} type="button" className="nav-item nav-recent nav-all-chat" onClick={() => onOpenChat(chat.id)}>
-                <I.IconChat width={16} height={16} />
-                <span dir="auto">{chat.title}</span>
-              </button>
-            ))}
+          {showAll && (
+            // B005: the boot fetch takes up to 100 conversations; render them in a
+            // 30-row-high scroll region instead of an uncapped list that pushes the
+            // drawer's Language/Theme items off a small screen.
+            <div className="nav-all-scroll" data-testid="nav-all-scroll">
+              {allChats.map((chat) => (
+                <button key={chat.id} type="button" className="nav-item nav-recent nav-all-chat" onClick={() => onOpenChat(chat.id)}>
+                  <I.IconChat width={16} height={16} />
+                  <span dir="auto">{chat.title}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
