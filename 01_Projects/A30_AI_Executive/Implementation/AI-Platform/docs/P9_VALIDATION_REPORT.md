@@ -1,5 +1,7 @@
 # P9 Validation & Gate Status Report
 
+> Pointer: this is the earlier record, from the offline sandbox. The live-deployment record that followed is `docs/P9.1_VALIDATION_REPORT.md`. Keep both: this one still covers the gates it lists; P9.1 covers the live checks.
+
 This report records the exact verification status of every P9 gate in the current execution environment, distinguishing locally executed checks from gates blocked by missing external runtimes/network access.
 
 | Gate | Status | Details & Evidence |
