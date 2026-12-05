@@ -171,6 +171,24 @@ class TestPasswordResetFlow(unittest.TestCase):
         )
         self.assertEqual(mismatch.status_code, 422)
 
+    def test_failed_email_delivery_invalidates_the_token(self) -> None:
+        """B056: if the reset email cannot be delivered, the just-minted token is
+        invalidated so it can never be used from a leaked log or dead mailbox."""
+        with patch("app.main.deliver_password_reset", side_effect=RuntimeError("smtp down")):
+            requested = self.client.post(
+                "/api/v1/auth/password-reset/request",
+                json={"email": "owner@ai-platform.local"},
+            )
+        self.assertEqual(requested.status_code, 202)  # response stays generic even on delivery failure
+        with db_session() as conn:
+            user = conn.execute("SELECT id FROM users WHERE email = ?", ("owner@ai-platform.local",)).fetchone()
+            dangling = conn.execute(
+                "SELECT COUNT(*) AS n FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL",
+                (user["id"],),
+            ).fetchone()
+        self.assertEqual(dangling["n"], 0)
+
 
 if __name__ == "__main__":
+
     unittest.main()
