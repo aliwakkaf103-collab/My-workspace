@@ -1,6 +1,7 @@
 from pathlib import Path
 
-SRC = (Path(__file__).resolve().parents[2] / "apps/web/src/screens/KnowledgeAndGovernanceScreens.tsx").read_text(encoding="utf-8")
+_SD = Path(__file__).resolve().parents[2] / "apps/web/src/screens"
+SRC = (_SD / "KnowledgeAndGovernanceScreens.tsx").read_text(encoding="utf-8") + (_SD / "KnowledgeScreen.tsx").read_text(encoding="utf-8")
 
 
 def test_document_row_wraps_long_filenames_and_keeps_delete_reachable():
