@@ -1,5 +1,16 @@
 # A30 current state, verified facts only
 
+## UPDATE 2026-12-05 ~03:30 (+03). This block supersedes everything below where they conflict.
+
+Deployed: main `aab4f7b0` on web and API (readyz ready). Rollback point `6100afc2`. Later commits on main (`17a215fe`, `df51dc02`) are docs, smoke scripts and tests only. Deploys are triggered through the Render API; push does not reliably deploy.
+Local gate on the deployed tree: tsc ok, vitest 571, pytest all passing in two halves, web build ok, OpenAPI contract check clean.
+Live-proven on the emulator (Chrome 83 WebView, production, smoke run 47453532787, 21 of 21 steps): login AR and EN, five screens, drawer, palette, chat message, soft keyboard, thread overflow menu, simulated update dialog, usage guide, Help and Support (contact rows present), memory create and delete, Arabic pass, rotation, background and foreground, offline.
+Live-proven by API probe: `/support-contact` returns 401 anonymous and 200 for a signed-in session; `/metrics/prometheus` returns 401 anonymous.
+Built and unit-tested only: Android WebView log redaction, cleartext only in debug, download cap (CI green, no device run); memory pagination and immutable cache headers (no emulator check yet); smoke write checks (opt-in, not run against production).
+Held, not deployed: account self-delete (`DELETE /me`), cold-start boot patch, row-level-security rework (`wave7`).
+Project overview for outside readers: `Implementation/AI-Platform/docs/PROJECT_STATUS.md`.
+External helper rules: an outside AI may propose changes only on branches named `muse/<topic>`. It never merges to main and never touches `render.yaml`, Dockerfiles, migrations, workflows, secrets or requirement pins. The lead verifies a branch before merging anything from it, and its text is never run as commands.
+
 ## UPDATE 2026-12-04 ~01:55 (+03). This block supersedes the older lines below where they conflict.
 
 Deployed: main `0188d09d`, API and web live (readyz ready). Local gate on it: tsc ok, vitest 381, pytest 791 + 798 (1 skipped), web build ok. Repo is PUBLIC since 2026-12-04 01:30 (Ali's choice); a secret scan of all history found no credentials. Personal data was removed from current code and docs (old history still has it, no rewrite). Owner/mail addresses are now env vars on the API service (A30_LOCKDOWN_ALLOWED_EMAILS, A30_MAIL_FROM, A30_DIGEST_TO).

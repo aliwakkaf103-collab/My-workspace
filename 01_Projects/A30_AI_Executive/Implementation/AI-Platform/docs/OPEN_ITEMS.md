@@ -40,3 +40,13 @@ Neon migration and restore proof; RLS live probe; owner-session live probes; 404
 - s08 owner-only 403, logged-out 401; login and wrong-password error; memory import skips key-shaped text; B1 chat send and reply (API); AR 390 px probe 16 of 16 screens (34 PASS); command palette; CSP meta with 0 browser violations; prod alembic head 0036_contacts_rls; emulator cold start, 0 FATAL, language button fixed.
 - Deployed but unit-only: chat reply fallback, worker task failure path, error reporting events, invite uses race, documents project tenant check, session expiry notice, boot retry and timeout, Google button hidden in the app.
 - Not live: security response headers (render.yaml ignored; dashboard step in `RENDER_HEADERS_STEP.md`, Ali, optional), lang-split (re-merged and live in b814d162; EN and AR cold login and EN to AR toggle probed on prod), weekly digest, owner paths.
+
+## Added 2026-12-05
+| # | Item | Owner | Done when |
+|---|---|---|---|
+| 9 | Standing backlog of 100+ tasks, worked as execution, inspection (batches of 25) and publish (batches of 50 with a rollback point). See `BACKLOG_PROCESS.md` | Lead + fronts | Never idle |
+| 10 | Android hardening (log redaction, cleartext, download cap) is merged and CI-green; run it on a real device with a fresh APK | Lead + owner phone | Device login and one chat message pass |
+| 11 | Memory "Load more" (B041) and immutable asset headers (B042): check on the emulator and in production | Lead | Smoke step or probe recorded |
+| 12 | Smoke write checks: split the document check from the task check; the task check may start a model run, so it stays off in production | Lead | Documents-only flag lands |
+| 13 | Account self-delete and cold-start patch stay held until the owner decides after the handover | Lead | Real purge tested on a throwaway account first |
+| 14 | Outside AI branches (`muse/<topic>`): review as patches, never merge blindly | Lead | Each branch verified or rejected |
