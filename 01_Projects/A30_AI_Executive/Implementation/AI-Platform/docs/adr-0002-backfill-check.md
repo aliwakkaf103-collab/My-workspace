@@ -1,6 +1,6 @@
 # ADR-0002 backfill check
 
-Date: 2026-12-04, against main 17bdcd03. Verdict: a backfill is SAFE TO DEFER - current runtime behavior does not depend on the stored tier for the owner, so nothing is broken by its absence. Drafting the backfill migration before Ali's decision is premature: the ADR is still مقترح and two consequences are undecided.
+Date: 2026-12-04, against main 17bdcd03. Verdict: a backfill is SAFE TO DEFER - current runtime behavior does not depend on the stored tier for the owner, so nothing is broken by its absence. Drafting the backfill migration before the owner's decision is premature: the ADR is still مقترح and two consequences are undecided.
 
 ## Current tier mechanics (verified in code)
 
@@ -16,14 +16,14 @@ One statement, run under the owner role:
     UPDATE users SET access_tier = 'super_admin'
     WHERE lower(email) IN (<the allowlisted owner emails>);
 
-- Scope: only the allowlisted owner(s). Per ADR-0002 consequences, every other account needs Ali's explicit decision - no backfill for them.
+- Scope: only the allowlisted owner(s). Per ADR-0002 consequences, every other account needs the owner's explicit decision - no backfill for them.
 - Effect: makes the DB consistent with runtime behavior; the allowlist fallback in require_tier becomes redundant but stays as a safety net.
 - Risk: LOW for the owner row (their runtime tier is already super_admin via the fallback, so the write changes nothing observable). Not idempotent-sensitive; re-runnable.
 - Reversal: set the rows back to 'chat_user'; the allowlist fallback immediately restores access.
-- **Token version**: since 2026-12-04 set_access_tier bumps token_version on a tier REVOKE only (Ali, S08 default 3); grants keep sessions valid. The backfill inherits that behavior; a forced re-login after backfill is a separate decision (S08 design doc, open question 3).
+- **Token version**: since 2026-12-04 set_access_tier bumps token_version on a tier REVOKE only (the owner, S08 default 3); grants keep sessions valid. The backfill inherits that behavior; a forced re-login after backfill is a separate decision (S08 design doc, open question 3).
 
 ## Blockers before writing the migration
 
-1. Ali adopts ADR-0002 (currently مقترح; j08 test pins the word).
-2. Ali answers the ADR's open questions (tenant model; self-upgrade vs owner-only).
+1. The owner adopts ADR-0002 (currently مقترح; j08 test pins the word).
+2. The owner answers the ADR's open questions (tenant model; self-upgrade vs owner-only).
 3. The exact owner email list to backfill - the env var is runtime config, not readable from the repo; the lead confirms it out of band.

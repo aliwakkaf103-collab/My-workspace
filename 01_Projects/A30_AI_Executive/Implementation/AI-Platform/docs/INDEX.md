@@ -4,7 +4,7 @@ For a new AI or person. Read in this order, then jump by need.
 
 ## Start here (10 minutes)
 1. Repo root `AGENTS.md` (rules for the whole repo; A30 is the one allowed build project).
-2. `01_Projects/A30_AI_Executive/AI_READ_FIRST.md`, then `AI_STATE.md` (truth about what works), `AI_DECISIONS.md` (settled decisions, do not reopen), `AI_PERSONA.md` (who Ali is and how he talks).
+2. `01_Projects/A30_AI_Executive/AI_READ_FIRST.md`, then `AI_STATE.md` (truth about what works), `AI_DECISIONS.md` (settled decisions, do not reopen), `AI_PERSONA.md` (who the owner is and how he talks).
 3. This page, then `PROJECT_STATUS.md` (what is live, done, and still open), then `OPEN_ITEMS.md` (what to do next).
 
 ## By need
@@ -15,7 +15,7 @@ For a new AI or person. Read in this order, then jump by need.
 | Verify v1 is complete | `docs/V1_ACCEPTANCE.md` (every v1 feature, exact live check, status) |
 | See what comes after v1 | `docs/POST_V1_PLAN.md` (ordered milestones, libraries, risks, effort ranges) |
 | See the plan for waves 5 to 8 | `docs/ops_plan.md` (100 ops, S/W/P ids, specs) |
-| Handover pack: start page for Ali (v0.1) | `docs/release/V0_1_HANDOVER_PACK_AR.md` |
+| Handover pack: start page for the owner (v0.1) | `docs/release/V0_1_HANDOVER_PACK_AR.md` |
 | Owner handover guide (Arabic, plain words) | `docs/OWNER_GUIDE_AR.md` |
 | Saturday phone test (14 steps) and honest works/off list | `docs/release/V0_1_PHONE_TEST_AR.md`, `docs/release/V0_1_WORKS_AND_OFF_AR.md` |
 | FAQ for first users (Arabic) | `docs/FAQ_AR.md` |
@@ -38,7 +38,7 @@ For a new AI or person. Read in this order, then jump by need.
 - `packages/` domain, contracts, policies, providers. `migrations/` Alembic (current head: the newest numbered file in `migrations/versions/`). `infra/` containers and monitoring. `scripts/` gate, smoke, backup, deploy helpers. `render.yaml` Render config.
 
 ## Trust order when documents disagree
-Ali's chat words > `AI_STATE.md` > `AI_DECISIONS.md` > everything else. Older docs (P9.x reports, parts of the human docs) were written with aspiration and may describe plans as fact. The archived history is in `07_Archive/A30_AI_Executive/` and is not current state.
+the owner's chat words > `AI_STATE.md` > `AI_DECISIONS.md` > everything else. Older docs (P9.x reports, parts of the human docs) were written with aspiration and may describe plans as fact. The archived history is in `07_Archive/A30_AI_Executive/` and is not current state.
 
 ## Housekeeping rules
 Facts go in `AI_STATE.md` with date and method. Decisions go in `AI_DECISIONS.md`. Open work goes in `OPEN_ITEMS.md`. Do not add dated checkpoints to README or this index. Never commit secrets.

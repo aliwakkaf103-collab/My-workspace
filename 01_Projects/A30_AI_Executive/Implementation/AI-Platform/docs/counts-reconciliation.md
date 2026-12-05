@@ -27,4 +27,4 @@ Total: **52** (ops_plan.md). Using the lead's probe records as cited in AI_STATE
 
 ## Merge-policy note (same review item)
 
-`AI_READ_FIRST.md` still says merges need Ali's approval. Ali's own standing grant (his channel, 2026-12-03 ~22:20 +03, plus same-evening confirmations ~20:37/20:47) gives full authority with advance approval and asks only to be kept informed - so lead merges of gated branches are covered, and the stale line in AI_READ_FIRST.md should say so on its next refresh. Not edited here: AI_READ_FIRST is the lead's onboarding doc. Money actions remain outside this grant.
+`AI_READ_FIRST.md` still says merges need the owner's approval. The owner's own standing grant (his channel, 2026-12-03 ~22:20 +03, plus same-evening confirmations ~20:37/20:47) gives full authority with advance approval and asks only to be kept informed - so lead merges of gated branches are covered, and the stale line in AI_READ_FIRST.md should say so on its next refresh. Not edited here: AI_READ_FIRST is the lead's onboarding doc. Money actions remain outside this grant.

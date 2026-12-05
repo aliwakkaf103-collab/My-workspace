@@ -1,13 +1,13 @@
 # V1 acceptance checklist
 
 One verifiable list: **v1 is complete when every "Not yet" row below is either proven live
-or explicitly accepted by Ali as out of scope.** Rules:
+or explicitly accepted by the owner as out of scope.** Rules:
 
-- "Proven live" means checked on the deployed build (real browser, qa account, or Ali's
+- "Proven live" means checked on the deployed build (real browser, qa account, or the owner's
   phone), with the date and deployed commit recorded. Unit tests and local builds never
   count. Update a row only with probe evidence.
 - "Who": **Agent** = an Instinct agent can run the check against the live deployment.
-  **Ali** = needs Ali, his account, or his phone.
+  **the owner** = needs the owner, his account, or his phone.
 - Statuses pulled from `AI_STATE.md` (2026-12-04 ~01:55 update), `MATRIX_wave34.md`, and
   `OPEN_ITEMS.md` on 2026-12-04.
 - Read-only re-audit 2026-12-04 ~03:17 (+03) by builder B2: public endpoints, rendered
@@ -32,7 +32,7 @@ or explicitly accepted by Ali as out of scope.** Rules:
 
 | # | Feature | Exact live check | Who | Status |
 |---|---|---|---|---|
-| B1 | Chat: send a message, get a reply | Send one message in a conversation; a reply streams back | Ali | Not yet on his phone; covered by browser use (A1/A3 sessions) |
+| B1 | Chat: send a message, get a reply | Send one message in a conversation; a reply streams back | the owner | Not yet on his phone; covered by browser use (A1/A3 sessions) |
 | B2 | Password change + session management | Change password, list sessions, revoke one, log out all | Agent | Proven live 2026-12-03 ~22:55 (`4cc4b379`, S04-S07) |
 | B3 | Memory: pin, expiry, import | Pin a memory, set expiry, import a markdown file | Agent | Pin + expiry API proven 2026-12-03 (`4cc4b379`, P10/P13); import proven 2026-12-04 (`0188d09d`) |
 | B4 | Contacts: list + import | Import a contacts file, rows appear, isolated per user | Agent | Proven live 2026-12-04 (`0188d09d`) |
@@ -53,19 +53,19 @@ or explicitly accepted by Ali as out of scope.** Rules:
 | B19 | Print + web quality | Print a page; Lighthouse re-run after the PostHog deferral | Agent | Proven live 2026-12-04: print proven (`0188d09d`); Lighthouse 12.8.2 re-run 2026-12-04 ~03:18 against the live URL, mobile: performance 79, accessibility 100, best-practices 100, SEO 100 (B2 setup). Same-day run on a different machine (npm lighthouse, mobile profile, login page, 3 runs): performance 0.65-0.69, LCP about 5 s, TBT 490-620 ms. Numbers are not comparable across setups; compare only within one setup. |
 | B20 | Per-route rate limits (S21) | Trigger the 20/min route rule | Agent | Not provable live: stricter login limiters fire first (documented finding; AI_STATE.md) |
 
-## C. Android app (Ali's phone)
+## C. Android app (the owner's phone)
 
 Exact steps and order: `docs/ANDROID_PHONE_TEST.md`.
 
 | # | Feature | Exact live check | Who | Status |
 |---|---|---|---|---|
-| C1 | App opens the site | Install the CI APK; loading screen shows "v2.1.0 (3)", then the site | Ali | Not yet. (Firebase Robo run 4 rendered the site on a Pixel 5, 2026-12-03; Ali's phone is the acceptance) |
-| C2 | Login on the phone | Sign in with email and password (Google button hidden in-app by design) | Ali | Not yet |
-| C3 | Arabic RTL on the phone | Screens read right-to-left, nothing cut off | Ali | Not yet |
-| C4 | Send a message on the phone | Message sends, reply arrives | Ali | Not yet |
-| C5 | Offline banner on the phone | Airplane mode shows the banner, removing it refreshes | Ali | Not yet |
-| C6 | Session survives app kill | Kill from recents, reopen: still signed in | Ali | Not yet |
-| C7 | Back / upload / download in the WebView | Back goes one page back; a file uploads into Knowledge; an export lands in Downloads | Ali | Not yet (finish-line item 2; download fixed for API 26-28 on `fix-android-download-permission`, unmerged) |
+| C1 | App opens the site | Install the CI APK; loading screen shows "v2.1.0 (3)", then the site | the owner | Not yet. (Firebase Robo run 4 rendered the site on a Pixel 5, 2026-12-03; the owner's phone is the acceptance) |
+| C2 | Login on the phone | Sign in with email and password (Google button hidden in-app by design) | the owner | Not yet |
+| C3 | Arabic RTL on the phone | Screens read right-to-left, nothing cut off | the owner | Not yet |
+| C4 | Send a message on the phone | Message sends, reply arrives | the owner | Not yet |
+| C5 | Offline banner on the phone | Airplane mode shows the banner, removing it refreshes | the owner | Not yet |
+| C6 | Session survives app kill | Kill from recents, reopen: still signed in | the owner | Not yet |
+| C7 | Back / upload / download in the WebView | Back goes one page back; a file uploads into Knowledge; an export lands in Downloads | the owner | Not yet (finish-line item 2; download fixed for API 26-28 on `fix-android-download-permission`, unmerged) |
 
 ## D. Operations
 
@@ -74,7 +74,7 @@ Exact steps and order: `docs/ANDROID_PHONE_TEST.md`.
 | D1 | Encrypted backup + restore | Newest dump decrypts; restore into a throwaway branch matches live counts | Agent | Restore proven 2026-12-03 (50/50 tables, 3 differ only by newer rows) |
 | D2 | Weekly backup recurrence | A new encrypted dump lands on the owner's cloud drive after each weekly run | Agent | Not yet verified end-to-end (schedule exists; verify after the next run) |
 | D3 | Uptime monitor | The daily GitHub Actions uptime run is green | Agent | Running: Actions healthy again 2026-12-04 (e.g. run 47226802825) |
-| D4 | Weekly digest mail | The digest mail arrives after the weekly run | Agent + Ali | Not yet (workflow dispatch-only until secrets exist; see `.github/workflows/a30-weekly-digest.yml`) |
+| D4 | Weekly digest mail | The digest mail arrives after the weekly run | Agent + the owner | Not yet (workflow dispatch-only until secrets exist; see `.github/workflows/a30-weekly-digest.yml`) |
 | D5 | Neon free-cap safety | Compute under 360000 s on 2026-12-31; endpoint idles | Agent | Not yet (due 2026-12-31, finish-line item 8) |
 
 ## Explicitly out of v1 (accepted, do not chase)

@@ -113,7 +113,7 @@ P31 Keyboard shortcut help overlay
 P32 Public status page (/public/status exists) styled and localised
 P33 In-app changelog ("what's new") static, per release
 
-## Needs Ali (NOT in the 100, not started)
+## Needs the owner (NOT in the 100, not started)
 - ADR-0002: migration of existing non-owner accounts to a tier (data decision on real users)
 - Hard-purge of real tenants, any paid worker/SMTP, branch protection, Android signing, off-site backup (all owner-deferred or paid)
 - Any change to Levantine/MSA persona copy

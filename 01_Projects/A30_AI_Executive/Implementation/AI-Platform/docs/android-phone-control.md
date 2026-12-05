@@ -26,7 +26,7 @@ Anything else (messages.*, calls.*, payments.*, device.ping, unknown) is never e
 Closed. `apps/api/app/device_command_policy.py` COMMAND_ALLOWLIST lists `device.open_app`, `device.notify` and
 `device.torch` (risk low), and `validate_command_payload` checks their payloads (package name, notify text/title
 limits, torch `on` boolean) before a command is queued in `device_pairing.py`. Covered by
-`tests/unit/test_device_command_policy_op13_14.py`. Not yet proven on Ali's device (needs his phone).
+`tests/unit/test_device_command_policy_op13_14.py`. Not yet proven on the owner's device (needs his phone).
 
 ## Tests
 `cd apps/android && gradle testDebugUnitTest` (JDK 17, Android SDK 35).

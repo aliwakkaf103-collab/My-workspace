@@ -1,6 +1,6 @@
 # Wave 8 Arabic: confirm list (49 keys)
 
-Prepared for Ali. Source of truth for every key: `docs/ar-w8-levantine-review.md` (current wording, proposal, English). Nothing is applied yet.
+Prepared for the owner. Source of truth for every key: `docs/ar-w8-levantine-review.md` (current wording, proposal, English). Nothing is applied yet.
 
 **How to confirm:** reply `approve all`, or `approve all except <keys>`. Then run `python3 scripts/apply_ar_w8_review.py --skip <keys> --apply`. It only rewrites a key whose current text is unchanged, keeps `{tokens}`, and leaves the English block alone. With all 49 applied, tsc, 86 vitest files and the tests still pass (checked 2026-12-04).
 

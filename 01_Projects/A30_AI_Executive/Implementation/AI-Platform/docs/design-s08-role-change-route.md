@@ -1,6 +1,6 @@
 # S08 design: role-change route with instant token revocation
 
-Status: proposal for Ali's review. Nothing here is built yet.
+Status: proposal for the owner's review. Nothing here is built yet.
 Date: 2026-12-04, against main 17bdcd03.
 
 ## Where things stand
@@ -29,7 +29,7 @@ body: { "role": "admin" }            # one of owner, admin, operator, developer,
 ```
 
 - New permission `member:write` in `ROLE_PERMISSIONS`: OWNER has `*` so it is
-  covered; add it explicitly to ADMIN only if Ali wants admins to manage roles
+  covered; add it explicitly to ADMIN only if the owner wants admins to manage roles
   (open question 1). Route guard: `require_perm("member:write")`.
 - `tenant_id` must equal the caller's active tenant (`ctx.tenant_id`). Cross-tenant
   role management does not exist anywhere else in the API and this route is not
@@ -85,7 +85,7 @@ when rank goes down, for the same reason as question 2. Low cost, same pattern.
 6. (If question 2 lands as recommended) demotion revokes refresh families:
    target's refresh token returns 401; promotion does not.
 
-## Open questions for Ali
+## Open questions for the owner
 
 1. Does ADMIN get `member:write`, or is role management owner-only?
 2. Demotion also revokes refresh sessions (recommended yes)?

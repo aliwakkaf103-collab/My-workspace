@@ -2,9 +2,9 @@
 
 Scope: every user-facing Arabic string on the Wave 6/7/8 screens, checked for
 dialect and wording consistency. Nothing in the product strings was changed;
-this is a findings list for Ali's review. Related existing docs:
+this is a findings list for the owner's review. Related existing docs:
 `docs/AR_REVIEW.md` (key-level review list) and `docs/ar-review-waves-5-8.md`
-(97 Wave 5/6/8 keys pending Ali's wording pass).
+(97 Wave 5/6/8 keys pending the owner's wording pass).
 
 Established tone target (from the reviewed strings, e.g. `offlineBanner`
 "ما في اتصال بالإنترنت. رح تتحدّث البيانات أول ما يرجع الاتصال." and

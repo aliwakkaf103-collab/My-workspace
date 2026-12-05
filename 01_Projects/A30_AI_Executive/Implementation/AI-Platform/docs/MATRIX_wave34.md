@@ -17,11 +17,11 @@ W11, W12, W15, W19, W20, W16 (Tasks, Memory, Documents), tail paging API, P01/P0
 readyz async on own executor; voice cap 4 (503 + Retry-After info); PEM private-key refusal; DB close rollback (INTRANS);
 approvals filter 44px; install banner hidden on login card; day pill non-interactive on phones.
 
-## Findings (no action without plan, rollback, Ali's OK)
+## Findings (no action without plan, rollback, the owner's OK)
 7 tables without tenant RLS: contacts, users, tenants, email_login_codes, invite_codes, mail_deliveries, password_reset_tokens.
 P25 retry covers welcome mails only. ADR-0002 backfill decision pending.
 
-## Questions for Ali
+## Questions for the owner
 "$" vs "دولار" in AR; AR chart bar direction; Levantine wording for AR placeholders; ADR-0002.
 
 ## Item 4 live probes (2026-12-03 22:02 +03, deployed build, disposable account qa27, no model tasks, about 40 small requests total)
@@ -37,7 +37,7 @@ Wave 5 (13 ops), live probes on prod with disposable qa accounts, one at a time:
 - PASS live: S04 (password change: wrong current 403, change 200, other sessions revoked, old password 401, new 200, reverted), S05 (list sessions, current flag), S06 (revoke one session 200, unknown id 404), S07 (logout-all, all sessions 401), P10 pin and P13 expiry (API only: past expiry 422, future saved, unpin and clear OK), P15 (clone to draft, disable to deprecated, repeat disable changed false, enable 200, second enable 409, unknown id 404).
 - NOT live-tested: P27 (health fields; owner UI probe pending), W17 (offline indicator), W18 (service-worker update; needs two deploys), W22 (draft autosave), S08 (no route; owner-only role-change route queued), expired memory kept out of a chat prompt (needs a model task, off in prod), W21 (existed before).
 Android WebView: root cause was logical-assignment syntax (Chrome 85+) in the web bundle on a WebView 83 device; fixed by build target chrome80 (live). Robo run 4 (Pixel 5 API 30) shows the site rendering. Not a scripted login test.
-Owner probes through Ali's session in the site UI (2026-12-03 ~22:32): login, health card, invites list, create and revoke one marked test invite: PASS. Email delivery log retry: not testable (no failed deliveries). Invite tier on registration, S16, P25: not live-tested.
+Owner probes through the owner's session in the site UI (2026-12-03 ~22:32): login, health card, invites list, create and revoke one marked test invite: PASS. Email delivery log retry: not testable (no failed deliveries). Invite tier on registration, S16, P25: not live-tested.
 
 ## Update 2026-12-04 (prod 3150ecc8, qa28, disposable test data deleted)
 - PASS live: s08 owner-only role route (non-owner 403 "Owner account only", logged-out 401); command palette (19 options, Ctrl+K); upload progress and cancel (W28); print; session hint cookie set and cleared; logged-out first visit makes one session-state call with 0 console errors; memory import skips key-shaped text (skipped_secrets 1); AR 390 px probe 16 of 16 screens, 34 PASS; validation messages localized AR and EN; login with 0 CSP violations; 11 bad logins on a fake address give 429 with Retry-After, spoofed X-Forwarded-For does not change the result (S21 now has a live count for the login route only); B1 chat create, send, reply, delete via API.

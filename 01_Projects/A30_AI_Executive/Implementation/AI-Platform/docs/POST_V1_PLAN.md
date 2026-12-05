@@ -1,7 +1,7 @@
-# Post-v1 plan: Ali's full vision in ordered milestones
+# Post-v1 plan: the owner's full vision in ordered milestones
 
-> **Date written:** 2026-12-04. **Author:** builder B2, for Ali and the lead.
-> **Scope rule:** free tier only, no paid resources. Every library listed is free and open-source unless marked "free service" (a hosted free quota, not a library). Estimates are one builder's working days with the current builder + lead review setup; each milestone still needs the full gate and a live probe before it counts as done. Nothing here starts without Ali's pick.
+> **Date written:** 2026-12-04. **Author:** builder B2, for the owner and the lead.
+> **Scope rule:** free tier only, no paid resources. Every library listed is free and open-source unless marked "free service" (a hosted free quota, not a library). Estimates are one builder's working days with the current builder + lead review setup; each milestone still needs the full gate and a live probe before it counts as done. Nothing here starts without the owner's pick.
 
 ## What v1 already has (so nothing below re-scopes it)
 
@@ -15,14 +15,14 @@
 
 ## The milestones
 
-Ordered so Ali gets a working phone experience first, then a smarter and more proactive system, then hardening. Each milestone lists its outcome, libraries that could speed it up, main risks, and an honest effort range.
+Ordered so the owner gets a working phone experience first, then a smarter and more proactive system, then hardening. Each milestone lists its outcome, libraries that could speed it up, main risks, and an honest effort range.
 
-### M1 — Phone control works end to end on Ali's Galaxy A30
+### M1 — Phone control works end to end on the owner's Galaxy A30
 
 - **Outcome:** pair the phone with a code from the website, run `device.open_app`, `device.notify` and `device.torch` from the web, see the result come back. The server allowlist gap (`device_command_policy.py` does not list the three kinds the phone can execute) is closed.
 - **Libraries:** none new. WorkManager (AndroidX, Apache-2.0, already in the app) covers offline queue and retry; EncryptedSharedPreferences already stores the token.
-- **Risks:** Android 10+ background-launch limits (the design already falls back to a tap-to-open notification); battery savers killing the 15 s polling service on a Galaxy A30; needs Ali's device time for testing.
-- **Effort:** 3–5 days, most of it device testing with Ali.
+- **Risks:** Android 10+ background-launch limits (the design already falls back to a tap-to-open notification); battery savers killing the 15 s polling service on a Galaxy A30; needs the owner's device time for testing.
+- **Effort:** 3–5 days, most of it device testing with the owner.
 
 ### M2 — Google sign-in inside the Android app
 
@@ -35,8 +35,8 @@ Ordered so Ali gets a working phone experience first, then a smarter and more pr
 
 - **Outcome:** password-reset and login-code emails reach an inbox (today they fail closed with 503; finish-line adjacent, unblocks real account recovery).
 - **Libraries/services:** Python stdlib `smtplib` is enough for sending. Resend free tier (free service: 3,000 emails/month, 100/day as recorded in `ROADMAP.md` on 2026-12-01; re-verify the quota at setup) is the recommended sender. react-email (MIT, active) is optional if we want nicer HTML templates later.
-- **Risks:** needs a sending domain Ali controls, plus DNS records (SPF/DKIM); free-tier sending from a shared domain lands in spam; this is console/DNS work, not code, so it needs Ali's accounts.
-- **Effort:** 2–4 days, mostly setup with Ali.
+- **Risks:** needs a sending domain the owner controls, plus DNS records (SPF/DKIM); free-tier sending from a shared domain lands in spam; this is console/DNS work, not code, so it needs the owner's accounts.
+- **Effort:** 2–4 days, mostly setup with the owner.
 
 ### M4 — Voice loop: speak to it, hear it answer
 
@@ -52,9 +52,9 @@ Ordered so Ali gets a working phone experience first, then a smarter and more pr
 - **Risks:** free quotas cap daily research volume; scraping breaks without notice; AGPL obligations if SearXNG is modified and offered as a service; answer quality depends on fetch reliability.
 - **Effort:** 4–7 days.
 
-### M6 — Skill Foundry: Ali turns a conversation into a reusable, approved skill
+### M6 — Skill Foundry: the owner turns a conversation into a reusable, approved skill
 
-- **Outcome:** from a chat, A30 drafts a skill, scans it, runs it in the sandbox, shows evidence, and activates it only after Ali approves; signed versions with rollback. Builds on the existing foundry API and `skill_runner`.
+- **Outcome:** from a chat, A30 drafts a skill, scans it, runs it in the sandbox, shows evidence, and activates it only after the owner approves; signed versions with rollback. Builds on the existing foundry API and `skill_runner`.
 - **Libraries:** bandit (Apache-2.0, mature) for Python static checks; semgrep OSS (LGPL-2.1, mature) for broader pattern scans; pip-audit (Apache-2.0, already in CI) for skill dependencies; cosign (Apache-2.0, CNCF graduated) for signing approved artifacts; RestrictedPython (ZPL-2.1, mature) as an optional extra guard inside the sandbox. All fit the existing Python worker and CI.
 - **Risks:** sandbox escapes are the worst case, so the sandbox stays the isolated container, not RestrictedPython alone; scan tools miss things, so approval stays human; signing key storage on a free tier.
 - **Effort:** 8–13 days.
@@ -75,8 +75,8 @@ Ordered so Ali gets a working phone experience first, then a smarter and more pr
 
 ### M9 — A second chat channel: Telegram first, WhatsApp honestly out of scope
 
-- **Outcome:** Ali can talk to A30 from Telegram, linked to his account, under the communication policy.
-- **Libraries:** aiogram (MIT, active) is the clean async fit for the FastAPI stack; python-telegram-bot (LGPL-3.0, mature) is the alternative. The Telegram Bot API is official and free. WhatsApp has no free official API for personal-assistant use; the Business Cloud API targets businesses, so WhatsApp stays out until Ali decides otherwise.
+- **Outcome:** the owner can talk to A30 from Telegram, linked to his account, under the communication policy.
+- **Libraries:** aiogram (MIT, active) is the clean async fit for the FastAPI stack; python-telegram-bot (LGPL-3.0, mature) is the alternative. The Telegram Bot API is official and free. WhatsApp has no free official API for personal-assistant use; the Business Cloud API targets businesses, so WhatsApp stays out until the owner decides otherwise.
 - **Risks:** linking a Telegram account to the A30 account without weakening auth; message history becomes another private-data store; platform terms change.
 - **Effort:** 4–7 days.
 
@@ -105,15 +105,15 @@ Ordered so Ali gets a working phone experience first, then a smarter and more pr
 
 | # | Milestone | Effort (days) | Key dependency |
 |---|---|---|---|
-| M1 | Phone control end to end | 3–5 | Ali's device time |
+| M1 | Phone control end to end | 3–5 | the owner's device time |
 | M2 | In-app Google sign-in | 3–5 | M1 helpful, not required |
-| M3 | Transactional email | 2–4 | Ali's domain + DNS |
+| M3 | Transactional email | 2–4 | the owner's domain + DNS |
 | M4 | Voice loop | 3–6 | Google TTS quota |
 | M5 | Web research with citations | 4–7 | pick search source |
 | M6 | Skill Foundry full lifecycle | 8–13 | sandbox stays tight |
 | M7 | Multi-agent registry | 8–13 | none new |
 | M8 | Proactive monitoring | 5–9 | notification controls |
-| M9 | Telegram channel | 4–7 | Ali's Telegram |
+| M9 | Telegram channel | 4–7 | the owner's Telegram |
 | M10 | Security team roles | 6–10 | auditor independence |
 | M11 | Money sense | 4–7 | usage data volume |
 | M12 | Lab + hardening | 6–10 | staging on free tier |
@@ -129,7 +129,7 @@ Total: roughly 56–94 working days of builder time, taken in this order, each l
 - Old Android WebView (Chrome 83): vh units resolve to 0 there. Use the --vh shim for any new full-height layout, and keep the emulator smoke step "6a conversation layout" green.
 - Bandit runs in CI with `-ll`; the 38 string-built SQL and urlopen findings were reviewed and justified inline with `# nosec`. Keep new dynamic SQL to fixed fragments plus bound parameters.
 
-## Decisions that are Ali's, before each milestone starts
+## Decisions that are the owner's, before each milestone starts
 
 - M1/M2: how much device-testing time he can give, and whether the Google sign-in fix is worth it while email/password works.
 - M3: which domain sends the mail (he needs to own or buy one; buying is money and outside free scope until he says so).
