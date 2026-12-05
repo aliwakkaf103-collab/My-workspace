@@ -30,6 +30,7 @@ def load_script(name):
     spec.loader.exec_module(mod)
     return mod
 from datetime import datetime, timezone  # noqa: E402
+from uuid import uuid4
 
 mod = load_script("token_rotation_audit")
 NOW = datetime(2026, 6, 1, tzinfo=timezone.utc)
@@ -40,18 +41,22 @@ class TestAudit(unittest.TestCase):
     def setUpClass(cls):
         init_db(os.environ["DATABASE_URL"])
         cls.conn = get_connection()
-        cls.conn.execute("PRAGMA foreign_keys = OFF")
-        t = "t1"
-        r = "INSERT INTO refresh_tokens (id, tenant_id, user_id, token_hash, family_id, expires_at, revoked_at, created_at) VALUES (?, ?, 'u', ?, 'f', ?, ?, '2026-01-01T00:00:00Z')"
-        cls.conn.execute(r, ("rt-expired", t, "h1", "2026-05-01T00:00:00Z", None))
-        cls.conn.execute(r, ("rt-live", t, "h2", "2026-07-01T00:00:00Z", None))
-        cls.conn.execute(r, ("rt-revoked", t, "h3", "2026-05-01T00:00:00Z", "2026-05-02T00:00:00Z"))
-        o = "INSERT INTO oauth_tokens (id, tenant_id, user_id, connection_id, provider, access_token_enc, rotated_at, revoked_at, created_at) VALUES (?, ?, 'u', 'c', 'google', 'ENC', ?, ?, ?)"
-        cls.conn.execute(o, ("ot-old", t, None, None, "2026-01-01T00:00:00Z"))
-        cls.conn.execute(o, ("ot-rotated", t, "2026-05-20T00:00:00Z", None, "2026-01-01T00:00:00Z"))
-        cls.conn.execute(o, ("ot-revoked", t, None, "2026-02-01T00:00:00Z", "2025-01-01T00:00:00Z"))
+        t = str(cls.conn.execute("SELECT id FROM tenants LIMIT 1").fetchone()["id"])
+        u = str(cls.conn.execute("SELECT id FROM users LIMIT 1").fetchone()["id"])
+        cls.rt_expired, cls.rt_live, cls.rt_revoked = str(uuid4()), str(uuid4()), str(uuid4())
+        cls.ot_old, cls.ot_rotated, cls.ot_revoked = str(uuid4()), str(uuid4()), str(uuid4())
+        cls.tc_old = str(uuid4())
         cls.conn.execute(
-            "INSERT INTO tool_connections (id, tenant_id, provider, name, credential_ref, status, last_rotated_at, created_at, updated_at) VALUES ('tc-old', ?, 'p', 'n', 'ref', 'active', NULL, '2025-01-01T00:00:00Z', '2025-01-01T00:00:00Z')", (t,))
+            "INSERT INTO tool_connections (id, tenant_id, provider, name, credential_ref, status, last_rotated_at, created_at, updated_at) VALUES (?, ?, 'p', 'n', 'ref', 'active', NULL, '2025-01-01T00:00:00Z', '2025-01-01T00:00:00Z')", (cls.tc_old, t))
+        fam = str(uuid4())
+        r = "INSERT INTO refresh_tokens (id, tenant_id, user_id, token_hash, family_id, expires_at, revoked_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, '2026-01-01T00:00:00Z')"
+        cls.conn.execute(r, (cls.rt_expired, t, u, "h1", fam, "2026-05-01T00:00:00Z", None))
+        cls.conn.execute(r, (cls.rt_live, t, u, "h2", str(uuid4()), "2026-07-01T00:00:00Z", None))
+        cls.conn.execute(r, (cls.rt_revoked, t, u, "h3", str(uuid4()), "2026-05-01T00:00:00Z", "2026-05-02T00:00:00Z"))
+        o = "INSERT INTO oauth_tokens (id, tenant_id, user_id, connection_id, provider, access_token_enc, scopes, rotated_at, revoked_at, created_at) VALUES (?, ?, ?, ?, 'google', 'ENC', '{}', ?, ?, ?)"
+        cls.conn.execute(o, (cls.ot_old, t, u, cls.tc_old, None, None, "2026-01-01T00:00:00Z"))
+        cls.conn.execute(o, (cls.ot_rotated, t, u, cls.tc_old, "2026-05-20T00:00:00Z", None, "2026-01-01T00:00:00Z"))
+        cls.conn.execute(o, (cls.ot_revoked, t, u, cls.tc_old, None, "2026-02-01T00:00:00Z", "2025-01-01T00:00:00Z"))
 
     @classmethod
     def tearDownClass(cls):
@@ -60,9 +65,10 @@ class TestAudit(unittest.TestCase):
 
     def test_findings(self):
         out = mod.audit(self.conn, now=NOW)
-        self.assertEqual(out["ids"]["refresh_expired_not_revoked"], ["rt-expired"])
-        self.assertEqual(out["ids"]["oauth_never_rotated_old"], ["ot-old"])
-        self.assertEqual(out["ids"]["connections_not_rotated_old"], ["tc-old"])
+        ids = {k: [str(v) for v in vals] for k, vals in out["ids"].items()}
+        self.assertEqual(ids["refresh_expired_not_revoked"], [self.rt_expired])
+        self.assertEqual(ids["oauth_never_rotated_old"], [self.ot_old])
+        self.assertEqual(ids["connections_not_rotated_old"], [self.tc_old])
         self.assertFalse(out["clean"])
 
     def test_no_secret_material_in_report(self):
