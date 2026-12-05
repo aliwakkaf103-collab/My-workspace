@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { reportError } from "../errorReporting";
 import { ERROR_SCREEN_COPY } from "./errorScreenCopy";
 
@@ -17,7 +17,15 @@ function tr(lang: Lang, key: keyof typeof ERROR_SCREEN_COPY.ar): string {
   return ERROR_SCREEN_COPY[lang][key];
 }
 
+/** The static index.html title is Arabic; these screens set a title in their own language. */
+export function frameTitle(title: string): string {
+  return `${title} · A30`;
+}
+
 function Frame({ lang, testId, title, body, children }: { lang: Lang; testId: string; title: string; body: string; children: React.ReactNode }) {
+  useEffect(() => {
+    document.title = frameTitle(title);
+  }, [title]);
   return (
     <main className="w8-fullpage" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-testid={testId}>
       <div className="w8-fullpage-card" role="alert">
