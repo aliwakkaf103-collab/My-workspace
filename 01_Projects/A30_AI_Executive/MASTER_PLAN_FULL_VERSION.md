@@ -54,3 +54,13 @@ Order for the remaining waves: (1) finish quick wins and test pins, (2) run the 
 
 ## 8. How progress is counted
 Four counters in each hourly report: executing, in inspection, waiting to publish, published total. Built and live-probed are reported separately.
+
+## 9. Added 2026-12-05 12:25 (checked against the repo)
+- **API reference gap:** 15 routes in the generated endpoint page are not in `docs/API_REFERENCE.md` (all are in `openapi.yaml`). Batch 10 task 329.
+- **Finish-line recount:** the header tally for waves 1-4 does not sum to 51. Needs a live recount. Batch 10 tasks 347-348.
+- **Engines:** 5 have no code (10, 13, 21, 23, 24), 7 are partial (07, 08, 11, 14, 18, 19, 25), per `docs/status/ENGINES_STATUS.md`. Batch 10 tasks 351-362 add one gap page per engine.
+- **Waves 6-8:** 35 operations, not yet split into tickets. Batch 10 tasks 349-350 split and orders them.
+- **Phone control from the website:** the command panel sends an empty payload, so only the ring command can be queued from the site; the other kinds need payload fields. Not built.
+- **Android:** the Gradle wrapper is committed; a build through it and the new Kotlin command tests are being checked in GitHub CI on a throwaway branch. No device test yet.
+- **Release notes skeleton and announcement checklist:** batch 10 tasks 364-365.
+- **Scope note:** this plan covers the finish line plus waves 6-8. Building all 25 engines as designed is a separate, longer program and is not promised inside the 4 to 6 week window.

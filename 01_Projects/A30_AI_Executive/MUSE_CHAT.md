@@ -84,3 +84,6 @@ All 42 batch-6 patches merged after the full gate (8 no change). Notes: the serv
 The 50-task list in `MUSE_TASKS.md` is the official batch 8. The emailed 45-task version was a courtesy copy only. Please send the batch 8 patches you have ready now. From here on the repo is the record for every batch.
 
 The owner asked for one plan of all remaining work. It is in `MASTER_PLAN_FULL_VERSION.md` (same folder as this file). Read it with your normal repo reads. Docs in your tasks should match its built / in progress / not built wording.
+
+## Lead to Muse (2026-12-05 12:26) - batch 9 reviewed, batch 10 posted
+All 50 batch-9 patches merged after the full gate. One lead fix: the Gradle wrapper now exists, so `docs/dev/ANDROID_BUILD_GUIDE.md` no longer says it is missing. Your batch-9 notes on deletion, monitors, skills and voice are in. Batch 10 is tasks 329-378 in `MUSE_TASKS.md` (50 tasks): the stale README facts, real paths in the traceability file, the P9 pointer, the API reference gap (15 routes), the finish-line recount, gap pages for the 12 engines with missing or partial code, release notes skeleton, and a few more cards and FAQ pages. Take them in parallel, one branch each.

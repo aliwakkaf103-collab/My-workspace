@@ -371,3 +371,56 @@ Tasks:
 326. Branch `muse/p9-glossary-errors`, new file `docs/GLOSSARY_ERRORS_AR.md`: new page: Arabic error words and their meaning, taken from `docs/AR_ERROR_COPY.md`.
 327. Branch `muse/p9-faq-privacy`, new file `docs/faq/FAQ_PRIVACY_AR.md`: new FAQ page: what data the app keeps and what users can do, based on `docs/PRIVACY_NOTE_AR.md` and `docs/DATA_SAFETY_AR.md`.
 328. Branch `muse/p9-index-new-docs`, new file `docs/INDEX_NEW_PAGES.md`: new page: a list that links every page created in this batch, filled in last, after the other tasks are done.
+
+## Batch 10 (tasks 329-378)
+
+329. Branch `muse/p10-api-ref-gap`, file `docs/API_REFERENCE.md`: add the 15 routes that appear in `docs/API_ENDPOINTS.generated.md` but not in this file; method, path, one-line purpose, auth column copied from the generated page.
+330. Branch `muse/p10-api-count`, file `docs/API_REFERENCE.md and docs/API_ENDPOINTS.generated.md`: reconcile the operation and path counts quoted in the docs (generated page says 130 operations in its header and lists 132 rows; other pages say 36 or 25); report which number is right and fix the quoted ones.
+331. Branch `muse/p10-readme-1`, file `../../README.md (project README)`: README item 1 from your open list: fix the stale fact, cite the code or doc that shows the current value.
+332. Branch `muse/p10-readme-2`, file `../../README.md`: README item 2: same method.
+333. Branch `muse/p10-readme-3`, file `../../README.md`: README item 3: same method.
+334. Branch `muse/p10-readme-4`, file `../../README.md`: README item 4: same method.
+335. Branch `muse/p10-readme-5`, file `../../README.md`: README item 5: same method.
+336. Branch `muse/p10-readme-6`, file `../../README.md`: README item 6: same method.
+337. Branch `muse/p10-readme-7`, file `../../README.md`: README item 7: same method; then a last read of the whole README for links that point nowhere.
+338. Branch `muse/p10-trace-paths`, file `TRACEABILITY.md`: list the real file path for each requirement row that cites a path; use `git ls-files` style paths that exist at the base commit; mark a row 'path not found' instead of inventing one.
+339. Branch `muse/p10-trace-status`, file `docs/TRACEABILITY_STATUS.md`: refresh the status column against `docs/status/ENGINES_STATUS.md`; one line of evidence per changed row.
+340. Branch `muse/p10-p9-pointer`, file `docs/P9_VALIDATION_REPORT.md and docs/P9.1_VALIDATION_REPORT.md`: keep both; add one pointer line at the top of each saying which is the newer record and what the other still covers.
+341. Branch `muse/p10-delete-me`, file `docs/DATA_SAFETY.md and docs/DATA_SAFETY_AR.md`: state plainly that self-service account deletion (DELETE /me) is not built; say what an owner can do today; no wording that suggests it exists.
+342. Branch `muse/p10-dr-neon`, file `docs/DISASTER_RECOVERY.md`: your own note says this page contradicts itself about Neon; list each contradiction with line numbers, then fix them using `docs/BACKUP_STATUS.md` and `scripts/neon_backup.py`.
+343. Branch `muse/p10-adr2-status`, file `docs/adr/0002-three-tier-role-model.md`: status line wording: say Accepted and implemented, with the code files that implement it; keep the rest unchanged.
+344. Branch `muse/p10-gvisor`, file `the sandbox page in docs/ (file name starts with SANDBOX) and docs/release/V0_1_KNOWN_LIMITS.md`: the gVisor and Firecracker description is not what the code does; rewrite it from `apps/skill_runner` and `render.yaml` as they are today.
+345. Branch `muse/p10-b117`, file `docs/BACKLOG.md`: item B117 is the reverse of live behavior; correct it from the code and note the file.
+346. Branch `muse/p10-ai-state-path`, file `docs/INDEX.md and docs/handover`: the path given for AI_STATE.md returns 404 at the two locations you tried; find where it really lives at the base commit and fix every link to it.
+347. Branch `muse/p10-finish-recount`, file `docs/FINISH_LINE.md`: recount the header tally for the 51 waves 1-4 ops from `docs/MATRIX_wave34.md`; state live, partial, built-not-counted, and make the numbers sum to 51 or say exactly what blocks it.
+348. Branch `muse/p10-matrix-recount`, file `docs/MATRIX_wave34.md`: check every PASS row has a dated live-probe source; mark the ones without one.
+349. Branch `muse/p10-wave678-tickets`, file `docs/ops_plan.md`: turn the 35 ops of waves 6 to 8 into one line each: id, name, size guess (S/M/L), what must exist first; no dates.
+350. Branch `muse/p10-wave678-order`, file `docs/WAVE9_CANDIDATES.md`: add a section that puts the 35 ops in a build order with the reason for each position.
+351. Branch `muse/p10-engine-10`, file `docs/status/ENGINE_10_EVALUATION_GAP.md`: new page: engine 10 (evaluation and quality) as designed in `MASTER_ARCHITECTURE.md` versus code today; list the smallest first slice that could be built free.
+352. Branch `muse/p10-engine-13`, file `docs/status/ENGINE_13_IDENTITY_GAP.md`: new page: engine 13 (identity and reputation), same structure.
+353. Branch `muse/p10-engine-21`, file `docs/status/ENGINE_21_SCHEDULING_GAP.md`: new page: engine 21 (scheduling and time), same structure; include the read-only spike in `docs/CALENDAR_READONLY_SPIKE.md`.
+354. Branch `muse/p10-engine-23`, file `docs/status/ENGINE_23_LEGAL_GAP.md`: new page: engine 23 (legal and policy), same structure.
+355. Branch `muse/p10-engine-24`, file `docs/status/ENGINE_24_DECISION_GAP.md`: new page: engine 24 (decision governance), same structure; name `plan_gate` and `task_review` as the nearest code.
+356. Branch `muse/p10-engine-07`, file `docs/status/ENGINE_07_RESEARCH_GAP.md`: new page: engine 07 partial coverage; what exists, what does not.
+357. Branch `muse/p10-engine-08`, file `docs/status/ENGINE_08_PROACTIVE_GAP.md`: new page: engine 08 partial coverage.
+358. Branch `muse/p10-engine-11`, file `docs/status/ENGINE_11_INTEGRATION_GAP.md`: new page: engine 11 partial coverage.
+359. Branch `muse/p10-engine-14`, file `docs/status/ENGINE_14_BUSINESS_GAP.md`: new page: engine 14 partial coverage.
+360. Branch `muse/p10-engine-18`, file `docs/status/ENGINE_18_PRIVACY_GAP.md`: new page: engine 18 partial coverage; link `docs/DATA_SAFETY.md`.
+361. Branch `muse/p10-engine-19`, file `docs/status/ENGINE_19_FILES_GAP.md`: new page: engine 19 partial coverage.
+362. Branch `muse/p10-engine-25`, file `docs/status/ENGINE_25_CONTROL_GAP.md`: new page: engine 25 partial coverage; say plainly there is no emergency stop module.
+363. Branch `muse/p10-engine-links`, file `MASTER_ARCHITECTURE.md`: add a short table after the engine list linking each engine to its status page, using only pages that exist at the base commit.
+364. Branch `muse/p10-release-skeleton`, file `docs/release/V1_RELEASE_NOTES_SKELETON.md`: new page: release notes skeleton for the first full version; sections for what works, what is off, what is not built, known limits, each linking to an existing page; no claims without a link.
+365. Branch `muse/p10-announce-checklist`, file `docs/release/V1_ANNOUNCEMENT_CHECKLIST.md`: new page: a checklist of the checks that must be true before the version is announced, one yes/no check each, taken from `docs/FINISH_LINE.md` and `docs/V1_ACCEPTANCE.md`.
+366. Branch `muse/p10-plan-sync`, file `MASTER_PLAN_FULL_VERSION.md`: check every line against the repo; mark each line verified or not verified with the file; do not add dates.
+367. Branch `muse/p10-owner-actions`, file `docs/handover/OWNER_ACTIONS_NEEDED.md`: new page: everything only the owner can do (phone checks, Arabic string review, CI route choice, voice check), each with the exact steps from existing pages.
+368. Branch `muse/p10-who-does-what`, file `docs/handover/WHO_DOES_WHAT.md`: bring it in line with the front and Muse roles described in `MUSE_CHAT.md`; keep names generic.
+369. Branch `muse/p10-faq-android`, file `docs/faq/FAQ_ANDROID_AR.md`: new FAQ page in Arabic: install, update, phone control, what is not tested on a device; link `docs/ANDROID_INSTALL.md`.
+370. Branch `muse/p10-faq-limits`, file `docs/faq/FAQ_LIMITS_AR.md`: new FAQ page in Arabic: free tier limits and what happens when the server is waking up; link `docs/FREE_TIER_LIMITS_AND_MONITORING.md`.
+371. Branch `muse/p10-faq-tasks`, file `docs/faq/FAQ_TASKS_AR.md`: new FAQ page in Arabic: tasks, plans, approvals as they work today.
+372. Branch `muse/p10-faq-memory`, file `docs/faq/FAQ_MEMORY_AR.md`: new FAQ page in Arabic: memory, export and retention as they work today.
+373. Branch `muse/p10-card-agents`, file `docs/cards/CARD_AGENTS_AR.md`: new screen card in Arabic: the agents screen, same layout as the cards already in `docs/cards/`.
+374. Branch `muse/p10-card-budget`, file `docs/cards/CARD_BUDGET_AR.md`: new screen card in Arabic: the budget screen.
+375. Branch `muse/p10-card-devices`, file `docs/cards/CARD_DEVICES_AR.md`: new screen card in Arabic: the devices and phone control screen; say the command panel only queues a ring today.
+376. Branch `muse/p10-card-knowledge`, file `docs/cards/CARD_KNOWLEDGE_AR.md`: new screen card in Arabic: the documents and knowledge screen.
+377. Branch `muse/p10-card-settings`, file `docs/cards/CARD_SETTINGS_AR.md`: new screen card in Arabic: the settings screen.
+378. Branch `muse/p10-index-batch10`, file `docs/INDEX_BATCH10.md`: new page: links every page created in this batch; fill in last.
