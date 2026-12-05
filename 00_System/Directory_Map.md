@@ -11,7 +11,7 @@ One map of the whole workspace. Update it in the same change that adds, renames 
 | `SECURITY.md`, `CONTRIBUTING.md` | Security policy; how to propose a change (GitHub reads these two at the root) | |
 | `00_System/` | Workspace-wide facts and rules | `Identity.md`, `Preferences.md`, `Rules.md`, `Build_Lessons.md` |
 | `01_Projects/` | One folder per project | `README.md` (project register) |
-| `01_Projects/A30_AI_Executive/` | A30 project records: entry docs (`AI_READ_FIRST.md`, `AI_STATE.md`, `AI_DECISIONS.md`, `AI_PERSONA.md`), design docs, roadmap | `AI_READ_FIRST.md` |
+| `01_Projects/A30_AI_Executive/` | A30 project records: entry docs (`AI_READ_FIRST.md`, `AI_STATE.md`, `AI_DECISIONS.md`, `AI_PERSONA.md`), design docs, roadmap, `LONG_TERM_VISION.md` (owner dream, not a plan) | `AI_READ_FIRST.md` |
 | `01_Projects/A30_AI_Executive/Implementation/AI-Platform/` | A30 application code (API, web, worker, Android, migrations, infra, tests) and its code-level docs | its `README.md`, `docs/INDEX.md` |
 | `01_Projects/Image_to_PDF/` | Android Image-to-PDF app with build notes | `README.md` |
 | `02_Knowledge/` | Reusable knowledge that belongs to no single project | `README.md` |

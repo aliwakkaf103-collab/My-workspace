@@ -17,6 +17,7 @@ Always, in this order: `00_System/Rules.md`, `00_System/Directory_Map.md`, `00_S
 | Task | Read |
 |---|---|
 | Any A30 work | `01_Projects/A30_AI_Executive/AI_READ_FIRST.md`, then `AI_STATE.md` (single source of current state, with verification dates), `AI_DECISIONS.md`, `AI_PERSONA.md`. The code is in `Implementation/AI-Platform/`; continue from it, do not rebuild. |
+| The owner's long-term dream for A30 (vision only, not a plan) | `01_Projects/A30_AI_Executive/LONG_TERM_VISION.md` |
 | Build, CI or deploy | `00_System/Build_Lessons.md`, `CONTRIBUTING.md` |
 | Prompts | `02_Knowledge/Prompt_Library/README.md`, `00_Prompt_Standards.md`, the relevant template, and `Prompt_Test_Suite.md` when creating or evaluating prompts |
 | Image to PDF | `01_Projects/Image_to_PDF/README.md` |

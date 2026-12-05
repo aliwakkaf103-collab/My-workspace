@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- Added `01_Projects/A30_AI_Executive/LONG_TERM_VISION.md`: the owner's long-term vision (Arabic original, English summary, honest assessment of what is near and what is open research). Labeled not a promise and not currently buildable.
 - A30: merged `AI_HANDOFF.md` into `AI_READ_FIRST.md` (now the single entry for any AI); removed the duplicate and fixed links. Why: two overlapping start pages.
 - Fixed the OR-40 row in `REQUIREMENTS_COVERAGE.md` (folder list was out of date).
 - Added `00_System/Start_Here_Prompt.md`: one paste-ready message (Arabic and English) for any person or AI, pointing to `AGENTS.md` and this log. Why: the owner wants anyone to find the latest state without stale material.

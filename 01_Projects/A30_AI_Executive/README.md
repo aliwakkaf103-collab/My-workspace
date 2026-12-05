@@ -16,6 +16,7 @@ Any AI or human starting work on A30 reads, in order: [AI_READ_FIRST.md](AI_READ
 | [System architecture](ARCHITECTURE.md) | **Canonical** architecture: system boundaries, data flow, deployment baseline, and resilience |
 | [Master architecture tree](MASTER_ARCHITECTURE.md) | Detail appendix to ARCHITECTURE.md: all 25 engines, shared control layers, and execution targets |
 | [Requirements](REQUIREMENTS.md) | Product scope, mandatory behavior, and non-functional requirements |
+| [Long-term vision](LONG_TERM_VISION.md) | The owner dream, kept separate from the plan: not a promise, not currently buildable |
 | [Requirements coverage](REQUIREMENTS_COVERAGE.md) | The owner's stated requirements mapped to where this repo covers them, with gaps |
 | [Requirements traceability](TRACEABILITY.md) | Ten-domain requirements mapped to owners, tests, and phases |
 | [Agents and skills](AGENTS_AND_SKILLS.md) | Agent registry, security team, Skill Foundry, and Self-Development Lab |
