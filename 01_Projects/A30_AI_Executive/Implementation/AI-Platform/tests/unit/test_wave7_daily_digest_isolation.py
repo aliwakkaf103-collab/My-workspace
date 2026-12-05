@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -78,8 +79,8 @@ class TestDailyDigestIsolation(unittest.TestCase):
             conn.execute("UPDATE tasks SET status = 'completed', updated_at = ? WHERE id = ?", (utc_now(), task.json()["data"]["id"]))
             conn.execute(
                 """INSERT INTO approval_requests (id, tenant_id, project_id, action_type, risk_level, payload_hash, reason, status, expires_at, created_at)
-                   VALUES (lower(hex(randomblob(16))), ?, ?, 'agent.run', 'low', 'h', 'r', 'pending', '2999-01-01T00:00:00Z', ?)""",
-                (a["tenant_id"], a["project_id"], utc_now()),
+                   VALUES (?, ?, ?, 'agent.run', 'low', 'h', 'r', 'pending', '2999-01-01T00:00:00Z', ?)""",
+                (str(uuid4()), a["tenant_id"], a["project_id"], utc_now()),
             )
 
         # A gets its own digest with A's counts.

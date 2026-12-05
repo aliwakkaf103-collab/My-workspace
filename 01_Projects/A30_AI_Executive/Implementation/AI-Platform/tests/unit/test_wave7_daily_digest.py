@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -71,8 +72,8 @@ class TestDailyDigest(unittest.TestCase):
             conn.execute("UPDATE tasks SET status = 'completed', updated_at = ? WHERE id = ?", (utc_now(), task_id))
             conn.execute(
                 """INSERT INTO approval_requests (id, tenant_id, project_id, action_type, risk_level, payload_hash, reason, status, expires_at, created_at)
-                   VALUES (lower(hex(randomblob(16))), ?, ?, 'agent.run', 'low', 'h', 'r', 'pending', '2999-01-01T00:00:00Z', ?)""",
-                (self.tenant_id, self.project_id, utc_now()),
+                   VALUES (?, ?, ?, 'agent.run', 'low', 'h', 'r', 'pending', '2999-01-01T00:00:00Z', ?)""",
+                (str(uuid4()), self.tenant_id, self.project_id, utc_now()),
             )
         first = self.client.post("/api/v1/digest/daily", headers=self.headers)
         self.assertEqual(first.status_code, 201, first.text)

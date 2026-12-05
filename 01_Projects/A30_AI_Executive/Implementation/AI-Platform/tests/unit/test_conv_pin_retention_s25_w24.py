@@ -49,7 +49,8 @@ class TestConvPinRetention(unittest.TestCase):
             conn.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = ?", (cls.uid,))
         with db_session() as conn:
             conn.set_user_context(cls.uid)
-            cls.pid = conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (cls.tid,)).fetchone()["id"]
+            conn.set_tenant_context(cls.tid)
+            cls.pid = str(conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (cls.tid,)).fetchone()["id"])
         r = cls.client.post("/api/v1/conversations", headers=cls.sess["h"], json={"title": "s25 chat", "project_id": cls.pid})
         assert r.status_code == 201, r.text
         cls.cid = r.json()["data"]["id"]
@@ -114,6 +115,7 @@ class TestConvPinRetention(unittest.TestCase):
         old = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat().replace("+00:00", "Z")
         with db_session() as conn:
             conn.set_user_context(self.uid)
+            conn.set_tenant_context(self.tid)
             proj = conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (self.tid,)).fetchone()["id"]
             conn.execute(
                 "INSERT INTO conversations (id, tenant_id, project_id, title, created_by, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

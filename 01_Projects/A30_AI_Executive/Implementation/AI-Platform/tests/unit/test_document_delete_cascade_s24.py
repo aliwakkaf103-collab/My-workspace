@@ -64,12 +64,16 @@ class TestDocumentDeleteCascade(unittest.TestCase):
         tid = me["active_tenant_id"]
         with db_session() as conn:
             conn.set_user_context(me["user"]["id"])
+            conn.set_tenant_context(tid)
             now = utc_now()
+            # PG-safe fixtures: chunk ids are real UUIDs (the column is uuid) and the
+            # embedding matches vector(1536); SQLite accepted the old short forms.
+            embedding = "[" + ",".join(["0.1"] * 1536) + "]"
             for i in range(3):
                 conn.execute(
                     "INSERT INTO document_chunks (id, tenant_id, document_id, chunk_index, content, embedding, embedding_model, embedding_dim, metadata, created_at) "
                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, '{}', ?)",
-                    (f"s24-chunk-{uuid4().hex[:12]}", tid, did, i, f"chunk {i}", "[0.1, 0.2]", "test-model", 2, now),
+                    (str(uuid4()), tid, did, i, f"chunk {i}", embedding, "test-model", 1536, now),
                 )
             conn.execute(
                 "INSERT INTO document_tags (document_id, tenant_id, tag, created_at) VALUES (?, ?, ?, ?)",

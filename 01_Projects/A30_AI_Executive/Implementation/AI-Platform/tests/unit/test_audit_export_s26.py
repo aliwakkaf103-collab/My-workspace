@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -48,12 +49,13 @@ class TestAuditExport(unittest.TestCase):
         cls.tid = me["active_tenant_id"]
         with db_session() as conn:
             conn.set_user_context(me["user"]["id"])
+            conn.set_tenant_context(cls.tid)
             conn.execute("UPDATE users SET access_tier = 'super_admin' WHERE email = ?", (OWNER,))
             for i in range(3):
                 conn.execute(
                     "INSERT INTO audit_events (id, tenant_id, actor_type, actor_id, action, resource_type, resource_id, outcome, correlation_id, trace_id, metadata, occurred_at) "
                     "VALUES (?, ?, 'user', ?, 'task.created', 'task', ?, 'success', ?, NULL, '{\"note\": \"with, comma\"}', ?)",
-                    (f"s26-ev-{i}", cls.tid, me["user"]["id"], f"task-{i}", f"corr-{i}", utc_now()),
+                    (str(uuid4()), cls.tid, me["user"]["id"], str(uuid4()), str(uuid4()), utc_now()),
                 )
 
     @classmethod

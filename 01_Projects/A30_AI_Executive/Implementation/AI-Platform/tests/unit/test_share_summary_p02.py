@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from uuid import uuid4
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
@@ -66,15 +67,16 @@ class TestShareEndpoint(unittest.TestCase):
         cls.tid, cls.uid = me["active_tenant_id"], me["user"]["id"]
         with db_session() as conn:
             conn.set_user_context(cls.uid)
-            proj = conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (cls.tid,)).fetchone()["id"]
+            conn.set_tenant_context(cls.tid)
+            proj = str(conn.execute("SELECT id FROM projects WHERE tenant_id = ? LIMIT 1", (cls.tid,)).fetchone()["id"])
         r = cls.client.post("/api/v1/conversations", headers=cls.sess["h"], json={"title": "p02 chat", "project_id": proj})
         assert r.status_code == 201, r.text
         cls.cid = r.json()["data"]["id"]
         with db_session() as conn:
             conn.set_tenant_context(cls.tid)
             conn.execute(
-                "INSERT INTO messages (id, tenant_id, conversation_id, sequence_no, sender_type, sender_id, content, created_at) VALUES ('m-p02', ?, ?, 1, 'user', ?, 'first message', ?)",
-                (cls.tid, cls.cid, cls.uid, utc_now()),
+                "INSERT INTO messages (id, tenant_id, conversation_id, sequence_no, sender_type, sender_id, content, created_at) VALUES (?, ?, ?, 1, 'user', ?, 'first message', ?)",
+                (str(uuid4()), cls.tid, cls.cid, cls.uid, utc_now()),
             )
 
     @classmethod

@@ -102,7 +102,7 @@ class TestContactsImport(unittest.TestCase):
         self._import(self.a, "name,notes\n=HYPERLINK(x),@cmd")
         with db_session() as conn:
             conn.set_user_context(self.a_uid)
-            row = conn.execute("SELECT name, notes FROM contacts WHERE user_id = ? AND name LIKE '%HYPERLINK%'", (self.a_uid,)).fetchone()
+            row = conn.execute("SELECT name, notes FROM contacts WHERE user_id = ? AND name LIKE ?", (self.a_uid, "%HYPERLINK%")).fetchone()
         self.assertEqual(row["name"], "'=HYPERLINK(x)")
         self.assertEqual(row["notes"], "'@cmd")
 
