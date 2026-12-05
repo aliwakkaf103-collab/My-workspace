@@ -1,8 +1,15 @@
+// @ts-expect-error -- @types/node is not installed; vitest resolves node builtins fine
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import global from "./global.css?raw";
-import tokens from "./tokens.css?raw";
-import wave8 from "./wave8.css?raw";
-import waveAr from "./wave-ar-mobile.css?raw";
+
+// NOTE: ".css?raw" imports resolve to EMPTY strings under this vitest config (CSS
+// modules are stubbed), which made this guard pass vacuously on zero bytes.
+// Read the real files instead, and assert they are non-empty below.
+const read = (rel: string) => readFileSync(`src/styles/${rel}`, "utf8");
+const global = read("global.css");
+const tokens = read("tokens.css");
+const wave8 = read("wave8.css");
+const waveAr = read("wave-ar-mobile.css");
 
 // Android WebView 83 (Chrome 83) ignores CSS the build does not lower. esbuild lowers inset and inset-inline-*,
 // but leaves the shorthands below untouched, so a rule using them silently loses its spacing on old devices.
@@ -14,6 +21,12 @@ const css: { f: string; text: string }[] = [
 ];
 
 describe("old WebView CSS guard", () => {
+  it("actually reads non-empty CSS (a stubbed import must fail here, not pass vacuously)", () => {
+    for (const { f, text } of css) {
+      expect(text.length, `${f} read as empty`).toBeGreaterThan(100);
+    }
+  });
+
   it("does not use padding-inline, margin-inline or padding-block shorthands (Chrome 87+)", () => {
     const bad: string[] = [];
     for (const { f, text } of css) {
