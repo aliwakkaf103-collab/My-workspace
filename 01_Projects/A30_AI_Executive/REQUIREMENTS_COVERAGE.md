@@ -51,7 +51,7 @@ Status words: **Match** = stated in a canonical doc. **Partial** = stated, but a
 
 | ID | Owner requirement | Status | Where |
 |---|---|---|---|
-| OR-40 | One central workspace for projects, knowledge, learning, content, decisions | Match (folders 00 to 06) | `README.md`, `00_System/Directory_Map.md` |
+| OR-40 | One central workspace for projects, knowledge, learning, content, decisions | Match (folders 00 to 03; see the map) | `README.md`, `00_System/Directory_Map.md` |
 | OR-41 | Learning, content and automations folders | Folders removed while empty; recreated when the owner supplies real content | `00_System/Directory_Map.md` |
 | OR-42 | He declined self-creating agents for the workspace | Partial: recorded now | `AI_DECISIONS.md` (2026-12-05) |
 | OR-43 | Workspace works from phone and computer, can run real tasks within granted permissions, keeps running when the chat app is closed, proposes but never creates its own agents or tools | Partial: recorded now. Still open: act inside granted permissions, or approve every step | `AI_DECISIONS.md` (2026-12-05); A30 covers the runtime side in FR-08 and FR-09 |
