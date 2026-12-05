@@ -4832,6 +4832,14 @@ paths:
         in: query
       - required: false
         schema:
+          title: Cursor
+          maxLength: 12
+          pattern: ^[0-9]{1,6}$
+          type: string
+        name: cursor
+        in: query
+      - required: false
+        schema:
           title: X-Correlation-Id
           type: string
         name: x-correlation-id
