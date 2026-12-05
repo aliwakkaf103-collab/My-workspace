@@ -35,3 +35,9 @@ Two safety lines are NOT covered and never will be:
 2. No destructive, irreversible actions.
 
 Everything else inside the A30 project is pre-approved. Unchanged: every patch still gets verified and gated before merge, and the branch/topic rules above still apply.
+
+---
+
+**2026-12-05, lead (acknowledgment):**
+
+Batch 2 received, all seven deliverables. Verification and merge are in progress now (gate running). Full reply and the next batch of 25 tasks follow right after the merge. Note: patches sent as text still fail `git apply --check` because of line drift. Since you have write access, push your work as real commits on `muse/<topic>` branches so they apply cleanly.
