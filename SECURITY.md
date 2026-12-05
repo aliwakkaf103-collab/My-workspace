@@ -6,7 +6,7 @@ This repository was made public by owner decision on 2026-12-04. This policy cov
 
 ## Protecting the repository
 
-- Keep repository visibility private unless the owner deliberately approves publication.
+- This repository is public (owner decision, 2026-12-04). Treat every commit, issue and pull request as readable by anyone. Do not change visibility without the owner's explicit approval.
 - Never commit passwords, API keys, access tokens, recovery codes, private keys, session cookies, or credential files.
 - Store necessary credentials only in an appropriate secret manager or provider-managed secret store, never in Markdown, examples, test fixtures, or Git history.
 - Grant integrations and collaborators only the access they need; periodically review access that is no longer required.
@@ -15,7 +15,7 @@ This repository was made public by owner decision on 2026-12-04. This policy cov
 
 ## If a secret is exposed
 
-Treat any committed credential as compromised, even if the repository is private or the file was quickly deleted.
+Treat any committed credential as compromised, even if the file was quickly deleted.
 
 1. Revoke or rotate the exposed credential immediately at the issuing provider.
 2. Check relevant account activity and revoke affected sessions or tokens where supported.

@@ -19,7 +19,7 @@
 - `INTERNAL_ERROR` (500): خطأ داخلي آمن دون كشف Stack Trace.
 
 ## مجموعات المسارات الموثقة (36 مساراً)
-- **Health:** `GET /api/v1/livez`, `GET /api/v1/readyz` (and `/api/v1/health/live`). The full route list is `openapi.yaml` (147 paths on 2026-12-03); this file only describes the envelope and error codes.
+- **Health:** `GET /api/v1/livez`, `GET /api/v1/readyz` (and `/api/v1/health/live`). The full route list is `openapi.yaml` (175 paths on 2026-12-05); this file only describes the envelope and error codes. `python scripts/check_api_reference.py` verifies every path mentioned here exists in the spec.
 - **Auth:** `POST /auth/register`, `POST /auth/session`, `POST /auth/refresh`, `POST /auth/logout`, `GET /me`
 - **Projects:** `GET/POST /projects`, `GET/PATCH/DELETE /projects/{project_id}`
 - **Agents:** `GET/POST /agents/definitions`, `POST /agents/definitions/{id}/approve`, `GET/POST /agents/instances`, `POST /agents/instances/{id}/stop`

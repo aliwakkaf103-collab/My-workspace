@@ -32,6 +32,26 @@ live in the owner's password manager and in the hosting dashboard, not in this r
 4. Logs are transient on the free plan. For anything you need to keep, copy the lines out
    while they are visible.
 
+## 2.1 Trigger a deploy manually
+
+A push to `main` does not deploy by itself (observed 2026-12-04): the agent that merges
+starts the deploy after the checks pass. `render.yaml` declares
+`autoDeployTrigger: checksPass` for the static web app and the API; that governs what the
+provider does once a deploy is requested, it does not watch pushes on its own here.
+
+From the `AI-Platform` folder:
+
+    RENDER_API_KEY=... python scripts/render_deploy.py --service srv-xxxx [--clear-cache] [--go]
+
+- Dry run by default: it prints the exact request and sends nothing. Add `--go` to send it.
+- `RENDER_API_KEY` is read from the environment only and is never printed. Keep it in the
+  provider dashboard or the repo's GitHub Secrets, never in a file.
+- The service id (`srv-...`) is on the service's page in the hosting dashboard.
+- `--clear-cache` forces a clean build; use it when a deploy keeps picking up stale
+  dependencies.
+- After the deploy, run section 1 (health checks) and compare the deployed version on the
+  health page with the merge commit.
+
 ## 3. Roll back to a previous deploy
 
 1. Provider dashboard -> the API service -> its deploy/events list.
