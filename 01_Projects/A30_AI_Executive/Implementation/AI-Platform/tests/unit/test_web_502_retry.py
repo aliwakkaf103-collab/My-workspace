@@ -21,7 +21,7 @@ def test_upstream_error_has_friendly_english_copy() -> None:
 
 
 def test_memory_save_failure_is_retryable() -> None:
-    screens = (SRC / "screens/KnowledgeAndGovernanceScreens.tsx").read_text(encoding="utf-8")
+    screens = ((SRC / "screens/KnowledgeAndGovernanceScreens.tsx").read_text(encoding="utf-8") + (SRC / "screens/KnowledgeScreen.tsx").read_text(encoding="utf-8"))
     memory = screens[screens.index("export function MemoryScreen"):screens.index("export function KnowledgeScreen")]
     assert "async function saveMemory()" in memory
     assert 'onRetry={() => void saveMemory()}' in memory
@@ -33,7 +33,7 @@ def test_memory_save_failure_is_retryable() -> None:
 
 
 def test_document_upload_failure_is_retryable_without_repicking() -> None:
-    screens = (SRC / "screens/KnowledgeAndGovernanceScreens.tsx").read_text(encoding="utf-8")
+    screens = ((SRC / "screens/KnowledgeAndGovernanceScreens.tsx").read_text(encoding="utf-8") + (SRC / "screens/KnowledgeScreen.tsx").read_text(encoding="utf-8"))
     knowledge = screens[screens.index("export function KnowledgeScreen"):]
     assert "const [failedUpload, setFailedUpload] = useState<File | null>(null);" in knowledge
     assert "async function uploadFile(file: File)" in knowledge
@@ -44,7 +44,7 @@ def test_document_upload_failure_is_retryable_without_repicking() -> None:
 
 
 def test_knowledge_search_failure_is_retryable() -> None:
-    screens = (SRC / "screens/KnowledgeAndGovernanceScreens.tsx").read_text(encoding="utf-8")
+    screens = ((SRC / "screens/KnowledgeAndGovernanceScreens.tsx").read_text(encoding="utf-8") + (SRC / "screens/KnowledgeScreen.tsx").read_text(encoding="utf-8"))
     knowledge = screens[screens.index("export function KnowledgeScreen"):]
     assert "const [searchFailed, setSearchFailed] = useState(false);" in knowledge
     assert "async function runSearch()" in knowledge
