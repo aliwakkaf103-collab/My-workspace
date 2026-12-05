@@ -18,6 +18,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_FILE.name}"
 os.environ["APP_ENV"] = "development"
 os.environ["A30_LOCKDOWN"] = "false"
 
+from uuid import uuid4  # noqa: E402
 from app.db import get_connection, init_db  # noqa: E402
 from app.helpers import utc_now  # noqa: E402
 from datetime import datetime, timezone  # noqa: E402
@@ -54,10 +55,11 @@ class TestFreshness(Base):
         self.assertEqual(freshness_flag("fact", "garbage", now=NOW), "unknown")
 
     def test_flag_rows(self):
-        _insert(self.conn, self.tid, "f1", category="task", updated_at="2025-01-01T00:00:00Z")
-        _insert(self.conn, self.tid, "f2", category="fact", updated_at="2026-05-30T00:00:00Z")
-        flags = {f["id"]: f["freshness"] for f in flag_memories(self.conn, tenant_id=self.tid, now=NOW)}
-        self.assertEqual((flags["f1"], flags["f2"]), ("stale", "fresh"))
+        f1, f2 = str(uuid4()), str(uuid4())  # memory_items.id is uuid on PG
+        _insert(self.conn, self.tid, f1, category="preference", updated_at="2025-01-01T00:00:00Z")  # PG CHECK forbids "task"; same 516d->stale outcome via preference thresholds
+        _insert(self.conn, self.tid, f2, category="fact", updated_at="2026-05-30T00:00:00Z")
+        flags = {str(f["id"]): f["freshness"] for f in flag_memories(self.conn, tenant_id=self.tid, now=NOW)}
+        self.assertEqual((flags[f1], flags[f2]), ("stale", "fresh"))
 
 
 if __name__ == "__main__":

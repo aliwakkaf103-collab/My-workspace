@@ -62,7 +62,10 @@ class TestCompletionRespectsCancel(unittest.TestCase):
             row = conn.execute("SELECT status, result, locked_by FROM tasks WHERE id = ?", (tid,)).fetchone()
         self.assertEqual(row["status"], "cancelled")
         self.assertIsNone(row["locked_by"])
-        self.assertEqual(json.loads(row["result"])["reason"], "cancelled")
+        result = row["result"]
+        if isinstance(result, str):  # jsonb comes back as dict on PG, text on SQLite
+            result = json.loads(result)
+        self.assertEqual(result["reason"], "cancelled")
 
 
 if __name__ == "__main__":

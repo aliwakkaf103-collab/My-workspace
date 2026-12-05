@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -47,7 +48,10 @@ class TestIdempotencyExpiry(unittest.TestCase):
             self.assertIsNone(get_idempotency_record(conn, tenant_id=self.tid, idempotency_key="k-old"))
             self._save(conn, "k-old", {"a": 2})  # would hit UNIQUE(tenant_id, idempotency_key) if the stale row stayed
             row = get_idempotency_record(conn, tenant_id=self.tid, idempotency_key="k-old")
-            self.assertIn('"a": 2', row["response_body"])
+            body = row["response_body"]
+            if isinstance(body, str):  # jsonb comes back as dict on PG, text on SQLite
+                body = json.loads(body)
+            self.assertEqual(body, {"a": 2})
 
 
 if __name__ == "__main__":

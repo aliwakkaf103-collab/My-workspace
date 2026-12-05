@@ -55,6 +55,12 @@ class ApiCase(unittest.TestCase):
             os.remove(TEST_DB_FILE.name)
 
 
+
+def _parse_ts(value):
+    from datetime import datetime
+    return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+
+
 class TestContactsPatchResponse(ApiCase):
     SLUG = "cpatch"
 
@@ -63,8 +69,11 @@ class TestContactsPatchResponse(ApiCase):
         created = c.post("/api/v1/contacts", json={"name": "Ada"}, headers=h).json()["data"]
         patched = c.patch(f"/api/v1/contacts/{created['id']}", json={"phone": "123"}, headers=h).json()["data"]
         self.assertEqual(set(patched), set(created))
-        self.assertEqual(patched["created_at"], created["created_at"])
-        self.assertGreaterEqual(patched["updated_at"], created["updated_at"])
+        # Compare instants, not text: PG round-trips timestamptz with a local
+        # offset while create returns the app's Z-form string.
+        p_created, c_created = _parse_ts(patched["created_at"]), _parse_ts(created["created_at"])
+        self.assertEqual(p_created, c_created)
+        self.assertGreaterEqual(_parse_ts(patched["updated_at"]), c_created)
 
 
 if __name__ == "__main__":
