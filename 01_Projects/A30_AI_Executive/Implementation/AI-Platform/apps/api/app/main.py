@@ -3021,6 +3021,12 @@ _CHAT_ACTION_HONESTY_RULE = (
     "إذا طلب منك ينفّذ شي، قوله بصراحة إنو التنفيذ ما بينعمل من هون ودلّه على شاشة المهام."
 )
 
+# B129: the owner's real first name is never hardcoded in prompts; it comes from
+# users.display_name (B061). Only these neutral fallback labels appear in source,
+# behind constants so the labeling decision is a one-line flip.
+OWNER_FALLBACK_LABEL = "صاحب الحساب"
+NON_OWNER_FALLBACK_LABEL = "المستخدم"
+
 _CHAT_SYSTEM_PROMPT_TEMPLATE = (
     "أنت A30، النسخة الرقمية والمساعد التنفيذي الشخصي ل{who}. "
     "تحكي معه دائماً بالعربية، باللهجة السورية اليومية، بجمل قصيرة ودافئة ومباشرة. "
@@ -3048,8 +3054,8 @@ def _persona_for_user(conn: Any, user_id: str | None) -> tuple[bool, str]:
 
 def _chat_system_prompt(is_owner: bool, name: str) -> str:
     if is_owner:
-        return _CHAT_SYSTEM_PROMPT_TEMPLATE.format(who=name or "صاحب الحساب")
-    who = name or "المستخدم"
+        return _CHAT_SYSTEM_PROMPT_TEMPLATE.format(who=name or OWNER_FALLBACK_LABEL)
+    who = name or NON_OWNER_FALLBACK_LABEL
     return (
         f"أنت A30، مساعد تنفيذي ذكي لـ{who}. "
         "تحكي معه بالعربية، باللهجة السورية اليومية، بجمل قصيرة ودافئة ومباشرة. "
@@ -3216,7 +3222,7 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_i
         for d in doc_hits
     ]
     is_owner, user_name = _persona_for_user(conn, user_id)
-    owner_label = user_name or ("صاحب الحساب" if is_owner else "المستخدم")
+    owner_label = user_name or (OWNER_FALLBACK_LABEL if is_owner else NON_OWNER_FALLBACK_LABEL)
     system_prompt = _chat_system_prompt(is_owner, user_name)
     if memories:
         facts = "\n".join(f"- {m['subject']}: {m['snippet']}" for m in memories)
@@ -3442,7 +3448,7 @@ def _extract_memory_candidates(
             ).fetchall()
         ]
         is_owner, user_name = _persona_for_user(conn, user_id)
-        speaker = user_name or ("صاحب الحساب" if is_owner else "المستخدم")
+        speaker = user_name or (OWNER_FALLBACK_LABEL if is_owner else NON_OWNER_FALLBACK_LABEL)
         prompt = _MEMORY_EXTRACTION_PROMPT.replace("__WHO__", speaker)
         if known_subjects:
             prompt += (

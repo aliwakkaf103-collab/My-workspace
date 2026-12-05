@@ -235,15 +235,16 @@ class TestInviteRegistration(unittest.TestCase):
     def test_10_chat_persona_never_names_owner_for_other_users(self) -> None:
         from app.main import _chat_system_prompt
 
+        # B129: fictional owner display-name fixture (the real first name no longer appears in source).
         prompt = _chat_system_prompt(False, "Sami")
-        self.assertNotIn("علي", prompt)
+        self.assertNotIn("ليث", prompt)
         self.assertIn("Sami", prompt)
-        owner_prompt = _chat_system_prompt(True, "علي")
-        self.assertIn("لعلي", owner_prompt)
+        owner_prompt = _chat_system_prompt(True, "ليث")
+        self.assertIn("لليث", owner_prompt)
         self.assertNotIn("صاحب الحساب", owner_prompt)
         fallback_prompt = _chat_system_prompt(True, "")
         self.assertIn("صاحب الحساب", fallback_prompt)
-        self.assertNotIn("علي", fallback_prompt)
+        self.assertNotIn("ليث", fallback_prompt)
 
 
     def test_11_open_registration_also_requires_email_code(self) -> None:
