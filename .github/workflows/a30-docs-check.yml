@@ -7,6 +7,11 @@ on:
     paths:
       - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/docs/**'
       - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/scripts/check_api_reference.py'
+      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/scripts/gen_api_reference.py'
+      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/scripts/check_api_endpoints_drift.py'
+      # Route changes drift docs/API_ENDPOINTS.generated.md, so API/package code must trigger the drift check too.
+      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/api/**'
+      - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/packages/**'
       - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/tests/unit/test_docs_b7.py'
       - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/web/src/i18n/translations.ts'
       - '01_Projects/A30_AI_Executive/Implementation/AI-Platform/openapi.yaml'
@@ -25,7 +30,7 @@ concurrency:
 jobs:
   docs:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
@@ -44,3 +49,7 @@ jobs:
         run: python -m pytest tests/unit/test_docs_b7.py -q
       - name: API reference vs openapi.yaml
         run: python scripts/check_api_reference.py
+      - name: Install API dependencies (for the drift checker's live-app import)
+        run: pip install -r requirements.txt -c requirements-constraints.txt
+      - name: B115 API_ENDPOINTS.generated.md is fresh
+        run: python scripts/check_api_endpoints_drift.py
