@@ -65,7 +65,8 @@ Use `00_System/Directory_Map.md` to choose the right location.
 - `01_Projects/`: one dedicated folder per project, containing its overview, status, decisions, resources, and next steps.
 - `02_Knowledge/`: reusable knowledge and reference notes that are not limited to one project. The `Prompt_Library/` subfolder holds reusable prompts and prompt design standards.
 - `03_Learning/`, `04_Content/`, `05_Automations/`, `06_Decisions/`: reserved, no content yet. Use them when real content arrives; do not add empty structures. A30 decisions currently live in `01_Projects/A30_AI_Executive/AI_DECISIONS.md`.
-- `07_Archive/`: inactive or superseded material retained for reference (currently the archived A30 handoff history, repository history bundle and one-time migration workflow).
+- `07_Archive/`: inactive or superseded material retained for reference (currently the archived A30 handoff history, repository history bundle, one-time migration workflow, and the archived root GitLab CI config).
+- `chat-samples/`: A30-built demo chat-assistant pages (one per business, public sites only). See its README before editing; never add real contact data.
 - `.github/workflows/`: CI/CD for A30 and Image_to_PDF. Not a content folder.
 
 Create folders and documents when there is real content to store; do not create empty structures merely for appearance.
@@ -122,6 +123,12 @@ Update this file when the user approves a durable change to how assistants shoul
 _Last verified: 2026-12-02_
 
 ## Review notes (2026-12-05)
+
+### Workspace reorganization pass (branch `reorg/2026-12-05-workspace-navigation`)
+
+- Section 5: added the `chat-samples/` line (folder previously unlisted) and noted the archived root GitLab CI config in the `07_Archive/` description. Both match the new `chat-samples/README.md` and the updated `00_System/Directory_Map.md`.
+
+### Earlier notes from 2026-12-05
 
 Batch 5, task 106 (root agents review, branch `muse/root-agents-review`): wording-only review of this file against live `main` (base commit 68c3855). No rules changed. No Arabic wording decisions were needed: `arCopy.test.ts` was read first and it guards Arabic copy in `translations.ts` only; this file is English-only.
 

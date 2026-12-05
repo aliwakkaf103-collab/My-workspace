@@ -16,7 +16,8 @@ This file describes the intended purpose of each top-level folder. Create folder
 | `04_Content/` | Reserved, no content yet | |
 | `05_Automations/` | Reserved, no content yet | |
 | `06_Decisions/` | Reserved, no content yet (A30 decisions live in `01_Projects/A30_AI_Executive/AI_DECISIONS.md`) | |
-| `07_Archive/` | Inactive or superseded material | `A30_AI_Executive/` (old handoff history, repository history bundle, one-time migration workflow) |
+| `07_Archive/` | Inactive or superseded material | `A30_AI_Executive/` (old handoff history, repository history bundle, one-time migration workflow); `a30-gitlab-ci-archived-2026-12-05.yml` (root GitLab CI, archived because GitLab pipelines are blocked for the owner) |
+| `chat-samples/` | A30-built demo chat-assistant pages (one self-contained HTML page per business, built from public sites only; served through GitHub Pages) | `index.html`, one `.html` per business; see its [README](../chat-samples/README.md) |
 
 ## Placement guidance
 
@@ -32,8 +33,15 @@ Update this document whenever a top-level folder is added, renamed, or repurpose
 
 ## Review notes (2026-12-05)
 
+### Workspace reorganization pass (branch `reorg/2026-12-05-workspace-navigation`)
+
+- Added `chat-samples/` to the table with its purpose (previously reported as unmapped below); its purpose is now documented in `chat-samples/README.md`.
+- Noted the archival of the root `.gitlab-ci.yml` to `07_Archive/a30-gitlab-ci-archived-2026-12-05.yml`. Grounds: `01_Projects/A30_AI_Executive/AI_STATE.md` records that GitLab pipelines are blocked for the owner (phone verification; Syria not in GitLab's country list) and that the local gate `scripts/pre_push_gate.sh` is the standing check. Nothing in the repo references `.gitlab-ci.yml` (grep, 2026-12-05), and GitHub Actions ignores it.
+
+### Earlier notes from 2026-12-05
+
 - Verified live on `main` (2026-12-05): every folder named in the table above exists — `00_System/`, `.github/workflows/`, `01_Projects/`, `01_Projects/A30_AI_Executive/`, `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`, `01_Projects/Image_to_PDF/`, `02_Knowledge/`, `02_Knowledge/Prompt_Library/`, `03_Learning/`, `04_Content/`, `05_Automations/`, `06_Decisions/`, `07_Archive/`. No listed folder is missing. Source: GitHub tree page for each path on `main` (HTTP 200).
-- New top-level folder not in the map: `chat-samples/` — contains `index.html`, `.nojekyll`, and one HTML page per business (`icon`, `impala`, `express`, `hush`, `dentalboutique`, `lenguophilia`, `bazar`, `concepts`, `khoury`, `languageskills`, `monarch`, `nahed`, `noa`, `nova`). No README states its purpose. It is reported here only; it was not added to the table above — placement and purpose to be confirmed by the owner before the map is updated. Source: live tree page `chat-samples` on `main` (HTTP 200).
+- Earlier note, now resolved: `chat-samples/` was reported as a new top-level folder with no stated purpose. Its purpose is documented in `chat-samples/README.md` and it is now in the table above.
 - No other new top-level folders: the live root listing shows only the folders in the table plus `chat-samples/`.
 - Reserved folders `03_Learning/`, `04_Content/`, `05_Automations/`, `06_Decisions/` each contain only a `README.md`, matching "Reserved, no content yet". Source: live tree pages for each path (HTTP 200).
 - `07_Archive/A30_AI_Executive/` still holds the old handoff history, the status/deployment log to 2026-12-01, the one-time migration workflow, and `Repository_History/`, matching the map's examples. Source: live tree page `07_Archive/A30_AI_Executive` on `main` (HTTP 200).
