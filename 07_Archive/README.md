@@ -35,8 +35,9 @@ Keep the structure lightweight; create folders only when they are needed.
 - `A30_AI_Executive/A30_README_status_and_deployment_log_to_2026-12-01.md`: dated status and deployment sections removed from the A30 README.
 - `A30_AI_Executive/Repository_History/`: Git bundle of the old AI-Platform repository and PR patches (provenance).
 - `A30_AI_Executive/complete-ai-platform-migration.yml`: the one-time migration workflow, no longer run.
+- `a30-gitlab-ci-archived-2026-12-05.yml`: the root `.gitlab-ci.yml` (free-tier GitLab CI for A30). Archived 2026-12-05 because GitLab pipelines are blocked for the owner (phone verification; Syria is not in GitLab's country list — see `01_Projects/A30_AI_Executive/AI_STATE.md`); the local gate `scripts/pre_push_gate.sh` is the standing check. Restore to the repo root if GitLab access is ever unblocked.
 
-All archived 2026-12-02.
+All archived 2026-12-02 except where a newer date is noted.
 
 
 _Last verified: 2026-12-02_
