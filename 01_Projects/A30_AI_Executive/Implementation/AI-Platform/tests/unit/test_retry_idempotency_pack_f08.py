@@ -18,6 +18,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_FILE.name}"
 os.environ["APP_ENV"] = "development"
 os.environ["A30_LOCKDOWN"] = "false"
 
+from uuid import uuid4  # noqa: E402
 from app.db import get_connection, init_db  # noqa: E402
 from app.helpers import utc_now  # noqa: E402
 from app.helpers import get_idempotency_record, hash_payload, save_idempotency_record  # noqa: E402
@@ -30,8 +31,7 @@ class Base(unittest.TestCase):
     def setUpClass(cls):
         init_db(os.environ["DATABASE_URL"])
         cls.conn = get_connection()
-        cls.conn.execute("PRAGMA foreign_keys = OFF")
-        cls.tid = cls.conn.execute("SELECT id FROM tenants LIMIT 1").fetchone()["id"]
+        cls.tid = str(cls.conn.execute("SELECT id FROM tenants LIMIT 1").fetchone()["id"])
 
     @classmethod
     def tearDownClass(cls):
@@ -72,7 +72,7 @@ class TestIdempotency(Base):
             save_idempotency_record(self.conn, tenant_id=self.tid, idempotency_key="k1", method="POST", path="/x", request_hash=h, response_status=201, response_body={})
 
     def test_keys_are_tenant_scoped(self):
-        self.assertIsNone(get_idempotency_record(self.conn, tenant_id="other", idempotency_key="k1"))
+        self.assertIsNone(get_idempotency_record(self.conn, tenant_id=str(uuid4()), idempotency_key="k1"))
 
     def test_hash_is_order_independent(self):
         self.assertEqual(hash_payload({"a": 1, "b": 2}), hash_payload({"b": 2, "a": 1}))

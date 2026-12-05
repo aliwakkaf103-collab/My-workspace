@@ -24,6 +24,7 @@ from app.main import app  # noqa: E402
 from app.services.budget import BudgetExceededError, check_budget_before_execution, record_actual_usage  # noqa: E402
 from providers.llm import LLMMessage, LLMResponse, MockLLMProvider  # noqa: E402
 from providers.router import ModelProfile, ModelRouter, calculate_cost_usd  # noqa: E402
+from uuid import uuid4
 
 
 class _FailingProvider:
@@ -98,9 +99,10 @@ class TestModelRouterAndBudgetP4(unittest.TestCase):
         with db_session() as conn:
             t_row = conn.execute("SELECT id FROM tenants WHERE slug = 'acme'").fetchone()
             tid = str(t_row["id"])
+            conn.execute("DELETE FROM tenant_budgets WHERE tenant_id = ?", (tid,))
             conn.execute(
-                "INSERT OR REPLACE INTO tenant_budgets (id, tenant_id, daily_limit_usd, monthly_limit_usd, warn_threshold_pct, critical_threshold_pct, updated_at) VALUES ('b1', ?, 1.0, 10.0, 70, 90, '2026-11-23T00:00:00Z')",
-                (tid,),
+                "INSERT INTO tenant_budgets (id, tenant_id, daily_limit_usd, monthly_limit_usd, warn_threshold_pct, critical_threshold_pct, updated_at) VALUES (?, ?, 1.0, 10.0, 70, 90, '2026-11-23T00:00:00Z')",
+                (str(uuid4()), tid),
             )
             record_actual_usage(
                 conn,
