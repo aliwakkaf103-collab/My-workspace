@@ -33,7 +33,7 @@ Contract: emit the event in the same database transaction as the state change it
 | `approval.decided.v1` | `ai.approvals` |
 | `memory.candidate_created.v1`, `memory.auto_curated.v1` | `ai.memory` |
 
-Rules for a new event: name `<noun>.<verb>.v1`; never change the `data` shape of a published version, add `.v2` instead; list it in the milestone HANDOFF under interface contracts; carry no secrets or message text beyond what the consumer needs.
+Rules for a new event: name `<noun>.<verb>.v1`; never change the `data` shape of a published version, add `.v2` instead (confirmed by the lead); list it in the milestone HANDOFF under interface contracts; carry no secrets or message text beyond what the consumer needs.
 
 ## 3. Dispatch
 
@@ -74,4 +74,4 @@ With `A30_WORKER_DISABLED` set, the API runs alone (`docs/ENV_VARS_REFERENCE.md`
 
 ## Not verified
 
-Not run against Redis or Postgres. The task-completion and abort emitters and the `task.<aborted_status>` set were not enumerated. The `datacontenttype` and `data` semantics beyond the model fields were not read. The versioning rule in section 2 is a proposal for the lead to confirm.
+Not run against Redis or Postgres. The task-completion and abort emitters and the `task.<aborted_status>` set were not enumerated. The `datacontenttype` and `data` semantics beyond the model fields were not read. The versioning rule in section 2 was confirmed by the lead on 2026-12-05.

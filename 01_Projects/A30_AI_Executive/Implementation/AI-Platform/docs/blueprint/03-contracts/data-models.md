@@ -17,7 +17,7 @@ The chain must have exactly one head. `scripts/migration_dryrun_check.py` checks
 
 Contract:
 
-- The lead assigns migration numbers. A section that needs a migration says so in its HANDOFF and asks for a number before writing the file. Until assigned, use a working name and expect a rename on merge.
+- The lead assigns migration numbers (confirmed by the lead; current head is `0039_perf_indexes`, next free number `0040`). A section that needs a migration says so in its HANDOFF and asks for a number before writing the file. Until assigned, use a working name and expect a rename on merge.
 - The lead restructures patches when merging, so a builder must keep each migration in its own commit with no other change.
 - Rebase onto the named base before delivering and rerun `python scripts/migration_dryrun_check.py`.
 - Never edit an existing migration. Never reorder.
@@ -58,4 +58,4 @@ The worker runs `run_retention_sweep_safely` and `run_credential_sweep_safely` (
 
 ## Not verified
 
-The exact `updated_at` convention per table, and whether every SQLite mirror is complete, were not checked (only `agent_evaluations`, `supervisor_findings` and `task_templates` were located in `db.py`). The numbering rule in section 2 is a proposal for the lead to confirm: no existing document in the repo assigns migration numbers.
+The exact `updated_at` convention per table, and whether every SQLite mirror is complete, were not checked (only `agent_evaluations`, `supervisor_findings` and `task_templates` were located in `db.py`). The numbering rule in section 2 was confirmed by the lead on 2026-12-05; no repo document states it.
