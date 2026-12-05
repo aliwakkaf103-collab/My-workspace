@@ -157,7 +157,7 @@ class GeminiEmbeddingProvider:
 class DeterministicDevEmbeddingProvider:
     """Local dev/test-only deterministic embedding generator. Forbidden in production."""
 
-    def __init__(self, dimensions: int = 64) -> None:
+    def __init__(self, dimensions: int = 1536) -> None:
         self.model_name = "dev-deterministic-hash-v1"
         self.dimensions = dimensions
 
@@ -194,7 +194,7 @@ def get_embedding_provider() -> EmbeddingProvider:
     if app_env in {"production", "staging"}:
         raise RuntimeError("A real EmbeddingProvider (openai or gemini) is mandatory in staging/production.")
 
-    return DeterministicDevEmbeddingProvider(dimensions=int(os.getenv("DEV_EMBEDDING_DIMENSIONS", "64")))
+    return DeterministicDevEmbeddingProvider(dimensions=int(os.getenv("DEV_EMBEDDING_DIMENSIONS", "1536")))
 
 
 def cosine_similarity(a: list[float], b: list[float]) -> float:
