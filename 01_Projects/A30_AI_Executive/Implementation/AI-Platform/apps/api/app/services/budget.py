@@ -17,7 +17,13 @@ class BudgetExceededError(RuntimeError):
 def get_or_create_budget(conn: DBConnection, tenant_id: str) -> dict[str, Any]:
     row = conn.execute("SELECT * FROM tenant_budgets WHERE tenant_id = ?", (tenant_id,)).fetchone()
     if row:
-        return dict(row)
+        out = dict(row)
+        # psycopg returns uuid columns as UUID objects; the create path below
+        # returns plain strings, so normalize for a consistent contract.
+        for key in ("id", "tenant_id"):
+            if key in out and out[key] is not None:
+                out[key] = str(out[key])
+        return out
     bid = str(uuid4())
     now = utc_now()
     conn.execute(
