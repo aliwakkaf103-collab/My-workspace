@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import os
 import time
@@ -2001,6 +2002,28 @@ def delete_contact(request: Request, contact_id: str, ctx: TenantContext = Depen
 # ============================================================
 # Projects
 # ============================================================
+def _encode_ts_cursor(ts: Any, row_id: Any = None) -> str:
+    """URL-safe composite "<ts>|<id>" cursor (or bare "<ts>" when row_id is None).
+
+    A raw "+" in a query string decodes as a space, which breaks timestamptz
+    comparisons on Postgres, so the cursor is emitted base64url-encoded.
+    """
+    raw = f"{ts}|{row_id}" if row_id is not None else str(ts)
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def _decode_ts_cursor(cursor: str) -> str:
+    """Accept the URL-safe cursor plus the legacy raw "<ts>|<id>" and bare-ts forms."""
+    if "|" in cursor or ":" in cursor:
+        return cursor
+    try:
+        padded = cursor + "=" * (-len(cursor) % 4)
+        decoded = base64.urlsafe_b64decode(padded.encode()).decode()
+    except Exception:
+        return cursor
+    return decoded if ("|" in decoded or ":" in decoded) else cursor
+
+
 @app.get("/api/v1/projects", summary="List projects", tags=["Projects"])
 def list_projects(
     request: Request,
@@ -2021,7 +2044,7 @@ def list_projects(
         if cursor:
             # Composite "<created_at>|<id>" cursor so rows sharing a timestamp are not
             # skipped. A bare timestamp (older clients) still works.
-            c_ts, _, c_id = cursor.partition("|")
+            c_ts, _, c_id = _decode_ts_cursor(cursor).partition("|")
             if c_id:
                 query += f" AND (created_at {op} ? OR (created_at = ? AND id {op} ?))"
                 params.extend([c_ts, c_ts, c_id])
@@ -2032,7 +2055,7 @@ def list_projects(
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
 
-    next_cursor = f"{rows[limit - 1]['created_at']}|{rows[limit - 1]['id']}" if len(rows) > limit else None
+    next_cursor = _encode_ts_cursor(rows[limit - 1]["created_at"], rows[limit - 1]["id"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
@@ -2503,7 +2526,7 @@ def list_agent_instances(
         if cursor:
             # Composite "<created_at>|<id>" cursor so rows sharing a timestamp are not
             # skipped. A bare timestamp (older clients) still works.
-            c_ts, _, c_id = cursor.partition("|")
+            c_ts, _, c_id = _decode_ts_cursor(cursor).partition("|")
             if c_id:
                 query += " AND (created_at < ? OR (created_at = ? AND id < ?))"
                 params.extend([c_ts, c_ts, c_id])
@@ -2513,7 +2536,7 @@ def list_agent_instances(
         query += " ORDER BY created_at DESC, id DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
-    next_cursor = f"{rows[limit - 1]['created_at']}|{rows[limit - 1]['id']}" if len(rows) > limit else None
+    next_cursor = _encode_ts_cursor(rows[limit - 1]["created_at"], rows[limit - 1]["id"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
@@ -2783,7 +2806,7 @@ def list_conversations(
             params.append(project_id)
         if cursor:
             query += " AND updated_at < ?"
-            params.append(cursor)
+            params.append(_decode_ts_cursor(cursor))
         query += " ORDER BY updated_at DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(query, params).fetchall()]
@@ -2823,7 +2846,7 @@ def list_conversations(
             row["unread_count"] = unread_by_conv.get(str(row["id"]), 0)
     # Cursor is the page's own last row: "updated_at < cursor" excludes it, so
     # pointing at the next page's first row (rows[limit]) would skip that row.
-    next_cursor = str(page[-1]["updated_at"]) if len(rows) > limit and page else None
+    next_cursor = _encode_ts_cursor(page[-1]["updated_at"], None) if len(rows) > limit and page else None
     return ok_response(request, {"items": page, "next_cursor": next_cursor})
 
 
@@ -4166,7 +4189,7 @@ def list_approvals(
         if cursor:
             # Composite "<created_at>|<id>" cursor so rows sharing a timestamp are not skipped.
             # A bare timestamp (older clients) still works.
-            c_ts, _, c_id = cursor.partition("|")
+            c_ts, _, c_id = _decode_ts_cursor(cursor).partition("|")
             if c_id:
                 sql += " AND (created_at < ? OR (created_at = ? AND id < ?))"
                 params.extend([c_ts, c_ts, c_id])
@@ -4176,7 +4199,7 @@ def list_approvals(
         sql += " ORDER BY created_at DESC, id DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
-    next_cursor = f"{rows[limit - 1]['created_at']}|{rows[limit - 1]['id']}" if len(rows) > limit else None
+    next_cursor = _encode_ts_cursor(rows[limit - 1]["created_at"], rows[limit - 1]["id"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
@@ -4669,7 +4692,7 @@ def list_audit_events(
         if cursor:
             # Composite "<occurred_at>|<id>" cursor: events sharing a timestamp are not skipped.
             # A bare timestamp (older clients) still works.
-            c_ts, _, c_id = cursor.partition("|")
+            c_ts, _, c_id = _decode_ts_cursor(cursor).partition("|")
             if c_id:
                 sql += f" AND (occurred_at {op} ? OR (occurred_at = ? AND id {op} ?))"
                 params.extend([c_ts, c_ts, c_id])
@@ -4679,7 +4702,7 @@ def list_audit_events(
         sql += f" ORDER BY occurred_at {order}, id {order} LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
-    next_cursor = f"{rows[limit - 1]['occurred_at']}|{rows[limit - 1]['id']}" if len(rows) > limit else None
+    next_cursor = _encode_ts_cursor(rows[limit - 1]["occurred_at"], rows[limit - 1]["id"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
