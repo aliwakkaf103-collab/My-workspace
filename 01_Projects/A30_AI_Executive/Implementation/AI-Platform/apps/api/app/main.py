@@ -1983,7 +1983,7 @@ def update_contact(request: Request, contact_id: str, body: ContactUpdateRequest
         notes = body.notes if body.notes is not None else row["notes"]
         now = utc_now()
         conn.execute("UPDATE contacts SET name = ?, email = ?, phone = ?, notes = ?, updated_at = ? WHERE id = ?", (name, email, phone, notes, now, contact_id))
-        created_at = str(row["created_at"])
+        created_at = iso_ts(row["created_at"])
     return ok_response(request, {"id": contact_id, "name": name, "email": email, "phone": phone, "notes": notes, "created_at": created_at, "updated_at": now})
 
 
