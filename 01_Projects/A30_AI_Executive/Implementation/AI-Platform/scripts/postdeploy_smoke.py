@@ -9,13 +9,18 @@ push. Run:
     TOKEN=<a30_access_token> \
     python scripts/postdeploy_smoke.py
 
-Write checks (B071/B072) are opt-in:
+Write checks (B071/B072) are opt-in, one flag each, both off by default:
 
-    A30_SMOKE_WRITE=1 additionally exercises the write paths against the
-    tenant the TOKEN belongs to (use the QA tenant's smoke account only):
-    create -> get -> cancel a task, and upload -> delete a tiny txt document.
-    Everything created is cleaned up best-effort (a running task that can no
-    longer be cancelled, or a failed delete, is reported, not hidden).
+    A30_SMOKE_WRITE_DOCS=1  upload -> delete a tiny txt document.
+    A30_SMOKE_WRITE_TASKS=1 create -> get -> cancel a task. WARNING: between
+                            create and cancel the live worker may pick the
+                            task up and start a model run (LLM spend on the
+                            QA tenant). Enable knowingly.
+
+    Both run against the tenant the TOKEN belongs to (use the QA tenant's
+    smoke account only). Everything created is cleaned up best-effort (a
+    running task that can no longer be cancelled, or a failed delete, is
+    reported, not hidden).
 
 Exit 0 = all checks pass. Prints one line per check.
 """
@@ -64,13 +69,12 @@ def check(name: str, ok: bool, detail: str = "") -> None:
         failures.append(name)
 
 
-def run_write_checks(opener=None) -> None:
-    """B071/B072: exercise write paths. Only ever runs against the QA tenant
-    (the smoke account's own tenant); everything created is cleaned up."""
+def run_task_checks(opener=None) -> None:
+    """B071: task lifecycle - create, read back, cancel (the only cleanup a
+    task supports; there is no task delete endpoint). Between create and
+    cancel the live worker may pick the task up and start a model run; this
+    check is behind A30_SMOKE_WRITE_TASKS=1 for that reason."""
     tag = f"smoke-{int(time.time())}"
-
-    # B071: task lifecycle - create, read back, cancel (the only cleanup a
-    # task supports; there is no task delete endpoint).
     task_id = ""
     try:
         st, body = get(f"{API}/api/v1/projects", auth=True, opener=opener)
@@ -105,7 +109,10 @@ def run_write_checks(opener=None) -> None:
             st, body = request("POST", f"{API}/api/v1/tasks/{task_id}/cancel", auth=True, payload={}, opener=opener)
             check("write.task.cancel", st == 202 and '"cancel' in body, f"status={st}")
 
-    # B072: tiny txt document - upload (validates + indexes), then delete.
+def run_doc_checks(opener=None) -> None:
+    """B072: tiny txt document - upload (validates + indexes), then delete.
+    Behind A30_SMOKE_WRITE_DOCS=1."""
+    tag = f"smoke-{int(time.time())}"
     doc_id = ""
     try:
         content = base64.b64encode(f"{tag} tiny txt\n".encode()).decode()
@@ -169,12 +176,19 @@ def main() -> int:
     else:
         print("SKIP auth.* (no TOKEN)")
 
-    # 5. opt-in write checks against the QA tenant (B071/B072)
-    if os.environ.get("A30_SMOKE_WRITE") == "1":
+    # 5. opt-in write checks against the QA tenant (B071/B072), one flag
+    # each so the task check - which may trigger a model run - is never
+    # enabled by accident alongside the harmless document check.
+    want_docs = os.environ.get("A30_SMOKE_WRITE_DOCS") == "1"
+    want_tasks = os.environ.get("A30_SMOKE_WRITE_TASKS") == "1"
+    if want_docs or want_tasks:
         if TOKEN:
-            run_write_checks()
+            if want_docs:
+                run_doc_checks()
+            if want_tasks:
+                run_task_checks()
         else:
-            print("SKIP write.* (A30_SMOKE_WRITE=1 but no TOKEN)")
+            print("SKIP write.* (write flags set but no TOKEN)")
 
     print(f"\n{'ALL PASS' if not failures else 'FAILURES: ' + ', '.join(failures)} (api={API} web={WEB} bundle={bundle or '?'})")
     return 0 if not failures else 1
