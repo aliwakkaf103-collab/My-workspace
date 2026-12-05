@@ -13,7 +13,7 @@ External helper rules: an outside AI may propose changes only on branches named 
 
 ## UPDATE 2026-12-04 ~01:55 (+03). This block supersedes the older lines below where they conflict.
 
-Deployed: main `0188d09d`, API and web live (readyz ready). Local gate on it: tsc ok, vitest 381, pytest 791 + 798 (1 skipped), web build ok. Repo is PUBLIC since 2026-12-04 01:30 (Ali's choice); a secret scan of all history found no credentials. Personal data was removed from current code and docs (old history still has it, no rewrite). Owner/mail addresses are now env vars on the API service (A30_LOCKDOWN_ALLOWED_EMAILS, A30_MAIL_FROM, A30_DIGEST_TO).
+Deployed: main `0188d09d`, API and web live (readyz ready). Local gate on it: tsc ok, vitest 381, pytest 791 + 798 (1 skipped), web build ok. Repo is PUBLIC since 2026-12-04 01:30 (the owner's choice); a secret scan of all history found no credentials. Personal data was removed from current code and docs (old history still has it, no rewrite). Owner/mail addresses are now env vars on the API service (A30_LOCKDOWN_ALLOWED_EMAILS, A30_MAIL_FROM, A30_DIGEST_TO).
 
 GitHub Actions: all "A30 Android build" runs #7 to #14 failed in 3 s with "recent account payments have failed or your spending limit needs to be increased" (private-repo billing block, not a config bug). After going public, run 47220015977 on 47bcc4f8 passed: unit tests, debug APK built (artifact A30-debug-apk, 12.7 MB). The APK from this run is built, not yet installed or run on a device.
 
@@ -23,7 +23,7 @@ Honest checklist (live = probed on the deployed build with a qa account or real 
 - FOUND AND FIXED THIS ROUND: W24 pin returned 500 on Postgres (fixed in 035b397b); web build break in global.css on e135e930 (2 min, no outage; the gate now runs the web build); bidi mail subject.
 - ACCEPTED RISKS: users, tenants, email_login_codes, invite_codes, mail_deliveries, password_reset_tokens have no RLS because the runtime role is ai_app_user for every session (owner-only policies would lock out login). They hold hashes and no tenant ids. 0037 was dropped.
 - Web and API are different origins (both under onrender.com): the API cookies are not sent from the page, the session is the Bearer tokens in localStorage. "Cookie-only auto-login" does not exist in a browser on this deployment.
-- NOT STARTED: S08 owner-only role-change route; ADR-0002 backfill (safe to defer); AI_READ_FIRST merge-policy wording (needs Ali's decision); pages.dev retirement (no Cloudflare credentials, Ali has the manual steps).
+- NOT STARTED: S08 owner-only role-change route; ADR-0002 backfill (safe to defer); AI_READ_FIRST merge-policy wording (needs the owner's decision); pages.dev retirement (no Cloudflare credentials, the owner has the manual steps).
 
 Last refresh: 2026-12-03 ~22:45 (owner local time). Every line says how it was checked. "Live" means checked on the deployed build. "Local" means unit or build tests only. The two are never added together.
 Numbers below were re-checked by the lead at 2026-12-03 ~23:10 +03 against the deployed commit 4cc4b379, the local gate and live probes.
@@ -37,7 +37,7 @@ Numbers below were re-checked by the lead at 2026-12-03 ~23:10 +03 against the d
 ## Live and working (probed on the deployed build)
 
 - API https://a30-ai-platform-api.onrender.com and web https://ai-platform-0f4e.onrender.com serve; readyz OK; Arabic RTL shell.
-- Owner session through the real site UI, probed 2026-12-03 ~22:31-22:35 with Ali's owner account: sign-in is recorded in the audit log; /admin/health card loads (tasks 24h: 37 completed, 2 failed; messages 194; outbox pending 0; accounts 39); /admin/email-log loads (empty, so retry-failed has no row to test); invites list loads, a clearly named test invite was created and revoked at once (never used).
+- Owner session through the real site UI, probed 2026-12-03 ~22:31-22:35 with the owner's account: sign-in is recorded in the audit log; /admin/health card loads (tasks 24h: 37 completed, 2 failed; messages 194; outbox pending 0; accounts 39); /admin/email-log loads (empty, so retry-failed has no row to test); invites list loads, a clearly named test invite was created and revoked at once (never used).
 - Production database is Neon (project A30 AI Executive, db a30_ai_platform_migrated). The Render database is an old copy, suspended 2026-12-24, deleted about 2027-01-07.
 - Tenant isolation (RLS) probed live with two disposable accounts: zero overlap, cross-tenant reads return 404.
 - Stale or unknown conversation id returns 404 (malformed id 400), no 500s (live 2026-12-03 22:02).
@@ -46,16 +46,16 @@ Numbers below were re-checked by the lead at 2026-12-03 ~23:10 +03 against the d
 
 ## Failing or not verified (read this before trusting any "done")
 
-- **Android app: web content now renders on a device (Firebase Robo run 4, Pixel 5 API 30, 2026-12-03 22:53, passed).** Root cause of the earlier hang: the web bundle used logical assignment (`??=`, `||=`, `&&=`), which the device's WebView 83 cannot parse ("Uncaught SyntaxError: Unexpected token '='"). Fix: `build.target` chrome80/safari13 in `apps/web/vite.config.ts` (commit 4cc4b379, live). Run 4 screenshots show the site rendered inside the app. Still NOT verified: a scripted login test, anything on Ali's own phone, push, voice. Robo exploration only. Ali's phone check (FINISH_LINE items 1 to 3) is still open.
+- **Android app: web content now renders on a device (Firebase Robo run 4, Pixel 5 API 30, 2026-12-03 22:53, passed).** Root cause of the earlier hang: the web bundle used logical assignment (`??=`, `||=`, `&&=`), which the device's WebView 83 cannot parse ("Uncaught SyntaxError: Unexpected token '='"). Fix: `build.target` chrome80/safari13 in `apps/web/vite.config.ts` (commit 4cc4b379, live). Run 4 screenshots show the site rendered inside the app. Still NOT verified: a scripted login test, anything on the owner's own phone, push, voice. Robo exploration only. The owner's phone check (FINISH_LINE items 1 to 3) is still open.
 - W14 error-code text: partial (the code table is in the served bundle; not checked in a rendered UI).
 - S21 per-route rate limits: not provable live, because older login limiters trigger first. Those 429 responses carry no Retry-After header (finding).
 - S14, S15 guards exist but are not wired to routes. S16, S17, P25 retry, P26 owner paths, S13 owner paths, owner POST /admin/invites, op 10 retry: owner-only or email-sending, unit-only.
 - Skills execution stays OFF in production. Voice TTS: Google quota limited (429), one single call still to prove.
-- 7 tables have no tenant RLS (contacts, users, tenants, email_login_codes, invite_codes, mail_deliveries, password_reset_tokens). Finding only; no change without plan, rollback and Ali's OK. ADR-0002 backfill decision is pending.
+- 7 tables have no tenant RLS (contacts, users, tenants, email_login_codes, invite_codes, mail_deliveries, password_reset_tokens). Finding only; no change without plan, rollback and the owner's OK. ADR-0002 backfill decision is pending.
 
 ## Wave 5 and later
 
-- Waves 5 to 8 (48 ops: W5 13, W6 13, W7 12, W8 10) were REINSTATED by Ali on 2026-12-03 ("nothing is cancelled"). Plan: Implementation/AI-Platform/docs/ops_plan.md.
+- Waves 5 to 8 (48 ops: W5 13, W6 13, W7 12, W8 10) were REINSTATED by the owner on 2026-12-03 ("nothing is cancelled"). Plan: Implementation/AI-Platform/docs/ops_plan.md.
 - Wave 5: 13 ops built on 7 builder branches, merged into main on 2026-12-03 evening (conflicts in main.py, openapi.yaml, KnowledgeAndGovernanceScreens.tsx, translations.ts resolved keeping both sides; Alembic head 0033_memory_pin on 0032_invite_tier). Pushed and deployed (0ec72f61, then 4cc4b379). Live-probed on prod 2026-12-03 ~22:55: S04 password change, S05 list sessions, S06 revoke session, S07 logout-all, P10 pin and P13 expiry (API only), P15 clone/disable/enable: PASS (7 of 13). NOT live-tested: P27 health fields (owner UI probe pending), W17 offline indicator, W18 service-worker update (needs two deploys to observe), W22 draft autosave, S08 (no route; needs an owner-only role-change route), W21 (existed before), and that an expired memory stays out of a chat prompt (needs a model task, off in prod).
 - Waves 6 to 8 (35 ops): not assigned.
 
@@ -63,7 +63,7 @@ Numbers below were re-checked by the lead at 2026-12-03 ~23:10 +03 against the d
 
 - GitHub Actions: failing since 2026-11-30, cause not confirmed (the token cannot read billing). Render deploys do not depend on it.
 - External CI: GitLab (private project, idle) blocks pipelines until phone verification, and Syria is not in its country list. Decision: the local gate `scripts/pre_push_gate.sh` is the standing check before every merge. It is local, not CI.
-- Gemini free tier only has lite models. Ali cannot pay.
+- Gemini free tier only has lite models. The owner cannot pay.
 
 ## Remaining
 
@@ -73,5 +73,5 @@ Eleven finish-line items, each with a yes/no check: Implementation/AI-Platform/d
 
 - Repo: github.com/aliwakkaf103-collab/My-workspace (public since 2026-12-04 by owner decision). Code root: 01_Projects/A30_AI_Executive/Implementation/AI-Platform. Doc index: Implementation/AI-Platform/docs/INDEX.md.
 - Render free: static site, Docker API service (API + in-container worker), old Postgres. Auto-deploy from main.
-- Roles used in the work so far: one lead agent (only merger to main), builder agents on branches, verify agents that live-probe. Ali's chat messages override every document.
-- Guardrails: free tier only, A30_LOCKDOWN stays false, no model tasks or TTS bursts in prod, no cleanup of existing data, no merge to main without Ali's OK, never claim untested success.
+- Roles used in the work so far: one lead agent (only merger to main), builder agents on branches, verify agents that live-probe. The owner's chat messages override every document.
+- Guardrails: free tier only, A30_LOCKDOWN stays false, no model tasks or TTS bursts in prod, no cleanup of existing data, no merge to main without the owner's OK, never claim untested success.
