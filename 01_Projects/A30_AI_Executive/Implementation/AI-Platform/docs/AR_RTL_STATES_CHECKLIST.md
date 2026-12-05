@@ -5,7 +5,7 @@ Run: `(cd apps/web && npx vite build --outDir /tmp/mockdist)`, serve `/tmp/mockd
 `QA_BASE_URL=http://127.0.0.1:4173 [WIDTHS=390] node tools/probes/mock-render.mjs empty|error|offline`.
 Per screen it records horizontal overflow, html dir/lang, Latin words in Arabic text, and a screenshot (390 px). Mock data is empty lists and a minimal user, so populated-row layouts are NOT covered.
 
-The 18 sidebar screens (AR nav labels from `apps/web/src/i18n/translations.ts`, `nav*` keys): لوحة المعلومات، مساحتي، إدارة المشاريع، المحادثات، المهام والتخطيط، الوكلاء، الذاكرة طويلة الأمد، المستندات والمعرفة، الأدوات والموافقات، الميزانيات والتكلفة، سجل التدقيق، الإشعارات، الأجهزة والتكاملات، إعدادات الحساب، اللغة والمظهر، شرح استخدام التطبيق، المساعدة والدعم، الأمن الدفاعي (SOC).
+The 18 sidebar screens (AR nav labels from `apps/web/src/i18n/translations.ts`, `nav*` keys): لوحة المعلومات، مساحتي، إدارة المشاريع، المحادثات، المهام والتخطيط، الوكلاء، الذاكرة طويلة الأمد، المستندات والبحث، الأدوات والموافقات، الميزانيات والاستخدام، سجل التدقيق، الإشعارات، الأجهزة والتكاملات، إعدادات الحساب، اللغة والمظهر، شرح استخدام التطبيق، المساعدة والدعم، الأمن الدفاعي (SOC).
 
 ## Results (branch b7/ar-rtl-audit)
 | Mode | Width | Languages | Result |
