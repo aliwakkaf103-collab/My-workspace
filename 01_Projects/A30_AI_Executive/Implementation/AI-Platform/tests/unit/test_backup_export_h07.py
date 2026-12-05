@@ -18,6 +18,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_FILE.name}"
 os.environ["APP_ENV"] = "development"
 os.environ["A30_LOCKDOWN"] = "false"
 
+from uuid import uuid4  # noqa: E402
 from app.db import get_connection, init_db  # noqa: E402
 from app.helpers import utc_now  # noqa: E402
 import importlib.util  # noqa: E402
@@ -56,8 +57,12 @@ class TestBackup(unittest.TestCase):
             self.assertNotIn(table, payload["tables"])
 
     def test_every_table_is_exported_or_explicitly_excluded(self):
-        names = {r["name"] for r in self.conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-        names -= {n for n in names if n.startswith("sqlite_")}
+        if self.conn.dialect == "postgresql":
+            names = {r["tablename"] for r in self.conn.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public'").fetchall()}
+            names -= {"alembic_version"}
+        else:
+            names = {r["name"] for r in self.conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            names -= {n for n in names if n.startswith("sqlite_")}
         covered = set(mod.EXPORT_TABLES) | set(mod.EXPORT_EXCLUDED)
         self.assertEqual(sorted(names - covered), [], "new table: add it to EXPORT_TABLES or EXPORT_EXCLUDED (with a reason)")
         self.assertEqual(sorted(set(mod.EXPORT_TABLES) & set(mod.EXPORT_EXCLUDED)), [])
@@ -79,7 +84,7 @@ class TestBackup(unittest.TestCase):
         self.assertEqual(payload["counts"]["tasks"], len(payload["tables"]["tasks"]))
         for row in payload["tables"]["projects"]:
             self.assertEqual(row["tenant_id"], tid)
-        self.assertEqual(mod.export(self.conn, "nobody")["counts"]["projects"], 0)
+        self.assertEqual(mod.export(self.conn, str(uuid4()))["counts"]["projects"], 0)  # unknown tenant, uuid type on PG
 
     def test_file_mode_0600(self):
         path = Path(tempfile.mkdtemp()) / "b.json"
