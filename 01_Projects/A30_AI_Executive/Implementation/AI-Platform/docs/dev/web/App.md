@@ -16,7 +16,7 @@ The signed-in application shell (634 lines). Default export `App`; the only impo
 
 ## Tests
 
-No unit test imports `App`. Tests that touch it by text search (not read in detail): `components/BootRetry5xx.test.ts`, `components/BootRetry.test.tsx`, `components/TaskTree.test.tsx`, `api/bootTimeout.test.ts`, `screens/lazyScreens.test.ts`. The Playwright specs in `apps/web/tests/e2e` exercise the running app.
+Tests that mention `App` by text search (not read in detail): `components/BootRetry5xx.test.ts`, `components/BootRetry.test.tsx`, `api/bootTimeout.test.ts`, `screens/lazyScreens.test.ts`, `screens/conversationsMemo.test.ts`, `screens/chunkSplit.test.ts`, `screens/AuthSessionExpired.test.tsx`, `i18n/langSplit.test.tsx`. The Playwright specs in `apps/web/tests/e2e` exercise the running app.
 
 ## Not verified
 
