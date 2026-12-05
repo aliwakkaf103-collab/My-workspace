@@ -380,6 +380,27 @@ if (!haveCreds) {
       if (Math.abs(cx - m.w / 2) > m.w * 0.12 || Math.abs(cy - m.h / 2) > m.h * 0.2) throw new Error("modal not centered: " + rec);
       await waitFor(() => !!document.querySelector("[data-testid=user-menu]"), null, 90000);
     });
+    await step("6a6 profile menu: usage guide and help & support open (no screenshots, contact is private)", async () => {
+      const openMenu = () => ev(() => { const b = document.querySelector("[data-testid=user-menu]"); if (!b) return false; b.click(); return true; });
+      const pick = (re) => ev((src) => { const r = new RegExp(src, "i"); const b = [...document.querySelectorAll("[role=menuitem],button,a")].find((x) => x.offsetParent !== null && r.test((x.innerText || "").trim())); if (!b) return false; b.click(); return true; }, re.source);
+      if (!(await openMenu())) throw new Error("no user menu");
+      await sleep(600);
+      const items = await ev(() => [...document.querySelectorAll("[role=menuitem]")].map((b) => (b.innerText || "").trim()).filter(Boolean));
+      console.log("profile-menu-items", JSON.stringify(items));
+      if (!(await pick(/how to use|usage guide|app guide|شرح استخدام التطبيق/))) throw new Error("no guide item: " + items.join(" | "));
+      await sleep(1500);
+      const guide = await ev(() => ({ search: !!document.querySelector("input[type=search],input[placeholder]"), sections: document.querySelectorAll("details,summary,[aria-expanded]").length, over: document.scrollingElement.scrollWidth > innerWidth + 4 }));
+      console.log("guide", JSON.stringify(guide));
+      if (guide.over) throw new Error("guide overflows horizontally");
+      if (!(await openMenu())) throw new Error("no user menu (2)");
+      await sleep(600);
+      if (!(await pick(/help & support|help and support|المساعدة والدعم/))) throw new Error("no help & support item");
+      await sleep(2500);
+      const sup = await ev(() => { const t = document.body.innerText; return { hasEmail: /@/.test(t), hasPhone: /\+\d{8,}/.test(t), over: document.scrollingElement.scrollWidth > innerWidth + 4 }; });
+      console.log("support", JSON.stringify(sup));
+      if (!sup.hasEmail || !sup.hasPhone) throw new Error("support screen does not show both contact rows: " + JSON.stringify(sup));
+      if (sup.over) throw new Error("support screen overflows horizontally");
+    });
     await step("6b memory item create and delete in the app", async () => {
       await openDrawer();
       if (!(await clickByText(/^(long-term memory|الذاكرة طويلة الأمد)$/i))) throw new Error("no memory nav");
