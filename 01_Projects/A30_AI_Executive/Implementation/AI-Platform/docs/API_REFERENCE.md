@@ -172,6 +172,7 @@
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/api/v1/knowledge/search` | Hybrid semantic and keyword search across documents and memory |
+| GET | `/api/v1/knowledge/citations` | Document citations with the full source chunk (query required; optional document_id and limit) |
 
 #### Memory
 
