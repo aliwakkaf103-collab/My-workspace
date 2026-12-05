@@ -26,6 +26,7 @@ B7_DOCS = [
     DOCS / "ROLLBACK_REHEARSAL.md",
     DOCS / "TROUBLESHOOTING_AR.md",
     DOCS / "OPERATIONS_RUNBOOK.md",
+    DOCS / "SUPPORT_CONTACT_SETUP.md",
     DOCS / "release" / "CHANGELOG_since_53d68ff8.md",
     DOCS / "release" / "V0_1_RC1_RELEASE_NOTES_DRAFT.md",
     DOCS / "release" / "V0_1_KNOWN_LIMITS.md",
