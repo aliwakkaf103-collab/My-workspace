@@ -35,7 +35,7 @@ mod = load_script("openapi_contract_check")
 # FINDING (J06): at the time of writing, openapi.yaml lacks one operation the live app serves
 # (conversation delete). Recorded here so the gap is explicit; when openapi.yaml is regenerated,
 # set this to an empty list and the test keeps guarding the contract.
-KNOWN_MISSING_FROM_FILE = [("/api/v1/conversations/{conversation_id}", "DELETE")]
+KNOWN_MISSING_FROM_FILE: list = []
 
 
 class TestCompare(unittest.TestCase):
