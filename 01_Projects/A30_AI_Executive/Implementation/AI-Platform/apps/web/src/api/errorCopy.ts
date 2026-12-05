@@ -54,6 +54,12 @@ export const ERROR_COPY_BY_CODE: Record<string, ErrorCopy> = {
   METHOD_NOT_ALLOWED: { ar: "هالإجراء مو متاح، حدّث الصفحة وجرّب مرة تانية.", en: "This action is not available. Refresh and try again." },
   // Wave 7 (S34 web side): LLM quota exhausted -> 503 + Retry-After. AR is a placeholder for Ali's review.
   LLM_QUOTA_EXHAUSTED: { ar: "المساعد مو متاح مؤقتاً، جرّب بعد لحظة.", en: "The assistant is temporarily unavailable. Try again in a moment." },
+  // B116 contract sweep: codes main.py's HTTP status map can emit that previously fell back to the
+  // status line. AR wording is mine (Levantine), pending Ali's review.
+  BAD_REQUEST: { ar: "الطلب غير صحيح، راجع المدخلات وأعد المحاولة.", en: "The request is invalid. Check your input and retry." },
+  GONE: { ar: "هذا العنصر لم يعد متاحاً.", en: "This item is no longer available." },
+  REQUEST_TOO_LARGE: { ar: "الملف أو الطلب كبير كتير، صغّره وجرّب مرة تانية.", en: "The file or request is too large. Reduce it and retry." },
+  HTTP_ERROR: { ar: "فشل الطلب، أعد المحاولة.", en: "The request failed, please retry." },
 };
 
 export const ERROR_COPY_BY_STATUS: Record<number, ErrorCopy> = {
