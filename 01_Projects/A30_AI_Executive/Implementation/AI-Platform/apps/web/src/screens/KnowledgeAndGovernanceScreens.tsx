@@ -105,11 +105,16 @@ export function MemoryScreen({
   memories,
   onReload,
   loading = false,
+  hasMore = false,
+  onLoadMore,
 }: {
   projectId: string;
   memories: Record<string, unknown>[];
   onReload: () => Promise<void>;
   loading?: boolean;
+  /** B041: the server has more memories than the page on screen. */
+  hasMore?: boolean;
+  onLoadMore?: () => Promise<void>;
 }) {
   const { t, lang } = useI18n();
   const [subject, setSubject] = useState("");
@@ -119,6 +124,7 @@ export function MemoryScreen({
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [rejectedNotice, setRejectedNotice] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
   const [expiryId, setExpiryId] = useState<string | null>(null);
@@ -302,6 +308,28 @@ export function MemoryScreen({
         }}
       />
       </Card>
+      {hasMore && onLoadMore && (
+        <div style={{ textAlign: "center", margin: "12px 0" }}>
+          <Button
+            variant="secondary"
+            disabled={loadingMore}
+            onClick={async () => {
+              setLoadingMore(true);
+              setError(null);
+              try {
+                await onLoadMore();
+              } catch (err) {
+                setError(friendlyError(err));
+              } finally {
+                setLoadingMore(false);
+              }
+            }}
+            data-testid="memory-load-more"
+          >
+            {t("auditLoadMore")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

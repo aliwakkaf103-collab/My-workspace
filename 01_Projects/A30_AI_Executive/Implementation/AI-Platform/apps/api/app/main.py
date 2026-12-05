@@ -3827,8 +3827,10 @@ def search_memory(
     query: str | None = Query(default=None, max_length=500),
     types: str | None = Query(default=None, max_length=200),
     limit: int = Query(default=25, ge=1, le=100),
+    cursor: str | None = Query(default=None, max_length=12, pattern=r"^[0-9]{1,6}$"),
     ctx: TenantContext = Depends(require_perm("memory:read")),
 ):
+    offset = int(cursor) if cursor else 0
     with db_session(tenant_id=ctx.tenant_id) as conn:
         sql = "SELECT * FROM memory_items WHERE tenant_id = ? AND status IN ('active', 'candidate')"
         params: list[Any] = [ctx.tenant_id]
@@ -3846,10 +3848,12 @@ def search_memory(
             # user input acted as wildcards: lower both sides and escape.
             sql += " AND LOWER(content) LIKE LOWER(?) ESCAPE '\\'"
             params.append(f"%{_escape_like(query)}%")
-        sql += " ORDER BY confidence DESC, created_at DESC LIMIT ?"
-        params.append(limit)
+        # id breaks ties so pages never repeat or skip rows. One extra row tells us whether another page exists.
+        sql += " ORDER BY confidence DESC, created_at DESC, id LIMIT ? OFFSET ?"
+        params.extend([limit + 1, offset])
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
-    return ok_response(request, {"items": rows, "next_cursor": None})
+    next_cursor = str(offset + limit) if len(rows) > limit else None
+    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
 
 @app.get("/api/v1/memory/export", summary="Export my memory as JSON", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])

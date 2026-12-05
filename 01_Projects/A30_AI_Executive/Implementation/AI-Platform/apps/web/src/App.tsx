@@ -70,6 +70,7 @@ function DashboardApp() {
   const [agentCatalog, setAgentCatalog] = useState<Record<string, unknown>[]>([]);
   const [agentInstances, setAgentInstances] = useState<Record<string, unknown>[]>([]);
   const [memories, setMemories] = useState<Record<string, unknown>[]>([]);
+  const [memoryCursor, setMemoryCursor] = useState<string | null>(null);
   const [documents, setDocuments] = useState<Record<string, unknown>[]>([]);
   const [tools, setTools] = useState<Record<string, unknown>[]>([]);
   const [approvals, setApprovals] = useState<Record<string, unknown>[]>([]);
@@ -93,7 +94,7 @@ function DashboardApp() {
     tasks: { path: "/tasks", apply: (d) => setTasks(qaItems("tasks", d.items) as Rows) },
     catalog: { path: "/agents/catalog", apply: (d) => setAgentCatalog(d.items) },
     instances: { path: "/agents/instances", apply: (d) => setAgentInstances(d.items) },
-    memory: { path: "/memory/search", apply: (d) => setMemories(qaItems("memories", d.items) as Rows) },
+    memory: { path: "/memory/search?limit=100", apply: (d) => { setMemories(qaItems("memories", d.items) as Rows); setMemoryCursor(typeof d.next_cursor === "string" ? d.next_cursor : null); } },
     documents: { path: "/documents", apply: (d) => setDocuments(d.items) },
     tools: { path: "/tools", apply: (d) => setTools(d.items) },
     approvals: { path: "/approvals", apply: (d) => setApprovals(qaItems("approvals", d.items) as Rows) },
@@ -381,6 +382,16 @@ function DashboardApp() {
   const activeAgentCatalog = inActiveProject(agentCatalog);
   const activeAgentInstances = inActiveProject(agentInstances);
   const activeMemories = inActiveProject(memories);
+  // B041: the memory list is paged by the server (100 per page); this appends the next page.
+  const loadMoreMemories = async () => {
+    if (memoryCursor === null) return;
+    const d = await apiFetch<ApiList & Record<string, unknown>>(`/memory/search?limit=100&cursor=${encodeURIComponent(memoryCursor)}`);
+    setMemories((prev) => {
+      const seen = new Set(prev.map((m) => String(m.id)));
+      return [...prev, ...(qaItems("memories", d.items) as Rows).filter((m) => !seen.has(String(m.id)))];
+    });
+    setMemoryCursor(typeof d.next_cursor === "string" ? d.next_cursor : null);
+  };
   const activeDocuments = inActiveProject(documents);
   const activeApprovals = inActiveProject(approvals);
   const activeProjects = projects.filter((project) => String(project.status || "active") === "active");
@@ -537,7 +548,7 @@ function DashboardApp() {
           {screen === "support" && <SupportScreen />}
           {screen === "tasks" && <TasksScreen projectId={activeProjectId} tasks={activeTasks} onReload={loadAll} loading={loading} />}
           {screen === "agents" && <AgentsScreen catalog={activeAgentCatalog} instances={activeAgentInstances} />}
-          {screen === "memory" && <MemoryScreen projectId={activeProjectId} memories={activeMemories} onReload={loadAll} loading={loading} />}
+          {screen === "memory" && <MemoryScreen projectId={activeProjectId} memories={activeMemories} onReload={loadAll} loading={loading} hasMore={memoryCursor !== null} onLoadMore={loadMoreMemories} />}
           {screen === "knowledge" && <KnowledgeScreen projectId={activeProjectId} documents={activeDocuments} onReload={loadAll} loading={loading} />}
           {screen === "toolsApprovals" && <ToolsAndApprovalsScreen tools={tools} approvals={activeApprovals} onReload={loadAll} />}
           {screen === "budgets" && <BudgetsUsageScreen budget={budget} usage={usage} onReload={loadAll} />}
