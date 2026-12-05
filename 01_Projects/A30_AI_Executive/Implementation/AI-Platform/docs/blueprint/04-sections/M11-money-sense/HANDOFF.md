@@ -17,6 +17,8 @@ Source: `docs/POST_V1_PLAN.md` M11 (4 to 7 days). Code status: slice 1 exists. `
 
 ## Interface contracts
 
+Shared envelope, auth, roles and error codes: [api-envelope-and-auth](../../03-contracts/api-envelope-and-auth.md), [tenancy-and-roles](../../03-contracts/tenancy-and-roles.md), [data-models](../../03-contracts/data-models.md), [events-and-queue](../../03-contracts/events-and-queue.md), [env-names](../../03-contracts/env-names.md), [error-codes](../../03-contracts/error-codes.md).
+
 Existing, `apps/api/app/cost_forecast.py`, permission `usage:read`:
 
 | Route | Role |
@@ -74,4 +76,4 @@ Add failing tests before code: empty data, one day of data, a spike day, month b
 - Deliver `git format-patch <base>` output as attachments, with branch, commit id, what changed, and the gate result.
 - Our gate runs before anything lands: the section's tests, `tests/unit/test_docs_b7.py` for docs, and a live probe where the section asks for one. The patch is applied with `git am` by the lead only.
 - The builder never merges and never deploys. Free tier only. Report what was not run, and label every claim live, emulator, code-only or untested.
-- Contract file names under `docs/blueprint/03-contracts/` are linked here once Front 2 lands them; until then this file is the contract of record for the section.
+- Shared contracts live in the sibling Front 2 documents. This section links to them by name and does not redefine them: [api-envelope-and-auth](../../03-contracts/api-envelope-and-auth.md), [tenancy-and-roles](../../03-contracts/tenancy-and-roles.md), [data-models](../../03-contracts/data-models.md), [events-and-queue](../../03-contracts/events-and-queue.md), [env-names](../../03-contracts/env-names.md), [error-codes](../../03-contracts/error-codes.md). If a contract file disagrees with the code cited here, the code wins and the disagreement goes in the cover note.
