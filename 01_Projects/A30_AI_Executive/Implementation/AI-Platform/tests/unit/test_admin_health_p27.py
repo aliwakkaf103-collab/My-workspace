@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-import sqlite3
 import sys
 import tempfile
 import unittest
@@ -20,7 +19,7 @@ F.close()
 URL_ = f"sqlite:///{F.name}"
 
 from fastapi.testclient import TestClient  # noqa: E402
-from app.db import init_db  # noqa: E402
+from app.db import db_session, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.rate_limit import auth_rate_limiter  # noqa: E402
 
@@ -44,10 +43,10 @@ class TestAdminHealth(unittest.TestCase):
             assert cls.c.post("/api/v1/auth/register", json={"email": e, "password": PW, "display_name": "T", "tenant_name": "T WS", "tenant_slug": f"p27-{i}"}).status_code == 201
             r = TestClient(app, raise_server_exceptions=False).post("/api/v1/auth/session", json={"email": e, "password": PW})
             cls.tok[e] = {"Authorization": f"Bearer {r.json()['data']['access_token']}"}
-        db = sqlite3.connect(F.name)
-        db.execute("UPDATE users SET access_tier = 'super_admin' WHERE email = ?", (OWNER,))
-        db.commit()
-        db.close()
+        me = cls.c.get("/api/v1/me", headers=cls.tok[OWNER]).json()["data"]
+        with db_session(tenant_id=me["active_tenant_id"]) as conn:  # RLS on PG needs tenant context
+            conn.set_user_context(me["user"]["id"])
+            conn.execute("UPDATE users SET access_tier = 'super_admin' WHERE email = ?", (OWNER,))
 
     @classmethod
     def tearDownClass(cls) -> None:

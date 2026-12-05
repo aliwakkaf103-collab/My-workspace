@@ -4,7 +4,6 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-import sqlite3
 import sys
 import tempfile
 import unittest
@@ -21,7 +20,7 @@ TEST_DB_FILE.close()
 _TEST_DB_URL = f"sqlite:///{TEST_DB_FILE.name}"
 
 from fastapi.testclient import TestClient  # noqa: E402
-from app.db import init_db  # noqa: E402
+from app.db import get_connection, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.rate_limit import api_rate_limiter, auth_rate_limiter, password_reset_request_limiter  # noqa: E402
 
@@ -88,19 +87,23 @@ class TestInviteTier(unittest.TestCase):
         )
 
     def _tier(self, email: str) -> str:
-        c = sqlite3.connect(TEST_DB_FILE.name)
-        v = c.execute("SELECT access_tier FROM users WHERE email = ?", (email,)).fetchone()[0]
-        c.close()
-        return v
+        conn = get_connection(os.environ["DATABASE_URL"], pooled=False)
+        try:
+            return conn.execute("SELECT access_tier FROM users WHERE email = ?", (email,)).fetchone()["access_tier"]
+        finally:
+            conn.close()
 
     def _tier_events(self, email: str):
-        c = sqlite3.connect(TEST_DB_FILE.name)
-        rows = c.execute(
-            "SELECT a.action, a.actor_type, a.metadata FROM audit_events a JOIN users u ON u.id = a.resource_id WHERE u.email = ? AND a.action LIKE 'tier.%'",
-            (email,),
-        ).fetchall()
-        c.close()
-        return rows
+        conn = get_connection(os.environ["DATABASE_URL"], pooled=False)
+        try:
+            rows = conn.execute(
+                "SELECT a.action, a.actor_type, a.metadata FROM audit_events a JOIN users u ON u.id = a.resource_id WHERE u.email = ? AND a.action LIKE ?",
+                (email, "tier.%"),  # literal % breaks the qmark->pyformat translator on PG
+            ).fetchall()
+        finally:
+            conn.close()
+        # metadata is jsonb (dict) on PG, text on SQLite; normalize to text
+        return [(r["action"], r["actor_type"], r["metadata"] if isinstance(r["metadata"], str) else json.dumps(r["metadata"])) for r in rows]
 
     def test_default_invite_tier_is_chat_user(self):
         r = self._invite()
@@ -127,10 +130,12 @@ class TestInviteTier(unittest.TestCase):
     def test_legacy_invite_without_tier_value_gets_chat_user(self):
         r = self._invite()
         code = r.json()["data"]["code"]
-        c = sqlite3.connect(TEST_DB_FILE.name)
-        c.execute("UPDATE invite_codes SET access_tier = NULL WHERE id = ?", (r.json()["data"]["id"],))
-        c.commit()
-        c.close()
+        conn = get_connection(os.environ["DATABASE_URL"], pooled=False)
+        try:
+            conn.execute("UPDATE invite_codes SET access_tier = NULL WHERE id = ?", (r.json()["data"]["id"],))
+            conn.commit()
+        finally:
+            conn.close()
         self.assertEqual(self._register("inv-legacy@example.test", "inv-legacy", code).status_code, 201)
         self.assertEqual(self._tier("inv-legacy@example.test"), "chat_user")
 
