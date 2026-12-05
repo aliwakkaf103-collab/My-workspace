@@ -305,4 +305,44 @@ verified on github.com 2026-12-05 11:23 +03; the GitHub REST API was
 rate-limited for unauthenticated requests in this run, so the SHA is confirmed
 from the commit page, not the API).
 
+### Fourth pass — structure and terms (task 262, branch `muse/p4-ar-review-waves-5-8`, base `51f45025`)
+
+Structure and terms only. No table value was changed; the term variants below
+are judgement calls for the lead / owner.
+
+Mechanical checks (whole file, at this base):
+- Headings: no duplicates; sections are Wave 5 (23 keys), Wave 6 (7 keys),
+  Wave 8 (67 keys).
+- Tables: every data row matches its header cell count (4 columns in the Wave
+  tables and the mismatch table, 3 in table A); no broken rows.
+- Counts: 23 + 7 + 67 = 97 keys, all unique, no duplicate keys.
+- All 97 keys exist in `translations.ts` (`ar`) at base 51f45025; no `w7*`
+  keys exist, so the header note on Wave 7 still holds.
+- All 16 Screen files named in the tables exist under `apps/web/src` at base.
+- Mismatch table: all 54 "In this doc" values match the main tables exactly.
+- Tanwin: 0 occurrences of the wrong alef-then-tanwin form (اً); 33 of the
+  correct tanwin-then-alef form (ًا). Digits: Western only, no Eastern Arabic
+  digits anywhere.
+- Glossary: Arabic terms used in the tables match `GLOSSARY_AR_EN.md` —
+  تثبيت (Pin)، تاريخ الانتهاء (Expiry)، محادثة (Conversation)، مستند
+  (Document)، قائمة الأوامر (Command palette)، تذكّر (Remember button)، مهمة
+  (Task). No glossary term differs.
+
+Judgement calls — same English, two Arabic renderings in this doc (not
+changed; the mismatch table above already records the live value for each):
+- "Pinned": `memoryPinnedBadge` مثبّتة (with shadda) vs `pinnedConv` مثبتة
+  (without). Live value for `pinnedConv` is مثبّتة.
+- "Unpin": `memoryUnpin` إلغاء التثبيت vs `unpinConv` فك التثبيت. Live value
+  for `unpinConv` is إلغاء التثبيت.
+- `w8PaletteOpen` Screen column says "(not referenced yet)": at base 51f45025
+  no `.tsx` file references the key — it appears only in `translations.ts`
+  (`ar`:905, `en`:1889). `docs/KEYBOARD_NAVIGATION.md:11` names it as the
+  opener label, so whether that counts as referenced is for the lead.
+
+Sources checked at base 51f45025: `apps/web/src/i18n/translations.ts`
+(all 97 keys present, 0 `w7*` keys), `apps/web/src/i18n/arCopy.test.ts`
+(tanwin-then-alef guard), `docs/GLOSSARY_AR_EN.md`,
+`docs/KEYBOARD_NAVIGATION.md:11`, and the `apps/web/src` tree (all 16 named
+Screen files present).
+
 End of review notes (2026-12-05).

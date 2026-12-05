@@ -174,3 +174,10 @@ Second pass — claims against code / live source (task 188, branch `muse/p3-bro
 - Cloudflare Browser Run limits page re-checked 2026-12-05: Workers Free "10 minutes of Browser Run usage per day" and "Concurrent browsers per account (Browser Sessions only): 3 per account". Matches this document. The Cloudflare CDP/MCP-clients guide lists prerequisite "Node.js v20.19 or newer", matching the document's "Node.js 20.19+".
 - No wrong statement was found in the body, so no body text was changed. The task-64 notes above are kept as history; the two items it marked "Not verified" are now verified as listed here.
 - Not re-verified — left as written, unchanged: the 2026-11-30 account-specific Cloudflare connector claims (authenticated connector, empty Worker Script list, live Browser Run script execution) — no live ChatGPT-session source was available to this worker to re-check them; and "No paid browser/cloud service has been provisioned", an operator statement with no repo source.
+
+Fourth pass — structure and terms only (task 238, branch `muse/p4-browser-automation`, base `51f450250181adc526f9db62da6d437e6b1b9ca4`):
+
+- Headings: 17 headings, no duplicates; hierarchy is H1 → H2 → H3 with no skipped levels and no contradictory headings.
+- Tables: the single table ("Alternatives considered", lines 91–97) has a 3-column header and all 7 rows have exactly 3 cells — not broken.
+- Glossary: this file contains no Arabic UI copy (the only Arabic characters are the quoted tanwin-rule examples in the task-64 note above, which quote the rule itself and are not UI strings), so no Arabic term needed matching against `GLOSSARY_AR_EN.md`. The generic words "tool", "task", and "skill" are used in their ordinary developer-tooling sense (e.g. "Playwright CLI + skills" means coding-agent skills), not as the glossary's A30 app concepts — left as written.
+- No mechanical fix was needed in the body; no facts, numbers, or dates were changed.

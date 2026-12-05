@@ -719,3 +719,43 @@ against live `ar`. Table rows were left as written; nothing was rewritten.
   task without giving counts. AR_REVIEW_FLAGGED.md agrees with this file:
   594 rows, and 53 flagged rows = 27 correct-as-is + 26 proposed changes,
   matching the 26 OK marks here.
+
+### Structure and terms — fourth pass (task 232, batch 8, 2026-12-05)
+
+Checked 2026-12-05 by Muse (branch `muse/p4-ar-review`, task 232, batch 8) against
+this file at base commit 51f45025, `docs/GLOSSARY_AR_EN.md` at the same base, and
+the `ar` block of `apps/web/src/i18n/translations.ts` at 51f45025. No table row
+was rewritten; the only change in this pass is this note.
+
+- Headings: one H1, one `## Review notes (2026-12-05)`, two `###` subsections — no
+  duplicate or contradictory headings. The H1 "since 2026-12-03" and the
+  "2026-12-04 snapshot" label for the table are different dates for different
+  things, not a contradiction.
+- Tables: main table holds 594 rows, numbered 1–594 with no gaps and no
+  duplicate keys, every row 6 cells against a 6-column header. The mismatch
+  table holds 37 rows, every row 5 cells against a 5-column header. No broken
+  table was found; no cell-count fix was needed.
+- Glossary: every glossary term that appears as a UI string in this table
+  matches the live label — e.g. المعرفة (`navGroupKnowledge`,
+  translations.ts:9), مساحة العمل (`deviceWorkspaceSlug`, translations.ts:156),
+  سجل التدقيق (`emptyAudit`, translations.ts:35). Glossary terms with no UI
+  string among these 594 keys (SOC / الأمن الدفاعي, RLS / عزل الصفوف, Gate /
+  البوابة, smoke test, APK, cold start, soon badge, remember button, command
+  palette, expiry, candidate, pin, memory item) do not occur in the table, so
+  there is nothing to contradict.
+- Coverage unchanged since the task-182 note: live `ar` still holds 969 keys at
+  51f45025, all 594 reviewed keys still exist, so 969 − 594 = 375 keys are not
+  in this review, as stated there.
+
+Judgement calls (not changed, recorded here):
+
+- Row 141 `pwaInstallButton`: the table snapshot says تثبيت, while live `ar`
+  says تثبيت التطبيق (translations.ts:225) and the glossary says Install (PWA)
+  = تثبيت التطبيق. Left the snapshot row as written, per the earlier passes'
+  convention (the table is a 2026-12-04 snapshot; live values are listed in
+  the mismatch table, where row 141 already appears). Rewriting this one row
+  while leaving the other 36 mismatch rows untouched would be inconsistent.
+- `socActionNotifySoc` live "تنبيه فريق الأمن" (translations.ts:442) vs
+  glossary SOC = الأمن الدفاعي: the glossary term names the SOC centre as a
+  concept; the UI label is فريق الأمن, asserted exactly by arCopy.test.ts.
+  Not a mismatch; left as is.

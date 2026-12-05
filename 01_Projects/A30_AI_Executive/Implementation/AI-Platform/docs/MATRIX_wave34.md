@@ -40,7 +40,7 @@ Android WebView: root cause was logical-assignment syntax (Chrome 85+) in the we
 Owner probes through the owner's session in the site UI (2026-12-03 ~22:32): login, health card, invites list, create and revoke one marked test invite: PASS. Email delivery log retry: not testable (no failed deliveries). Invite tier on registration, S16, P25: not live-tested.
 
 ## Update 2026-12-04 (prod 3150ecc8, qa28, disposable test data deleted)
-- PASS live: s08 owner-only role route (non-owner 403 "Owner account only", logged-out 401); command palette (19 options, Ctrl+K); upload progress and cancel (W28); print; session hint cookie set and cleared; logged-out first visit makes one session-state call with 0 console errors; memory import skips key-shaped text (skipped_secrets 1); AR 390 px probe 16 of 16 screens, 34 PASS; validation messages localized AR and EN; login with 0 CSP violations; 11 bad logins on a fake address give 429 with Retry-After, spoofed X-Forwarded-For does not change the result (S21 now has a live count for the login route only); B1 chat create, send, reply, delete via API.
+- PASS live: S08 owner-only role route (non-owner 403 "Owner account only", logged-out 401); command palette (19 options, Ctrl+K); upload progress and cancel (W28); print; session hint cookie set and cleared; logged-out first visit makes one session-state call with 0 console errors; memory import skips key-shaped text (skipped_secrets 1); AR 390 px probe 16 of 16 screens, 34 PASS; validation messages localized AR and EN; login with 0 CSP violations; 11 bad logins on a fake address give 429 with Retry-After, spoofed X-Forwarded-For does not change the result (S21 now has a live count for the login route only); B1 chat create, send, reply, delete via API.
 - Built, gated and deployed, NOT live-tested: chat reply fallback, worker task failure path, error-reporting events, invite uses race, documents project tenant check, session-expired notice, boot retry and timeout, per-user limits on chat send and uploads, CF-Connecting-IP bucket (two-network case cannot be proven from one machine), Google button hidden in the app.
 - Not live: security response headers (render.yaml ignored by the unmanaged static site; dashboard step in `RENDER_HEADERS_STEP.md`), lang-split (reverted, branch kept), OAuth state cookie (parked), weekly digest and digest i18n, owner paths, on-device login, chat, offline banner and session after app kill.
 - Not testable or not countable: cookie-only auto-login (web and API are different sites on onrender.com, so the Bearer tokens in localStorage are the real session); W27 bulk bar, subscriber table and W30 admin cards (qa28 is not admin).
@@ -48,7 +48,7 @@ Owner probes through the owner's session in the site UI (2026-12-03 ~22:32): log
 ## Update 2026-12-04 13:32 (prod b814d162: surveys off + lang-split re-merged, qa28)
 - Lighthouse mobile (1 run each): 06605dfa perf 0.77-0.81 LCP 4.9 s 500 KiB; after surveys-off perf 0.80 LCP 4.9 s 447 KiB; after lang-split perf 0.82 LCP 4.6 s FCP 0.9 s 435 KiB.
 - Lang-split revert conflicted with the CSP and error-reporting work (main.tsx, ErrorScreens.tsx, vite.config.ts); re-applied keeping both sides. The original revert reason is not recorded.
-- PASS live: EN and AR cold login load only their own dictionary chunk, 0 console errors; w29 language switch in a logged-in session and fresh-session sync; command palette (19 options); offline indicator; draft autosave; quick capture; print; upload progress and cancel; AR 390 px probe; W26 chip URL; P31 shortcuts; W14 login error rendered in AR and EN.
+- PASS live: EN and AR cold login load only their own dictionary chunk, 0 console errors; W29 language switch in a logged-in session and fresh-session sync; command palette (19 options); offline indicator; draft autosave; quick capture; print; upload progress and cancel; AR 390 px probe; W26 chip URL; P31 shortcuts; W14 login error rendered in AR and EN.
 - NOT tested: subscriber table and W30 admin cards (qa28 not admin); W27 bulk bar (probe cannot seed memory items, GET /memory/items is 405 and the seed response gave no ids; probe or UI selector needs a fix); Android WebView with lang-split.
 
 ## Update 2026-12-04 13:52 (prod 4b6bbc70, M11 slice 2: spend outlook)
@@ -199,3 +199,62 @@ arise here.
     updates run to 2026-12-04 13:58, so the title as-of date no longer
     covers the content. Dated per-section headers carry the real dates;
     title refresh is the lead's call.
+
+### Task 246 (p4-matrix-wave34): structure-and-terms fourth pass
+
+Base HEAD 51f45025. No facts, numbers or dates changed.
+`apps/web/src/i18n/arCopy.test.ts` was read first — no Arabic wording was
+added, so the tanwin-then-alef (ًا) and sfStep2 "(manifest)" rules do not
+arise here (no اً anywhere in the file; "manifest" occurs only inside the
+quoted rule in the task 69 / task 196 notes above).
+
+#### Structure checked
+- Headings: 13 top-level headings (plus the Review-notes subheadings), no exact duplicates. The "Update 2026-12-04"
+  headings differ by time/subject (bare, 13:32, 13:52, 13:58) and are dated
+  sections, not duplicates. No contradictory headings.
+- Tables: the file contains no Markdown tables (no `|` rows), so there are
+  no broken cell counts to fix.
+- Title date "(2026-12-03, as of b6017329 + nits)" vs updates running to
+  2026-12-04 13:58 — already flagged by task 196 item 10 as the lead's
+  call; left unchanged.
+
+#### Terms checked against GLOSSARY_AR_EN.md
+- "command palette" (lines 43, 51, 62), "Gate:" (line 57), "APK"
+  (line 63), "memory items" (line 52), "tenant", "Documents" (line 7) —
+  all match the glossary.
+- "Budgets & Usage" (line 56): the EN label matches live
+  `apps/web/src/i18n/translations.ts:1390`
+  (`navBudgets: "Budgets & Usage"`) exactly. No Arabic UI label is quoted
+  anywhere in this file, so no Arabic term needed fixing.
+- Line 25 "$ vs دولار in AR": "دولار" is an open question for the owner;
+  the glossary has no Dollar entry, so it is not a deviation. Left as
+  written.
+- Observation, not this file's fix: glossary "Budget = ميزانية" vs live AR
+  `navBudgets: "الميزانيات والتكلفة"`
+  (`apps/web/src/i18n/translations.ts:402`) — plural, plus cost. If the
+  glossary is meant to track live labels it needs its own update; out of
+  scope here (this task touches only MATRIX_wave34.md).
+
+#### Mechanical fixes applied
+- Line 43: "s08" → "S08" (canonical uppercase;
+  `docs/PROBE_wave5_8_2026-12-04.md` uses S08 throughout).
+- Line 51: "w29" → "W29" (canonical uppercase;
+  `apps/web/src/i18n/I18nContext.tsx:6`,
+  `docs/PROBE_wave5_8_2026-12-04.md`, `docs/ops_plan.md` all use W29).
+
+#### Judgement calls (not changed)
+1. "op 10" (line 32) vs "Op 10" (line 13): within this file the
+   capitalised form appears on line 13 (and "Op 15", lines 13, 33), but
+   repo-wide the lowercase form dominates (`docs/OPEN_ITEMS.md:15`,
+   `docs/counts-reconciliation.md:17`). Which house style wins is the
+   lead's call; left as written.
+2. "w27-bulk-bar" (line 61) left lowercase: it is the literal probe
+   script filename `tools/probes/w27-bulk-bar.mjs`
+   (`tools/probes/README.md:43`).
+3. Status-label spelling variants ("Live PASS" vs "LIVE PASS" vs
+   "PASS live" vs bare "PASS"; "NOT live-tested" vs "NOT tested") —
+   catalogued by task 69 item 14; unifying them is a lead wording
+   decision, not a mechanical fix. Left as written.
+4. None of the do-not-fix items (P9 vs P9.1 verdict, ten vs 50-domain
+   matrix, traceability path prefix, root README items 1-7,
+   endpoint-count drift) appear in this file.
