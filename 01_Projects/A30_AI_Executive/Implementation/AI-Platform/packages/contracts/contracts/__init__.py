@@ -61,11 +61,15 @@ class InviteCreateRequest(BaseModel):
     access_tier: Literal["chat_user", "subscriber"] = "chat_user"
 
 
+_UUID_RE = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+
+
 class SessionCreateRequest(BaseModel):
     email: str
     password: str
     tenant_slug: str | None = None
-    device_id: str | None = None
+    # Optional client device id; stored in a uuid column, so a non-UUID must 422, not 500.
+    device_id: str | None = Field(default=None, max_length=36, pattern=_UUID_RE)
 
 
 class RegisterCodeRequest(BaseModel):
@@ -80,20 +84,20 @@ class EmailCodeRequest(BaseModel):
 class EmailCodeVerifyRequest(BaseModel):
     email: str = Field(min_length=3)
     code: str = Field(min_length=6, max_length=6, pattern=r"^[0-9]{6}$")
-    device_id: str | None = None
+    device_id: str | None = Field(default=None, max_length=36, pattern=_UUID_RE)
 
 
 class GoogleTicketRequest(BaseModel):
     ticket: str = Field(min_length=10, max_length=200)
     nonce: str | None = Field(default=None, max_length=200)
-    device_id: str | None = None
+    device_id: str | None = Field(default=None, max_length=36, pattern=_UUID_RE)
 
 
 class GoogleSignInCallbackRequest(BaseModel):
     code: str = Field(min_length=1)
     state: str = Field(min_length=1)
     nonce: str | None = Field(default=None, max_length=200)
-    device_id: str | None = None
+    device_id: str | None = Field(default=None, max_length=36, pattern=_UUID_RE)
 
 
 class PasswordResetRequest(BaseModel):
