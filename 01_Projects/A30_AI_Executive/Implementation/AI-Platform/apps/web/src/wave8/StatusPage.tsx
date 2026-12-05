@@ -31,6 +31,11 @@ function StatusInner() {
     void check();
   }, [check]);
 
+  const pageTitle = t("w8StatusTitle");
+  useEffect(() => {
+    document.title = `${pageTitle} · A30`;
+  }, [pageTitle]);
+
   const message = state.kind === "open" ? t("w8StatusOpen") : state.kind === "frozen" ? t("w8StatusFrozen") : state.kind === "down" ? t("w8StatusUnreachable") : t("w8StatusChecking");
   const time = checkedAt ? checkedAt.toLocaleTimeString(lang === "ar" ? "ar-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
   return (
