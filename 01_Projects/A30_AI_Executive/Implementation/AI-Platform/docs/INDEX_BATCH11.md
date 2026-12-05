@@ -62,8 +62,8 @@ relative to `docs/`.
 
 ## Release and owner pages (2)
 
-- [خطوات الهاتف للمالك — البنود 1 إلى 3 من خط النهاية](release/OWNER_PHONE_STEPS_AR.md)
-- [قائمة مراجعة النصوص العربية للمالك](release/OWNER_STRING_REVIEW_LIST_AR.md)
+- [خطوات الهاتف للمالك — البنود 1 إلى 3 من خط النهاية](OWNER_PHONE_STEPS_AR.md)
+- [قائمة مراجعة النصوص العربية للمالك](OWNER_STRING_REVIEW_LIST_AR.md)
 
 ## Review notes (2026-12-05)
 
