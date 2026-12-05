@@ -9,14 +9,16 @@ Rules:
   * a title this module set may be refreshed every REFRESH_EVERY messages, and only when the topic
     clearly changed (the model is told to repeat the current title otherwise);
   * a manually typed/edited title is never touched. Ownership is recorded as an audit event
-    (conversation.autotitled, metadata title + message count); the title counts as automatic only
-    while it still equals the last recorded one, so any manual rename makes it manual (no schema change);
+    (conversation.autotitled, metadata title hash + message count; B057: the title itself is user
+    content and stays out of the append-only audit log). The title counts as automatic only while
+    its hash still equals the last recorded one, so any manual rename makes it manual (no schema change);
   * the overwrite guard is repeated inside the UPDATE statement, so a concurrent manual rename wins;
   * any error (provider, parsing, database) is swallowed and returns None.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from typing import Any, Callable
@@ -93,6 +95,12 @@ def _latest_auto_record(conn: Any, tenant_id: str, conversation_id: str) -> dict
     return meta if isinstance(meta, dict) else None
 
 
+def _title_hash(title: str) -> str:
+    # Same SHA-256 scheme as security.hash_token; titles are low-entropy user content,
+    # so the audit log stores only the digest needed for the ownership comparison.
+    return hashlib.sha256(title.encode("utf-8")).hexdigest()
+
+
 def _record(conn: Any, tenant_id: str, conversation_id: str, title: str, total: int) -> None:
     try:
         from app.helpers import record_audit_event
@@ -106,7 +114,7 @@ def _record(conn: Any, tenant_id: str, conversation_id: str, title: str, total: 
             resource_type="conversation",
             resource_id=conversation_id,
             outcome="success",
-            metadata={"title": title, "messages": total},
+            metadata={"title_hash": _title_hash(title), "messages": total},
         )
     except Exception:
         pass
@@ -142,7 +150,14 @@ def maybe_autotitle(
                 return None
         else:
             rec = _latest_auto_record(conn, tenant_id, conversation_id)
-            if not rec or str(rec.get("title", "")).strip() != current:
+            if not rec:
+                return None
+            recorded_hash = str(rec.get("title_hash") or "")
+            if recorded_hash:
+                if recorded_hash != _title_hash(current):
+                    return None  # typed or edited by the user: never touched
+            elif str(rec.get("title", "")).strip() != current:
+                # Rows written before the hash switch still carry the plaintext title.
                 return None  # typed or edited by the user: never touched
             if total < int(rec.get("messages") or 0) + REFRESH_EVERY:
                 return None
