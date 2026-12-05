@@ -5,7 +5,7 @@ For a new AI or person. Read in this order, then jump by need.
 ## Start here (10 minutes)
 1. Repo root `AGENTS.md` (rules for the whole repo; A30 is the one allowed build project).
 2. `01_Projects/A30_AI_Executive/AI_READ_FIRST.md`, then `AI_STATE.md` (truth about what works), `AI_DECISIONS.md` (settled decisions, do not reopen), `AI_PERSONA.md` (who Ali is and how he talks).
-3. This page, then `OPEN_ITEMS.md` (what to do next).
+3. This page, then `PROJECT_STATUS.md` (what is live, done, and still open), then `OPEN_ITEMS.md` (what to do next).
 
 ## By need
 | I want to... | Read |
