@@ -44,6 +44,9 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
   const [mode, setMode] = useState<AuthMode>(resetToken ? "reset" : /^\/(register|signup)\/?$/.test(window.location.pathname) ? "register" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // B017: show/hide toggle for the password fields - long generated passwords
+  // on a phone keyboard are unverifiable without one.
+  const [showPassword, setShowPassword] = useState(false);
   const [resetPassword, setResetPassword] = useState("");
   const [confirmResetPassword, setConfirmResetPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -327,7 +330,12 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
                 {mode !== "register" && emailField}
                 <label htmlFor="auth-password">
                   <span>{t("password")}</span>
-                  <input id="auth-password" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" type="password" name="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <span className="password-row">
+                    <input id="auth-password" aria-describedby={error ? "auth-error" : undefined} aria-invalid={error ? true : undefined} onInvalid={handleInvalid} onInput={clearCustomValidity} className="input" dir="ltr" type={showPassword ? "text" : "password"} name="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <button type="button" className="btn btn-secondary password-toggle" aria-pressed={showPassword} onClick={() => setShowPassword((v) => !v)}>
+                      {t(showPassword ? "hidePassword" : "showPassword")}
+                    </button>
+                  </span>
                 </label>
                 <Button type="submit" disabled={loading}>
                   {mode === "login" ? t("signIn") : t("register")}
