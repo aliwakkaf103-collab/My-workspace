@@ -127,6 +127,7 @@ def _claim_task_ids(conn: DBConnection, tenant_id: str, worker_id: str, *, lease
             SELECT * FROM tasks
             WHERE tenant_id = ?
               AND status IN ('pending', 'queued', 'running', 'retrying')
+              AND task_type != 'todo'
               AND (locked_by IS NULL OR lock_expires_at < ?)
               AND (next_retry_at IS NULL OR next_retry_at <= ?)
               AND NOT EXISTS (SELECT 1 FROM tasks gp WHERE gp.id = tasks.parent_task_id AND gp.status = 'pending_approval')
@@ -151,6 +152,7 @@ def _claim_task_ids(conn: DBConnection, tenant_id: str, worker_id: str, *, lease
         SELECT id FROM tasks
         WHERE tenant_id = ?
           AND status IN ('pending', 'queued', 'running', 'retrying')
+          AND task_type != 'todo'
           AND (locked_by IS NULL OR lock_expires_at < ?)
           AND (next_retry_at IS NULL OR next_retry_at <= ?)
           AND NOT EXISTS (SELECT 1 FROM tasks gp WHERE gp.id = tasks.parent_task_id AND gp.status = 'pending_approval')

@@ -173,6 +173,8 @@ class TestTelegramM9(unittest.TestCase):
             phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": "ok", "calls": [{"tool": "task.create", "args": {"title": "buy milk", "priority": 2}}, {"tool": "sys.exec", "args": {}}]})
             self.assertEqual(tg.process_update(_update(100, 7, "add task buy milk"), "ta", _req(), self.send), "phone")
             self.assertIn("Task created: buy milk", self.sent[-1][1])
+            with db_session(tenant_id="ta") as c:
+                self.assertEqual(c.execute("SELECT task_type FROM tasks WHERE title = 'buy milk'").fetchone()["task_type"], "todo")
             phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": "", "calls": [{"tool": "task.update", "args": {"ref": "buy milk", "priority": 1, "notes": "2 liters"}}]})
             tg.process_update(_update(104, 7, "make it urgent"), "ta", _req(), self.send)
             self.assertIn("Updated: buy milk", self.sent[-1][1])

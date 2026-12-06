@@ -18,7 +18,7 @@ from domain import AutonomyLevel, TenantContext
 TOOLS: dict[str, tuple[str, bool]] = {
     "task.list": ('{"status": optional one of pending|running|completed|failed|cancelled|blocked, "limit": 1-15}', False),
     "task.get": ('{"ref": task id prefix or part of the title}', False),
-    "task.create": ('{"title": str, "priority": 1-5 optional, "notes": str optional}', False),
+    "task.create": ('{"title": str, "priority": 1-5 optional, "notes": str optional, "run": true only when A30 itself should work on it; default is a personal to-do the worker never runs}', False),
     "task.retry": ('{"ref": task id prefix or part of the title}', False),
     "task.update": ('{"ref": task id prefix or part of the title, "title": optional new title, "priority": 1-5 optional, "notes": optional}  (only tasks not started yet)', False),
     "task.complete": ('{"ref": task id prefix or part of the title}  (mark a not-yet-started task as done)', False),
@@ -152,6 +152,7 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
             if not proj:
                 return "Your account has no project yet."
             body = TaskCreateRequest(project_id=str(proj["id"]), title=str(args.get("title") or "")[:300], priority=int(args.get("priority") or 3),
+                                     task_type="general" if args.get("run") is True else "todo",
                                      input={"source": "telegram", "notes": str(args.get("notes") or "")[:2000]})
             d = _body(tasks_api._create_task(request, body, None, ctx))
             return f"Task created: {body.title} ({str(d.get('id', ''))[:8]}, {d.get('status')})"

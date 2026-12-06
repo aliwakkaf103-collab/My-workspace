@@ -83,7 +83,7 @@ def check_stuck_tasks(conn: Any, tenant_id: str, *, now: datetime | None = None)
     now = now or datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=STUCK_HOURS)
     marks = ",".join("?" for _ in STUCK_STATUSES)
-    rows = conn.execute(f"SELECT updated_at FROM tasks WHERE tenant_id = ? AND status IN ({marks})", (tenant_id, *STUCK_STATUSES)).fetchall()  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
+    rows = conn.execute(f"SELECT updated_at FROM tasks WHERE tenant_id = ? AND task_type != 'todo' AND status IN ({marks})", (tenant_id, *STUCK_STATUSES)).fetchall()  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
     stuck = sum(1 for r in rows if (d := _dt(r["updated_at"])) is not None and d < cutoff)
     out = {"stuck": stuck, "notified": 0}
     if not stuck:
