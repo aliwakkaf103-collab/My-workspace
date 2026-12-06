@@ -24,7 +24,7 @@ async function boot(page: Page, withImage = false) {
       attachments: withImage ? [{ type: "image", attachment_id: "a1", filename: "photo.png", mime_type: "image/png" }] : [],
     }],
   });
-  await page.addInitScript(() => { localStorage.setItem("a30_access_token", "e2e-access"); localStorage.setItem("ai_pref_lang", "en"); });
+  await page.addInitScript(() => { document.cookie = "a30_session_hint=1; Path=/"; localStorage.setItem("ai_pref_lang", "en"); });
   await installMockApi(page, state);
   await page.route("**/api/v1/chat/attachments/**", (route) => route.fulfill({ status: 200, contentType: "image/png", body: PNG }));
   await page.goto("/");

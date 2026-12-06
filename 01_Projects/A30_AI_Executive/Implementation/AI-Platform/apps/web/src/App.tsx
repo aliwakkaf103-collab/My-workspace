@@ -3,7 +3,7 @@ import { SESSION_EXPIRED_EVENT } from "./api/sessionExpiry";
 import { bootTimeoutSignal, isAbortError } from "./api/bootTimeout";
 import { BootRetry } from "./components/BootRetry";
 import { WakingHint } from "./components/WakingHint";
-import { apiFetch, apiFetchMe, primeMeCache, ApiList, clearAuthTokens, friendlyError, ApiClientError, clearSessionHint, hasSessionHint } from "./api/client";
+import { apiFetch, apiFetchMe, primeMeCache, ApiList, friendlyError, ApiClientError, clearSessionHint, hasSessionHint } from "./api/client";
 import { StateBanner, Button } from "./components/ui";
 import { ChunkBoundary } from "./components/lazy";
 import { BottomTabBar, PageHeader, ScreenId, SidebarNav, Topbar } from "./components/chrome";
@@ -335,7 +335,6 @@ function DashboardApp() {
   useEffect(() => {
     const onExpired = () => {
       setSessionExpired(true);
-      clearAuthTokens();
       setMe(null);
       setAuthenticated(false);
     };
@@ -347,7 +346,6 @@ function DashboardApp() {
     try {
       await apiFetch("/auth/logout", { method: "POST" });
     } finally {
-      clearAuthTokens();
       // B117: drafts stay (scoped to this user) so they are back after the next sign-in.
       setDraftScope("");
       resetAnalytics();

@@ -26,7 +26,7 @@ async function openLongChat(page: Page, lastIsUser: boolean) {
     conversations: [{ id: "c1", title: "محادثة طويلة", project_id: "p1", created_at: "2026-12-04T09:00:00Z", updated_at: "2026-12-04T10:00:00Z", unread_count: 0 }],
     messages: manyMessages(40, lastIsUser),
   });
-  await page.addInitScript(() => localStorage.setItem("a30_access_token", "e2e-access"));
+  await page.addInitScript(() => document.cookie = "a30_session_hint=1; Path=/");
   await installMockApi(page, state);
   await page.goto("/");
   await page.waitForLoadState("networkidle");

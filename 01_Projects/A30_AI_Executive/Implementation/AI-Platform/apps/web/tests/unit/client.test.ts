@@ -42,22 +42,9 @@ describe("apiFetch", () => {
   });
 });
 
-describe("bearer token fallback (cross-site cookie blocking)", () => {
-  function stubStorage(initial: Record<string, string> = {}) {
-    const store = new Map(Object.entries(initial));
-    const storage = {
-      getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
-      setItem: (k: string, v: string) => void store.set(k, String(v)),
-      removeItem: (k: string) => void store.delete(k),
-      clear: () => store.clear(),
-    };
-    vi.stubGlobal("localStorage", storage);
-    vi.stubGlobal("document", { cookie: "" });
-    return store;
-  }
-
-  it("sends Authorization: Bearer when an access token is stored", async () => {
-    stubStorage({ a30_access_token: "access-123" });
+describe("cookie-only session", () => {
+  it("sends no Authorization header even when localStorage holds leftover tokens", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => "stale-access", setItem: () => {}, removeItem: () => {}, clear: () => {} });
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ data: { status: "ok" } }), {
         status: 200,
@@ -68,33 +55,29 @@ describe("bearer token fallback (cross-site cookie blocking)", () => {
 
     await apiFetch("/me");
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/v1/me",
-      expect.objectContaining({
-        headers: expect.objectContaining({ Authorization: "Bearer access-123" }),
-      }),
-    );
+    const headers = (fetchMock.mock.calls[0][1] as RequestInit).headers as Record<string, string>;
+    expect(headers["Authorization"]).toBeUndefined();
   });
 
-  it("refreshes with the stored refresh token body and stores rotated tokens", async () => {
-    const store = stubStorage({ a30_access_token: "old-access", a30_refresh_token: "refresh-456" });
+  it("refreshes with cookies only (no body) and retries the original request", async () => {
+    vi.stubGlobal("document", { cookie: "" });
     const fetchMock = vi
       .fn()
-      // Original request: rejected (expired access token)
+      // Original request: rejected (expired access cookie)
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ error: { code: "UNAUTHENTICATED", message: "Invalid or expired token" } }), {
           status: 401,
           headers: { "Content-Type": "application/json" },
         }),
       )
-      // Refresh: succeeds and rotates the tokens in the body
+      // Refresh: succeeds via the HttpOnly cookies
       .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({ data: { access_token: "new-access", refresh_token: "new-refresh", csrf_token: "new-csrf" } }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        ),
+        new Response(JSON.stringify({ data: {} }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
       )
-      // Retried original request with the rotated access token
+      // Retried original request succeeds
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ data: { user: "me" } }), {
           status: 200,
@@ -108,10 +91,9 @@ describe("bearer token fallback (cross-site cookie blocking)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     const refreshCall = fetchMock.mock.calls[1];
     expect(refreshCall[0]).toBe("/api/v1/auth/refresh");
-    expect(JSON.parse(String(refreshCall[1]?.body))).toEqual({ refresh_token: "refresh-456" });
-    expect(store.get("a30_access_token")).toBe("new-access");
-    expect(store.get("a30_refresh_token")).toBe("new-refresh");
-    const retryCall = fetchMock.mock.calls[2];
-    expect(retryCall[1]?.headers).toMatchObject({ Authorization: "Bearer new-access" });
+    expect((refreshCall[1] as RequestInit).body).toBeUndefined();
+    expect(((refreshCall[1] as RequestInit).headers as Record<string, string>)["Authorization"]).toBeUndefined();
+    const retryHeaders = (fetchMock.mock.calls[2][1] as RequestInit).headers as Record<string, string>;
+    expect(retryHeaders["Authorization"]).toBeUndefined();
   });
 });

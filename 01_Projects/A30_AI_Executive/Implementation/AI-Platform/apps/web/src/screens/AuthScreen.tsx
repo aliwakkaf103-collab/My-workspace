@@ -2,7 +2,7 @@ import { WakingHint } from "../components/WakingHint";
 import React, { useEffect, useState } from "react";
 import { beginGoogleNonce, takeGoogleNonce } from "./googleNonce";
 import { SESSION_EXPIRED_COPY } from "../api/sessionExpiry";
-import { apiFetch, ApiClientError, storeAuthTokens, type AuthTokenSet } from "../api/client";
+import { apiFetch, ApiClientError, type AuthTokenSet } from "../api/client";
 import { Button, Card, StateBanner } from "../components/ui";
 import { SkipLink } from "../components/SkipLink";
 import { LangToggleLabel } from "../components/LangToggleLabel";
@@ -90,8 +90,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
     if (!ticket) return;
     setLoading(true);
     apiFetch<AuthTokenSet>("/auth/google/exchange", { method: "POST", body: JSON.stringify({ ticket, nonce: takeGoogleNonce() }) })
-      .then((session) => {
-        storeAuthTokens(session);
+      .then(() => {
         onAuthenticated();
       })
       .catch(() => setError(t("authGoogleFailed")))
@@ -142,14 +141,12 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
     setSuccess(null);
     try {
       if (mode === "login") {
-        // The session response carries the tokens in its body as well as in
-        // cookies; keep them so Bearer auth works even where the browser
-        // blocks the cross-site cookies.
-        const session = await apiFetch<AuthTokenSet>("/auth/session", {
+        // The API sets the HttpOnly session cookies on this response; no
+        // tokens are stored in the browser.
+        await apiFetch<AuthTokenSet>("/auth/session", {
           method: "POST",
           body: JSON.stringify({ email, password }),
         });
-        storeAuthTokens(session);
         setPassword("");
         onAuthenticated();
       } else if (mode === "register") {

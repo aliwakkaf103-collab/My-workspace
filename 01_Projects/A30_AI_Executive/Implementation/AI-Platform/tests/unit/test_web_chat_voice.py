@@ -45,7 +45,9 @@ def test_blob_client_mirrors_auth_and_never_json_parses_binary():
     client = (WEB / "api" / "client.ts").read_text()
     assert "export async function apiFetchBlob" in client
     blob = client.split("export async function apiFetchBlob", 1)[1]
-    assert "Authorization" in blob and "X-CSRF-Token" in blob
+    # Cookie-only session: credentials travel with the request, no Bearer header.
+    assert 'credentials: "include"' in blob and "X-CSRF-Token" in blob
+    assert "Authorization" not in blob
     assert "res.blob()" in blob
 
 

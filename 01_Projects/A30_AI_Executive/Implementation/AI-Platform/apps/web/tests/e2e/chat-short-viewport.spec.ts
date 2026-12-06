@@ -13,7 +13,7 @@ for (const height of [200, 260, 340]) {
         conversations: [{ id: "c1", title: "محادثة قصيرة", project_id: "p1", created_at: "2026-12-04T09:00:00Z", updated_at: "2026-12-04T10:00:00Z", unread_count: 0 }],
         messages: [{ id: "m1", sender_type: "agent", content: "مرحبا", created_at: "2026-12-04T09:00:00Z" }],
       });
-      await page.addInitScript(() => localStorage.setItem("a30_access_token", "e2e-access"));
+      await page.addInitScript(() => document.cookie = "a30_session_hint=1; Path=/");
       await installMockApi(page, state);
       await page.goto("/");
       await page.waitForLoadState("networkidle");

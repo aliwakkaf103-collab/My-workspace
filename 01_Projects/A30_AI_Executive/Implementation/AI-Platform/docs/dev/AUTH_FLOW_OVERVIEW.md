@@ -48,13 +48,12 @@ automatic in staging/production) and `SameSite` follows `cookie_samesite`
 
 The same response also returns the tokens in its JSON body
 (`access_token`, `refresh_token`, `csrf_token`, `token_type: bearer`,
-`expires_in`, `tenant_id`, `user_id`, `role`). The web client keeps a copy
-in localStorage (`storeAuthTokens`, `apps/web/src/api/client.ts:29`, keys
-`a30_access_token`, `a30_refresh_token`, `a30_csrf_token`) and sends the
-access token as `Authorization: Bearer` alongside the cookies. That is the
-fallback for browsers that block third-party cookies on the Render deployment,
-where the web app and the API were sibling `*.onrender.com` sites (now same-origin behind the Cloudflare Pages proxy) and the
-cookies are never sent (`client.ts:7-16`).
+`expires_in`, `tenant_id`, `user_id`, `role`). The web client relies on the
+cookies only: since 2026-12-06 the web app and API are same-origin behind the
+Cloudflare Pages proxy, and the old fallback that kept a token copy in
+localStorage and sent `Authorization: Bearer` (needed when the two were
+sibling `*.onrender.com` sites with third-party cookies blocked) is removed.
+The server still accepts Bearer for non-browser clients.
 
 ## Sign-in methods
 

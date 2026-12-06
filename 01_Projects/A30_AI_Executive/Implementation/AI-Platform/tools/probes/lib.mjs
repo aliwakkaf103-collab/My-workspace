@@ -114,9 +114,8 @@ export async function apiCall(page, method, path, body) {
 }
 async function apiCallOnce(page, method, path, body) {
   return page.evaluate(async ({ url, method, body }) => {
-    const token = localStorage.getItem("a30_access_token") || "";
-    const csrf = localStorage.getItem("a30_csrf_token") || "";
-    const res = await fetch(url, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(csrf ? { "X-CSRF-Token": csrf } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const csrf = (document.cookie.match(new RegExp("(^| )ai_csrf_token=([^;]+)")) || [])[2] || "";
+    const res = await fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json", ...(csrf ? { "X-CSRF-Token": csrf } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
     let data = null; try { data = await res.json(); } catch {}
     return { status: res.status, data };
   }, { url: `${apiBase()}${path}`, method, body });

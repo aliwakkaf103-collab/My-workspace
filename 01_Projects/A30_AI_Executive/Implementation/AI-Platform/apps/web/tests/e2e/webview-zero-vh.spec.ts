@@ -21,7 +21,7 @@ test("chat shell fills the screen and the composer sits at the bottom when vh re
     conversations: [{ id: "c1", title: "Chat one", project_id: "p1", created_at: "2026-12-04T09:00:00Z", updated_at: "2026-12-04T10:00:00Z", unread_count: 0, last_message: "hi" }],
     messages: Array.from({ length: 30 }, (_, i) => ({ id: `m${i + 1}`, sender_type: i % 2 ? "agent" : "user", content: `message ${i + 1}`, created_at: "2026-12-04T09:00:00Z" })),
   });
-  await page.addInitScript(() => { localStorage.setItem("a30_access_token", "e2e-access"); localStorage.setItem("ai_pref_lang", "en"); });
+  await page.addInitScript(() => { document.cookie = "a30_session_hint=1; Path=/"; localStorage.setItem("ai_pref_lang", "en"); });
   await installMockApi(page, state);
   await page.goto("/");
   await page.waitForLoadState("networkidle");

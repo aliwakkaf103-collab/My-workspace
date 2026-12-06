@@ -36,12 +36,6 @@ export function uploadDocumentWithProgress(
       xhr.open("POST", `${API_BASE}/documents/upload`);
       xhr.withCredentials = true;
       xhr.setRequestHeader("Content-Type", "application/json");
-      try {
-        const token = localStorage.getItem("a30_access_token");
-        if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-      } catch {
-        // Storage unavailable: cookies carry the session.
-      }
       const csrf = getCookie("ai_csrf_token");
       if (csrf) xhr.setRequestHeader("X-CSRF-Token", csrf);
       xhr.upload.onprogress = (e) => {

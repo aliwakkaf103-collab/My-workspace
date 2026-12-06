@@ -15,11 +15,10 @@ Browsers log network 401s in the console no matter how cleanly the JS catches th
 ## Constraint: localStorage alone cannot gate
 
 `apps/web/src/api/client.ts` documents the session model: the API sets HttpOnly
-cookies at login, but because the web app and API live on sibling `*.onrender.com`
-sites, browsers that block third-party cookies never send them. For those browsers
-the login response's tokens are also stored in localStorage and sent as Bearer.
-So a valid session can exist in **either** store, and gating boot calls on
-localStorage tokens alone would break cookie-only sessions.
+cookies at login. Since 2026-12-06 the web app and API are same-origin behind the
+Cloudflare Pages proxy and the client is cookie-only (no tokens in localStorage;
+the old Bearer fallback for the sibling `*.onrender.com` sites is removed). So
+localStorage alone can never prove a session exists.
 
 ## Design: a JS-readable session hint cookie
 
@@ -99,7 +98,7 @@ authoritative.
 | --- | --- |
 | First-ever visit | No hint → one always-200 session-state probe, then straight to login (no authed calls) |
 | Logged in, cookies work | Hint set at login and every refresh → normal boot |
-| Logged in, 3rd-party cookies blocked | Bearer tokens in localStorage → normal boot |
+| Logged in (same-origin deployment) | Hint set at login and every refresh → normal boot |
 | Session expired on server | One `/me` 401 (+ one refresh attempt), hint cleared, next boot clean |
 | Logout | Server deletes hint with the real cookies |
 | Offline | `/me` network error keeps the hint; next visit retries |

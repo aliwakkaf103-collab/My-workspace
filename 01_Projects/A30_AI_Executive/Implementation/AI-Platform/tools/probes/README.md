@@ -54,7 +54,7 @@ admin" instead of skipping silently.
 
 ## Notes (2026-12-04)
 
-- The session is a Bearer token in localStorage, not a cookie, and the API is a different origin. Probes that call the API directly use `apiCall(page, method, path, body)` from `lib.mjs` (runs in the page with the token; override the API origin with `QA_API_URL`).
+- The session is cookie-based (HttpOnly cookies; the web and API are same-origin behind the Pages proxy). Probes that call the API directly use `apiCall(page, method, path, body)` from `lib.mjs` (runs in the page with `credentials: "include"`; override the API origin with `QA_API_URL`).
 - `w27-bulk-bar.mjs` seeds two low-confidence memory items (they land in the review queue), proves the bulk bar, and deletes them.
 - `memory-crud.mjs`: create, search, delete through the UI. `chat-send.mjs`: sends ONE chat message and expects a reply; do not loop it (it triggers a model call).
 - Render's free static site can take 5 to 15 s on a cold request; a first-page timeout is not a failure of the app, retry once.

@@ -13,7 +13,7 @@ for (const lang of ["en", "ar"] as const) {
         { id: "m2", sender_type: "agent", content: "hi, how can I help with your project today?", created_at: "2026-12-04T09:01:00Z" },
       ],
     });
-    await page.addInitScript((l) => { localStorage.setItem("a30_access_token", "e2e-access"); localStorage.setItem("ai_pref_lang", l); }, lang);
+    await page.addInitScript((l) => { document.cookie = "a30_session_hint=1; Path=/"; localStorage.setItem("ai_pref_lang", l); }, lang);
     await installMockApi(page, state);
     await page.goto("/");
     await page.waitForLoadState("networkidle");

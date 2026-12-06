@@ -39,7 +39,6 @@ describe("uploadDocumentWithProgress (W28)", () => {
 
   function stub() {
     vi.stubGlobal("XMLHttpRequest", FakeXHR);
-    localStorage.setItem("a30_access_token", "tok-123");
     return FakeXHR;
   }
 
@@ -51,7 +50,7 @@ describe("uploadDocumentWithProgress (W28)", () => {
     const xhr = FakeXHR.last!;
     expect(xhr.method).toBe("POST");
     expect(xhr.url).toContain("/documents/upload");
-    expect(xhr.headers["Authorization"]).toBe("Bearer tok-123");
+    expect(xhr.headers["Authorization"]).toBeUndefined();
     const parsed = JSON.parse(xhr.body);
     expect(parsed.filename).toBe("notes.txt");
     expect(parsed.project_id).toBe("proj-1");

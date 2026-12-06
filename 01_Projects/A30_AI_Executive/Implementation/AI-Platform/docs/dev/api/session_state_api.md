@@ -9,12 +9,12 @@ the function it was read from. Verified against main `8e3e5e4` (batch base
 
 ## Why it exists
 
-On the Render deployment the web app and API are different origins, so the
-JS-readable `a30_session_hint` cookie (`session_hint_mw.py`) is invisible to
-the web page and boot gating works through the localStorage Bearer <redacted>
-only. A browser holding a valid HttpOnly cookie session but no stored tokens
-(site data cleared for the web origin, fresh profile) would look "never logged
-in" and skip straight to the login screen. This endpoint lets the web boot ask
+The session is cookie-based (`session_hint_mw.py` mirrors every session
+set/clear onto the JS-readable `a30_session_hint` cookie, and since 2026-12-06
+the web client is cookie-only with the web app and API same-origin behind the
+Cloudflare Pages proxy). A browser holding a valid HttpOnly cookie session but
+no readable hint (site data cleared for the web origin, fresh profile) would
+look "never logged in" and skip straight to the login screen. This endpoint lets the web boot ask
 whether a session could exist without any 401 — browsers log network 401s in
 the console regardless of JS handling. (Module docstring,
 `apps/api/app/session_state_api.py`.)

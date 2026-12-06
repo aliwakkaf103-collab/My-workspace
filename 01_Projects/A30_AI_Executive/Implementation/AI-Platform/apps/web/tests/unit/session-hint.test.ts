@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { clearAuthTokens, clearSessionHint, hasSessionHint, storeAuthTokens } from "../../src/api/client";
+import { clearSessionHint, hasSessionHint } from "../../src/api/client";
 
 afterEach(() => {
-  clearAuthTokens();
   clearSessionHint();
 });
 
 describe("hasSessionHint boot gate", () => {
-  it("is false on a fresh browser (no hint cookie, no stored tokens)", () => {
+  it("is false on a fresh browser (no hint cookie)", () => {
     expect(hasSessionHint()).toBe(false);
   });
 
@@ -17,9 +16,10 @@ describe("hasSessionHint boot gate", () => {
     expect(hasSessionHint()).toBe(true);
   });
 
-  it("is true on stored Bearer tokens alone (third-party cookies blocked path)", () => {
-    storeAuthTokens({ refresh_token: "rt" });
-    expect(hasSessionHint()).toBe(true);
+  it("ignores leftover token keys in localStorage (cookie-only session)", () => {
+    localStorage.setItem("a30_access_token", "stale");
+    expect(hasSessionHint()).toBe(false);
+    localStorage.removeItem("a30_access_token");
   });
 
   it("clearSessionHint drops the cookie", () => {

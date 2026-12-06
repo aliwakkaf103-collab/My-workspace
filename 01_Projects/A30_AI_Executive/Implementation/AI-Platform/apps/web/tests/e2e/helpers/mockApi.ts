@@ -55,7 +55,7 @@ export async function installMockApi(page: Page, state: MockState): Promise<void
     }
     if (path === "/auth/logout") { state.authenticated = false; return ok(route, {}); }
     if (path.startsWith("/auth/")) return ok(route, {});
-    if (!state.authenticated && !(req.headers()["authorization"] || "").includes("e2e-access")) return err(route, 401, "UNAUTHENTICATED", "Missing authentication token");
+    if (!state.authenticated) return err(route, 401, "UNAUTHENTICATED", "Missing authentication token");
 
     if (path === "/me") {
       return ok(route, {

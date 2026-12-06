@@ -38,7 +38,7 @@ Safety rules, from `tools/probes/README.md` and the code:
 
 ### lib.mjs
 
-Not a probe. Exports `launch()`, `newContext()`, `login()`, `gotoScreen()`, `switchLang()`, `firstVisible()`, `apiCall()`, `apiBase()`, `shot()`, `pass()` / `skip()` / `fail()` / `check()`, `done()`, and `base()`. Login is cookie-form based (fill `#auth-email` / `#auth-password`, click the localized sign-in button, wait for the form to detach). Direct API calls run inside the page using the Bearer token from localStorage (`a30_access_token`), with one retry because the free API can drop the first request while waking. `gotoScreen()` clicks a nav button by name (English and Arabic). Source: `tools/probes/lib.mjs`.
+Not a probe. Exports `launch()`, `newContext()`, `login()`, `gotoScreen()`, `switchLang()`, `firstVisible()`, `apiCall()`, `apiBase()`, `shot()`, `pass()` / `skip()` / `fail()` / `check()`, `done()`, and `base()`. Login is cookie-form based (fill `#auth-email` / `#auth-password`, click the localized sign-in button, wait for the form to detach). Direct API calls run inside the page with `credentials: "include"` (cookie session), with one retry because the free API can drop the first request while waking. `gotoScreen()` clicks a nav button by name (English and Arabic). Source: `tools/probes/lib.mjs`.
 
 ## Live probes (need QA login)
 

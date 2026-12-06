@@ -4,62 +4,15 @@ import { reportApiFailure } from "../errorReporting";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
 
-// Bearer-token session fallback. The API sets HttpOnly cookies at login, but
-// the command center is served from a different site than the API
-// (*.onrender.com subdomains are separate sites), so browsers that block
-// third-party cookies never send them and every request fails with
-// "Missing authentication token". The login and refresh responses also
-// return the tokens in the JSON body, so we keep a copy in localStorage and
-// send Authorization: Bearer alongside the cookies. When cookies work, the
-// server accepts either; Bearer simply makes auth independent of cookie
-// policy. Trade-off: tokens in localStorage are readable by any script
-// running on this origin, unlike HttpOnly cookies.
-const TOKEN_STORAGE_KEYS = {
-  access: "a30_access_token",
-  refresh: "a30_refresh_token",
-  csrf: "a30_csrf_token",
-} as const;
-
+// Cookie-only session. The web app and the API are same-origin behind the
+// Cloudflare Pages proxy, so the API's HttpOnly session cookies are
+// first-party and are sent with every request (credentials: "include"). No
+// tokens are kept in localStorage: anything readable there is readable by
+// any script on this origin, unlike HttpOnly cookies.
 export interface AuthTokenSet {
   access_token?: string;
   refresh_token?: string;
   csrf_token?: string;
-}
-
-export function storeAuthTokens(tokens: AuthTokenSet): void {
-  try {
-    if (tokens.access_token) localStorage.setItem(TOKEN_STORAGE_KEYS.access, tokens.access_token);
-    if (tokens.refresh_token) localStorage.setItem(TOKEN_STORAGE_KEYS.refresh, tokens.refresh_token);
-    if (tokens.csrf_token) localStorage.setItem(TOKEN_STORAGE_KEYS.csrf, tokens.csrf_token);
-  } catch {
-    // Storage unavailable (private mode quota, disabled storage); cookies may still carry the session.
-  }
-}
-
-export function clearAuthTokens(): void {
-  try {
-    localStorage.removeItem(TOKEN_STORAGE_KEYS.access);
-    localStorage.removeItem(TOKEN_STORAGE_KEYS.refresh);
-    localStorage.removeItem(TOKEN_STORAGE_KEYS.csrf);
-  } catch {
-    // Ignore: nothing readable to clear.
-  }
-}
-
-function getStoredAccessToken(): string {
-  try {
-    return localStorage.getItem(TOKEN_STORAGE_KEYS.access) || "";
-  } catch {
-    return "";
-  }
-}
-
-function getStoredRefreshToken(): string {
-  try {
-    return localStorage.getItem(TOKEN_STORAGE_KEYS.refresh) || "";
-  } catch {
-    return "";
-  }
 }
 
 const AR_MESSAGES: Record<string, string> = {
@@ -154,14 +107,12 @@ export function getCookie(name: string): string {
 // a browser that never logged in sends zero authenticated boot requests
 // instead of three that all 401. The hint is a UX optimization, never a
 // security boundary: the server stays authoritative, and a stale hint costs
-// one 401 cycle that clears it. Stored Bearer tokens also count, because the
-// localStorage fallback path can hold a session without any cookies.
+// one 401 cycle that clears it.
 const SESSION_HINT_COOKIE = "a30_session_hint";
 
 export function hasSessionHint(): boolean {
   try {
-    if (getCookie(SESSION_HINT_COOKIE)) return true;
-    return Boolean(getStoredAccessToken() || getStoredRefreshToken());
+    return Boolean(getCookie(SESSION_HINT_COOKIE));
   } catch {
     return false;
   }
@@ -192,7 +143,6 @@ async function tryRefreshSession(): Promise<boolean> {
     refreshInFlight = (async () => {
       try {
         const csrf = getCookie("ai_csrf_token");
-        const storedRefresh = getStoredRefreshToken();
         const res = await fetch(`${API_BASE}/auth/refresh`, {
           method: "POST",
           credentials: "include",
@@ -201,16 +151,8 @@ async function tryRefreshSession(): Promise<boolean> {
             ...(csrf ? { "X-CSRF-Token": csrf } : {}),
             ...getPostHogHeaders(),
           },
-          // Cookie-auth refresh needs no body; the stored-token path sends it explicitly.
-          ...(storedRefresh ? { body: JSON.stringify({ refresh_token: storedRefresh }) } : {}),
         });
         if (!res.ok) return false;
-        try {
-          const payload = (await res.json()) as { data?: AuthTokenSet };
-          if (payload?.data) storeAuthTokens(payload.data);
-        } catch {
-          // Cookie-only refresh succeeded without a parsable body; nothing to store.
-        }
         return true;
       } catch {
         return false;
@@ -268,7 +210,6 @@ export async function apiFetch<T>(path: string, init?: RequestInit, allowRetry =
   const isMutating = !["GET", "HEAD", "OPTIONS"].includes(method);
   if (isMutating) meCache = null;
   const csrf = isMutating ? getCookie("ai_csrf_token") : "";
-  const accessToken = getStoredAccessToken();
 
   const res = await safeFetch(`${API_BASE}${path}`, {
     ...init,
@@ -276,7 +217,6 @@ export async function apiFetch<T>(path: string, init?: RequestInit, allowRetry =
     headers: {
       "Content-Type": "application/json",
       ...(csrf ? { "X-CSRF-Token": csrf } : {}),
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...getPostHogHeaders(),
       ...(init?.headers || {}),
     },
@@ -319,7 +259,6 @@ export async function apiFetchBlob(path: string, init?: RequestInit, allowRetry 
   const method = (init?.method || "GET").toUpperCase();
   const isMutating = !["GET", "HEAD", "OPTIONS"].includes(method);
   const csrf = isMutating ? getCookie("ai_csrf_token") : "";
-  const accessToken = getStoredAccessToken();
 
   const res = await safeFetch(`${API_BASE}${path}`, {
     ...init,
@@ -327,7 +266,6 @@ export async function apiFetchBlob(path: string, init?: RequestInit, allowRetry 
     headers: {
       "Content-Type": "application/json",
       ...(csrf ? { "X-CSRF-Token": csrf } : {}),
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...getPostHogHeaders(),
       ...(init?.headers || {}),
     },

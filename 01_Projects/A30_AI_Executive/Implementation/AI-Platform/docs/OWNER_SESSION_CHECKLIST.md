@@ -28,17 +28,17 @@ Button labels below are the English UI names (Settings, language EN). Arabic nam
 2. Filter by status Failed. If rows exist, click "Retry failed": expect "Queued: n" and/or "Not retryable: n". If there are no failed rows, record "no failed rows, retry not testable" and stop (partial).
 
 ## 5. S17 + S16: invite tier and audit event (3 min, creates one throwaway account)
-The UI has no tier picker, so use the browser console while signed in as owner (F12, Console). The snippet reads your own token but never prints it.
+The UI has no tier picker, so use the browser console while signed in as owner (F12, Console). The snippet uses your session cookies and never prints them.
 ```js
-const h={Authorization:"Bearer "+localStorage.getItem("a30_access_token"),"Content-Type":"application/json"};
+const h={"Content-Type":"application/json","X-CSRF-Token":(document.cookie.match(/(^| )ai_csrf_token=([^;]+)/)||[])[2]};
 const B="https://a30-ai-executive.pages.dev/api/v1";
-const r=await fetch(B+"/admin/invites",{method:"POST",headers:h,body:JSON.stringify({max_uses:1,expires_in_hours:2,note:"probe-s17-delete-me",access_tier:"subscriber"})});
+const r=await fetch(B+"/admin/invites",{method:"POST",credentials:"include",headers:h,body:JSON.stringify({max_uses:1,expires_in_hours:2,note:"probe-s17-delete-me",access_tier:"subscriber"})});
 console.log(r.status, Object.keys(await r.json()));
 ```
 Expect status 201 or 200 (the code itself is in the response data; copy it from the Network tab, not from chat).
 1. In a private window open the site, choose register with invite, use that code and a throwaway email you control.
-2. After sign-in, open https://a30-ai-executive.pages.dev/api/v1/me only through the console: `(await (await fetch(B+"/me",{headers:{Authorization:"Bearer "+localStorage.getItem("a30_access_token")}})).json()).data.access_tier` in the PRIVATE window. Expect "subscriber" (S17 PASS). An invite made without access_tier should give "chat_user".
-3. Back in the owner window: `(await (await fetch(B+"/audit/events",{headers:h})).json())` and look for an event named tier.granted for that new user, with old and new tier (S16 PASS).
+2. After sign-in, open https://a30-ai-executive.pages.dev/api/v1/me only through the console: `(await (await fetch(B+"/me",{credentials:"include"})).json()).data.access_tier` in the PRIVATE window. Expect "subscriber" (S17 PASS). An invite made without access_tier should give "chat_user".
+3. Back in the owner window: `(await (await fetch(B+"/audit/events",{credentials:"include",headers:h})).json())` and look for an event named tier.granted for that new user, with old and new tier (S16 PASS).
 4. Cleanup: in the owner window revoke the invite row, and delete the throwaway account from the accounts list (admin accounts, delete).
 Skip this step if you do not want a throwaway account on prod: record S16/S17 as "not run".
 

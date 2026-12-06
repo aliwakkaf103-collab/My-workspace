@@ -18,7 +18,7 @@ async function openChat(page: Page) {
     conversations: [{ id: "c1", title: "Chat one", project_id: "p1", created_at: "2026-12-04T09:00:00Z", updated_at: "2026-12-04T10:00:00Z", unread_count: 0, last_message: "hi" }],
     messages: many(40),
   });
-  await page.addInitScript(() => { localStorage.setItem("a30_access_token", "e2e-access"); localStorage.setItem("ai_pref_lang", "en"); });
+  await page.addInitScript(() => { document.cookie = "a30_session_hint=1; Path=/"; localStorage.setItem("ai_pref_lang", "en"); });
   await installMockApi(page, state);
   await page.goto("/");
   await page.waitForLoadState("networkidle");

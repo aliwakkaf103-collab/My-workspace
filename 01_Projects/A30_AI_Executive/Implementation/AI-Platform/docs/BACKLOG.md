@@ -87,9 +87,7 @@ Standing rule (owner's standing order): the backlog keeps 100 or more open items
 - [ ] B132 Audit which POST endpoints honor the `Idempotency-Key` header (the CORS allowlist already advertises it) and document the behavior per endpoint.
   - Acceptance: doc section plus a test that a repeated message send with the same key does not duplicate.
   - Risk: finding gaps may require endpoint work; report first.
-- [ ] B133 Verify session revocation reaches the Bearer fallback: tokens copied to localStorage (`apps/web/src/api/client.ts`) must stop working after the session is revoked server-side.
-  - Acceptance: test or documented behavior for revoked refresh tokens on the Bearer path.
-  - Risk: a gap here needs token versioning; report before building.
+- [x] B133 Moot since 2026-12-06: the Bearer localStorage fallback is removed from the web client (cookie-only behind the same-origin Pages proxy), so there is no copied token that could outlive a server-side revocation. The server still accepts Bearer for non-browser clients, and revocation is enforced server-side there as before.
 - [ ] B134 Confirm only the public PostHog project key ships in the web bundle and no personal API key exists anywhere in the repo (`POSTHOG_PROJECT_TOKEN` warning in `app/analytics.py` is the server side).
   - Acceptance: grep evidence in the PR; no findings, or a scrub patch.
   - Risk: low; audit only.

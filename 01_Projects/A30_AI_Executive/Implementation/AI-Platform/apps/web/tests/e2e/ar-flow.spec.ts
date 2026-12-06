@@ -3,7 +3,7 @@ import { installMockApi, newMockState, type MockState } from "./helpers/mockApi"
 
 async function openAuthed(page: Page, state: MockState) {
   state.authenticated = true;
-  await page.addInitScript(() => localStorage.setItem("a30_access_token", "e2e-access"));
+  await page.addInitScript(() => document.cookie = "a30_session_hint=1; Path=/");
   await installMockApi(page, state);
   await page.goto("/");
 }
