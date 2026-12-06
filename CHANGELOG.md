@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- A30 API: main.py split, slice 10. The documents group (list/register/get/upload/delete under `/api/v1/documents`) moved from main.py into `apps/api/app/documents_api.py` (`register_documents`), handlers unchanged; main.py 5,069 -> 4,922 lines.
 - A30 API: main.py split, slice 9. The projects group (list/create/get/update/soft-delete under `/api/v1/projects`) moved from main.py into `apps/api/app/projects_api.py` (`register_projects`), handlers unchanged; main.py 5,253 -> 5,069 lines.
 - A30 API: main.py split, slice 8. The chat media group (`POST /api/v1/chat/transcribe`, `POST /api/v1/chat/tts`, `POST`/`GET /api/v1/chat/attachments`) plus the voice-slot and image-sniffing helpers moved from main.py into `apps/api/app/chat_api.py` (`register_chat_media`), handlers unchanged; main.py imports the per-message attachment cap from the new module; test_voice_health_isolation_m1 now reads the voice-slot pin from chat_api.py and sets its own sys.path.
 - A30 API: main.py split, slice 7. The contacts group (`GET`/`POST /api/v1/contacts`, `PATCH`/`DELETE /api/v1/contacts/{id}`) plus its private helpers moved from main.py into `apps/api/app/contacts_api.py` (`register_contacts`), handlers unchanged.

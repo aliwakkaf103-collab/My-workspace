@@ -130,6 +130,7 @@ from app.session_hint_mw import register_session_hint
 from app.session_state_api import register_session_state
 from app.support_api import register_support_contact
 from app.member_roles_api import register_member_roles
+from app.documents_api import register_documents
 from app.projects_api import register_projects
 from app.chat_api import _CHAT_IMAGE_MAX_PER_MESSAGE, register_chat_media
 from app.contacts_api import register_contacts
@@ -3761,42 +3762,6 @@ app.router.routes.extend(device_pairing_router.routes)  # same routes on any Fas
 app.router.routes.extend(device_command_policy_router.routes)
 
 
-@app.get("/api/v1/documents", summary="List documents", tags=["Documents"])
-def list_documents(request: Request, limit: int = Query(default=25, ge=1, le=100), ctx: TenantContext = Depends(require_perm("document:read"))):
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        rows = [dict(r) for r in conn.execute("SELECT * FROM documents WHERE tenant_id = ? AND status != 'deleted' ORDER BY created_at DESC LIMIT ?", (ctx.tenant_id, limit)).fetchall()]
-    return ok_response(request, {"items": rows, "next_cursor": None})
-
-
-@app.post("/api/v1/documents", status_code=201, summary="Register document", tags=["Documents"])
-def create_document(request: Request, body: DocumentCreateRequest, ctx: TenantContext = Depends(require_perm("document:write"))):
-    doc_id = str(uuid4())
-    now = utc_now()
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        if body.project_id:
-            project_id = require_uuid(body.project_id, "project_id")
-            if not conn.execute("SELECT 1 FROM projects WHERE id = ? AND tenant_id = ?", (project_id, ctx.tenant_id)).fetchone():
-                raise ApiError(404, "NOT_FOUND", "Project not found")
-        conn.execute(
-            """
-            INSERT INTO documents (id, tenant_id, project_id, owner_id, filename, storage_key, mime_type, size_bytes, checksum, status, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
-            """,
-            (doc_id, ctx.tenant_id, body.project_id, ctx.user_id, body.filename, body.storage_key, body.mime_type, body.size_bytes, body.checksum, now, now),
-        )
-    return ok_response(request, {"id": doc_id, "filename": body.filename, "status": "pending", "created_at": now}, status_code=201)
-
-
-@app.get("/api/v1/documents/{document_id}", summary="Get document status", tags=["Documents"])
-def get_document(request: Request, document_id: str, ctx: TenantContext = Depends(require_perm("document:read"))):
-    document_id = require_uuid(document_id, "document_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        row = conn.execute("SELECT * FROM documents WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (document_id, ctx.tenant_id)).fetchone()
-    if not row:
-        raise ApiError(404, "NOT_FOUND", "Document not found")
-    return ok_response(request, dict(row))
-
-
 @app.get("/api/v1/skills", summary="List skills", tags=["Skills"])
 def list_skills(request: Request, limit: int = Query(default=100, ge=1, le=200), ctx: TenantContext = Depends(require_perm("skill:read"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
@@ -4112,119 +4077,6 @@ def update_memory_item(
             trace_id=ctx.trace_id,
         )
     return ok_response(request, {"id": item_id, "category": new_cat, "confidence": new_conf, "pinned": bool(new_pinned), "expires_at": iso_ts(new_expiry) or None, "updated_at": now})
-
-
-@app.post("/api/v1/documents/upload", status_code=201, summary="Upload, validate, and index document", tags=["Documents"])
-def upload_document(
-    request: Request,
-    body: DocumentUploadRequest,
-    ctx: TenantContext = Depends(require_perm("document:write")),
-):
-    import base64
-    import hashlib
-
-    try:
-        raw_bytes = base64.b64decode(body.content_base64, validate=True)
-    except Exception:
-        raise ApiError(400, "VALIDATION_ERROR", "Invalid base64 document payload")
-
-    try:
-        validate_uploaded_bytes(raw_bytes, mime_type=body.mime_type, filename=body.filename)
-    except DocumentSecurityError as exc:
-        raise ApiError(400, "VALIDATION_ERROR", str(exc))
-
-    doc_id = str(uuid4())
-    now = utc_now()
-    checksum = hashlib.sha256(raw_bytes).hexdigest()
-    # S23: client-supplied names can carry path segments/control chars; store
-    # only a sanitized basename, capped, before it reaches the DB/storage key.
-    filename = sanitize_upload_filename(body.filename)
-    storage_key = f"tenants/{ctx.tenant_id}/documents/{doc_id}/{filename}"
-
-    project_id = body.project_id
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        if project_id is not None:
-            # The client supplies project_id; without a tenant-scoped existence check a
-            # document could be anchored to another tenant's (or a nonexistent) project.
-            project_id = require_uuid(project_id, "project_id")
-            proj = conn.execute(
-                "SELECT id FROM projects WHERE id = ? AND tenant_id = ? AND status = 'active'",
-                (project_id, ctx.tenant_id),
-            ).fetchone()
-            if not proj:
-                raise ApiError(404, "NOT_FOUND", "Project not found")
-        conn.execute(
-            """
-            INSERT INTO documents
-                (id, tenant_id, project_id, owner_id, filename, storage_key, mime_type, size_bytes, checksum, status, progress_pct, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?)
-            """,
-            (doc_id, ctx.tenant_id, project_id, ctx.user_id, filename, storage_key, body.mime_type, len(raw_bytes), checksum, now, now),
-        )
-        record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action="document.uploaded",
-            resource_type="document",
-            resource_id=doc_id,
-            outcome="success",
-            correlation_id=ctx.correlation_id,
-            trace_id=ctx.trace_id,
-        )
-
-    try:
-        proc = process_document_bytes(
-            tenant_id=ctx.tenant_id,
-            document_id=doc_id,
-            raw_bytes=raw_bytes,
-            mime_type=body.mime_type,
-            filename=filename,
-            chunk_size=body.chunk_size,
-            chunk_overlap=body.chunk_overlap,
-        )
-    except DocumentSecurityError as exc:
-        raise ApiError(400, "VALIDATION_ERROR", str(exc))
-
-    return ok_response(request, proc, status_code=201)
-
-
-@app.delete("/api/v1/documents/{document_id}", summary="Delete document and all derived chunks/embeddings", tags=["Documents"])
-def delete_document(
-    request: Request,
-    document_id: str,
-    ctx: TenantContext = Depends(require_perm("document:write")),
-):
-    document_id = require_uuid(document_id, "document_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        row = conn.execute(
-            "SELECT id FROM documents WHERE id = ? AND tenant_id = ? AND status != 'deleted'",
-            (document_id, ctx.tenant_id),
-        ).fetchone()
-        if not row:
-            raise ApiError(404, "NOT_FOUND", "Document not found")
-
-        conn.execute("DELETE FROM document_chunks WHERE tenant_id = ? AND document_id = ?", (ctx.tenant_id, document_id))
-        # S24: tags also derive from the document; leave no orphans behind.
-        conn.execute("DELETE FROM document_tags WHERE tenant_id = ? AND document_id = ?", (ctx.tenant_id, document_id))
-        conn.execute(
-            "UPDATE documents SET status = 'deleted', progress_pct = 0, updated_at = ? WHERE id = ? AND tenant_id = ?",
-            (utc_now(), document_id, ctx.tenant_id),
-        )
-        record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action="document.deleted",
-            resource_type="document",
-            resource_id=document_id,
-            outcome="success",
-            correlation_id=ctx.correlation_id,
-            trace_id=ctx.trace_id,
-        )
-    return ok_response(request, {"id": document_id, "status": "deleted"})
 
 
 @app.get("/api/v1/knowledge/search", summary="Hybrid semantic and keyword search across documents and memory", tags=["Knowledge"])
@@ -5057,6 +4909,7 @@ def execute_soc_response(
         )
     return ok_response(request, {"id": response_id, "status": "executed", "executed_at": now})
 
+register_documents(app)
 register_projects(app)
 register_chat_media(app)
 register_contacts(app)
