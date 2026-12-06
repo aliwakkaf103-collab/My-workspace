@@ -22,7 +22,7 @@ or explicitly accepted by the owner as out of scope.** Rules:
 |---|---|---|---|---|
 | A1 | Site and API serve | Open the web URL, see the Arabic RTL shell; `GET /api/v1/readyz` returns ready | Agent | Proven live 2026-12-03 (`4cc4b379`), re-confirmed 2026-12-04 (`0188d09d`), re-confirmed read-only 2026-12-04 ~03:17: web 200 with `lang="ar" dir="rtl"` and Arabic title, rendered login shell in headless Chrome (EN and AR toggle both render); readyz 200 `ready`, db ok, worker heartbeat 130 s, `llm_key_present: true`, degraded empty; livez 200. The deployed commit is not exposed on public endpoints |
 | A2 | Email/password registration + login code mail | Register a fresh account through the UI; the code mail actually arrives | Agent | Proven live 2026-12-04 (`0188d09d`, code mail sent after the env move) |
-| A3 | Owner sign-in through the real UI | Sign in with the owner account; `/admin/health` card loads with real numbers | Agent | Proven live 2026-12-03 ~22:31 (`4cc4b379`) |
+| A3 | Owner sign-in through the real UI | Sign in with the owner account; `/admin/health` card loads with real numbers | Agent | Proven live 2026-12-03 ~22:31 (`4cc4b379`) ; re-proven 2026-12-06 12:54 +03 on `a30d2c9d` after a password reset through the real reset form (mail arrives, new password signs in, shell loads signed in)|
 | A4 | Session persistence + logout | Reload stays signed in; logout returns to the login screen; session hint cookie set and cleared | Agent | Proven live 2026-12-04 (`0188d09d`) |
 | A5 | Google sign-in in a browser | Complete the Google flow from the login page in a desktop browser and land signed in | Agent | Not yet; completion needs a real Google account. Initiation proven read-only 2026-12-04 ~03:17: button renders on the login page in headless Chrome (EN + AR), `GET /api/v1/auth/google/start` returns 200 with a well-formed `authorization_url` (client_id, API callback redirect_uri, state, 600 s expiry), and following it Google 302s to its account sign-in page with no `invalid_client` error. (In the Android app the button is hidden by v1 decision 2026-12-04; in-app completion is post-v1, see `OPEN_ITEMS.md`) |
 | A6 | Tenant isolation | Two disposable accounts see zero of each other's data; cross-tenant reads 404 | Agent | Proven live 2026-12-03 (`4cc4b379`), contacts RLS forced and re-proven 2026-12-04 |
@@ -76,6 +76,18 @@ Exact steps and order: `ANDROID_PHONE_TEST.md`.
 | D3 | Uptime monitor | The daily GitHub Actions uptime run is green | Agent | Running: Actions healthy again 2026-12-04 (e.g. run 47226802825) |
 | D4 | Weekly digest mail | The digest mail arrives after the weekly run | Agent + the owner | Not yet (workflow dispatch-only until secrets exist; see `.github/workflows/a30-weekly-digest.yml`) |
 | D5 | Neon free-cap safety | Compute under 360000 s on 2026-12-31; endpoint idles | Agent | Not yet (due 2026-12-31, finish-line item 8) |
+
+## E. Added 2026-12-06 (deploy `a30d2c9d`, live, signed in as the owner)
+
+| # | Feature | Exact live check | Who | Status |
+|---|---|---|---|---|
+| E1 | Emergency stop and resume (M7) | Stop, read state, resume with the confirmation phrase, read state | Agent | Proven live 2026-12-06 12:56 +03 (`a30d2c9d`): state false, stop 200 (state true), resume without confirmation 422, resume with confirmation 200 (state false). Both events show in the audit log page. Stopped for about 12 seconds on the owner's tenant. 0 tasks and 0 device commands were queued, so the cancel counts were 0: cancellation of real queued work is NOT live-proven |
+| E2 | Budget reservations (atomic budget check) | A chat call reserves, spends, releases under the limit | Agent | NOT live-probed (needs a model call, held by the no-model-tasks rule). Tables exist on prod Neon (head `0041`, read-only check 2026-12-06) |
+| E3 | Worker fencing | Two workers, one lease | Agent | NOT live-probable: the worker is disabled on the mirror |
+| E4 | Reset and sign-in mail on the mirror | Request a reset; the mail arrives | Agent | Proven live 2026-12-06 12:50 +03 after the mail variables were copied to Railway |
+| E5 | Budgets page | Open the page: real forecast and per-model spend | Agent | Page renders with live data 2026-12-06 (forecast $0.03 of $200). The warning near the limit (B14) is still NOT proven |
+
+B13 note, 2026-12-06: the health panel is not shown to this account on the audit and admin page, so B13 stays NOT proven.
 
 ## Explicitly out of v1 (accepted, do not chase)
 

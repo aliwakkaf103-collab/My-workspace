@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- docs: V1_ACCEPTANCE gets live evidence for A3, emergency stop/resume (E1), mail (E4) and budgets page (E5); E2, E3 and B13 recorded as not proven.
 - feat(m1): Ed25519-signed device commands, server side. Optional key `A30_DEVICE_SIGNING_KEY`, migration 0042 adds `device_commands.signature`, pairing reply carries the public key, polled commands carry the signature. Off by default; Android verification not built; 3 new tests.
 - docs: Railway mirror redeployed from main a30d2c9d (2026-12-06); runbooks record the build and the connect-main-then-Deploy method.
 - A30 docs: reviewed the M07 to M12 ownership table (already merged as b87c4715). Fixed five paths listed under the wrong folder (quiet_hours, notification_prefs, notification_relevance, usage_purpose, budget_warnings), replaced the stale "M10 has no HANDOFF" section with the M10 HANDOFF content, and updated the migration range to the current head 0041. Checked by script: every existing path resolves; planned new files are marked as such.
