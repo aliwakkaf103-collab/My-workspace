@@ -73,3 +73,5 @@ The planner can also answer with mode `action` (calls from the `apps/api/app/cha
 ### Site features in the Telegram chat (stage 3, first batch)
 
 Tool `api` runs one operation from the fixed `API_OPS` catalog in `chat_actions.py` (contacts, memory, projects, monitors, notifications, quiet hours, language and theme, approvals, documents, knowledge search, budgets, skills, integrations, audit, SOC events, opportunities, templates, conversations, preferences, agents catalog) in-process as the owner with a 60-second token, so permissions, validation and audit match the web API. Deletes, monitor creation, approval decisions and skill runs wait for a plain yes. Anything outside the catalog (auth, admin, ops, device approvals, billing) is not reachable from chat.
+
+Task edit and done (chat tools `task.update`, `task.complete`): `PATCH /api/v1/tasks/{id}` changes title, priority or note, and `POST /api/v1/tasks/{id}/complete` marks a task done. Both only work while the task has not started (pending, blocked, queued or awaiting approval, and no worker lock); running or finished tasks return 409. Both are audited (`task.updated`, `task.completed_by_owner`).

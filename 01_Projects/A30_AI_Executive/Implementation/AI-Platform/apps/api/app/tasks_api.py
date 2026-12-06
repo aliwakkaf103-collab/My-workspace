@@ -33,7 +33,7 @@ from app.services.plan_gate import create_gate as create_plan_gate
 from app.services.budget import release_reservations_for_task
 from app.services.plan_subtasks import create_subtasks_from_plan
 from app.services.planner import build_execution_plan
-from contracts import PlanExecuteRequest, TaskCancelRequest, TaskCreateRequest
+from contracts import PlanExecuteRequest, TaskCancelRequest, TaskCreateRequest, TaskUpdateRequest
 from policies.taint import apply_taint, load_input
 from domain import AutonomyLevel, TaskStatus, validate_task_transition
 from domain.intent import parse_intent
@@ -44,6 +44,8 @@ def register_tasks(app) -> None:
     app.get("/api/v1/tasks", summary="List tasks", tags=["Tasks"])(_list_tasks)
     app.get("/api/v1/tasks/{task_id}", summary="Get task details", tags=["Tasks"])(_get_task)
     app.post("/api/v1/tasks/{task_id}/cancel", status_code=202, summary="Cancel task", tags=["Tasks"])(_cancel_task)
+    app.patch("/api/v1/tasks/{task_id}", summary="Edit a task that has not started (title, priority, note)", tags=["Tasks"])(_update_task)
+    app.post("/api/v1/tasks/{task_id}/complete", summary="Mark a task that has not started as done by the owner", tags=["Tasks"])(_complete_task)
     app.post("/api/v1/tasks/{task_id}/retry", status_code=202, summary="Retry a failed/expired/cancelled task", tags=["Tasks"])(_retry_task)
     app.post("/api/v1/tasks/plan", summary="Parse natural-language intent and generate execution plan", tags=["Tasks"])(_plan_from_prompt)
 
@@ -251,6 +253,72 @@ def _cancel_task(
             metadata={"reason": body.reason},
         )
     return ok_response(request, {"id": task_id, "status": final_status, "cancel_requested_at": now}, status_code=202)
+
+
+EDITABLE_STATUSES = ("pending", "blocked", "queued", "awaiting_approval", "pending_approval")
+
+
+def _update_task(
+    request: Request,
+    task_id: str,
+    body: TaskUpdateRequest,
+    ctx: TenantContext = Depends(require_perm("task:write")),
+):
+    """Edit title, priority and note while no worker owns the task."""
+    task_id = require_uuid(task_id, "task_id")
+    if body.title is None and body.priority is None and body.notes is None:
+        raise ApiError(422, "VALIDATION_ERROR", "Nothing to change")
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT status, input, locked_by FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Task not found")
+        if row["status"] not in EDITABLE_STATUSES or row["locked_by"]:
+            raise ApiError(409, "CONFLICT", f"Only tasks that have not started can be edited (current: {row['status']})")
+        try:
+            inp = json.loads(row["input"]) if isinstance(row["input"], str) else dict(row["input"] or {})
+        except ValueError:
+            inp = {}
+        if body.notes is not None:
+            inp["notes"] = body.notes
+        now = utc_now()
+        sets, params = ["input = ?", "updated_at = ?"], [json.dumps(inp, ensure_ascii=False), now]
+        if body.title is not None:
+            sets.append("title = ?")
+            params.append(body.title)
+        if body.priority is not None:
+            sets.append("priority = ?")
+            params.append(body.priority)
+        conn.execute(f"UPDATE tasks SET {', '.join(sets)} WHERE id = ? AND tenant_id = ?", params + [task_id, ctx.tenant_id])
+        record_audit_event(
+            conn, tenant_id=ctx.tenant_id, actor_type="user", actor_id=ctx.user_id, action="task.updated", resource_type="task", resource_id=task_id,
+            outcome="success", correlation_id=ctx.correlation_id, trace_id=ctx.trace_id,
+            metadata={"fields": [k for k in ("title", "priority", "notes") if getattr(body, k) is not None]},
+        )
+    return ok_response(request, {"id": task_id, "updated": True})
+
+
+def _complete_task(request: Request, task_id: str, ctx: TenantContext = Depends(require_perm("task:write"))):
+    """Owner marks a not-yet-started task as done (a manual to-do). Running tasks are never touched."""
+    task_id = require_uuid(task_id, "task_id")
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT status, locked_by FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Task not found")
+        if row["status"] not in EDITABLE_STATUSES or row["locked_by"]:
+            raise ApiError(409, "CONFLICT", f"Only tasks that have not started can be marked done (current: {row['status']})")
+        now = utc_now()
+        done = conn.execute(
+            "UPDATE tasks SET status = 'completed', completed_at = ?, result = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND locked_by IS NULL AND status IN ('pending','blocked','queued','awaiting_approval','pending_approval')",
+            (now, json.dumps({"completed_by": "owner"}), now, task_id, ctx.tenant_id),
+        )
+        if done.rowcount != 1:
+            raise ApiError(409, "CONFLICT", "The task just started, so it cannot be marked done")
+        release_reservations_for_task(conn, tenant_id=ctx.tenant_id, task_id=task_id)
+        record_audit_event(
+            conn, tenant_id=ctx.tenant_id, actor_type="user", actor_id=ctx.user_id, action="task.completed_by_owner", resource_type="task", resource_id=task_id,
+            outcome="success", correlation_id=ctx.correlation_id, trace_id=ctx.trace_id,
+        )
+    return ok_response(request, {"id": task_id, "status": "completed"})
 
 
 def _retry_task(

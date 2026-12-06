@@ -293,6 +293,13 @@ class TaskCancelRequest(BaseModel):
     reason: str = Field(default="cancelled_by_user", max_length=500)
 
 
+class TaskUpdateRequest(BaseModel):
+    """Owner edit of a task that has not started: title, priority and a free-text note."""
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    priority: int | None = Field(default=None, ge=1, le=5)
+    notes: str | None = Field(default=None, max_length=2000)
+
+
 class ConversationCreateRequest(BaseModel):
     project_id: str
     title: str = Field(default="محادثة جديدة", min_length=1, max_length=200)

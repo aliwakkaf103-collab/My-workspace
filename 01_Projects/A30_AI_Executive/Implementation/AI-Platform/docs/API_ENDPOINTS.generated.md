@@ -1,7 +1,7 @@
 # A30 API endpoints (generated)
 
 Generated from the running FastAPI app by `scripts/gen_api_reference.py`. Do not edit by hand.
-Operations: **228**. The Auth column says whether the operation declares authentication in the OpenAPI document.
+Operations: **230**. The Auth column says whether the operation declares authentication in the OpenAPI document.
 
 ## Account
 
@@ -341,10 +341,12 @@ Operations: **228**. The Auth column says whether the operation declares authent
 | POST | `/api/v1/tasks/{parent_id}/children` | Create a child task under a plan | yes |
 | POST | `/api/v1/tasks/{parent_id}/reject-plan` | Reject a plan awaiting approval (cancels it) | yes |
 | GET | `/api/v1/tasks/{task_id}` | Get task details | yes |
+| PATCH | `/api/v1/tasks/{task_id}` | Edit a task that has not started (title, priority, note) | yes |
 | POST | `/api/v1/tasks/{task_id}/cancel` | Cancel task | yes |
 | GET | `/api/v1/tasks/{task_id}/comments` | List task comments (P06) | yes |
 | POST | `/api/v1/tasks/{task_id}/comments` | Add a task comment (P06) | yes |
 | DELETE | `/api/v1/tasks/{task_id}/comments/{comment_id}` | Delete own task comment (P06) | yes |
+| POST | `/api/v1/tasks/{task_id}/complete` | Mark a task that has not started as done by the owner | yes |
 | POST | `/api/v1/tasks/{task_id}/handoff` | Inject a completed task's result into another task's input | yes |
 | POST | `/api/v1/tasks/{task_id}/retry` | Retry a failed/expired/cancelled task | yes |
 | POST | `/api/v1/tasks/{task_id}/review` | Review a child task's result (score, verdict, one bounded retry) | yes |
