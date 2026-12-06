@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT_DIR / "apps/api"))
 
-from app.main import _parse_extraction_json  # noqa: E402
+from app.conversations_api import _parse_extraction_json  # noqa: E402
 
 
 class TestParseExtractionJson(unittest.TestCase):

@@ -86,7 +86,7 @@ class TestSearchApi(unittest.TestCase):
 
     @classmethod
     def _chat(cls, headers, pid, title, user_text, reply) -> str:
-        import app.main as m
+        import app.conversations_api as m
 
         conv = cls.client.post("/api/v1/conversations", json={"project_id": pid, "title": title}, headers=headers).json()["data"]["id"]
         orig_r, orig_t = m._generate_chat_reply, m._generate_title_text
@@ -136,7 +136,7 @@ class TestSearchApi(unittest.TestCase):
         self.assertEqual(self._search("100%", ai=False)["items"][0]["conversation_id"], self.c_budget)
 
     def test_ai_expansion_finds_related_wording_and_failure_falls_back(self) -> None:
-        import app.main as m
+        import app.conversations_api as m
 
         orig = m._expand_search_query
         m._expand_search_query = lambda q: ["الطيران", "حجز"]
@@ -159,7 +159,7 @@ class TestSearchApi(unittest.TestCase):
         self.assertEqual(data["mode"], "text")
 
     def test_ai_not_called_when_plain_results_are_enough(self) -> None:
-        import app.main as m
+        import app.conversations_api as m
 
         for n in range(3):
             self._chat(self.ha, self.pa, f"تقرير {n}", f"اكتب تقرير رقم {n}", "حاضر")

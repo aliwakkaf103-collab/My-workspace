@@ -172,9 +172,9 @@ class FreeModelUnavailable(RuntimeError):
 
 
 def _get_router() -> Any:
-    from app import main as _main  # lazy: main imports this module
+    from app import conversations_api as _conv  # lazy: main imports this module
 
-    return _main._get_chat_router()
+    return _conv._get_chat_router()
 
 
 def free_only_router(base: Any) -> Any:

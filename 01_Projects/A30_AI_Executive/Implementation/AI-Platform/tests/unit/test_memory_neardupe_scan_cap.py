@@ -14,7 +14,7 @@ import re
 import unittest
 from pathlib import Path
 
-MAIN = Path(__file__).resolve().parents[2] / "apps/api/app/main.py"
+MAIN = Path(__file__).resolve().parents[2] / "apps/api/app/conversations_api.py"
 
 
 class TestNearDupeScanCap(unittest.TestCase):

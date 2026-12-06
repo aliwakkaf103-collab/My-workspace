@@ -217,7 +217,7 @@ class TestAutoTitleApi(unittest.TestCase):
         return {i["id"]: i["title"] for i in items}
 
     def _send(self, conv_id: str, text: str, title_fn):
-        import app.main as m
+        import app.conversations_api as m
 
         orig_title, orig_reply = m._generate_title_text, m._generate_chat_reply
         m._generate_title_text = title_fn

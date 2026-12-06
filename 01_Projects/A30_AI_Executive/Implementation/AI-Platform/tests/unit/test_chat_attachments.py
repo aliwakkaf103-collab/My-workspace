@@ -82,7 +82,7 @@ class TestChatAttachments(unittest.TestCase):
     )
 
     def test_upload_download_and_vision_pass_through(self) -> None:
-        import app.main as main_module
+        import app.conversations_api as main_module
 
         c = self.client
         up = c.post("/api/v1/chat/attachments", json={"filename": "a.png", "mime_type": "image/png", "data_base64": self.PNG}, headers=self.headers)

@@ -75,7 +75,7 @@ class TestUsagePurposeApi(unittest.TestCase):
         return self.client.get("/api/v1/usage?limit=100", headers=self.headers).json()["data"]["items"]
 
     def test_chat_reply_and_search_are_recorded_with_purposes(self) -> None:
-        import app.main as m
+        import app.conversations_api as m
 
         fake = _FakeRouter()
         orig = m._get_chat_router
@@ -102,7 +102,7 @@ class TestUsagePurposeApi(unittest.TestCase):
         self.assertEqual(len(by_purpose["chat_reply"]), fake.calls.count("conversation"))
 
     def test_failed_model_call_records_nothing(self) -> None:
-        import app.main as m
+        import app.conversations_api as m
 
         class Boom:
             def generate_with_fallback(self, **_kw):

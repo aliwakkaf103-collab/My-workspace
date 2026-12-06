@@ -73,7 +73,7 @@ class TestChatReplyFallback(unittest.TestCase):
         return conv.json()["data"]["id"]
 
     def _patch_reply(self, exc: Exception):
-        import app.main as main_module
+        import app.conversations_api as main_module
 
         original = main_module._generate_chat_reply
         main_module._generate_chat_reply = lambda *a, **k: (_ for _ in ()).throw(exc)
@@ -121,7 +121,7 @@ class TestChatReplyFallback(unittest.TestCase):
         self.assertEqual(msgs, [])
 
     def test_send_after_recovery_answers_normally(self) -> None:
-        import app.main as main_module
+        import app.conversations_api as main_module
 
         c = self.client
         conv_id = self._new_conversation()

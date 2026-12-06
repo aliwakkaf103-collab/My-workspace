@@ -28,13 +28,13 @@ _TEST_DB_URL = f"sqlite:///{TEST_DB_FILE.name}"
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app.db import init_db  # noqa: E402
-from app.main import (  # noqa: E402
+from app.conversations_api import (  # noqa: E402
     _CHAT_ACTION_HONESTY_RULE,
     _chat_system_prompt,
     _guard_action_claims,
     CHAT_ACTION_CLAIM_FALLBACK,
-    app,
 )
+from app.main import app  # noqa: E402
 from app.rate_limit import auth_rate_limiter  # noqa: E402
 
 
@@ -135,7 +135,7 @@ class TestGuardEndToEnd(unittest.TestCase):
             os.remove(TEST_DB_FILE.name)
 
     def test_fake_provider_claim_is_replaced(self) -> None:
-        import app.main as main_module
+        import app.conversations_api as main_module
 
         projects = self.client.get("/api/v1/projects", headers=self.headers).json()["data"]["items"]
         conv = self.client.post("/api/v1/conversations", json={"project_id": projects[0]["id"], "title": "t"}, headers=self.headers)
@@ -165,7 +165,7 @@ class TestGuardEndToEnd(unittest.TestCase):
         self.assertEqual(msgs[-1]["content"], CHAT_ACTION_CLAIM_FALLBACK)
 
     def test_fake_provider_honest_reply_passes_through(self) -> None:
-        import app.main as main_module
+        import app.conversations_api as main_module
 
         projects = self.client.get("/api/v1/projects", headers=self.headers).json()["data"]["items"]
         conv = self.client.post("/api/v1/conversations", json={"project_id": projects[0]["id"], "title": "t2"}, headers=self.headers)

@@ -32,7 +32,7 @@ class TestConversationListQueryCount(unittest.TestCase):
         import types
 
         from app import db as app_db
-        from app import main as api_main
+        from app import conversations_api as api_main
 
         tmp = tempfile.mkdtemp()
         url = f"sqlite:///{tmp}/q.db"
@@ -74,7 +74,7 @@ class TestConversationListQueryCount(unittest.TestCase):
             req = types.SimpleNamespace(state=types.SimpleNamespace(request_id="r"), headers={})
             ctx = types.SimpleNamespace(tenant_id=t, user_id=u, correlation_id="c", trace_id="t")
             import json
-            resp = api_main.list_conversations(req, limit=25, ctx=ctx)
+            resp = api_main._list_conversations(req, limit=25, ctx=ctx)
             items = json.loads(resp.body)["data"]["items"]
         finally:
             api_main.db_session = orig

@@ -114,11 +114,11 @@ def test_conversations_list_last_message_at_is_iso_with_pg_datetime_rows(monkeyp
     import json as _json
     import types
 
-    from app import main as api_main
+    from app import conversations_api as api_conv
 
-    monkeypatch.setattr(api_main, "db_session", _Session(_ListConn()))
+    monkeypatch.setattr(api_conv, "db_session", _Session(_ListConn()))
     request = types.SimpleNamespace(state=types.SimpleNamespace(request_id="r1"), headers={})
     ctx = types.SimpleNamespace(tenant_id="t", user_id="u1", correlation_id="c", trace_id="tr")
-    resp = api_main.list_conversations(request, limit=25, ctx=ctx)
+    resp = api_conv._list_conversations(request, limit=25, ctx=ctx)
     items = _json.loads(resp.body)["data"]["items"]
     assert items[0]["last_message_at"] == "2026-12-03T09:30:00+00:00", items[0]["last_message_at"]

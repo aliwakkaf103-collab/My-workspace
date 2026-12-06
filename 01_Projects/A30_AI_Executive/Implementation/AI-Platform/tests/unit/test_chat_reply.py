@@ -93,7 +93,7 @@ class TestChatReply(unittest.TestCase):
     def test_reply_failure_still_accepts_user_message(self) -> None:
         # A provider failure (missing key, model down) must not leave a silent
         # thread: the send is accepted and a bilingual fallback bubble appears.
-        import app.main as main_module
+        import app.conversations_api as main_module
 
         c = self.client
         conv_id = self._new_conversation()

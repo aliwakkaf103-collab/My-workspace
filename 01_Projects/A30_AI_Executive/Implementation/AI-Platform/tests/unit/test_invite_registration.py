@@ -233,7 +233,7 @@ class TestInviteRegistration(unittest.TestCase):
             self.assertNotIn(tid, {str(i["id"]) for i in self.client.get("/api/v1/tasks", headers=self.owner_hdrs).json()["data"]["items"]})
 
     def test_10_chat_persona_never_names_owner_for_other_users(self) -> None:
-        from app.main import _chat_system_prompt
+        from app.conversations_api import _chat_system_prompt
 
         # B129: fictional owner display-name fixture (the real first name no longer appears in source).
         prompt = _chat_system_prompt(False, "Sami")
