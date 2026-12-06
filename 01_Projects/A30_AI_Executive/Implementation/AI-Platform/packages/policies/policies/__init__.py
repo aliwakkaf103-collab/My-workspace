@@ -40,6 +40,10 @@ ROLE_PERMISSIONS: dict[Role, set[str]] = {
         "approval:decide", "audit:read", "soc:read", "soc:write", "soc:respond", "conversation:read",
         "skill:read", "skill:approve", "usage:read", "soc:read", "notification:read",
     },
+    # M10: independent read-only auditor. No write, no approve, no respond.
+    Role.AUDITOR: {
+        "project:read", "task:read", "audit:read", "soc:read", "usage:read", "notification:read",
+    },
     Role.MEMBER: {
         "project:read", "agent:read", "task:read", "task:write",
         "memory:read", "conversation:read", "conversation:write",

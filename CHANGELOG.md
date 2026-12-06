@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M10 slice 2: read-only `auditor` role, `incident_responses.proposed_by` (migration 0048, additive), flag `A30_SOC_SEPARATE_AUDITOR` (proposer cannot approve a SOC response). Unit-gated; deploy and live probe pending.
 - M7 slice 3: worker handoff gate behind `A30_SUPERVISED_HANDOFF` (off): denial blocks the task with reason, no retry, audit + in-app + Telegram notice. Unit-gated, NOT deployed, NOT live-probed.
 - M7 slice 2: `supervise_handoff` decision function (allowed, reason, escalate). Not wired into the worker loop. Unit-gated, NOT live-probed.
 - M6 rest: optional separation-of-duties gate (`A30_REQUIRE_SEPARATE_APPROVER`) refuses publishing a skill by its creator; off by default (single-user tenant). No migration. Unit-gated, NOT live-probed.

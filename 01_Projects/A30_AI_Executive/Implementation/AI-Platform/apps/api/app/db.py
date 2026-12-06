@@ -1201,6 +1201,7 @@ CREATE TABLE IF NOT EXISTS incident_responses (
     target_ref TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending_approval',
     approval_id TEXT,
+    proposed_by TEXT,
     executed_by TEXT,
     executed_at TEXT,
     result_json TEXT NOT NULL DEFAULT '{}',

@@ -7,7 +7,7 @@
 
 ## السياق
 
-المنصة اليوم تعرف ستة أدوار تقنية في `packages/domain` (`owner`, `admin`, `operator`, `developer`, `reviewer`, `member`) وتطبّق الصلاحيات عبر `ROLE_PERMISSIONS`. المطلوب من مالك المنصة ثلاث فئات واضحة للمستخدمين: **مدير أعلى (Super admin)**، **مشترك (Subscriber)**، **مستخدم محادثة (Chat user)** (مسارات A01 إلى A05 في اللوحة).
+المنصة اليوم تعرف سبعة أدوار تقنية في `packages/domain` (`owner`, `admin`, `operator`, `developer`, `reviewer`, `auditor`, `member`) وتطبّق الصلاحيات عبر `ROLE_PERMISSIONS`. المطلوب من مالك المنصة ثلاث فئات واضحة للمستخدمين: **مدير أعلى (Super admin)**، **مشترك (Subscriber)**، **مستخدم محادثة (Chat user)** (مسارات A01 إلى A05 في اللوحة).
 
 ## القرار المقترح
 

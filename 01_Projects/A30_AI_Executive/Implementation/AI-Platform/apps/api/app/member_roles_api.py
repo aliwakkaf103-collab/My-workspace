@@ -38,6 +38,7 @@ _ROLE_RANK = {
     Role.OPERATOR.value: 3,
     Role.DEVELOPER.value: 2,
     Role.REVIEWER.value: 1,
+    Role.AUDITOR.value: 1,
     Role.MEMBER.value: 0,
 }
 

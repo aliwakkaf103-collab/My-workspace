@@ -7,6 +7,7 @@ unchanged; deps come from the shared modules, not from main.
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 from fastapi import Depends, Query, Request
@@ -87,6 +88,14 @@ def _decide_approval(
             raise ApiError(404, "NOT_FOUND", "Approval request not found")
         if req["status"] != "pending":
             raise ApiError(409, "CONFLICT", f"Approval already {req['status']}")
+        if (
+            body.decision == "approved"
+            and str(req["action_type"]).startswith("soc.")
+            and os.environ.get("A30_SOC_SEPARATE_AUDITOR", "").strip().lower() in {"1", "true", "yes"}
+        ):
+            prop = conn.execute("SELECT proposed_by FROM incident_responses WHERE approval_id = ? AND tenant_id = ?", (approval_id, ctx.tenant_id)).fetchone()
+            if prop and prop["proposed_by"] and prop["proposed_by"] == ctx.user_id:
+                raise ApiError(403, "POLICY_DENIED", "Separation of duties: the proposer of a SOC response cannot approve it")
         if body.decision == "approved" and is_emergency_stopped(conn, ctx.tenant_id):
             raise ApiError(423, "EMERGENCY_STOP_ACTIVE", "Cannot approve dispatch while emergency stop is active")
 

@@ -214,10 +214,10 @@ def _propose_soc_response(
         )
         conn.execute(
             """
-            INSERT INTO incident_responses (id, tenant_id, incident_id, action_type, target_ref, status, approval_id, created_at)
-            VALUES (?, ?, ?, ?, ?, 'pending_approval', ?, ?)
+            INSERT INTO incident_responses (id, tenant_id, incident_id, action_type, target_ref, status, approval_id, created_at, proposed_by)
+            VALUES (?, ?, ?, ?, ?, 'pending_approval', ?, ?, ?)
             """,
-            (resp_id, ctx.tenant_id, incident_id, body.action_type, body.target_ref, app_id, now),
+            (resp_id, ctx.tenant_id, incident_id, body.action_type, body.target_ref, app_id, now, ctx.user_id),
         )
     return ok_response(request, {"response_id": resp_id, "approval_id": app_id, "status": "pending_approval"}, status_code=201)
 

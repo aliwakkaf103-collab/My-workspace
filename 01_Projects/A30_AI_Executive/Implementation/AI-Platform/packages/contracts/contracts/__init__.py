@@ -130,7 +130,7 @@ class LogoutRequest(BaseModel):
 
 
 class MembershipRoleChangeRequest(BaseModel):
-    # S08: Role enum values only (owner, admin, operator, developer, reviewer, member).
+    # S08: Role enum values only (owner, admin, operator, developer, reviewer, auditor, member).
     role: str = Field(min_length=3, max_length=20, pattern=r"^[a-z]+$")
 
 

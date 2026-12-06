@@ -10,6 +10,7 @@ class Role(str, Enum):
     OPERATOR = "operator"
     DEVELOPER = "developer"
     REVIEWER = "reviewer"
+    AUDITOR = "auditor"
     MEMBER = "member"
 
 
