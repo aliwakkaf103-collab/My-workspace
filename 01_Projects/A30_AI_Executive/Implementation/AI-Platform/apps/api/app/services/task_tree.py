@@ -20,7 +20,7 @@ from app.deps import ApiError, require_perm
 from domain import TenantContext
 from app.envelope import ok_response
 from app.helpers import enqueue_outbox_event, record_audit_event, require_uuid, utc_now
-from app.services.budget import BudgetExceededError, check_budget_before_execution
+from app.services.budget import BudgetExceededError, check_budget_before_execution, reserve_budget
 
 DEFAULT_MAX_CHILDREN = 8
 HANDOFF_MAX_CHARS = 4000
@@ -139,6 +139,7 @@ def create_child_task(
             (child_id, ctx.tenant_id, parent["project_id"], parent_id, ctx.user_id, body.title, body.task_type, body.priority,
              json.dumps(body.input, ensure_ascii=False), body.budget_max_usd, str(uuid4()), now, now),
         )
+        reserve_budget(conn, tenant_id=ctx.tenant_id, task_id=child_id, amount_usd=float(body.budget_max_usd))
         enqueue_outbox_event(
             conn, tenant_id=ctx.tenant_id, source="ai.tasks", event_type="task.created.v1", aggregate_type="task",
             aggregate_id=child_id, correlation_id=ctx.correlation_id,

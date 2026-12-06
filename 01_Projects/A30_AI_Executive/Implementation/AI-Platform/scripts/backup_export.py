@@ -28,7 +28,7 @@ EXPORT_TABLES = (
     # added 2026-12-04 (b7/data-safety): user-owned data that was silently missing from exports
     "contacts", "contact_tags", "user_settings", "notification_prefs", "task_comments", "task_templates",
     "task_reviews", "task_dependencies", "plan_gates", "document_tags", "conversation_reads", "skill_versions",
-    "approval_requests", "tenant_budgets", "devices", "agent_definitions", "agent_instances",
+    "approval_requests", "tenant_budgets", "tenant_budget_reservations", "devices", "agent_definitions", "agent_instances",
 )
 # Per-user tables with no tenant_id column: with --tenant they are scoped through tenant_memberships.
 USER_SCOPED_TABLES = {"contacts": "user_id", "contact_tags": "user_id"}
