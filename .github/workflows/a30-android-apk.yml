@@ -45,7 +45,7 @@ jobs:
           if [ -z "$A30_KEYSTORE_B64" ]; then echo "no keystore secret; skipping signed release"; exit 0; fi
           umask 077
           echo "$A30_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/a30-release.jks"
-          A30_KEYSTORE_PATH="$RUNNER_TEMP/a30-release.jks" gradle assembleRelease --stacktrace
+          A30_KEYSTORE_PATH="$RUNNER_TEMP/a30-release.jks" gradle assembleRelease -x uploadPostHogProguardMappingsRelease --stacktrace
           rm -f "$RUNNER_TEMP/a30-release.jks"
       - name: Compile instrumented tests
         # Compile-only: keeps the espresso-web login test (WebLoginTest) building
