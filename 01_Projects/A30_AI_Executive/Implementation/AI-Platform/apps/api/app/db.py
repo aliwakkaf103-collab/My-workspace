@@ -671,6 +671,13 @@ CREATE TABLE IF NOT EXISTS tenant_budget_reservations (
     settled_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_budget_resv_tenant_status ON tenant_budget_reservations (tenant_id, status);
+
+CREATE TABLE IF NOT EXISTS tenant_automation_controls (
+    tenant_id TEXT PRIMARY KEY REFERENCES tenants(id),
+    emergency_stopped INTEGER NOT NULL DEFAULT 0,
+    reason TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+);
 """
 
 

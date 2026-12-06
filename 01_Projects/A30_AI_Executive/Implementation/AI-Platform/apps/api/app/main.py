@@ -91,6 +91,7 @@ from app.auth_api import register_auth, _clear_auth_cookies, _set_auth_cookies
 from app.system_api import register_system
 from app.audit_api import register_audit
 from app.knowledge_api import register_knowledge
+from app.control_api import register_control
 from app.admin_api import register_admin
 from app.agents_api import register_agents
 from app.tasks_api import register_tasks
@@ -407,6 +408,7 @@ register_auth(app)
 register_system(app)
 register_audit(app)
 register_knowledge(app)
+register_control(app)
 register_agents(app)
 register_tasks(app)
 register_memory(app)
