@@ -18,7 +18,7 @@ ROLE_PERMISSIONS: dict[Role, set[str]] = {
         "document:read", "document:write",
         "skill:read", "skill:write", "skill:approve",
         "integration:read", "integration:write",
-        "usage:read", "budget:write", "soc:read", "notification:read", "notification:write",
+        "usage:read", "budget:write", "automation:control", "soc:read", "notification:read", "notification:write",
     },
     Role.OPERATOR: {
         "project:read", "agent:read", "agent:write", "task:read", "task:write",
