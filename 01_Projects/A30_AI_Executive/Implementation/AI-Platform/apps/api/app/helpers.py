@@ -116,11 +116,33 @@ def record_audit_event(
             # audit_events.resource_id is a UUID column; keep non-UUID identifiers (for example tool names) in metadata.
             metadata = {**(metadata or {}), "resource_ref": str(resource_id)}
             resource_id = None
+    from app.audit_chain import commit_link, compute_entry_hash, next_link
+
+    metadata_json = json.dumps(metadata or {}, ensure_ascii=False)
+    occurred_at = utc_now()
+    seq, prev_hash = next_link(conn, tenant_id)
+    entry_hash = compute_entry_hash(
+        tenant_id=tenant_id,
+        seq=seq,
+        prev_hash=prev_hash,
+        event_id=event_id,
+        actor_type=actor_type,
+        actor_id=actor_id,
+        action=action,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        outcome=outcome,
+        correlation_id=correlation_id,
+        trace_id=trace_id,
+        metadata=metadata_json,
+        chain_ts=occurred_at,
+    )
     conn.execute(
         """
         INSERT INTO audit_events
-            (id, tenant_id, actor_type, actor_id, action, resource_type, resource_id, outcome, correlation_id, trace_id, metadata, occurred_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (id, tenant_id, actor_type, actor_id, action, resource_type, resource_id, outcome, correlation_id, trace_id, metadata, occurred_at,
+             chain_seq, prev_hash, entry_hash, chain_ts)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             event_id,
@@ -133,10 +155,15 @@ def record_audit_event(
             outcome,
             correlation_id,
             trace_id,
-            json.dumps(metadata or {}, ensure_ascii=False),
-            utc_now(),
+            metadata_json,
+            occurred_at,
+            seq,
+            prev_hash,
+            entry_hash,
+            occurred_at,
         ),
     )
+    commit_link(conn, tenant_id, entry_hash)
     return event_id
 
 

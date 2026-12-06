@@ -18,6 +18,7 @@ from domain import TenantContext
 
 def register_audit(app) -> None:
     app.get("/api/v1/audit/events", summary="List audit events", tags=["Audit"])(_list_audit_events)
+    app.get("/api/v1/audit/verify", summary="Verify the audit hash chain", tags=["Audit"])(_verify_audit_chain)
 
 
 def _list_audit_events(
@@ -55,3 +56,11 @@ def _list_audit_events(
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
     next_cursor = _encode_ts_cursor(rows[limit - 1]["occurred_at"], rows[limit - 1]["id"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
+
+
+def _verify_audit_chain(request: Request, ctx: TenantContext = Depends(require_perm("audit:read"))):
+    from app.audit_chain import verify_chain
+
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        result = verify_chain(conn, ctx.tenant_id)
+    return ok_response(request, result)

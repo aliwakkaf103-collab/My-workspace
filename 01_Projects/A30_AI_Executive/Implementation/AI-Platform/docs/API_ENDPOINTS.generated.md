@@ -1,7 +1,7 @@
 # A30 API endpoints (generated)
 
 Generated from the running FastAPI app by `scripts/gen_api_reference.py`. Do not edit by hand.
-Operations: **212**. The Auth column says whether the operation declares authentication in the OpenAPI document.
+Operations: **213**. The Auth column says whether the operation declares authentication in the OpenAPI document.
 
 ## Account
 
@@ -68,6 +68,7 @@ Operations: **212**. The Auth column says whether the operation declares authent
 | Method | Path | Summary | Auth |
 |---|---|---|---|
 | GET | `/api/v1/audit/events` | List audit events | yes |
+| GET | `/api/v1/audit/verify` | Verify the audit hash chain | yes |
 
 ## Auth
 

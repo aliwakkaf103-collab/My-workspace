@@ -251,7 +251,17 @@ CREATE TABLE IF NOT EXISTS audit_events (
     correlation_id TEXT,
     trace_id TEXT,
     metadata TEXT NOT NULL DEFAULT '{}',
-    occurred_at TEXT NOT NULL
+    occurred_at TEXT NOT NULL,
+    chain_seq INTEGER,
+    prev_hash TEXT,
+    entry_hash TEXT,
+    chain_ts TEXT
+);
+
+CREATE TABLE IF NOT EXISTS audit_chain_heads (
+    tenant_id TEXT PRIMARY KEY REFERENCES tenants(id),
+    last_seq INTEGER NOT NULL DEFAULT 0,
+    last_hash TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TRIGGER IF NOT EXISTS trg_audit_no_update
@@ -946,6 +956,10 @@ def init_db(db_url: str | None = None) -> None:
         cmd_columns = {row["name"] for row in conn.execute("PRAGMA table_info(device_commands)").fetchall()}
         if cmd_columns and "signature" not in cmd_columns:
             conn.execute("ALTER TABLE device_commands ADD COLUMN signature TEXT")
+        audit_columns = {row["name"] for row in conn.execute("PRAGMA table_info(audit_events)").fetchall()}
+        if audit_columns and "chain_seq" not in audit_columns:
+            for col in ("chain_seq INTEGER", "prev_hash TEXT", "entry_hash TEXT", "chain_ts TEXT"):
+                conn.execute(f"ALTER TABLE audit_events ADD COLUMN {col}")
         memory_columns = {row["name"] for row in conn.execute("PRAGMA table_info(memory_items)").fetchall()}
         if memory_columns and "pinned" not in memory_columns:
             conn.execute("ALTER TABLE memory_items ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")

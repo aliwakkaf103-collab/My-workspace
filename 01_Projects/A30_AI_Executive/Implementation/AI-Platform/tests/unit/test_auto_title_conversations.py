@@ -60,8 +60,10 @@ class _Conn:
         self.c.execute("CREATE TABLE messages (tenant_id TEXT, conversation_id TEXT, sequence_no INT, sender_type TEXT, content TEXT)")
         self.c.execute(
             "CREATE TABLE audit_events (id TEXT, tenant_id TEXT, actor_type TEXT, actor_id TEXT, action TEXT, resource_type TEXT,"
-            " resource_id TEXT, outcome TEXT, correlation_id TEXT, trace_id TEXT, metadata TEXT, occurred_at TEXT)"
+            " resource_id TEXT, outcome TEXT, correlation_id TEXT, trace_id TEXT, metadata TEXT, occurred_at TEXT,"
+            " chain_seq INTEGER, prev_hash TEXT, entry_hash TEXT, chain_ts TEXT)"
         )
+        self.c.execute("CREATE TABLE audit_chain_heads (tenant_id TEXT PRIMARY KEY, last_seq INTEGER NOT NULL DEFAULT 0, last_hash TEXT NOT NULL DEFAULT '')")
         self.c.execute("INSERT INTO conversations VALUES ('11111111-1111-4111-8111-111111111111','t1',?,'x')", (title,))
         self.add(messages)
 

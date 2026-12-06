@@ -57,8 +57,13 @@ class _RecordingConn:
         self.last_params = None
 
     def execute(self, sql, params=None):
-        self.last_params = params
-        return None
+        if "INSERT INTO audit_events" in sql:
+            self.last_params = params
+        return self
+
+    def fetchone(self):
+        # audit_chain_heads read: the chain head row
+        return {"last_seq": 1, "last_hash": ""}
 
 
 class TestDBContextRestore(unittest.TestCase):
