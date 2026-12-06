@@ -7,7 +7,7 @@ The Render web and API services were suspended for billing. The Render database 
 
 ## What is running now (live-probed)
 - Host: Railway, one service, API only, trial credit (30 days or $5), no card.
-- Build: main as of commit 2efebbd0. Auto-deploy is OFF, so pushes to main do not reach it. A person must click Deploy.
+- Build: main as of commit a30d2c9d (redeployed 2026-12-06 about 12:23 +03; migrations 0037 to 0041 apply on start). Auto-deploy is OFF, so pushes to main do not reach it. To redeploy: in Railway, connect branch main to the production environment with auto-deploy left disabled, then click Deploy.
 - Worker is off with `A30_WORKER_DISABLED=true` and `A30_MAINTENANCE_MODE=false`. Do not use `A30_MAINTENANCE_MODE=true` to turn the worker off: it also makes the API answer 503 to login and writes.
 - Web: Cloudflare Pages `a30-ai-executive` proxies `/api` to the mirror through its `API_ORIGIN` setting.
 - PASS on the mirror: boot from Neon with no Render variables (readyz 200, db ok, worker degraded only), qa account login, contacts create/patch/delete, quiet-hours API round trip, chat guard, skill-template and skill-run GETs through the Pages proxy, notifications, agent definitions, tasks, projects.

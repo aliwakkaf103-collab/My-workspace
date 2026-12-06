@@ -12,7 +12,7 @@ live in the owner's password manager and in the hosting dashboard, not in this r
 ## Current hosting (2026-12-05 evening)
 
 The Render services are suspended for billing. A Railway mirror runs a build of `main` from
-`2efebbd0` (redeployed 16:43 +03, API only, worker off). Later `main` commits are not
+`a30d2c9d` (redeployed 2026-12-06 12:23 +03, API only, worker off). Later `main` commits are not
 deployed anywhere (source: `docs/PROJECT_STATUS.md`). Sections 2 to 4 below were written for
 Render. Where they say "provider dashboard", use the Railway dashboard for the mirror. The
 Render deploy script in 2.1 does not apply to Railway.

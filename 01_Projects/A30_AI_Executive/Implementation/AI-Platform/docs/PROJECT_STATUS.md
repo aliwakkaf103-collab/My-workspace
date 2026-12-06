@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-05 (live build `aab4f7b0`). This file is for outside readers (people or AI tools) who need the whole picture. It holds no secrets and no personal contact details.
 
-Update 2026-12-05 (evening): the Render services are suspended (billing), so `aab4f7b0` is the last Render build, not a current one. A Railway mirror runs a build of main from `2efebbd0` (redeployed 16:43 +03, worker off, API only). Later main commits are not deployed anywhere.
+Update 2026-12-05 (evening): the Render services are suspended (billing), so `aab4f7b0` is the last Render build, not a current one. A Railway mirror runs a build of main from `a30d2c9d` (redeployed 2026-12-06 about 12:23 +03, worker off, API only; readyz ready, db ok). Later main commits are not deployed anywhere.
 
 ## What it is
 
