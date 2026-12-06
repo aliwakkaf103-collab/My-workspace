@@ -45,6 +45,7 @@ def register_tasks(app) -> None:
     app.get("/api/v1/tasks/{task_id}", summary="Get task details", tags=["Tasks"])(_get_task)
     app.post("/api/v1/tasks/{task_id}/cancel", status_code=202, summary="Cancel task", tags=["Tasks"])(_cancel_task)
     app.patch("/api/v1/tasks/{task_id}", summary="Edit a task that has not started (title, priority, note)", tags=["Tasks"])(_update_task)
+    app.delete("/api/v1/tasks/{task_id}", summary="Delete a task that is not running (owner)", tags=["Tasks"])(_delete_task)
     app.post("/api/v1/tasks/{task_id}/complete", summary="Mark a task that has not started as done by the owner", tags=["Tasks"])(_complete_task)
     app.post("/api/v1/tasks/{task_id}/retry", status_code=202, summary="Retry a failed/expired/cancelled task", tags=["Tasks"])(_retry_task)
     app.post("/api/v1/tasks/plan", summary="Parse natural-language intent and generate execution plan", tags=["Tasks"])(_plan_from_prompt)
@@ -319,6 +320,32 @@ def _complete_task(request: Request, task_id: str, ctx: TenantContext = Depends(
             outcome="success", correlation_id=ctx.correlation_id, trace_id=ctx.trace_id,
         )
     return ok_response(request, {"id": task_id, "status": "completed"})
+
+
+DELETABLE_STATUSES = EDITABLE_STATUSES + ("completed", "failed", "cancelled", "expired")
+
+
+def _delete_task(request: Request, task_id: str, ctx: TenantContext = Depends(require_perm("task:write"))):
+    """Owner deletes a task that is not running. A task other records still point to is refused, not forced."""
+    task_id = require_uuid(task_id, "task_id")
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT status, locked_by, title FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id)).fetchone()
+        if not row:
+            raise ApiError(404, "NOT_FOUND", "Task not found")
+        if row["status"] not in DELETABLE_STATUSES or row["locked_by"]:
+            raise ApiError(409, "CONFLICT", f"A running task cannot be deleted (current: {row['status']}). Cancel it first.")
+        kids = conn.execute("SELECT 1 FROM tasks WHERE parent_task_id = ? AND tenant_id = ? LIMIT 1", (task_id, ctx.tenant_id)).fetchone()
+        if kids:
+            raise ApiError(409, "CONFLICT", "This task has sub-tasks, so it cannot be deleted")
+        try:
+            conn.execute("DELETE FROM tasks WHERE id = ? AND tenant_id = ?", (task_id, ctx.tenant_id))
+        except Exception as exc:  # noqa: BLE001 - FK RESTRICT from history rows
+            raise ApiError(409, "CONFLICT", "Other records still refer to this task, so it cannot be deleted") from exc
+        record_audit_event(
+            conn, tenant_id=ctx.tenant_id, actor_type="user", actor_id=ctx.user_id, action="task.deleted", resource_type="task", resource_id=task_id,
+            outcome="success", correlation_id=ctx.correlation_id, trace_id=ctx.trace_id, metadata={"title": str(row["title"])[:80]},
+        )
+    return ok_response(request, {"id": task_id, "deleted": True})
 
 
 def _retry_task(

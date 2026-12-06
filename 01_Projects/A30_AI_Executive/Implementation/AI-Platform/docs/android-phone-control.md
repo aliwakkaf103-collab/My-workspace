@@ -77,3 +77,4 @@ Tool `api` runs one operation from the fixed `API_OPS` catalog in `chat_actions.
 Task edit and done (chat tools `task.update`, `task.complete`): `PATCH /api/v1/tasks/{id}` changes title, priority or note, and `POST /api/v1/tasks/{id}/complete` marks a task done. Both only work while the task has not started (pending, blocked, queued or awaiting approval, and no worker lock); running or finished tasks return 409. Both are audited (`task.updated`, `task.completed_by_owner`).
 
 Personal to-dos: `task_type = "todo"` tasks are never claimed by the worker and never counted as stuck. The chat tool `task.create` makes a to-do by default (`run: true` makes a normal task A30 works on). To-dos stay `pending` until the owner edits or completes them.
+Task delete: `DELETE /api/v1/tasks/{id}` removes a task that is not running (sub-tasks or history rows that point to it make it refuse with 409). Chat tool `task.delete` asks the owner to confirm first.

@@ -196,6 +196,16 @@ class TestTelegramM9(unittest.TestCase):
             self.assertIn("Marked done: pay bill", self.sent[-1][1])
             with db_session(tenant_id="ta") as c:
                 self.assertEqual(c.execute("SELECT status FROM tasks WHERE title = 'pay bill'").fetchone()["status"], "completed")
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": "delete it?", "calls": [{"tool": "task.delete", "args": {"ref": "pay bill"}}]})
+            tg.process_update(_update(107, 7, "delete pay bill"), "ta", _req(), self.send)
+            self.assertIn("confirm", self.sent[-1][1])
+            with db_session(tenant_id="ta") as c:
+                self.assertIsNotNone(c.execute("SELECT 1 FROM tasks WHERE title = 'pay bill'").fetchone())
+            tg.process_update(_update(108, 7, "yes"), "ta", _req(), self.send)
+            self.assertIn("Deleted: pay bill", self.sent[-1][1])
+            with db_session(tenant_id="ta") as c:
+                self.assertIsNone(c.execute("SELECT 1 FROM tasks WHERE title = 'pay bill'").fetchone())
+            phone_nl._minute_limiter = phone_nl.SlidingWindowRateLimiter(max_requests=6, window_seconds=60)
             phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "ask", "say": "which one?", "calls": []})
             tg.process_update(_update(103, 7, "cancel it"), "ta", _req(), self.send)
             self.assertEqual(self.sent[-1][1], "which one?")

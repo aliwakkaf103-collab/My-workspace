@@ -44,9 +44,9 @@ android {
     signingConfigs {
         if (!releaseKeystore.isNullOrBlank() && file(releaseKeystore).exists()) {
             create("release") {
-                storeFile = file(releaseKeystore)
+                storeFile = file(System.getenv("A30_KEYSTORE_PATH"))
                 storePassword = System.getenv("A30_KEYSTORE_PASSWORD")
-                keyAlias = "a30"
+                keyAlias = System.getenv("A30_KEY_ALIAS") ?: "a30"
                 keyPassword = System.getenv("A30_KEYSTORE_PASSWORD")
             }
         }

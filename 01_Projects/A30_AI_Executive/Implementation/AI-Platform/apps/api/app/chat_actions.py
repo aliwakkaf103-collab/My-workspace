@@ -22,6 +22,7 @@ TOOLS: dict[str, tuple[str, bool]] = {
     "task.retry": ('{"ref": task id prefix or part of the title}', False),
     "task.update": ('{"ref": task id prefix or part of the title, "title": optional new title, "priority": 1-5 optional, "notes": optional}  (only tasks not started yet)', False),
     "task.complete": ('{"ref": task id prefix or part of the title}  (mark a not-yet-started task as done)', False),
+    "task.delete": ('{"ref": task id prefix or part of the title}  (removes a task that is not running; asks the owner to confirm)', True),
     "task.cancel": ('{"ref": task id prefix or part of the title}', True),
     "plan.preview": ('{"prompt": str}  (shows the plan A30 would make, creates nothing)', False),
 }
@@ -166,6 +167,12 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
             body = TaskUpdateRequest(title=args.get("title") or None, priority=int(args["priority"]) if args.get("priority") else None, notes=args.get("notes") or None)
             tasks_api._update_task(request, t["id"], body, ctx)
             return f"Updated: {t['title'][:60]}"
+        if tool == "task.delete":
+            t, err = _resolve(ctx, args.get("ref"))
+            if err:
+                return err
+            tasks_api._delete_task(request, t["id"], ctx)
+            return f"Deleted: {t['title'][:60]}"
         if tool in ("task.retry", "task.cancel"):
             t, err = _resolve(ctx, args.get("ref"))
             if err:
