@@ -233,3 +233,10 @@ Read by the frontend at build time via `import.meta.env`; they are baked into th
 | `A30_SEARCH_DAILY_LIMIT` | `20` | Searches per tenant per UTC day |
 | `A30_FETCH_MAX_BYTES` | tool default | Max bytes per fetched page |
 | `A30_FETCH_TIMEOUT_SECONDS` | tool default | Fetch timeout |
+
+## Monitors (M8)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `A30_MONITORS_MAX_PER_TENANT` | `10` | Authorized site monitors per tenant |
+| `A30_MONITORS_MIN_INTERVAL_MINUTES` | `15` | Floor documented for the API (also enforced by the request schema) |

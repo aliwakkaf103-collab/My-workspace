@@ -45,6 +45,7 @@ export const ERROR_COPY_BY_CODE: Record<string, ErrorCopy> = {
   UPSTREAM_UNAVAILABLE: { ar: "الخدمة الخارجية مو متاحة هلق، جرّب بعد شوي.", en: "An external service is unavailable right now. Try again shortly." },
   PLAN_BUDGET_EXCEEDED: { ar: "ميزانية المهام الفرعية بتتخطى ميزانية الخطة.", en: "The sub-task budgets would exceed the plan budget." },
   TENANT_BUDGET_EXCEEDED: { ar: "وصلت للحد المسموح من الميزانية.", en: "The workspace budget limit has been reached." },
+  FETCH_BLOCKED: { ar: "هذا العنوان غير مسموح للمراقبة.", en: "That address is not allowed for monitoring." },
   QUOTA_EXCEEDED: { ar: "وصلت للحد المسموح، جرّب لاحقاً.", en: "A usage limit has been reached. Try again later." },
   NETWORK_ERROR: { ar: "تعذّر الاتصال بالخادم. تأكد من الإنترنت وأعد المحاولة.", en: "Unable to reach the server. Check your connection and retry." },
   // b7 error-copy audit: codes the API really emits that fell through to a wrong or generic line.

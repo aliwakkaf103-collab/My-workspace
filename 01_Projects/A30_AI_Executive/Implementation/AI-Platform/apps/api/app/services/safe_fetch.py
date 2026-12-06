@@ -610,14 +610,19 @@ def fetch_status(url: str, *, resolver=None, opener=None, timeout: float = 5.0) 
         "Connection": "close",
     }
     op = opener if opener is not None else default_opener
-    try:
-        status, _resp_headers, body_iter = op(
-            resolved_ips[0], host, port, scheme, path_and_query, headers, timeout
-        )
-    except UnsafeUrlError:
-        raise
-    except Exception as e:
-        raise UnsafeUrlError("http_error") from e
+    candidates = [ip for ip in resolved_ips if ":" not in ip] + [ip for ip in resolved_ips if ":" in ip]
+    last_exc: Exception | None = None
+    for ip in candidates[:4]:
+        try:
+            status, _resp_headers, body_iter = op(ip, host, port, scheme, path_and_query, headers, timeout)
+            last_exc = None
+            break
+        except UnsafeUrlError:
+            raise
+        except Exception as e:
+            last_exc = e
+    if last_exc is not None:
+        raise UnsafeUrlError("http_error") from last_exc
     close = getattr(body_iter, "close", None)
     if callable(close):
         close()

@@ -1,7 +1,7 @@
 # A30 API endpoints (generated)
 
 Generated from the running FastAPI app by `scripts/gen_api_reference.py`. Do not edit by hand.
-Operations: **213**. The Auth column says whether the operation declares authentication in the OpenAPI document.
+Operations: **217**. The Auth column says whether the operation declares authentication in the OpenAPI document.
 
 ## Account
 
@@ -216,6 +216,15 @@ Operations: **213**. The Auth column says whether the operation declares authent
 | GET | `/api/v1/memory/items/{item_id}/history` | Memory item version history (supersede chain) | yes |
 | POST | `/api/v1/memory/items/{item_id}/revise` | Edit a memory item by creating a superseding version | yes |
 | GET | `/api/v1/memory/search` | Search memory items | yes |
+
+## Monitoring
+
+| Method | Path | Summary | Auth |
+|---|---|---|---|
+| GET | `/api/v1/monitors` | List authorized site monitors | yes |
+| POST | `/api/v1/monitors` | Authorize a site monitor | yes |
+| PATCH | `/api/v1/monitors/{monitor_id}` | Enable, disable or retime a monitor | yes |
+| DELETE | `/api/v1/monitors/{monitor_id}` | Delete a monitor | yes |
 
 ## Notifications
 

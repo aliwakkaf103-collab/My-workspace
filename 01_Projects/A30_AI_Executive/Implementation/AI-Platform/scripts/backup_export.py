@@ -37,6 +37,7 @@ USER_SCOPED_TABLES = {"contacts": "user_id", "contact_tags": "user_id"}
 EXPORT_EXCLUDED = {
     "audit_chain_heads": "chain head, rebuilt from audit_events",
     "web_search_usage": "operational daily counter",
+    "monitors": "re-creatable watcher config with runtime state",
     "email_login_codes": "credential", "invite_codes": "credential", "password_reset_tokens": "credential",
     "refresh_tokens": "credential", "oauth_tokens": "credential", "oauth_states": "credential",
     "device_tokens": "credential", "device_pairing_codes": "credential", "tool_connections": "may hold secret config",

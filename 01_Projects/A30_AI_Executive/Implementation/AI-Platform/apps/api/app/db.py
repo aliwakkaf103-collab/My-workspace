@@ -258,6 +258,19 @@ CREATE TABLE IF NOT EXISTS audit_events (
     chain_ts TEXT
 );
 
+CREATE TABLE IF NOT EXISTS monitors (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    kind TEXT NOT NULL,
+    target TEXT NOT NULL,
+    interval_minutes INTEGER NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    created_by TEXT NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL,
+    last_run_at TEXT,
+    last_status INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS web_search_usage (
     tenant_id TEXT NOT NULL REFERENCES tenants(id),
     day TEXT NOT NULL,

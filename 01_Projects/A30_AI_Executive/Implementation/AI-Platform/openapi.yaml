@@ -1643,6 +1643,140 @@ paths:
           content:
             application/json:
               schema: {}
+  /api/v1/monitors:
+    get:
+      tags:
+      - Monitoring
+      summary: List authorized site monitors
+      operationId: list_api_v1_monitors_get
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Monitoring
+      summary: Authorize a site monitor
+      operationId: create_api_v1_monitors_post
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/monitors/{monitor_id}:
+    patch:
+      tags:
+      - Monitoring
+      summary: Enable, disable or retime a monitor
+      operationId: patch_api_v1_monitors__monitor_id__patch
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      - required: true
+        schema:
+          title: Monitor Id
+          type: string
+        name: monitor_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Monitoring
+      summary: Delete a monitor
+      operationId: delete_api_v1_monitors__monitor_id__delete
+      parameters:
+      - required: false
+        schema:
+          title: X-Correlation-Id
+          type: string
+        name: x-correlation-id
+        in: header
+      - required: false
+        schema:
+          title: X-Trace-Id
+          type: string
+        name: x-trace-id
+        in: header
+      - required: true
+        schema:
+          title: Monitor Id
+          type: string
+        name: monitor_id
+        in: path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/budgets:
     get:
       tags:

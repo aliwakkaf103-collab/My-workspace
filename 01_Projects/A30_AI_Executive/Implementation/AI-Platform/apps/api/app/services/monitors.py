@@ -180,6 +180,24 @@ def check_sites(conn: Any, tenant_id: str, urls: list[str], *, fetch: Callable[[
     return out
 
 
+def run_tenant_monitors(conn: Any, tenant_id: str, *, fetch: Callable[[str], int] = default_fetch, now: datetime | None = None) -> dict[str, int]:
+    """Check the tenant's own authorized site monitors that are due, record the result, notify owners when down."""
+    now = now or datetime.now(timezone.utc)
+    out = {"checked": 0, "down": 0, "notified": 0}
+    rows = conn.execute("SELECT id, target, interval_minutes, last_run_at FROM monitors WHERE tenant_id = ? AND enabled = ? AND kind = 'site'", (tenant_id, True)).fetchall()
+    for r in rows:
+        last = _dt(r["last_run_at"]) if r["last_run_at"] else None
+        if last is not None and now - last < timedelta(minutes=int(r["interval_minutes"])):
+            continue
+        status = fetch(str(r["target"]))
+        conn.execute("UPDATE monitors SET last_run_at = ?, last_status = ? WHERE id = ? AND tenant_id = ?", (_iso(now), status, str(r["id"]), tenant_id))
+        res = check_sites(conn, tenant_id, [str(r["target"])], fetch=lambda _u, s=status: s, now=now)
+        out["checked"] += 1
+        out["down"] += res["down"]
+        out["notified"] += res["notified"]
+    return out
+
+
 def run_monitors(*, urls: list[str] | None = None, fetch: Callable[[str], int] = default_fetch, now: datetime | None = None) -> dict[str, int]:
     """One pass over active tenants. Site checks fetch each URL once per pass, then notify per tenant."""
     from app.db import db_session
@@ -195,5 +213,6 @@ def run_monitors(*, urls: list[str] | None = None, fetch: Callable[[str], int] =
             stats["stuck_notified"] += check_stuck_tasks(conn, tid, now=now)["notified"]
             stats["backup_notified"] += check_backup(conn, tid, now=now)["notified"]
             stats["site_notified"] += check_sites(conn, tid, urls, fetch=lambda u: results[u], now=now)["notified"]
+            stats["site_notified"] += run_tenant_monitors(conn, tid, fetch=fetch, now=now)["notified"]
         stats["tenants"] += 1
     return stats
