@@ -476,16 +476,29 @@ def fetch_text(
             raise UnsafeUrlError("timeout")
 
         op = opener if opener is not None else default_opener
-        try:
-            status, resp_headers, body_bytes_iter = op(
-                target_ip, host, port, scheme, path_and_query, req_headers, rem_timeout
-            )
-        except UnsafeUrlError:
-            raise
-        except Exception as e:
+        # Every candidate IP already passed assert_public_url. Try IPv4 first, then the rest:
+        # some hosts (Railway) have no IPv6 egress, and one dead address must not fail the fetch.
+        candidates = [ip for ip in resolved_ips if ":" not in ip] + [ip for ip in resolved_ips if ":" in ip]
+        last_exc: Exception | None = None
+        status = 0
+        for target_ip in candidates[:4]:
+            rem_timeout = deadline - time.monotonic()
+            if rem_timeout <= 0:
+                raise UnsafeUrlError("timeout")
+            try:
+                status, resp_headers, body_bytes_iter = op(
+                    target_ip, host, port, scheme, path_and_query, req_headers, rem_timeout
+                )
+                last_exc = None
+                break
+            except UnsafeUrlError:
+                raise
+            except Exception as e:
+                last_exc = e
+        if last_exc is not None:
             if time.monotonic() >= deadline:
-                raise UnsafeUrlError("timeout") from e
-            raise UnsafeUrlError("http_error") from e
+                raise UnsafeUrlError("timeout") from last_exc
+            raise UnsafeUrlError("http_error") from last_exc
 
         headers_lower = {str(k).lower(): str(v) for k, v in resp_headers.items()}
 

@@ -215,3 +215,33 @@ class TestRunWebSearch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFetchIpFallback(unittest.TestCase):
+    def test_ipv4_tried_first_and_dead_address_falls_through(self) -> None:
+        from app.services.safe_fetch import fetch_text
+
+        tried: list[str] = []
+
+        def opener(ip, host, port, scheme, path, headers, timeout):
+            tried.append(ip)
+            if ":" in ip or ip == "93.184.216.35":
+                raise OSError("unreachable")
+            return 200, {"content-type": "text/plain"}, iter([b"ok"])
+
+        res = fetch_text(
+            "http://example.test/x",
+            resolver=lambda h, p: ["2606:2800:220:1:248:1893:25c8:1946", "93.184.216.35", "93.184.216.34"],
+            opener=opener,
+        )
+        self.assertEqual(tried, ["93.184.216.35", "93.184.216.34"])
+        self.assertEqual(res["status"], 200)
+
+    def test_all_addresses_dead_is_http_error(self) -> None:
+        from app.services.safe_fetch import UnsafeUrlError, fetch_text
+
+        def opener(*a, **k):
+            raise OSError("x")
+
+        with self.assertRaises(UnsafeUrlError):
+            fetch_text("http://example.test/x", resolver=lambda h, p: ["93.184.216.34"], opener=opener)
