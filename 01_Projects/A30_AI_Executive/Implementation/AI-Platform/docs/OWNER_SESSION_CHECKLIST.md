@@ -1,7 +1,7 @@
 # Owner session checklist (about 10 minutes, the owner's owner login)
 
 Covers the owner-only ops no QA account can reach: S13, S16, S17, P25, P26, P27 (= B13), S30, S08.
-Site: https://ai-platform-0f4e.onrender.com . Use your own owner login in your own browser. Nothing here needs a model call.
+Site: https://a30-ai-executive.pages.dev . Use your own owner login in your own browser. Nothing here needs a model call.
 Write down PASS or FAIL per step and send the list back; a screenshot per step is a bonus.
 Ground rules: only touch items marked "probe" or created in this list, and delete them after. Do not paste tokens anywhere.
 Free API wakes slowly: if the first screen spins, wait up to 45 seconds.
@@ -31,13 +31,13 @@ Button labels below are the English UI names (Settings, language EN). Arabic nam
 The UI has no tier picker, so use the browser console while signed in as owner (F12, Console). The snippet reads your own token but never prints it.
 ```js
 const h={Authorization:"Bearer "+localStorage.getItem("a30_access_token"),"Content-Type":"application/json"};
-const B="https://a30-ai-platform-api.onrender.com/api/v1";
+const B="https://a30-ai-executive.pages.dev/api/v1";
 const r=await fetch(B+"/admin/invites",{method:"POST",headers:h,body:JSON.stringify({max_uses:1,expires_in_hours:2,note:"probe-s17-delete-me",access_tier:"subscriber"})});
 console.log(r.status, Object.keys(await r.json()));
 ```
 Expect status 201 or 200 (the code itself is in the response data; copy it from the Network tab, not from chat).
 1. In a private window open the site, choose register with invite, use that code and a throwaway email you control.
-2. After sign-in, open https://a30-ai-platform-api.onrender.com/api/v1/me only through the console: `(await (await fetch(B+"/me",{headers:{Authorization:"Bearer "+localStorage.getItem("a30_access_token")}})).json()).data.access_tier` in the PRIVATE window. Expect "subscriber" (S17 PASS). An invite made without access_tier should give "chat_user".
+2. After sign-in, open https://a30-ai-executive.pages.dev/api/v1/me only through the console: `(await (await fetch(B+"/me",{headers:{Authorization:"Bearer "+localStorage.getItem("a30_access_token")}})).json()).data.access_tier` in the PRIVATE window. Expect "subscriber" (S17 PASS). An invite made without access_tier should give "chat_user".
 3. Back in the owner window: `(await (await fetch(B+"/audit/events",{headers:h})).json())` and look for an event named tier.granted for that new user, with old and new tier (S16 PASS).
 4. Cleanup: in the owner window revoke the invite row, and delete the throwaway account from the accounts list (admin accounts, delete).
 Skip this step if you do not want a throwaway account on prod: record S16/S17 as "not run".

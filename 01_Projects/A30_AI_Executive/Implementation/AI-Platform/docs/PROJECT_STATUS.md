@@ -22,8 +22,8 @@ A personal AI assistant platform with an Arabic-first (RTL) web app, an Android 
 
 | Part | Where | Version |
 | --- | --- | --- |
-| Web app (static) | https://ai-platform-0f4e.onrender.com | `aab4f7b0` |
-| API | https://a30-ai-platform-api.onrender.com (health: `/api/v1/readyz`) | `aab4f7b0` |
+| Web app | https://a30-ai-executive.pages.dev (Cloudflare Pages; proxies `/api` to the API) | built from `main` |
+| API | Railway mirror while Render is suspended (health: `GET https://a30-ai-executive.pages.dev/api/v1/readyz`) | manual deploy, see `MIRROR_HOSTING_RUNBOOK.md` |
 | Database | managed PostgreSQL (Neon, free tier) | migrations at head |
 
 Rollback point for the current deploy: `6100afc2`. Render does not reliably auto-deploy on push, so deploys are triggered through the Render API and checked until the new deploy is "live".

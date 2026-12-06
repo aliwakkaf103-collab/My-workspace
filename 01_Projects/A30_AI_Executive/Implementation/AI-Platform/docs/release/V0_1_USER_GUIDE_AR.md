@@ -4,7 +4,7 @@
 
 ## الروابط
 
-- الموقع: https://ai-platform-0f4e.onrender.com
+- الموقع: https://a30-ai-executive.pages.dev
 - التطبيق: ملف `app-debug.apk` (الخطوات أدناه)
 
 ## الدخول

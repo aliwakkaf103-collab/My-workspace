@@ -10,9 +10,9 @@
 
 ## العناوين
 
-- الواجهة: https://ai-platform-0f4e.onrender.com
-- الـ API: https://a30-ai-platform-api.onrender.com
-- الخطة مجانية على Render: الخدمة تنام بعد فترة خمول، وأول طلب بعدها قد يستغرق عشرات الثواني. هذا طبيعي وليس عطلًا.
+- الواجهة: https://a30-ai-executive.pages.dev (Cloudflare Pages، وتمرّر `/api` إلى الخادم)
+- الـ API: مرآة Railway ما دام Render موقوفًا للفوترة (عنوانه في لوحة Railway عند المالك؛ التفاصيل في `MIRROR_HOSTING_RUNBOOK.md`). عنوانا Render القديمان موقوفان.
+- الاستضافة مجانية. إن تأخر أول تحميل فانتظر ثواني وحدّث الصفحة مرة واحدة.
 
 ## فحص الصحة
 

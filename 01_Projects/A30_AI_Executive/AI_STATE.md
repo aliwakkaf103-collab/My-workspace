@@ -25,10 +25,10 @@ Honest checklist (live = probed on the deployed build with a qa account or real 
 - BUILT AND NOT LIVE-TESTED: S24/S27 (unit only), S25/S26/P27 owner paths, S14/S15 owner path, P19 budget warning, P23 reindex and P24 citations (need an embedding call), W27 bulk bar (no selectable items found in the UI), subscriber table sort and pager (no subscriber table for qa28), W30 admin cards (qa28 not admin), P28 dismissal and card UI, Arabic mobile width for Wave 7 and 8 screens, weekly digest mail, B2's espresso login test (never compiled on a device), Lighthouse after the PostHog deferral, S21 per-route limits.
 - FOUND AND FIXED THIS ROUND: W24 pin returned 500 on Postgres (fixed in 035b397b); web build break in global.css on e135e930 (2 min, no outage; the gate now runs the web build); bidi mail subject.
 - ACCEPTED RISKS: users, tenants, email_login_codes, invite_codes, mail_deliveries, password_reset_tokens have no RLS because the runtime role is ai_app_user for every session (owner-only policies would lock out login). They hold hashes and no tenant ids. 0037 was dropped.
-- Web and API are different origins (both under onrender.com): the API cookies are not sent from the page, the session is the Bearer tokens in localStorage. "Cookie-only auto-login" does not exist in a browser on this deployment.
+- Deployment origin (updated 2026-12-06): the web is served from Cloudflare Pages (`a30-ai-executive.pages.dev`) whose Function proxies `/api` to the API, so web and API are same-origin and the API's HttpOnly session cookies are first-party (probed live 2026-12-06: login sets ai_access_token/ai_refresh_token HttpOnly Secure SameSite=lax through the proxy; /devices 200). The web bundle still keeps the Bearer localStorage fallback; dropping it is queued. The old Render origins are suspended for billing; the API runs on a Railway mirror (`Implementation/AI-Platform/docs/MIRROR_HOSTING_RUNBOOK.md`).
 - NOT STARTED: S08 owner-only role-change route; ADR-0002 backfill (safe to defer); AI_READ_FIRST merge-policy wording (needs the owner's decision); pages.dev retirement (no Cloudflare credentials, the owner has the manual steps).
 
-Last refresh: 2026-12-03 ~22:45 (owner local time). Every line says how it was checked. "Live" means checked on the deployed build. "Local" means unit or build tests only. The two are never added together.
+Last refresh: 2026-12-06 (deployment-origin lines only; the rest dated 2026-12-03 ~22:45, owner local time). Every line says how it was checked. "Live" means checked on the deployed build. "Local" means unit or build tests only. The two are never added together.
 Numbers below were re-checked by the lead at 2026-12-03 ~23:10 +03 against the deployed commit 4cc4b379, the local gate and live probes.
 
 ## Counts (honest)
@@ -39,7 +39,7 @@ Numbers below were re-checked by the lead at 2026-12-03 ~23:10 +03 against the d
 
 ## Live and working (probed on the deployed build)
 
-- API https://a30-ai-platform-api.onrender.com and web https://ai-platform-0f4e.onrender.com serve; readyz OK; Arabic RTL shell.
+- Update 2026-12-06: the serving addresses are now https://a30-ai-executive.pages.dev (web) and the Railway mirror (API, reached through the Pages proxy); the two Render addresses named in the dated entries below are suspended. readyz through the Pages proxy: 200. Original 2026-12-03 entry: API https://a30-ai-platform-api.onrender.com and web https://ai-platform-0f4e.onrender.com serve; readyz OK; Arabic RTL shell.
 - Owner session through the real site UI, probed 2026-12-03 ~22:31-22:35 with the owner's account: sign-in is recorded in the audit log; /admin/health card loads (tasks 24h: 37 completed, 2 failed; messages 194; outbox pending 0; accounts 39); /admin/email-log loads (empty, so retry-failed has no row to test); invites list loads, a clearly named test invite was created and revoked at once (never used).
 - Production database is Neon (project A30 AI Executive, db a30_ai_platform_migrated). The Render database is an old copy, suspended 2026-12-24, deleted about 2027-01-07.
 - Tenant isolation (RLS) probed live with two disposable accounts: zero overlap, cross-tenant reads return 404.

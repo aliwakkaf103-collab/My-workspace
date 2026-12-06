@@ -10,11 +10,11 @@ sleeps when idle, so the first request can take up to a minute
 From `docs/OPERATIONS_RUNBOOK.md`, section 1, and
 `docs/OPERATOR_RUNBOOK.md`, "فحص الصحة":
 
-1. Open `GET /api/v1/readyz` on the API
-   (`https://a30-ai-platform-api.onrender.com/api/v1/readyz`). Expect HTTP
+1. Open `GET /api/v1/readyz` through the Pages proxy
+   (`https://a30-ai-executive.pages.dev/api/v1/readyz`). Expect HTTP
    200 with a ready status. If it is slow, wait a minute and retry once
    before treating it as down.
-2. Open the web app (`https://ai-platform-0f4e.onrender.com`) and confirm it
+2. Open the web app (`https://a30-ai-executive.pages.dev`) and confirm it
    loads.
 3. From the `AI-Platform` folder, run the unauthenticated smoke check:
    `python scripts/postdeploy_smoke.py`.

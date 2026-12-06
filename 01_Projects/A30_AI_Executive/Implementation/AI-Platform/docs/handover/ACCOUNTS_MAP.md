@@ -11,8 +11,8 @@ Source: `render.yaml`; `docs/OPERATIONS_RUNBOOK.md`.
 
 | Service | What it is for |
 |---|---|
-| Static web service `AI-Platform` | Serves the web app at `https://ai-platform-0f4e.onrender.com` (`docs/OPERATOR_RUNBOOK.md`). |
-| Web service `a30-ai-platform-api` | Runs the API and, inside the same service, the background worker (`apps/api/render_entrypoint.py`). Region `virginia`, plan free, health check `/api/v1/readyz` (`render.yaml`). |
+| Static web service `AI-Platform` | SUSPENDED 2026-12 (billing). It served the web app at `https://ai-platform-0f4e.onrender.com`; the web now lives on Cloudflare Pages (below). |
+| Web service `a30-ai-platform-api` | SUSPENDED 2026-12 (billing). It ran the API and the background worker (`apps/api/render_entrypoint.py`); a Railway mirror runs the API today (`docs/MIRROR_HOSTING_RUNBOOK.md`). |
 | Key Value `a30-ai-platform-redis` | Redis cache/coordination. Plan free, persistence off — volatile, treat as cache only (`render.yaml`; `docs/DISASTER_RECOVERY.md`, section 3). |
 | Database `a30-ai-platform-db` | The old Render Postgres (Postgres 16, free). Suspended 2026-12-24, deleted about 2027-01-07; production does not use it (`docs/FREE_TIER_LIMITS_AND_MONITORING.md`). |
 
@@ -93,7 +93,7 @@ Source: `.github/workflows/a30-uptime-monitor.yml`;
 
 | Service | What it is for |
 |---|---|
-| Cloudflare Pages (`https://a30-ai-executive.pages.dev`) | A second frontend host for the web app, with a Pages-to-API proxy (`/api/v1/readyz`). The daily uptime monitor still checks it and the proxy. The web app also serves the PostHog public config through the Pages Function `/analytics-config` (`docs/POSTHOG_INTEGRATION.md`). |
+| Cloudflare Pages (`https://a30-ai-executive.pages.dev`) | The primary frontend host for the web app, with a Pages-to-API proxy (`/api/v1/readyz`). The daily uptime monitor still checks it and the proxy. The web app also serves the PostHog public config through the Pages Function `/analytics-config` (`docs/POSTHOG_INTEGRATION.md`). |
 
 ## Android testing — Firebase Test Lab
 

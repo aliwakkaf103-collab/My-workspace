@@ -65,8 +65,8 @@ Rotate a secret when it changes hands; the rotation table is in
 
 ## 4. Know the live system
 
-- [ ] Web: `https://ai-platform-0f4e.onrender.com`; API:
-  `https://a30-ai-platform-api.onrender.com` (`docs/OPERATOR_RUNBOOK.md`).
+- [ ] Web: `https://a30-ai-executive.pages.dev`; API: the Railway mirror
+  (reached through the Pages proxy; see `docs/MIRROR_HOSTING_RUNBOOK.md` and `docs/OPERATOR_RUNBOOK.md`).
 - [ ] Health checks: `GET /api/v1/livez`, `GET /api/v1/readyz`,
   `GET /api/v1/public/status`, owner only `GET /api/v1/admin/health`
   (`docs/OPERATOR_RUNBOOK.md`).

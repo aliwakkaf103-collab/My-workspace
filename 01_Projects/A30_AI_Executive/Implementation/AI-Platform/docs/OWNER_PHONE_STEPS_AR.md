@@ -62,19 +62,20 @@
 | 31 | شغّل الأمر (9) لقراءة النتائج | نعم / لا: الأوامر من 25 إلى 29 مكتوب عندها "done" |
 | 32 | اضغط "إيقاف" في التطبيق، ثم أرسل أمر اهتزاز (3) مرة ثانية وانتظر دقيقتين | نعم / لا: لم يهتز الهاتف |
 
-كتل الطرفية (تنسخها كما هي). هي أوامر curl على الخادم الحي ولم تُجرَّب بعد على الخادم الحي، وكلمة المرور والرمز لا يُكتبان في أي ملف:
+كتل الطرفية (تنسخها كما هي). أوامر curl على الخادم الحي عبر عنوان Cloudflare Pages؛ جُرّب تسجيل الدخول وقائمة الأجهزة منها على الخادم الحي في 2026-12-06. متغيّر UA ضروري لأن Cloudflare ترفض وكلاء curl الافتراضيين. كلمة المرور والرمز لا يُكتبان في أي ملف:
 
 ```bash
 # (1) دخول وقائمة الأجهزة
-API=https://a30-ai-platform-api.onrender.com/api/v1
+API=https://a30-ai-executive.pages.dev/api/v1
+UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 read -r -p "email: " EMAIL; read -r -s -p "password: " PW; echo
-TOKEN=$(curl -s -X POST "$API/auth/session" -H 'Content-Type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PW\"}" | grep -o '"access_token": *"[^"]*"' | cut -d'"' -f4)
+TOKEN=$(curl -s -A "$UA" -X POST "$API/auth/session" -H 'Content-Type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PW\"}" | grep -o '"access_token": *"[^"]*"' | cut -d'"' -f4)
 unset PW
-curl -s "$API/devices" -H "Authorization: Bearer $TOKEN"; echo
+curl -s -A "$UA" "$API/devices" -H "Authorization: Bearer $TOKEN"; echo
 
 # (2) المعرّف ودالة الإرسال
 DEVICE_ID=PUT-THE-ID-HERE
-send() { curl -s -X POST "$API/devices/$DEVICE_ID/commands" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$1"; echo; }
+send() { curl -s -A "$UA" -X POST "$API/devices/$DEVICE_ID/commands" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$1"; echo; }
 
 # (3) اهتزاز
 send '{"kind":"device.vibrate","payload":{"ms":800}}'
@@ -89,7 +90,7 @@ send '{"kind":"device.ring","payload":{"seconds":8}}'
 # (8) رابط http يجب أن يُرفض
 send '{"kind":"device.open_url","payload":{"url":"http://example.com/"}}'
 # (9) نتائج الأوامر
-curl -s "$API/devices/$DEVICE_ID/commands" -H "Authorization: Bearer $TOKEN"; echo
+curl -s -A "$UA" "$API/devices/$DEVICE_ID/commands" -H "Authorization: Bearer $TOKEN"; echo
 ```
 
 إذا ظهر في الطرفية `"status":"queued"` فالأمر وصل للقائمة، والهاتف يلتقطه خلال نحو 15 ثانية. إذا كان الجواب "لا" في أي خطوة، توقّف وأرسل رقمها مع لقطة شاشة (لا تلصق رمزًا ولا كلمة مرور).

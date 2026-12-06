@@ -88,11 +88,12 @@ tested). Two ways to send the test commands:
 - today, use `curl` from a computer, as below. Replace the placeholders; never paste a token or password into chat.
 
 ```bash
-API=https://a30-ai-platform-api.onrender.com/api/v1
+API=https://a30-ai-executive.pages.dev/api/v1
+UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 read -r -p "owner email: " EMAIL; read -r -s -p "password: " PW; echo
-TOKEN=$(curl -s -X POST "$API/auth/session" -H 'Content-Type: application/json' \
+TOKEN=$(curl -s -A "$UA" -X POST "$API/auth/session" -H 'Content-Type: application/json' \
   -d "{\"email\":\"$EMAIL\",\"password\":\"$PW\"}" | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["access_token"])')
-curl -s "$API/devices" -H "Authorization: Bearer $TOKEN"        # note the id of "A30 test phone"
+curl -s -A "$UA" "$API/devices" -H "Authorization: Bearer $TOKEN"        # note the id of "A30 test phone"
 DEVICE_ID=PUT-THE-ID-HERE
 send() { curl -s -X POST "$API/devices/$DEVICE_ID/commands" -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d "$1"; echo; }

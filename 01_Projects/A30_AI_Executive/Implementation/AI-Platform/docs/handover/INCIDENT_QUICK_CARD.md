@@ -6,11 +6,11 @@ One page for the owner. Full detail: `docs/OPERATIONS_RUNBOOK.md`,
 
 ## 1. Is it actually down?
 
-- The free plan sleeps when idle. The first request can take up to a minute.
-  Wait a minute, then retry once before treating it as down.
+- If the site is slow to answer, wait a minute, then retry once before
+  treating it as down (cold starts after a new deploy are normal).
   Source: `docs/OPERATIONS_RUNBOOK.md` §1 step 1.
-- Web: `https://ai-platform-0f4e.onrender.com`
-  API readiness: `GET https://a30-ai-platform-api.onrender.com/api/v1/readyz`
+- Web: `https://a30-ai-executive.pages.dev`
+  API readiness: `GET https://a30-ai-executive.pages.dev/api/v1/readyz`
   Expect HTTP 200 with a ready status.
   Source: `docs/RUNBOOK_QUICKSTART.md`; `docs/OPERATIONS_RUNBOOK.md` §1.
 - `livez` means the process is up; `readyz` means the database and
