@@ -62,7 +62,7 @@ class TestInviteTier(unittest.TestCase):
         return self.client.post("/api/v1/admin/invites", json=body, headers=self.owner_hdrs)
 
     def _code_for(self, email: str, invite: str) -> str:
-        import app.main as main_mod
+        import app.auth_api as main_mod
 
         sent: dict[str, str] = {}
 

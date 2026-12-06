@@ -68,7 +68,7 @@ class TestPasswordResetFlow(unittest.TestCase):
     def tearDown(self) -> None:
         self.mail_config.stop()
 
-    @patch("app.main.deliver_password_reset", return_value="log")
+    @patch("app.auth_api.deliver_password_reset", return_value="log")
     def test_request_is_non_enumerating_and_stores_only_token_digest(self, send_mail) -> None:
         known = self.client.post("/api/v1/auth/password-reset/request", json={"email": "owner@ai-platform.local"})
         unknown = self.client.post("/api/v1/auth/password-reset/request", json={"email": "nobody@example.test"})
@@ -89,7 +89,7 @@ class TestPasswordResetFlow(unittest.TestCase):
         self.assertNotEqual(row["token_hash"], raw_token)
         self.assertIsNone(row["used_at"])
 
-    @patch("app.main.deliver_password_reset", return_value="log")
+    @patch("app.auth_api.deliver_password_reset", return_value="log")
     def test_reset_changes_password_revokes_refresh_and_token_is_single_use(self, send_mail) -> None:
         login = self.client.post(
             "/api/v1/auth/session",
@@ -174,7 +174,7 @@ class TestPasswordResetFlow(unittest.TestCase):
     def test_failed_email_delivery_invalidates_the_token(self) -> None:
         """B056: if the reset email cannot be delivered, the just-minted token is
         invalidated so it can never be used from a leaked log or dead mailbox."""
-        with patch("app.main.deliver_password_reset", side_effect=RuntimeError("smtp down")):
+        with patch("app.auth_api.deliver_password_reset", side_effect=RuntimeError("smtp down")):
             requested = self.client.post(
                 "/api/v1/auth/password-reset/request",
                 json={"email": "owner@ai-platform.local"},

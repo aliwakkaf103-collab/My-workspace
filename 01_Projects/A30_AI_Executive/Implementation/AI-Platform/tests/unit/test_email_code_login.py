@@ -51,7 +51,7 @@ class TestEmailCodeLogin(unittest.TestCase):
             conn.execute("UPDATE email_login_codes SET created_at = ?", ("2000-01-01T00:00:00Z",))
 
     def _request_code(self, email: str) -> str | None:
-        with patch("app.main.deliver_login_code", return_value="log"):
+        with patch("app.auth_api.deliver_login_code", return_value="log"):
             res = self.client.post("/api/v1/auth/email-code/request", json={"email": email})
         self.assertEqual(res.status_code, 202)
         with db_session() as conn:
@@ -66,7 +66,7 @@ class TestEmailCodeLogin(unittest.TestCase):
         return None
 
     def test_01_request_is_non_enumerating(self) -> None:
-        with patch("app.main.deliver_login_code", return_value="log"):
+        with patch("app.auth_api.deliver_login_code", return_value="log"):
             known = self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
             unknown = self.client.post("/api/v1/auth/email-code/request", json={"email": "ghost@example.test"})
         self.assertEqual(known.status_code, 202)
@@ -74,7 +74,7 @@ class TestEmailCodeLogin(unittest.TestCase):
         self.assertEqual(known.json()["data"]["status"], unknown.json()["data"]["status"])
 
     def test_02_unknown_email_stores_no_code(self) -> None:
-        with patch("app.main.deliver_login_code", return_value="log"):
+        with patch("app.auth_api.deliver_login_code", return_value="log"):
             self.client.post("/api/v1/auth/email-code/request", json={"email": "nobody@example.test"})
         with db_session() as conn:
             row = conn.execute(
@@ -92,12 +92,12 @@ class TestEmailCodeLogin(unittest.TestCase):
         with patch("app.services.transactional_mail.deliver_login_code", side_effect=fake_deliver):
             # The endpoint's background task uses its own imported reference, so
             # patch both paths; TestClient runs background tasks synchronously.
-            with patch("app.main.deliver_login_code", side_effect=lambda *a: None):
+            with patch("app.auth_api.deliver_login_code", side_effect=lambda *a: None):
                 res = self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
                 self.assertEqual(res.status_code, 202)
         self._age_codes()
         # Background tasks ran with app.main's reference; pull the code from the DB via a fresh request with a known code instead.
-        with patch("app.main.secrets.randbelow", return_value=424242), patch("app.main.deliver_login_code", return_value="log"):
+        with patch("app.auth_api.secrets.randbelow", return_value=424242), patch("app.auth_api.deliver_login_code", return_value="log"):
             res = self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
             self.assertEqual(res.status_code, 202)
         res = self.client.post("/api/v1/auth/email-code/verify", json={"email": OWNER_EMAIL, "code": "424242"})
@@ -105,7 +105,7 @@ class TestEmailCodeLogin(unittest.TestCase):
         self.assertTrue(res.json()["data"]["access_token"])
 
     def test_04_wrong_code_rejected_and_attempts_limited(self) -> None:
-        with patch("app.main.secrets.randbelow", return_value=111111), patch("app.main.deliver_login_code", return_value="log"):
+        with patch("app.auth_api.secrets.randbelow", return_value=111111), patch("app.auth_api.deliver_login_code", return_value="log"):
             self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
         for _ in range(5):
             res = self.client.post("/api/v1/auth/email-code/verify", json={"email": OWNER_EMAIL, "code": "999999"})
@@ -115,7 +115,7 @@ class TestEmailCodeLogin(unittest.TestCase):
         self.assertEqual(res.status_code, 401)
 
     def test_05_code_is_single_use(self) -> None:
-        with patch("app.main.secrets.randbelow", return_value=777777), patch("app.main.deliver_login_code", return_value="log"):
+        with patch("app.auth_api.secrets.randbelow", return_value=777777), patch("app.auth_api.deliver_login_code", return_value="log"):
             self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
         first = self.client.post("/api/v1/auth/email-code/verify", json={"email": OWNER_EMAIL, "code": "777777"})
         self.assertEqual(first.status_code, 200, first.text)
@@ -123,10 +123,10 @@ class TestEmailCodeLogin(unittest.TestCase):
         self.assertEqual(second.status_code, 401)
 
     def test_06_new_request_invalidates_old_code(self) -> None:
-        with patch("app.main.secrets.randbelow", return_value=100000), patch("app.main.deliver_login_code", return_value="log"):
+        with patch("app.auth_api.secrets.randbelow", return_value=100000), patch("app.auth_api.deliver_login_code", return_value="log"):
             self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
         self._age_codes()
-        with patch("app.main.secrets.randbelow", return_value=200000), patch("app.main.deliver_login_code", return_value="log"):
+        with patch("app.auth_api.secrets.randbelow", return_value=200000), patch("app.auth_api.deliver_login_code", return_value="log"):
             self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
         old = self.client.post("/api/v1/auth/email-code/verify", json={"email": OWNER_EMAIL, "code": "100000"})
         self.assertEqual(old.status_code, 401)

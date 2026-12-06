@@ -22,6 +22,7 @@ _ENV = ("DATABASE_URL", "A30_LOCKDOWN")
 from fastapi.testclient import TestClient  # noqa: E402
 import app.main as main_mod  # noqa: E402
 import app.session_hint_mw as hint_mod  # noqa: E402
+import app.auth_api as auth_mod  # noqa: E402
 from app.db import init_db  # noqa: E402
 from app.rate_limit import api_rate_limiter, auth_rate_limiter, login_email_limiter  # noqa: E402
 
@@ -42,11 +43,13 @@ class TestCookieFlags(unittest.TestCase):
         init_db(_DB_URL)
         cls._orig_settings = main_mod.settings
         cls._orig_hint_settings = hint_mod.settings
+        cls._orig_auth_settings = auth_mod.settings
 
     @classmethod
     def tearDownClass(cls) -> None:
         main_mod.settings = cls._orig_settings
         hint_mod.settings = cls._orig_hint_settings
+        auth_mod.settings = cls._orig_auth_settings
         for k, v in cls._saved.items():
             if v is None:
                 os.environ.pop(k, None)
@@ -60,10 +63,12 @@ class TestCookieFlags(unittest.TestCase):
     def tearDown(self) -> None:
         main_mod.settings = self._orig_settings
         hint_mod.settings = self._orig_hint_settings
+        auth_mod.settings = self._orig_auth_settings
 
     def _login(self, env: str):
         main_mod.settings = dataclasses.replace(self._orig_settings, app_env=env)
         hint_mod.settings = dataclasses.replace(self._orig_hint_settings, app_env=env)
+        auth_mod.settings = dataclasses.replace(self._orig_auth_settings, app_env=env)
         client = TestClient(main_mod.app, raise_server_exceptions=False)
         return client, client.post("/api/v1/auth/session", json={"email": "owner@ai-platform.local", "password": "Admin123!"})
 

@@ -62,7 +62,7 @@ class TestInviteRegistration(unittest.TestCase):
 
     def _request_code(self, email: str, invite: str) -> str | None:
         """Ask for a registration code; capture it through the mail seam (no real send)."""
-        import app.main as main_mod
+        import app.auth_api as main_mod
 
         sent: dict[str, str] = {}
 
@@ -83,7 +83,7 @@ class TestInviteRegistration(unittest.TestCase):
         return sent.get("code")
 
     def _request_code_no_invite(self, email: str) -> str | None:
-        import app.main as main_mod
+        import app.auth_api as main_mod
 
         sent: dict[str, str] = {}
 
@@ -273,7 +273,7 @@ class TestInviteRegistration(unittest.TestCase):
                     os.environ[k] = v
 
     def test_12_google_redirect_provisions_verified_account_and_ticket_is_single_use(self) -> None:
-        import app.main as m
+        import app.auth_api as m
 
         env = {"GOOGLE_SIGNIN_CLIENT_ID": "cid", "GOOGLE_SIGNIN_CLIENT_SECRET": "sec",
                "GOOGLE_SIGNIN_REDIRECT_URI": "https://api.test/api/v1/auth/google/callback", "A30_WEB_URL": "https://web.test"}

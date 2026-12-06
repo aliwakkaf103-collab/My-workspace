@@ -45,7 +45,7 @@ class TestEmailCodeCooldown(unittest.TestCase):
             conn.execute("DELETE FROM email_login_codes WHERE email = ?", (OWNER_EMAIL,))
 
     def _request(self) -> tuple[int, int]:
-        with patch("app.main.deliver_login_code", return_value="log") as deliver:
+        with patch("app.auth_api.deliver_login_code", return_value="log") as deliver:
             res = self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
         return res.status_code, deliver.call_count
 
@@ -82,7 +82,7 @@ class TestEmailCodeCooldown(unittest.TestCase):
         self.assertEqual(self._live_codes(), 1)
 
     def test_response_stays_generic_during_cooldown(self) -> None:
-        with patch("app.main.deliver_login_code", return_value="log"):
+        with patch("app.auth_api.deliver_login_code", return_value="log"):
             a = self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
             b = self.client.post("/api/v1/auth/email-code/request", json={"email": OWNER_EMAIL})
         self.assertEqual(a.json()["data"], b.json()["data"])

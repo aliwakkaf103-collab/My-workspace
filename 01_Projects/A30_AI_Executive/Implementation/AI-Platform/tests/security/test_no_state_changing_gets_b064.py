@@ -22,7 +22,7 @@ WRITE_RE = re.compile(r"\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|REPLAC
 # file -> function name of GET handlers allowed to write, with the reason.
 ALLOWLIST = {
     ("device_pairing.py", "device_poll_commands"): "device RPC-over-GET poll marks commands delivered; bounded by the expiry sweep (op13)",
-    ("main.py", "google_signin_redirect"): "OAuth redirect target must persist the sign-in; state is validated and single-use",
+    ("auth_api.py", "_google_signin_redirect"): "OAuth redirect target must persist the sign-in; state is validated and single-use",
     ("integrations_api.py", "_google_oauth_browser_callback"): "OAuth redirect target must persist the connection; state is validated and single-use",
 }
 
