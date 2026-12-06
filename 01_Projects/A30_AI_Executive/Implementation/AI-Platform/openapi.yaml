@@ -1605,6 +1605,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/opportunities/score:
+    post:
+      tags:
+      - Usage
+      summary: Advisory opportunity score from caller estimates (stores nothing)
+      operationId: m11_post_api_v1_opportunities_score
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /api/v1/support-contact:
     get:
       tags:
