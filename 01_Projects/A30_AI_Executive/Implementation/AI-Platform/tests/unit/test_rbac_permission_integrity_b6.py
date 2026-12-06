@@ -16,7 +16,11 @@ for pkg in ("apps/api", "packages/domain", "packages/policies"):
 from domain import Role  # noqa: E402
 from policies import ROLE_PERMISSIONS, has_permission  # noqa: E402
 
-MAIN_SRC = (ROOT_DIR / "apps/api/app/main.py").read_text(encoding="utf-8")
+APP_DIR = ROOT_DIR / "apps/api/app"
+# Routes live in main.py plus the extracted *_api.py route-group modules.
+MAIN_SRC = "\n".join(
+    p.read_text(encoding="utf-8") for p in sorted(APP_DIR.glob("*_api.py")) + [APP_DIR / "main.py"]
+)
 ROUTE_PERMS = set(re.findall(r'require_perm\("([^"]+)"\)', MAIN_SRC))
 GRANTED = set().union(*ROLE_PERMISSIONS.values()) - {"*"}
 

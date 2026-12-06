@@ -128,6 +128,7 @@ from app.session_hint_mw import register_session_hint
 from app.session_state_api import register_session_state
 from app.support_api import register_support_contact
 from app.member_roles_api import register_member_roles
+from app.budgets_api import register_budgets
 from app.metrics_api import register_metrics
 from app.usage_api import register_usage
 from app.body_size_mw import BodySizeLimitMiddleware
@@ -4970,47 +4971,6 @@ def search_knowledge(
     return ok_response(request, {"items": items, "next_cursor": None})
 
 
-@app.get("/api/v1/budgets", summary="Get tenant budget limits and current actual spend", tags=["Usage"])
-def get_tenant_budget(request: Request, ctx: TenantContext = Depends(require_perm("usage:read"))):
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        budget = get_or_create_budget(conn, ctx.tenant_id)
-        spend = get_spend_summary(conn, ctx.tenant_id)
-    return ok_response(request, {**budget, **spend})
-
-
-@app.put("/api/v1/budgets", summary="Update tenant daily and monthly budget limits", tags=["Usage"])
-def update_tenant_budget(
-    request: Request,
-    body: BudgetUpdateRequest,
-    ctx: TenantContext = Depends(require_perm("budget:write")),
-):
-    now = utc_now()
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        get_or_create_budget(conn, ctx.tenant_id)
-        conn.execute(
-            """
-            UPDATE tenant_budgets
-            SET daily_limit_usd = ?, monthly_limit_usd = ?, warn_threshold_pct = ?, critical_threshold_pct = ?, updated_at = ?
-            WHERE tenant_id = ?
-            """,
-            (body.daily_limit_usd, body.monthly_limit_usd, body.warn_threshold_pct, body.critical_threshold_pct, now, ctx.tenant_id),
-        )
-        record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action="budget.updated",
-            resource_type="tenant_budget",
-            resource_id=ctx.tenant_id,
-            outcome="success",
-            correlation_id=ctx.correlation_id,
-            trace_id=ctx.trace_id,
-        )
-        budget = get_or_create_budget(conn, ctx.tenant_id)
-    return ok_response(request, budget)
-
-
 @app.get("/api/v1/tools", summary="List registered tools and JSON schemas", tags=["Tools"])
 def list_registered_tools(request: Request, ctx: TenantContext = Depends(require_perm("agent:read"))):
     return ok_response(request, {"items": ProductionToolGateway().list_tools()})
@@ -5814,6 +5774,7 @@ def execute_soc_response(
         )
     return ok_response(request, {"id": response_id, "status": "executed", "executed_at": now})
 
+register_budgets(app)
 register_metrics(app)
 register_usage(app)
 register_member_roles(app)  # S08: platform-owner membership role changes with instant revocation

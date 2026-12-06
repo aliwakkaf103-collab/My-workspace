@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- A30 API: main.py split, slice 3. The budgets group (`GET` and `PUT /api/v1/budgets`) moved from main.py into `apps/api/app/budgets_api.py` (`register_budgets`), handlers unchanged; the RBAC integrity test now scans the extracted *_api.py modules as well as main.py (routes moved); main.py 5,819 -> 5,780 lines.
 - A30 API: main.py split, slice 2. The metrics group (`GET /api/v1/metrics`, `GET /api/v1/metrics/prometheus`) moved from main.py into `apps/api/app/metrics_api.py` (`register_metrics`), handlers unchanged including the closed-by-default Prometheus guard; main.py 5,829 -> 5,819 lines.
 - A30 API: main.py split continues (audit item 8). The usage route group (`GET /api/v1/usage`, `GET /api/v1/usage/series`) moved from main.py into `apps/api/app/usage_api.py` (`register_usage`), handlers unchanged; main.py 5,872 -> 5,829 lines. Same deps pattern as the other register_* modules.
 - A30 API: device-command policy cleanup (audit item 6). Every COMMAND_ALLOWLIST entry now carries an `implemented` yes/no flag; yes only for the seven kinds the phone's SafeCommandExecutor runs, and GET /device-commands/allowlist exposes the flag. Queue behavior is unchanged (sensitive kinds still approval-gated; the phone refuses the rest). New tests pin the yes-set to the Android DeviceKinds.SUPPORTED set against drift. Docs: android-phone-control, audit backlog.
