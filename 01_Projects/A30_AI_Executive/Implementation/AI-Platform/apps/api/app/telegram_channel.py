@@ -228,6 +228,10 @@ def _chat(request: Request | None, tenant_id: str, chat_id: str, link: dict[str,
             )
             conn.execute("UPDATE telegram_links SET conversation_id = ? WHERE id = ?", (conv_id, str(link["id"])))
     ctx = TenantContext(tenant_id=tenant_id, user_id=user_id, role=Role(m["role"]), correlation_id=str(uuid4()), trace_id=str(uuid4()), access_tier=str((u and u["access_tier"]) or "chat_user"))
+    phone_reply = _try_phone(ctx, text)
+    if phone_reply is not None:
+        send(chat_id, phone_reply)
+        return "phone"
     resp = _post_message(request, str(conv_id), MessageCreateRequest(content=text[:MAX_TEXT]), ctx)  # type: ignore[arg-type]
     try:
         data = json.loads(resp.body)["data"]
@@ -237,3 +241,41 @@ def _chat(request: Request | None, tenant_id: str, chat_id: str, link: dict[str,
     if reply:
         send(chat_id, reply)
     return "replied" if reply else "no_reply"
+
+
+def _step_line(r: dict[str, Any]) -> str:
+    st = r.get("status")
+    mark = {"queued": "queued", "pending_approval": "needs your tap in the app", "rejected": "not allowed"}.get(str(st), str(st))
+    return f"- {r.get('kind')}: {mark}"
+
+
+def _try_phone(ctx: TenantContext, text: str) -> str | None:
+    """Owner-only: route free text through the nl-plan pipeline. Returns the reply, or None to use normal chat."""
+    from app import phone_nl
+    from app.lockdown import allowed_emails
+
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        u = conn.execute("SELECT email, access_tier FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
+        owner = bool(u) and (str(u["access_tier"]) == "super_admin" or str(u["email"]).strip().lower() in allowed_emails())
+        dev = conn.execute(
+            "SELECT id FROM devices WHERE tenant_id = ? AND user_id = ? AND status = 'active' ORDER BY last_seen_at DESC, created_at DESC LIMIT 1",
+            (ctx.tenant_id, ctx.user_id),
+        ).fetchone() if owner else None
+    if not owner or not dev:
+        return None
+    try:
+        phone_nl.check_limits(ctx.user_id)
+        mode, say, results = phone_nl.run_plan(ctx, str(dev["id"]), text[: phone_nl.MAX_TEXT], source="telegram")
+    except ApiError as exc:
+        if exc.status_code == 429:
+            return "Too many phone requests right now, try again in a minute."
+        log_event("telegram.phone_failed", error_type=type(exc).__name__)
+        return None
+    except Exception as exc:  # noqa: BLE001 - fall back to normal chat
+        log_event("telegram.phone_failed", error_type=type(exc).__name__)
+        return None
+    if mode == "chat":
+        return None
+    lines = [say] if say else []
+    lines += [_step_line(r) for r in results]
+    return "\n".join(lines) or "Nothing to do."

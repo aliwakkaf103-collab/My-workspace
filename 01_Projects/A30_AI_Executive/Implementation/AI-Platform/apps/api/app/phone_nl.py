@@ -2,6 +2,7 @@
 allowlisted phone commands, the server validates every step, and safe steps are queued at once.
 
 Guardrails (owner decision, 2026-12-07):
+- Telegram (owner-linked chat, owner tier only) uses the same run_plan; mode "chat" falls back to normal chat;
 - owner only (super_admin tier + device:write), one Gemini call per request, rate limited;
 - no fixed small step cap: as many steps as the request needs, with a 25-step safety bound;
 - the model only proposes: every step is checked against COMMAND_ALLOWLIST and validate_command_payload,
@@ -77,8 +78,10 @@ APP_HINTS = {
 
 _SYSTEM = (
     "You control one Android phone for its owner. Turn the owner's request (Arabic or English) into a plan.\n"
-    "Reply with JSON only: {\"say\": \"<one short sentence to the owner, same language as the request>\", "
+    "Reply with JSON only: {\"mode\": \"phone\"|\"chat\", \"say\": \"<one short sentence to the owner, same language as the request>\", "
     "\"steps\": [{\"kind\": \"...\", \"payload\": {...}}]}.\n"
+    "Use mode \"chat\" with empty steps when the message is ordinary conversation or a question that is not about controlling the phone; "
+    "otherwise mode \"phone\".\n"
     "Use as many steps as the request needs, in order, but keep it reasonable. Allowed kinds and payloads:\n"
     "- device.torch {\"on\": true|false}\n"
     "- device.ring {\"seconds\": 1-20}  (find-my-phone alarm)\n"
@@ -86,6 +89,8 @@ _SYSTEM = (
     "- device.notify {\"text\": str<=300, \"title\": str<=80 optional}\n"
     "- device.clipboard_set {\"text\": str<=300}\n"
     "- device.open_url {\"url\": \"https://...\"}  (https only)\n"
+    "- To open a WhatsApp chat with a prefilled message use device.open_url with https://wa.me/<digits only, country code, no +>?text=<url-encoded text>; "
+    "only when the owner gave the number. The owner taps send himself. Never invent a number.\n"
     "- device.open_app {\"package\": \"com.x.y\"}  (launch an installed app)\n"
     "Known app packages: " + ", ".join(f"{k}={v}" for k, v in APP_HINTS.items()) + ".\n"
     "If the request needs something not in this list (calling, texting, deleting, installing, paying, reading "
@@ -171,24 +176,18 @@ def _plan_with_gemini(text: str) -> str:
     raise ApiError(502, "UPSTREAM_ERROR", "The planner is unavailable right now") from last
 
 
-@router.post("/api/v1/devices/{device_id}/nl-plan", summary="Turn a plain-language request into phone commands (owner only)", tags=["Devices"])
-def nl_plan(
-    request: Request,
-    device_id: str,
-    body: NlPlanRequest,
-    ctx: TenantContext = Depends(require_tier("super_admin")),
-    _perm: TenantContext = Depends(require_perm("device:write")),
-):
-    ok, retry = _minute_limiter.allow(f"phonenl:{ctx.user_id}")
-    ok2, retry2 = _day_limiter.allow(f"phonenl-day:{ctx.user_id}")
-    if not (ok and ok2):
-        raise ApiError(429, "RATE_LIMITED", f"Too many phone requests, try again in {max(retry, retry2)} seconds")
-    text = body.text.strip()
+def run_plan(ctx: TenantContext, device_id: str, text: str, source: str) -> tuple[str, str, list[dict[str, Any]]]:
+    """Plan with Gemini, validate, queue. Returns (mode, say, step results). Shared by the web route and Telegram."""
     with db_session(tenant_id=ctx.tenant_id) as conn:
         dev = _get_device(conn, ctx.tenant_id, device_id)
         if dev["status"] == "revoked":
             raise ApiError(409, "CONFLICT", "Device is revoked")
-    say, steps = build_plan(_plan_with_gemini(text))
+    raw = _plan_with_gemini(text)
+    data = parse_plan(raw)
+    mode = "chat" if isinstance(data, dict) and data.get("mode") == "chat" else "phone"
+    say, steps = build_plan(raw)
+    if mode == "chat":
+        return mode, say, []
     results: list[dict[str, Any]] = []
     with db_session(tenant_id=ctx.tenant_id) as conn:
         pending = conn.execute(
@@ -221,7 +220,29 @@ def nl_plan(
             resource_type="device", resource_id=device_id, outcome="success", correlation_id=ctx.correlation_id, trace_id=ctx.trace_id,
             metadata={
                 "request_text": text,
+                "source": source,
                 "steps": [{"kind": r["kind"], "status": r["status"], "reason": r["reason"], "command_id": r.get("id")} for r in results],
             },
         )
+    return mode, say, results
+
+
+def check_limits(user_id: str) -> None:
+    ok, retry = _minute_limiter.allow(f"phonenl:{user_id}")
+    ok2, retry2 = _day_limiter.allow(f"phonenl-day:{user_id}")
+    if not (ok and ok2):
+        raise ApiError(429, "RATE_LIMITED", f"Too many phone requests, try again in {max(retry, retry2)} seconds")
+
+
+@router.post("/api/v1/devices/{device_id}/nl-plan", summary="Turn a plain-language request into phone commands (owner only)", tags=["Devices"])
+def nl_plan(
+    request: Request,
+    device_id: str,
+    body: NlPlanRequest,
+    ctx: TenantContext = Depends(require_tier("super_admin")),
+    _perm: TenantContext = Depends(require_perm("device:write")),
+):
+    check_limits(ctx.user_id)
+    text = body.text.strip()
+    _mode, say, results = run_plan(ctx, device_id, text, source="web")
     return ok_response(request, {"say": say, "steps": results})

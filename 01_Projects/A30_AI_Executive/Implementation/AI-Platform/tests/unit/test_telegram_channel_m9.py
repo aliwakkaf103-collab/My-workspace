@@ -131,6 +131,32 @@ class TestTelegramM9(unittest.TestCase):
             rows = c.execute("SELECT sender_type, content FROM messages WHERE tenant_id = 'ta' ORDER BY sequence_no").fetchall()
         self.assertEqual([(r["sender_type"], r["content"]) for r in rows][-2:], [("user", "hello"), ("agent", "hi from A30")])
 
+    # 10 owner free text routes through the phone planner; chat mode falls back to normal chat
+    def test_owner_free_text_runs_phone_plan_and_chat_falls_back(self) -> None:
+        import json as _j
+        from app import phone_nl
+        self._link()
+        with db_session() as c:
+            c.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = 'u1'")
+            c.execute("INSERT INTO devices (id, tenant_id, user_id, platform, device_name, status, created_at, updated_at) VALUES ('3f2b6c1e-0000-4000-8000-000000000001', 'ta', 'u1', 'android', 'ph', 'active', ?, ?)", (NOW, NOW))
+        orig = phone_nl._plan_with_gemini
+        try:
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "phone", "say": "ok", "steps": [{"kind": "device.vibrate", "payload": {"ms": 300}}, {"kind": "messages.send", "payload": {"to": "1", "text": "x"}}]})
+            self.assertEqual(tg.process_update(_update(90, 7, "vibrate"), "ta", _req(), self.send), "phone")
+            self.assertIn("device.vibrate: queued", self.sent[-1][1])
+            with db_session(tenant_id="ta") as c:
+                n = c.execute("SELECT COUNT(*) AS n FROM device_commands WHERE device_id = '3f2b6c1e-0000-4000-8000-000000000001'").fetchone()["n"]
+            self.assertEqual(n, 1)
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "chat", "say": "", "steps": []})
+            with mock.patch("app.conversations_api._generate_chat_reply", return_value=("chat reply", [])):
+                self.assertEqual(tg.process_update(_update(91, 7, "how are you"), "ta", _req(), self.send), "replied")
+        finally:
+            phone_nl._plan_with_gemini = orig
+            with db_session() as c:
+                c.execute("UPDATE users SET access_tier = 'chat_user' WHERE id = 'u1'")
+                c.execute("DELETE FROM device_commands WHERE device_id = '3f2b6c1e-0000-4000-8000-000000000001'")
+                c.execute("DELETE FROM devices WHERE id = '3f2b6c1e-0000-4000-8000-000000000001'")
+
     # 5
     def test_unlink_stops_replies_immediately(self) -> None:
         self._link()

@@ -61,3 +61,7 @@ allowlist and payload rules. Safe steps are queued at once. Calls, messages, pay
 apps wait as `pending_approval` for the confirm tap in the Phone Commands card. Kinds the phone cannot run yet
 are rejected, not queued. The plan length is open (25-step safety bound). The plan and each step are written to
 the audit log (`device.nl_plan`). The app declares `QUERY_ALL_PACKAGES` so `device.open_app` can launch any package.
+
+## Telegram
+
+Free text from the owner's linked Telegram chat goes through the same planner (`run_plan`, audit source `telegram`). Phone requests queue or wait for the confirm tap exactly as in the web box. Ordinary conversation (planner mode `chat`) falls through to the normal chat reply. Non-owner links never reach the planner. Rate limits are shared with the web route.
