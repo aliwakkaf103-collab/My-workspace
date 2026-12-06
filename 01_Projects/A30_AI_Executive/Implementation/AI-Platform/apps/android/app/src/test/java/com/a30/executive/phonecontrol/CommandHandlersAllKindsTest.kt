@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * One place that walks all 17 kinds the server allowlist knows
+ * One place that walks all 22 kinds the server allowlist knows
  * (apps/api/app/device_command_policy.py COMMAND_ALLOWLIST). Seven are executed on the phone;
  * the other ten (sensitive or not implemented) must be refused and must never reach DeviceActions.
  * tests/unit/test_android_command_handlers_parity.py keeps these lists equal to the server and Models.kt.
@@ -38,12 +38,13 @@ class CommandHandlersAllKindsTest {
         "payments.initiate", "payments.status",
         "device.open_app", "device.notify", "device.torch",
         "device.vibrate", "device.clipboard_set", "device.open_url", "device.ring",
+        "device.ui_read", "device.ui_tap", "device.ui_type", "device.ui_key", "device.ui_scroll",
     )
     private val executedKinds = listOf(
         "device.open_app", "device.notify", "device.torch",
         "device.vibrate", "device.clipboard_set", "device.open_url", "device.ring",
     )
-    private val refusedKinds = serverKinds - executedKinds.toSet()
+    private val refusedKinds = serverKinds - executedKinds.toSet() - DeviceKinds.UI_KINDS
 
     private fun run(rec: Recorder, kind: String, payload: Map<String, Any?>) =
         SafeCommandExecutor(rec).execute(DeviceCommand("cmd-1", kind, payload))
@@ -84,9 +85,10 @@ class CommandHandlersAllKindsTest {
         "device.ring" to listOf(mapOf("seconds" to 0), mapOf("seconds" to 21), mapOf("seconds" to -2), mapOf("seconds" to "5"), mapOf("seconds" to true), mapOf("seconds" to 2.5)),
     )
 
-    @Test fun the_lists_cover_17_kinds_split_7_and_10() {
-        assertEquals(17, serverKinds.size)
-        assertEquals(17, serverKinds.toSet().size)
+    @Test fun the_lists_cover_22_kinds_split_7_ui_5_and_10() {
+        assertEquals(22, serverKinds.size)
+        assertEquals(22, serverKinds.toSet().size)
+        assertEquals(5, DeviceKinds.UI_KINDS.size)
         assertEquals(7, executedKinds.size)
         assertEquals(10, refusedKinds.size)
         assertEquals(executedKinds.toSet(), DeviceKinds.SUPPORTED)

@@ -11,6 +11,14 @@ object DeviceKinds {
     const val RING = "device.ring"
     val SUPPORTED: Set<String> = setOf(OPEN_APP, NOTIFY, TORCH, VIBRATE, CLIPBOARD_SET, OPEN_URL, RING)
 
+    // Accessibility kinds: always owner-approved on the server, run only through UiActions, never part of SUPPORTED.
+    const val UI_READ = "device.ui_read"
+    const val UI_TAP = "device.ui_tap"
+    const val UI_TYPE = "device.ui_type"
+    const val UI_KEY = "device.ui_key"
+    const val UI_SCROLL = "device.ui_scroll"
+    val UI_KINDS: Set<String> = setOf(UI_READ, UI_TAP, UI_TYPE, UI_KEY, UI_SCROLL)
+
     const val REFUSED_NOT_SUPPORTED = "refused:not_supported_on_device"
     const val REFUSED_BAD_SIGNATURE = "refused:bad_signature"
 }

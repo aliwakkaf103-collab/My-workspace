@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">A30 AI Executive</string>
+    <string name="a11y_service_description">يسمح لـ A30 بقراءة الشاشة والضغط والكتابة داخل التطبيقات فقط عند موافقتك على كل أمر. لا يعمل بدون موافقتك.</string>
 </resources>

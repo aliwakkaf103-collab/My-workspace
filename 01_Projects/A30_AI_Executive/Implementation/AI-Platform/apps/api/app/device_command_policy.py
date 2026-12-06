@@ -52,11 +52,11 @@ COMMAND_ALLOWLIST: dict[str, dict[str, str]] = {
     "device.clipboard_set": {"risk": "low", "description": "Put up to 300 characters of text on the phone clipboard.", "implemented": "yes"},
     "device.open_url": {"risk": "low", "description": "Open an https link in the phone browser.", "implemented": "yes"},
     "device.ring": {"risk": "low", "description": "Find my phone: ring at full alarm volume for up to 20 seconds.", "implemented": "yes"},
-    "device.ui_read": {"risk": "sensitive", "description": "Read the visible text of the foreground screen (accessibility service, owner confirm).", "implemented": "no"},
-    "device.ui_tap": {"risk": "sensitive", "description": "Tap the on-screen item with the given text (accessibility service, owner confirm).", "implemented": "no"},
-    "device.ui_type": {"risk": "sensitive", "description": "Type text into the focused field (accessibility service, owner confirm).", "implemented": "no"},
-    "device.ui_key": {"risk": "sensitive", "description": "Press Back, Home or Recents (accessibility service, owner confirm).", "implemented": "no"},
-    "device.ui_scroll": {"risk": "sensitive", "description": "Scroll the foreground list up or down (accessibility service, owner confirm).", "implemented": "no"},
+    "device.ui_read": {"risk": "sensitive", "description": "Read the visible text of the foreground screen (accessibility service, owner confirm).", "implemented": "yes"},
+    "device.ui_tap": {"risk": "sensitive", "description": "Tap the on-screen item with the given text (accessibility service, owner confirm).", "implemented": "yes"},
+    "device.ui_type": {"risk": "sensitive", "description": "Type text into the focused field (accessibility service, owner confirm).", "implemented": "yes"},
+    "device.ui_key": {"risk": "sensitive", "description": "Press Back, Home or Recents (accessibility service, owner confirm).", "implemented": "yes"},
+    "device.ui_scroll": {"risk": "sensitive", "description": "Scroll the foreground list up or down (accessibility service, owner confirm).", "implemented": "yes"},
 }
 
 APPROVAL_PREFIXES = ("messages.", "calls.", "payments.", "device.ui_")

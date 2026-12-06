@@ -63,6 +63,20 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Optional: the owner enables it in Settings > Accessibility. Runs only owner-approved device.ui_* commands. -->
+        <service
+            android:name=".phonecontrol.A30AccessibilityService"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
         <service
             android:name=".services.A30FirebaseMessagingService"
             android:exported="false">

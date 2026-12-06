@@ -300,12 +300,13 @@ class ImplementedFlagTest(unittest.TestCase):
         expected = {
             "device.open_app", "device.notify", "device.torch", "device.vibrate",
             "device.clipboard_set", "device.open_url", "device.ring",
+            "device.ui_read", "device.ui_tap", "device.ui_type", "device.ui_key", "device.ui_scroll",
         }
         self.assertEqual(yes, expected)
         # Drift pin: the yes-set must equal the Android DeviceKinds.SUPPORTED set.
         models = (ROOT_DIR / "apps/android/app/src/main/java/com/a30/executive/phonecontrol/Models.kt").read_text()
         phone = set(re.findall(r'const val \w+ = "(device\.[a-z_]+)"', models))
-        self.assertEqual(phone, expected)  # the parse must find exactly the 7 kinds
+        self.assertEqual(phone, expected)  # the parse must find exactly the 12 kinds
         self.assertEqual(yes, phone)
 
     def test_allowlist_endpoint_exposes_the_flag(self) -> None:

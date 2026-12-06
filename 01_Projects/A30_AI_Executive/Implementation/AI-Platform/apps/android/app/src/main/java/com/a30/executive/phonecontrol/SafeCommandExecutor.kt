@@ -18,9 +18,45 @@ interface DeviceActions {
     fun ring(seconds: Int): Boolean
 }
 
-class SafeCommandExecutor(private val actions: DeviceActions) {
+/** Accessibility-service actions. Implemented by the A30 AccessibilityService; null when the owner has not enabled it. */
+interface UiActions {
+    fun serviceEnabled(): Boolean
+    /** Package of the app in the foreground, or null when unknown. */
+    fun foregroundPackage(): String?
+    /** Visible text of the foreground screen without password fields, at most [maxChars]; null when no window. */
+    fun readScreen(maxChars: Int): String?
+    /** Taps the item whose visible text or description equals [text]. */
+    fun tapText(text: String): Boolean
+    /** Types into the focused input. False when no input is focused or it is a password field. */
+    fun typeText(text: String): Boolean
+    /** key is back, home or recents. */
+    fun pressKey(key: String): Boolean
+    /** direction is up or down. */
+    fun scroll(direction: String): Boolean
+}
+
+/** Apps the accessibility commands never touch: money, installers and system security pages. */
+object UiBlockList {
+    private val exact = setOf(
+        "com.android.settings", "com.android.vending", "com.google.android.packageinstaller", "com.android.packageinstaller",
+        "com.samsung.android.packageinstaller", "com.google.android.apps.walletnfcrel", "com.samsung.android.spay",
+        "com.google.android.apps.nbu.paisa.user", "com.paypal.android.p2pmobile", "com.android.systemui",
+        "com.samsung.android.samsungpass", "com.google.android.gms",
+    )
+    private val fragments = listOf("bank", "wallet", "paypal", "payments", "finance")
+    fun isBlocked(pkg: String?): Boolean {
+        if (pkg.isNullOrBlank()) return true
+        val p = pkg.lowercase()
+        return p in exact || fragments.any { p.contains(it) }
+    }
+}
+
+class SafeCommandExecutor(private val actions: DeviceActions, private val ui: UiActions? = null) {
 
     fun execute(cmd: DeviceCommand): CommandAck {
+        if (cmd.kind in DeviceKinds.UI_KINDS) {
+            return try { executeUi(cmd) } catch (e: Exception) { CommandAck.failed("execution_failed", mapOf("type" to e.javaClass.simpleName)) }
+        }
         if (cmd.kind !in DeviceKinds.SUPPORTED) {
             // messages.*, calls.*, payments.*, unknown: never executed, only acknowledged.
             return CommandAck.failed(DeviceKinds.REFUSED_NOT_SUPPORTED, mapOf("kind" to cmd.kind.take(40)))
@@ -38,6 +74,47 @@ class SafeCommandExecutor(private val actions: DeviceActions) {
             }
         } catch (e: Exception) {
             CommandAck.failed("execution_failed", mapOf("type" to e.javaClass.simpleName))
+        }
+    }
+
+    private fun executeUi(cmd: DeviceCommand): CommandAck {
+        val p = cmd.payload
+        // Validate first so a bad payload never reaches the screen.
+        when (cmd.kind) {
+            DeviceKinds.UI_READ -> if (p.isNotEmpty()) return CommandAck.failed("invalid_payload")
+            DeviceKinds.UI_TAP -> {
+                val t = p["text"] as? String
+                if (t == null || t.isBlank() || t.length > MAX_UI_TAP) return CommandAck.failed("invalid_payload")
+            }
+            DeviceKinds.UI_TYPE -> {
+                val t = p["text"] as? String
+                val pkg = (p["package"] as? String)?.trim()
+                if (t == null || t.isBlank() || t.length > MAX_UI_TYPE) return CommandAck.failed("invalid_payload")
+                if (pkg.isNullOrEmpty() || pkg.length > 150 || !PACKAGE_RE.matches(pkg)) return CommandAck.failed("invalid_payload")
+            }
+            DeviceKinds.UI_KEY -> if (((p["key"] as? String) ?: "") !in UI_KEYS) return CommandAck.failed("invalid_payload")
+            DeviceKinds.UI_SCROLL -> if (((p["direction"] as? String) ?: "") !in UI_DIRECTIONS) return CommandAck.failed("invalid_payload")
+        }
+        val u = ui
+        if (u == null || !u.serviceEnabled()) return CommandAck.failed("accessibility_off")
+        val fg = u.foregroundPackage()
+        // Back and Home are always allowed so the owner can leave a screen; everything else checks the foreground app.
+        val leaving = cmd.kind == DeviceKinds.UI_KEY && (p["key"] == "back" || p["key"] == "home")
+        if (!leaving && UiBlockList.isBlocked(fg)) return CommandAck.failed("blocked_app")
+        return when (cmd.kind) {
+            DeviceKinds.UI_READ -> {
+                val text = u.readScreen(MAX_UI_READ) ?: return CommandAck.failed("no_window")
+                CommandAck.done(mapOf("package" to (fg ?: ""), "length" to text.length, "text" to text.take(MAX_UI_READ)))
+            }
+            DeviceKinds.UI_TAP -> if (u.tapText((p["text"] as String).trim())) CommandAck.done() else CommandAck.failed("no_match")
+            DeviceKinds.UI_TYPE -> {
+                if (fg != (p["package"] as String).trim()) return CommandAck.failed("wrong_app")
+                // The typed text is never echoed back, only its length.
+                val text = p["text"] as String
+                if (u.typeText(text)) CommandAck.done(mapOf("length" to text.length)) else CommandAck.failed("no_input_focus")
+            }
+            DeviceKinds.UI_KEY -> if (u.pressKey(p["key"] as String)) CommandAck.done() else CommandAck.failed("key_failed")
+            else -> if (u.scroll(p["direction"] as String)) CommandAck.done() else CommandAck.failed("cannot_scroll")
         }
     }
 
@@ -97,6 +174,11 @@ class SafeCommandExecutor(private val actions: DeviceActions) {
     }
 
     companion object {
+        const val MAX_UI_TAP = 100
+        const val MAX_UI_TYPE = 500
+        const val MAX_UI_READ = 2000
+        val UI_KEYS = setOf("back", "home", "recents")
+        val UI_DIRECTIONS = setOf("up", "down")
         const val MAX_VIBRATE_MS = 2000
         const val MAX_URL = 2000
         const val MAX_RING_SECONDS = 20

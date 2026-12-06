@@ -47,7 +47,7 @@ class PhoneControlService : Service() {
             val poller = DevicePoller(
                 api = DeviceApiClient(BuildConfig.API_BASE_URL, OkHttpTransport()),
                 store = EncryptedDeviceTokenStore(this),
-                executor = SafeCommandExecutor(AndroidDeviceActions(applicationContext)),
+                executor = SafeCommandExecutor(AndroidDeviceActions(applicationContext), AndroidUiActions()),
                 sleep = { delay(it) },
             )
             job = scope.launch {

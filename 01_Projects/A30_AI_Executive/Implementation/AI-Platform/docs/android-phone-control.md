@@ -79,9 +79,9 @@ Task edit and done (chat tools `task.update`, `task.complete`): `PATCH /api/v1/t
 Personal to-dos: `task_type = "todo"` tasks are never claimed by the worker and never counted as stuck. The chat tool `task.create` makes a to-do by default (`run: true` makes a normal task A30 works on). To-dos stay `pending` until the owner edits or completes them.
 Task delete: `DELETE /api/v1/tasks/{id}` removes a task that is not running (sub-tasks or history rows that point to it make it refuse with 409). Chat tool `task.delete` asks the owner to confirm first.
 
-## Accessibility kinds (item 9, server side only so far)
+## Accessibility kinds (item 9)
 
-Allowlisted and validated, always approval-required (prefix `device.ui_`), marked `implemented: no` until the Android service ships (see docs/adr/0003-accessibility-in-app-control.md):
+Allowlisted and validated, always approval-required (prefix `device.ui_`), implemented on the phone through the accessibility service (opt-in) (see docs/adr/0003-accessibility-in-app-control.md):
 
 | Kind | Payload |
 |---|---|
@@ -91,4 +91,3 @@ Allowlisted and validated, always approval-required (prefix `device.ui_`), marke
 | `device.ui_key` | `{"key": "back"|"home"|"recents"}` |
 | `device.ui_scroll` | `{"direction": "up"|"down"}` |
 
-The planner prompt does not offer these kinds yet, on purpose: the phone cannot run them until the Android service is built.

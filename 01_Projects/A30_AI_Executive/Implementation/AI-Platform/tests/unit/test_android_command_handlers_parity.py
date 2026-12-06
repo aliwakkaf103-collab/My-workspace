@@ -27,7 +27,7 @@ class TestAndroidCommandHandlersParity(unittest.TestCase):
         src = KT_TEST.read_text(encoding="utf-8")
         server_kinds = _kotlin_list(src, "serverKinds")
         executed = _kotlin_list(src, "executedKinds")
-        self.assertEqual(len(server_kinds), 17)
+        self.assertEqual(len(server_kinds), 22)
         self.assertEqual(sorted(server_kinds), sorted(COMMAND_ALLOWLIST), "Kotlin serverKinds drifted from COMMAND_ALLOWLIST")
 
         models = (PC / "Models.kt").read_text(encoding="utf-8")
@@ -36,6 +36,9 @@ class TestAndroidCommandHandlersParity(unittest.TestCase):
         supported_kinds = [consts[n.strip()] for n in supported.split(",")]
         self.assertEqual(sorted(executed), sorted(supported_kinds), "executedKinds drifted from DeviceKinds.SUPPORTED")
         self.assertTrue(set(executed) <= set(COMMAND_ALLOWLIST))
+        ui_const = re.search(r"UI_KINDS: Set<String> = setOf\(([^)]*)\)", models).group(1)
+        ui_kinds = [consts[n.strip()] for n in ui_const.split(",")]
+        self.assertEqual(sorted(ui_kinds), sorted(k for k in COMMAND_ALLOWLIST if k.startswith("device.ui_")))
 
     def test_executed_kinds_are_the_safe_low_risk_ones(self) -> None:
         from app.device_command_policy import COMMAND_ALLOWLIST, command_requires_approval
@@ -45,12 +48,14 @@ class TestAndroidCommandHandlersParity(unittest.TestCase):
             self.assertEqual(COMMAND_ALLOWLIST[kind]["risk"], "low", kind)
             self.assertFalse(command_requires_approval(kind), kind)
         for kind in COMMAND_ALLOWLIST:
-            if kind.startswith(("messages.", "calls.", "payments.")):
+            if kind.startswith(("messages.", "calls.", "payments.", "device.ui_")):
                 self.assertNotIn(kind, _kotlin_list(src, "executedKinds"))
 
     def test_every_supported_kind_has_a_branch_in_the_executor(self) -> None:
         ex = (PC / "SafeCommandExecutor.kt").read_text(encoding="utf-8")
         for name in ("OPEN_APP", "NOTIFY", "TORCH", "VIBRATE", "CLIPBOARD_SET", "OPEN_URL", "RING"):
+            self.assertIn(f"DeviceKinds.{name} ->", ex)
+        for name in ("UI_READ", "UI_TAP", "UI_TYPE", "UI_KEY", "UI_SCROLL"):
             self.assertIn(f"DeviceKinds.{name} ->", ex)
 
 
