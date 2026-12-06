@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- Fix: literal % in SQL text is now escaped for Postgres (psycopg). The M7 handoff unblock query used LIKE with a literal percent, so on Postgres every worker tenant pass failed with ProgrammingError; found by the embedded-worker check on the CI Postgres copy. SQLite was unaffected.
 - Embedded worker: flag `A30_EMBEDDED_WORKER` starts the worker loop in a thread inside the API (no Redis, no second service). Idle sleep 1500 s (`A30_EMBEDDED_WORKER_IDLE_SECONDS`) so free Neon can suspend; a POST to /api/v1/tasks wakes it. /readyz uses an in-process heartbeat. Off by default, one replica only. No migration.
 - M11 slice 4: saved opportunity sheets (POST, GET, DELETE /opportunities), migration 0050_opportunity_sheets (additive, RLS). Needs prod apply after backup and live probe.
 - M7 slice 4: planner sets handoff_to on general-intent plans behind `A30_SUPERVISED_HANDOFF`; worker gate checks it. No migration. Unit-gated; live probe via plan preview.

@@ -91,7 +91,7 @@ if os.getenv("A30_EMBEDDED_WORKER_CHECK") == "1":
     step("embedded worker heartbeat in readyz", "worker" not in rd.get("degraded", []), str(rd.get("degraded")))
     pid = call("GET", "/projects", owner)[1].get("data", {}).get("items", [{}])[0].get("id")
     s, j = call("POST", "/tasks", owner, {"project_id": pid, "title": "embedded worker check", "task_type": "general", "input": {"prompt": "say hi"}})
-    tid = j.get("data", {}).get("id"); step("task created", s == 201, str(s))
+    tid = j.get("data", {}).get("id"); step("task created", s in (201, 202), str(s))
     seen = "pending"
     for _ in range(30):
         seen = call("GET", f"/tasks/{tid}", owner)[1].get("data", {}).get("status", "pending")

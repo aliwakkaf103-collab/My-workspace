@@ -848,6 +848,8 @@ def _translate_qmark_to_pyformat(sql: str) -> str:
             out.append(ch)
         elif ch == "?" and not in_quote:
             out.append("%s")
+        elif ch == "%":
+            out.append("%%")  # a literal percent (e.g. LIKE '%x%') must be escaped for psycopg once params are passed
         else:
             out.append(ch)
         i += 1
