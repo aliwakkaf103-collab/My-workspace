@@ -51,6 +51,7 @@ Ordered so the owner gets a working phone experience first, then a smarter and m
 - **Libraries/services:** SearXNG (AGPL-3.0, active) is the strongest free meta-search engine and self-hostable, but the AGPL license and one more always-on service are real costs on a free tier. Lighter path: Brave Search API free quota or Tavily free quota (free services, official APIs, monthly caps). The `ddgs` Python library (MIT) scrapes DuckDuckGo unofficially; fine for a spike, fragile for production.
 - **Risks:** free quotas cap daily research volume; scraping breaks without notice; AGPL obligations if SearXNG is modified and offered as a service; answer quality depends on fetch reliability.
 - **Effort:** 4–7 days.
+- **Groundwork landed (not wired, not live):** `apps/api/app/services/safe_fetch.py` is an SSRF-safe page fetch (stdlib only: public-IP checks, pinned resolved IP, redirect re-validation, size/time/content-type limits) with `tests/unit/test_safe_fetch.py`. Nothing calls it yet; M5 wires it to the research agent.
 
 ### M6 — Skill Foundry: the owner turns a conversation into a reusable, approved skill
 
