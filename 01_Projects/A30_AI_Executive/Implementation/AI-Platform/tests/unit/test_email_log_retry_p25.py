@@ -87,7 +87,7 @@ class TestEmailLogRetryP25(unittest.TestCase):
         self.assertEqual(self.client.post("/api/v1/admin/email-log/retry-failed", headers=self.plain).status_code, 403)
 
     def test_retry_failed_requeues_welcome_only_once_and_audits(self):
-        with mock.patch("app.main._deliver_welcome") as dw:
+        with mock.patch("app.admin_api._deliver_welcome") as dw:
             r = self.client.post("/api/v1/admin/email-log/retry-failed", headers=self.owner)
             self.assertEqual(r.status_code, 202, r.text)
             d = r.json()["data"]

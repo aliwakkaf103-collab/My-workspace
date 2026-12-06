@@ -430,3 +430,32 @@ def deliver_welcome_email(conn: Any, *, recipient: str, display_name: str, tenan
         strict=False,
         log_context="welcome mail body logged",
     )
+
+
+def record_mail_delivery(conn: Any, *, recipient: str, kind: str, channel: str, status: str, error: str | None = None) -> None:
+    """Owner-visible log of every transactional send attempt. Never raises."""
+    from uuid import uuid4
+
+    from app.observability import log_event
+
+    try:
+        conn.execute(
+            "INSERT INTO mail_deliveries (id, recipient, kind, channel, status, error, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (str(uuid4()), recipient, kind, channel, status, (error or "")[:300] or None, utc_now()),
+        )
+    except Exception:
+        log_event("mail.delivery_log_failed")
+
+
+def deliver_welcome_task(email: str, display_name: str, tenant_name: str) -> None:
+    """Background welcome mail (G02); logged in mail_deliveries, never raises."""
+    from app.db import db_session
+
+    try:
+        with db_session() as conn:
+            channel = deliver_welcome_email(conn, recipient=email, display_name=display_name, tenant_name=tenant_name)
+            record_mail_delivery(conn, recipient=email, kind="welcome", channel=channel, status="sent")
+    except Exception as exc:
+        logger.exception("welcome mail delivery failed")
+        with db_session() as conn:
+            record_mail_delivery(conn, recipient=email, kind="welcome", channel="none", status="failed", error=str(exc))

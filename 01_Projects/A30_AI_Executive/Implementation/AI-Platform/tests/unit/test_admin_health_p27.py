@@ -67,7 +67,7 @@ class TestAdminHealth(unittest.TestCase):
         self.assertEqual(TestClient(app, raise_server_exceptions=False).get("/api/v1/admin/health").status_code, 401)
 
     def test_owner_gets_heartbeat_llm_and_timestamp(self) -> None:
-        with mock.patch("app.main.worker_heartbeat_age_seconds", return_value=42):
+        with mock.patch("app.admin_api.worker_heartbeat_age_seconds", return_value=42):
             r = self._get(OWNER)
         self.assertEqual(r.status_code, 200, r.text)
         d = r.json()["data"]
@@ -77,13 +77,13 @@ class TestAdminHealth(unittest.TestCase):
         self.assertNotIn("sk-secret-do-not-leak-27", r.text)
 
     def test_redis_failure_does_not_break_the_page(self) -> None:
-        with mock.patch("app.main.worker_heartbeat_age_seconds", side_effect=RuntimeError("redis down")):
+        with mock.patch("app.admin_api.worker_heartbeat_age_seconds", side_effect=RuntimeError("redis down")):
             r = self._get(OWNER)
         self.assertEqual(r.status_code, 200, r.text)
         self.assertIsNone(r.json()["data"]["worker_heartbeat_age_seconds"])
 
     def test_no_heartbeat_is_null(self) -> None:
-        with mock.patch("app.main.worker_heartbeat_age_seconds", return_value=None):
+        with mock.patch("app.admin_api.worker_heartbeat_age_seconds", return_value=None):
             self.assertIsNone(self._get(OWNER).json()["data"]["worker_heartbeat_age_seconds"])
 
 

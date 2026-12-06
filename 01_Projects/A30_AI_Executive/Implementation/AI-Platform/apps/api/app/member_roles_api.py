@@ -43,7 +43,7 @@ _ROLE_RANK = {
 
 
 def register_member_roles(app) -> None:
-    from app.main import _require_owner_allowlist  # late import: main imports this module
+    from app.admin_api import _require_owner_allowlist  # late import: main imports this module
 
     @app.patch(
         "/api/v1/tenants/{tenant_id}/members/{user_id}/role",

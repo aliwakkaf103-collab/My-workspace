@@ -13,13 +13,13 @@ import re
 import unittest
 from pathlib import Path
 
-MAIN = Path(__file__).resolve().parents[2] / "apps/api/app/main.py"
+MAIN = Path(__file__).resolve().parents[2] / "apps/api/app/admin_api.py"
 
 
 class TestAdminAccountsLimit(unittest.TestCase):
     def test_accounts_query_bounded(self):
         src = MAIN.read_text()
-        m = re.search(r'def list_accounts.*?(?=\n@app\.)', src, re.S)
+        m = re.search(r'def _list_accounts.*?(?=\ndef |\Z)', src, re.S)
         self.assertIsNotNone(m)
         self.assertIn("LIMIT 500", m.group(0), "admin accounts query has no LIMIT")
 

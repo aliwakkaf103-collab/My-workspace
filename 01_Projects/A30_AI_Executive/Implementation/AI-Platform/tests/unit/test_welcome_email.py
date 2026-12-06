@@ -66,7 +66,7 @@ class TestWelcomeEmail(unittest.TestCase):
         )
 
     def test_registration_sends_welcome_and_logs_delivery(self) -> None:
-        with patch("app.main.deliver_welcome_email", return_value="log") as mock_welcome:
+        with patch("app.services.transactional_mail.deliver_welcome_email", return_value="log") as mock_welcome:
             res = self._register()
         self.assertEqual(res.status_code, 201, res.text)
         mock_welcome.assert_called_once()
@@ -84,7 +84,7 @@ class TestWelcomeEmail(unittest.TestCase):
         self.assertEqual(row["status"], "sent")
 
     def test_welcome_failure_does_not_fail_registration(self) -> None:
-        with patch("app.main.deliver_welcome_email", side_effect=RuntimeError("boom")):
+        with patch("app.services.transactional_mail.deliver_welcome_email", side_effect=RuntimeError("boom")):
             res = self.client.post(
                 "/api/v1/auth/register",
                 json={
