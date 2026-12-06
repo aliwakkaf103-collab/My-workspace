@@ -13,3 +13,7 @@ Status: read-only report, unit-gated. The worker does NOT yet use registry defin
 ## Worker handoff gate (slice 3)
 
 Flag `A30_SUPERVISED_HANDOFF=true` (off by default). A plan step with `handoff_to` is checked by `supervise_handoff` before the task runs. A denial marks the task `blocked` with `handoff_denied` in its error detail (the unblock sweep skips it, so no retry), writes an `agent.handoff_denied` audit event, an in-app notification, and a Telegram message to the owner's linked chat. Unit-tested only; planner does not emit `handoff_to` yet, so nothing triggers it in prod. NOT live-probed.
+
+## Planner emits handoff_to (slice 4)
+
+With `A30_SUPERVISED_HANDOFF=true`, the planner sets `handoff_to: "research"` on the execute step of a `general` intent (the coordinator hands open questions to the research agent). Other intents get no handoff. Preview it with `POST /api/v1/tasks/plan` (no task is created unless `auto_create_task` is true). The worker gate then checks the handoff before running the task.

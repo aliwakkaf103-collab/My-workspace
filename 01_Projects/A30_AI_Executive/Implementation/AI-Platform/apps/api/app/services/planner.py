@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from dataclasses import asdict, dataclass, field
 from typing import Any
 from uuid import uuid4
@@ -21,6 +23,7 @@ class PlanStep:
     requires_approval: bool = False
     estimated_cost_usd: float = 0.005
     status: str = "pending"
+    handoff_to: str | None = None
 
 
 @dataclass
@@ -129,6 +132,10 @@ def build_execution_plan(
     }
     primary_tool = tool_map.get(parsed.intent_type, "knowledge_search")
 
+    # M7: with A30_SUPERVISED_HANDOFF on, a coordinator-type goal (intent "general") is handed to the
+    # research agent. The worker checks that handoff before running (worker/handoff_gate.py).
+    handoff_target = "research" if (os.environ.get("A30_SUPERVISED_HANDOFF", "").strip().lower() in {"1", "true", "yes"} and parsed.intent_type == "general") else None
+
     steps = [
         PlanStep(
             step_id=s1_id,
@@ -151,6 +158,7 @@ def build_execution_plan(
             risk_level=parsed.risk_level,
             requires_approval=needs_approval,
             estimated_cost_usd=0.015,
+            handoff_to=handoff_target,
         ),
         PlanStep(
             step_id=s3_id,
