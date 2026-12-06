@@ -1617,6 +1617,18 @@ paths:
           content:
             application/json:
               schema: {}
+  /api/v1/soc/playbooks:
+    get:
+      tags:
+      - SOC
+      summary: List incident playbooks (read-only)
+      operationId: m10_get_api_v1_soc_playbooks
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /api/v1/support-contact:
     get:
       tags:

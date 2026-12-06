@@ -1,7 +1,7 @@
 # A30 API endpoints (generated)
 
 Generated from the running FastAPI app by `scripts/gen_api_reference.py`. Do not edit by hand.
-Operations: **223**. The Auth column says whether the operation declares authentication in the OpenAPI document.
+Operations: **224**. The Auth column says whether the operation declares authentication in the OpenAPI document.
 
 ## Account
 
@@ -286,6 +286,7 @@ Operations: **223**. The Auth column says whether the operation declares authent
 | POST | `/api/v1/soc/incidents` | Run SOC Agent correlation on verified asset events | yes |
 | POST | `/api/v1/soc/incidents/{incident_id}/propose-response` | Propose incident response action gated by human approval | yes |
 | PATCH | `/api/v1/soc/incidents/{incident_id}/status` | Update security incident lifecycle status | yes |
+| GET | `/api/v1/soc/playbooks` | List incident playbooks (read-only) | yes |
 | POST | `/api/v1/soc/responses/{response_id}/execute` | Execute human-approved incident response action | yes |
 | GET | `/api/v1/soc/rules` | List defensive detection rules | yes |
 | POST | `/api/v1/soc/rules` | Create versioned detection rule | yes |

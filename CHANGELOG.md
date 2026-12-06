@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M10 slice 1: written incident playbooks for every SOC classifier technique, `GET /api/v1/soc/playbooks` (read-only, no migration). Auditor role, rehearsal and telemetry NOT built. Unit-gated, NOT live-probed.
 - M11 slice 2: `POST /api/v1/opportunities/score`, advisory scoring from caller estimates with basis and confidence; stores nothing, no migration. Unit-gated, NOT live-probed.
 - M7 slice 1: `GET /api/v1/agents/definitions/{id}/resolved` shows a registry agent's effective limits clamped to platform ceilings (no migration; worker does not use registry agents yet). Unit-gated, NOT live-probed.
 - M6 slice 2: test report carries evidence (content hash, scanners not applicable for manifest-only skills); publish refuses stale evidence. No migration. Unit-gated, NOT live-probed.

@@ -145,6 +145,7 @@ from app.memory_bulk_api import register_memory_bulk
 from app.digest_api import register_digest
 from app.cost_forecast import register_cost_forecast
 from app.opportunity_score import register_opportunity_score
+from app.soc_playbooks import register_soc_playbooks
 from app.agent_definition_ops import register_agent_definition_ops
 from app.agent_registry import check_evaluation_gate, register_agent_registry
 from app.conversation_pins import register_conversation_pins
@@ -393,6 +394,7 @@ register_memory_bulk(app)
 register_digest(app)
 register_cost_forecast(app)
 register_opportunity_score(app)
+register_soc_playbooks(app)
 register_agent_definition_ops(app)
 register_agent_registry(app)
 register_conversation_pins(app, require_perm=require_perm, ok_response=ok_response, record_audit_event=record_audit_event)
