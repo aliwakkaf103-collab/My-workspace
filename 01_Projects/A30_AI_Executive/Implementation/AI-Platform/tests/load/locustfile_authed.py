@@ -20,13 +20,29 @@ def _guard(environment, **_kwargs):
         assert_safe_target(environment.host)
 
 
+_TOKEN: dict[str, str] = {}
+
+
+@events.test_start.add_listener
+def _login_once(environment, **_kwargs):
+    """One login for the whole run: the login endpoint is rate limited by design."""
+    import json
+    import urllib.request
+
+    req = urllib.request.Request(
+        environment.host + "/api/v1/auth/session",
+        data=json.dumps({"email": os.environ["LOAD_EMAIL"], "password": os.environ["LOAD_PASSWORD"]}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310 - guarded loopback or staging host
+        _TOKEN["t"] = json.loads(r.read())["data"]["access_token"]
+
+
 class AuthedReader(HttpUser):
     wait_time = between(0.5, 2)
 
     def on_start(self):
-        r = self.client.post("/api/v1/auth/session", json={"email": os.environ["LOAD_EMAIL"], "password": os.environ["LOAD_PASSWORD"]}, name="login")
-        token = (r.json().get("data") or {}).get("access_token") if r.status_code == 200 else None
-        self.hdr = {"Authorization": f"Bearer {token}"} if token else {}
+        self.hdr = {"Authorization": f"Bearer {_TOKEN['t']}"}
 
     @task(4)
     def task_list(self):
