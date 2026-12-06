@@ -174,9 +174,13 @@ from policies import contains_secret
 async def lifespan(_: FastAPI):
     validate_security_config()
     init_db()
+    from app import embedded_worker
+
+    embedded_worker.start()
     try:
         yield
     finally:
+        embedded_worker.stop()
         close_pools()
         if posthog_client is not None:
             try:
@@ -355,6 +359,10 @@ async def rate_limit_and_trace_middleware(request: Request, call_next):
             return resp
 
     response = await call_next(request)
+    if request.method == "POST" and response.status_code < 300 and request.url.path.startswith("/api/v1/tasks"):
+        from app import embedded_worker
+
+        embedded_worker.poke()  # no-op unless the embedded worker is running
     if response.status_code >= 500:
         metrics.inc("http_5xx_total")
     response.headers["X-Trace-Id"] = trace_id

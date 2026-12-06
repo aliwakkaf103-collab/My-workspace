@@ -83,5 +83,21 @@ s, j = call("POST", "/opportunities", owner, {"title": "Rehearsal idea", "criter
 sid = j.get("data", {}).get("id"); step("opportunity sheet saved (PG)", s == 201)
 step("opportunity sheet listed", any(i["id"] == sid for i in call("GET", "/opportunities", owner)[1].get("data", {}).get("items", [])))
 step("opportunity sheet deleted", call("DELETE", f"/opportunities/{sid}", owner)[0] == 200)
+# Embedded worker (A30_EMBEDDED_WORKER=true on the CI copy): readiness is not degraded and a task leaves 'pending'.
+import os, time  # noqa: E401
+if os.getenv("A30_EMBEDDED_WORKER_CHECK") == "1":
+    with urllib.request.urlopen(BASE + "/api/v1/readyz", timeout=20) as r:  # noqa: S310 - loopback only
+        rd = json.loads(r.read()).get("data", {})
+    step("embedded worker heartbeat in readyz", "worker" not in rd.get("degraded", []), str(rd.get("degraded")))
+    pid = call("GET", "/projects", owner)[1].get("data", {}).get("items", [{}])[0].get("id")
+    s, j = call("POST", "/tasks", owner, {"project_id": pid, "title": "embedded worker check", "task_type": "general", "input": {"prompt": "say hi"}})
+    tid = j.get("data", {}).get("id"); step("task created", s == 201, str(s))
+    seen = "pending"
+    for _ in range(30):
+        seen = call("GET", f"/tasks/{tid}", owner)[1].get("data", {}).get("status", "pending")
+        if seen != "pending":
+            break
+        time.sleep(2)
+    step("embedded worker picked the task up", seen != "pending", seen)
 print(f"rehearsal done, failures={fails}")
 sys.exit(1 if fails else 0)

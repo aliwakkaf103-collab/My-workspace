@@ -52,13 +52,13 @@ jobs:
           alembic -c migrations/alembic.ini current
       - name: Start API (seeds the dev tenant)
         run: |
-          nohup python -m uvicorn app.main:app --app-dir apps/api --host 127.0.0.1 --port 8000 > /tmp/api.log 2>&1 &
+          A30_EMBEDDED_WORKER=true A30_EMBEDDED_WORKER_IDLE_SECONDS=600 nohup python -m uvicorn app.main:app --app-dir apps/api --host 127.0.0.1 --port 8000 > /tmp/api.log 2>&1 &
           for i in $(seq 1 40); do curl -sf http://127.0.0.1:8000/api/v1/livez && break; sleep 2; done
           curl -sf http://127.0.0.1:8000/api/v1/livez || (tail -50 /tmp/api.log; exit 1)
       - name: SOC rehearsal
         run: |
           set -o pipefail
-          python tests/rehearsal/soc_rehearsal.py http://127.0.0.1:8000 2>&1 | tee /tmp/rehearsal.txt
+          A30_EMBEDDED_WORKER_CHECK=1 python tests/rehearsal/soc_rehearsal.py http://127.0.0.1:8000 2>&1 | tee /tmp/rehearsal.txt
       - name: Load run (public + authenticated, 20 users, 90 s)
         env:
           LOAD_EMAIL: owner@ai-platform.local

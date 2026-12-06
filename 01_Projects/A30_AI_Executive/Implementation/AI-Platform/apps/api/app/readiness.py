@@ -25,6 +25,11 @@ def worker_heartbeat_age_seconds(client=None) -> int | None:
     Render's 5 s health-check limit.
     """
     if client is None:
+        from app.embedded_worker import local_heartbeat_age_seconds
+
+        local = local_heartbeat_age_seconds()
+        if local is not None:
+            return local  # in-process worker (A30_EMBEDDED_WORKER): no Redis needed
         now = time.monotonic()
         if now - _CACHE["at"] < _CACHE_TTL_SECONDS:
             stamp = _CACHE["stamp"]

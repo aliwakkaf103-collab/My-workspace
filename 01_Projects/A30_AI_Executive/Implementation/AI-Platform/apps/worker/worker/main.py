@@ -1088,9 +1088,16 @@ def next_poll_delay(base: float, current: float, had_work: bool, *, idle_min: fl
     return min(max(hi, base), max(current * 2, lo, base))
 
 
-def run_forever() -> None:
-    validate_security_config()
-    init_db()
+def run_forever(*, embedded: bool = False) -> None:
+    """Worker loop. embedded=True is the in-API-process mode (see app/embedded_worker.py): the API already
+    validated config and initialised the DB, idle polling is long and poke()-woken, and an in-process heartbeat
+    feeds /readyz because there is no Redis."""
+    if embedded:
+        from app import embedded_worker as ew
+    else:
+        ew = None
+        validate_security_config()
+        init_db()
     q = RedisTaskQueue()
     provider_name = os.getenv("MODEL_PROVIDER", settings.model_provider).strip().lower()
     log_event(
@@ -1108,7 +1115,7 @@ def run_forever() -> None:
     last_credential_sweep = 0.0
     last_supervisor_scan = 0.0
     last_monitors = 0.0
-    while True:
+    while ew is None or not ew.should_stop():
         had_work = False
         if time.monotonic() - last_gmail_maintenance >= GMAIL_MAINTENANCE_INTERVAL_SECONDS or last_gmail_maintenance == 0.0:
             last_gmail_maintenance = time.monotonic()
@@ -1131,6 +1138,8 @@ def run_forever() -> None:
         stamp = getattr(q, "record_worker_heartbeat", None)  # tolerate stub queues
         if callable(stamp):
             stamp()
+        if ew is not None:
+            ew.beat()
         try:
             processed = process_pending_tasks(queue=q)
             dispatched = dispatch_outbox_events(queue=q, require_broker=settings.is_production)
@@ -1152,6 +1161,10 @@ def run_forever() -> None:
                 worker_id=f"worker-{os.getpid()}",
                 error_type=type(exc).__name__,
             )
+        if ew is not None:
+            # Busy: poll quickly. Idle: sleep long (lets free Neon suspend); poke() wakes this early.
+            ew.wait_for_work(settings.worker_poll_interval if had_work else ew.idle_seconds())
+            continue
         delay = next_poll_delay(settings.worker_poll_interval, delay, had_work)
         time.sleep(delay)
 
