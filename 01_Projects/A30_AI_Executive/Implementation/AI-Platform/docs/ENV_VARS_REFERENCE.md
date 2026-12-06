@@ -9,7 +9,7 @@ Source of truth: the code itself. `scripts/check_env_drift.py` compares code rea
 | Variable | Default | Read by / purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | `sqlite:///./ai_platform.db` | Runtime database. Must be a PostgreSQL URL in production (SQLite is rejected when `APP_ENV=production`). Set by the entrypoint: migration owner URL for alembic, then the restricted `ai_app_user` URL for API and worker. |
-| `APP_ENV` | `development` | Environment name. `production`/`staging` turn on strict security validation (secret length, CORS, cookies, PG-only database). |
+| `APP_ENV` | `production` (changed 2026-12-06; set `APP_ENV=development` for local runs, tests use `test`) | Environment name. `production`/`staging` turn on strict security validation (secret length, CORS, cookies, PG-only database). |
 | `APP_SECRET_KEY` | `dev-secret-change-in-production` | Session/token signing key. Production refuses known-insecure or short (<32 chars) values. |
 | `PORT` | `10000` | HTTP port uvicorn binds (Render provides it). |
 | `RENDER_GIT_COMMIT` | (empty) | Deployed commit SHA, shown in health/version output. Provided by Render. |

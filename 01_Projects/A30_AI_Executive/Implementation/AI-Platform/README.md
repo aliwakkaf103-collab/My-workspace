@@ -27,7 +27,7 @@ DATABASE_URL=postgresql://postgres:change_me_pg_admin@localhost:5432/ai_platform
 
 ## التشغيل المحلي السريع للاختبار (SQLite للتطوير فقط — ممنوع في الإنتاج)
 ```bash
-PYTHONPATH=apps/api:packages/domain:packages/contracts:packages/policies:packages/providers \
+APP_ENV=development DATABASE_URL=sqlite:///./ai_platform.db PYTHONPATH=apps/api:packages/domain:packages/contracts:packages/policies:packages/providers \
   uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 

@@ -9,7 +9,7 @@ Short version. Details: `OPERATOR_RUNBOOK.md` (Arabic), `PRODUCTION_DEPLOYMENT_G
 
 ## Run locally
 - Docker: `cp .env.example .env`, edit secrets, then `docker compose -f infra/containers/docker-compose.yml up --build`.
-- API only (SQLite, dev only, never prod): `PYTHONPATH=apps/api:packages/domain:packages/contracts:packages/policies:packages/providers uvicorn app.main:app --reload --port 8000`.
+- API only (SQLite, dev only, never prod): `APP_ENV=development PYTHONPATH=apps/api:packages/domain:packages/contracts:packages/policies:packages/providers uvicorn app.main:app --reload --port 8000`.
 - Migrations: `alembic -c migrations/alembic.ini upgrade head` with `DATABASE_URL` set.
 
 ## Test (the standing gate before every merge)

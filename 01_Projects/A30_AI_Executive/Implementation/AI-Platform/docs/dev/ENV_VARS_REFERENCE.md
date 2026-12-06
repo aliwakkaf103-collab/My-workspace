@@ -28,7 +28,7 @@ same file re-reads the same variables at startup and fails closed in
 
 | Variable | Default | Where set | Read at |
 |---|---|---|---|
-| `APP_ENV` | `development` | `render.yaml` API service: `production`; `.env.example`: `development`; Compose: `development` (dev) / `production` (prod) | `config.py:18` (`Settings`), `config.py:55` (`validate_security_config()`), and throughout the API/worker (see rows below) |
+| `APP_ENV` | `production` (changed 2026-12-06; was `development`) | `render.yaml` API service: `production`; `.env.example`: `development`; Compose: `development` (dev) / `production` (prod) | `config.py:18` (`Settings`), `config.py:55` (`validate_security_config()`), and throughout the API/worker (see rows below) |
 | `APP_SECRET_KEY` | `dev-secret-change-in-production` (insecure dev default; production requires a random secret of at least 32 chars) | `render.yaml`: `generateValue: true`; `.env.example` (placeholder) | `config.py:19`, `config.py:56`; also `security.py:85,97,136,156` (token sign/verify) and `services/crypto_vault.py:13` (fallback when `OAUTH_TOKEN_ENCRYPTION_KEY` is unset) |
 | `ACCESS_TOKEN_TTL_SECONDS` | `900` | `.env.example`: `900` | `config.py:20` |
 | `REFRESH_TOKEN_TTL_SECONDS` | `2592000` (30 days) | `.env.example`: `2592000` | `config.py:21` |
@@ -188,7 +188,7 @@ Built-in per-route limits for `ROUTE_LIMIT_<NAME>_PER_MINUTE`:
 | `KNOWLEDGE_FULL_SCAN_MAX` | `2000` | Not set anywhere in the repo | `services/knowledge.py:16` (module level) |
 | `KNOWLEDGE_ANN_CANDIDATES` | `200` | Not set anywhere in the repo | `services/knowledge.py:17` (module level) |
 
-`APP_ENV` is also read directly (default `development` unless noted) at:
+`APP_ENV` is also read directly (default `production` unless noted (changed 2026-12-06)) at:
 `analytics.py:51` (`scrub_event()`), `db.py:853` (`get_connection()`),
 `db.py:905` (`init_db()`), `db.py:997`, `email.py:28` (`_required_config()`),
 `lockdown.py:22`, `main.py:239` (module level — docs/schema off in

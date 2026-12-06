@@ -207,3 +207,10 @@ _Last verified: 2026-12-03_
 - **Coverage table.** `REQUIREMENTS_COVERAGE.md` maps his stated requirements to the repo. Personal and third-party items stay out of the repo.
 
 _Last verified: 2026-12-05_
+
+## 2026-12-06: safe default environment
+
+- **Decision (lead, under the owner's standing grants):** `APP_ENV` now defaults to `production`. Demo accounts (`owner@ai-platform.local`, `user@acme.local`) are created only when `APP_ENV` is explicitly `development` or `test`. A process with no `APP_ENV` also refuses SQLite and turns on lockdown and strict config checks.
+- **Why:** the old default was `development`, so a deploy that forgot the variable would have seeded a known-password owner account (audit item 1, `AUDIT_BACKLOG_2026-12-06.md`).
+- **Effect:** local runs need `APP_ENV=development`; tests set `APP_ENV=test` in `tests/conftest.py`. Any host that relied on the old default must now set `APP_ENV` and a strong `APP_SECRET_KEY` explicitly. Pinned by `tests/unit/test_default_env_production_seed.py`.
+

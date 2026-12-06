@@ -7,7 +7,12 @@ Reset all limiters before every test; tests that exercise limits set up their ow
 """
 from __future__ import annotations
 
+import os
+
 import pytest
+
+# The API defaults APP_ENV to production (no seeded demo accounts). Tests run as APP_ENV=test unless a test sets it.
+os.environ.setdefault("APP_ENV", "test")
 
 
 @pytest.fixture(autouse=True)

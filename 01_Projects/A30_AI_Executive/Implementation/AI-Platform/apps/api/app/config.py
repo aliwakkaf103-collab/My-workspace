@@ -15,7 +15,7 @@ INSECURE_SECRET_KEYS = {
 
 @dataclass(frozen=True)
 class Settings:
-    app_env: str = os.getenv("APP_ENV", "development")
+    app_env: str = os.getenv("APP_ENV", "production")
     secret_key: str = os.getenv("APP_SECRET_KEY", "dev-secret-change-in-production")
     access_token_ttl_seconds: int = int(os.getenv("ACCESS_TOKEN_TTL_SECONDS", "900"))
     refresh_token_ttl_seconds: int = int(os.getenv("REFRESH_TOKEN_TTL_SECONDS", "2592000"))
