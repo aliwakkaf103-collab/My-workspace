@@ -8,6 +8,7 @@ import { statusLabel } from "../i18n/statusLabel";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { ForecastCard } from "../components/ForecastCard";
+import { OpportunityScoreCard } from "../components/OpportunityScoreCard";
 import { SkillFoundryPanel } from "./SkillFoundryPanel";
 import { MemoryBulkDecideBar } from "./MemoryBulkDecideBar";
 import { isPinned, setExpiry, setPinned, tomorrowInput } from "./memoryPinExpiry";
@@ -601,6 +602,7 @@ export function BudgetsUsageScreen({
           <div style={{ alignSelf: "flex-end" }}><Button type="submit">{t("save")}</Button></div>
         </form>
         <ForecastCard reloadKey={usage.length} />
+        <OpportunityScoreCard />
         {series && <UsageChart daily={series.daily} monthly={series.monthly} />}
         <div className="table-wrap" hidden={usage.length === 0}>
           <table className="data-table">

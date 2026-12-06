@@ -7,3 +7,7 @@ Criteria (source: `01_Projects/A30_AI_Executive/BUSINESS_AND_RESOURCE_GOVERNANCE
 Every result carries `basis`: criteria scored vs expected, how many have a written note, missing and ignored criteria, the caller's assumptions, and `confidence` (`medium` at best, only when all six criteria have notes and at least one assumption is given). The scores are estimates; the sheet measures nothing. `status` is always `advisory`.
 
 Status: unit-gated. No screen. NOT live-probed.
+
+## Screen (slice 3)
+
+The Usage screen now shows an "Opportunity scoring sheet" under the forecast: a name, six 0-5 inputs, a Score button that calls `POST /api/v1/opportunities/score`, and the total with basis and confidence. Nothing is stored. Still not built: saving sheets (persistence needs a migration). Unit-tested only; NOT live-probed in the browser until the web deploy.
