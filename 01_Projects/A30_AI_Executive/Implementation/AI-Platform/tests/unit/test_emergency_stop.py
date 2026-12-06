@@ -141,11 +141,12 @@ class TestEmergencyStop(unittest.TestCase):
         again = self.req("POST", "/api/v1/control/emergency-resume", json={"confirmation": "RESUME A30"})
         self.assertEqual(again.status_code, 409, again.text)
 
-    def test_permission_owner_only(self) -> None:
+    def test_permission_owner_and_admin_only(self) -> None:
         from policies import Role, has_permission
         self.assertTrue(has_permission(Role.OWNER, "automation:control"))
-        self.assertFalse(has_permission(Role.ADMIN, "automation:control"))
-        self.assertFalse(has_permission(Role.MEMBER, "automation:control"))
+        self.assertTrue(has_permission(Role.ADMIN, "automation:control"))
+        for role in (Role.OPERATOR, Role.DEVELOPER, Role.REVIEWER, Role.MEMBER):
+            self.assertFalse(has_permission(role, "automation:control"), role)
 
 
 if __name__ == "__main__":

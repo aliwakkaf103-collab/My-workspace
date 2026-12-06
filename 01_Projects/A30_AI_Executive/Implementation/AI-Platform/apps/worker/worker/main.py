@@ -93,6 +93,27 @@ def reclaim_expired_locks(tenant_id: str, queue: RedisTaskQueue | None = None) -
     return reclaimed
 
 
+def _completion_discarded(conn: DBConnection, *, tenant_id: str, task_id: str, worker_id: str, reason: str) -> None:
+    """Audit a terminal write discarded because this worker no longer holds the task lock.
+
+    The task was reclaimed (lease expired) or completed by another worker; the
+    stale worker must not record results, push to the DLQ, or notify.
+    """
+    record_audit_event(
+        conn,
+        tenant_id=tenant_id,
+        actor_type="system",
+        actor_id=None,
+        action="task.completion_discarded",
+        resource_type="task",
+        resource_id=task_id,
+        outcome="denied",
+        metadata={"worker_id": worker_id, "reason": reason},
+    )
+    metrics.inc("tasks.completion_discarded")
+    log_event("task.completion_discarded", tenant_id=tenant_id, task_id=task_id, worker_id=worker_id, reason=reason)
+
+
 def _claim_task_ids(conn: DBConnection, tenant_id: str, worker_id: str, *, lease_seconds: int = 60, limit: int = 10) -> list[dict[str, Any]]:
     now = utc_now()
     lease_until = _utc_plus_seconds(lease_seconds)
@@ -265,10 +286,13 @@ def process_pending_tasks(
 
                         now = utc_now()
                         if decision.decision == "DENY":
-                            conn.execute(
-                                "UPDATE tasks SET status = 'failed', locked_by = NULL, lock_expires_at = NULL, error_detail = ?, updated_at = ? WHERE id = ?",
-                                (json.dumps({"reason": decision.reason}), now, task_id),
+                            cur = conn.execute(
+                                "UPDATE tasks SET status = 'failed', locked_by = NULL, lock_expires_at = NULL, error_detail = ?, updated_at = ? WHERE id = ? AND locked_by = ?",
+                                (json.dumps({"reason": decision.reason}), now, task_id, w_id),
                             )
+                            if getattr(cur, "rowcount", 1) == 0:
+                                _completion_discarded(conn, tenant_id=tenant_id, task_id=task_id, worker_id=w_id, reason="policy_deny")
+                                continue
                             _insert_task_notification(
                                 conn,
                                 tenant_id=tenant_id,
@@ -308,10 +332,13 @@ def process_pending_tasks(
                                         now,
                                     ),
                                 )
-                                conn.execute(
-                                    "UPDATE tasks SET status = 'awaiting_approval', locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ?",
-                                    (now, task_id),
+                                cur = conn.execute(
+                                    "UPDATE tasks SET status = 'awaiting_approval', locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ? AND locked_by = ?",
+                                    (now, task_id, w_id),
                                 )
+                                if getattr(cur, "rowcount", 1) == 0:
+                                    _completion_discarded(conn, tenant_id=tenant_id, task_id=task_id, worker_id=w_id, reason="awaiting_approval")
+                                    continue
                                 enqueue_outbox_event(
                                     conn,
                                     tenant_id=tenant_id,
@@ -323,7 +350,7 @@ def process_pending_tasks(
                                     data={"approval_id": approval_id, "task_id": task_id, "risk_level": risk_level.value},
                                 )
                             else:
-                                conn.execute("UPDATE tasks SET locked_by = NULL, lock_expires_at = NULL WHERE id = ?", (task_id,))
+                                conn.execute("UPDATE tasks SET locked_by = NULL, lock_expires_at = NULL WHERE id = ? AND locked_by = ?", (task_id, w_id))
                             continue
 
                         # Build plan if not already attached
@@ -398,14 +425,18 @@ def process_pending_tasks(
 
                         if aborted_status:
                             partial = {"partial_steps": step_results, "reason": aborted_status}
-                            conn.execute(
+                            cur = conn.execute(
                                 """
                                 UPDATE tasks
                                 SET status = ?, result = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ?
-                                WHERE id = ? AND tenant_id = ?
+                                WHERE id = ? AND tenant_id = ? AND locked_by = ?
                                 """,
-                                (aborted_status, json.dumps(partial, ensure_ascii=False), utc_now(), task_id, tenant_id),
+                                (aborted_status, json.dumps(partial, ensure_ascii=False), utc_now(), task_id, tenant_id, w_id),
                             )
+                            if getattr(cur, "rowcount", 1) == 0:
+                                _completion_discarded(conn, tenant_id=tenant_id, task_id=task_id, worker_id=w_id, reason=aborted_status)
+                                processed += 1
+                                continue
                             metrics.inc(f"tasks.{aborted_status}")
                             log_event(f"task.{aborted_status}", tenant_id=tenant_id, task_id=task_id, completed_steps=len(step_results))
                             enqueue_outbox_event(
@@ -435,6 +466,7 @@ def process_pending_tasks(
                                 plan=plan,
                                 error=step_failed_error,
                                 step_results=step_results,
+                                worker_id=w_id,
                             )
                             processed += 1
                             continue
@@ -444,10 +476,13 @@ def process_pending_tasks(
                         try:
                             budget_info = check_budget_before_execution(conn, tenant_id=tenant_id, estimated_cost_usd=0.001)
                         except BudgetExceededError as b_exc:
-                            conn.execute(
-                                "UPDATE tasks SET status = 'failed', error_detail = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ?",
-                                (json.dumps({"reason": str(b_exc)}), utc_now(), task_id),
+                            cur = conn.execute(
+                                "UPDATE tasks SET status = 'failed', error_detail = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ? AND locked_by = ?",
+                                (json.dumps({"reason": str(b_exc)}), utc_now(), task_id, w_id),
                             )
+                            if getattr(cur, "rowcount", 1) == 0:
+                                _completion_discarded(conn, tenant_id=tenant_id, task_id=task_id, worker_id=w_id, reason="budget_exceeded")
+                                continue
                             _insert_task_notification(
                                 conn,
                                 tenant_id=tenant_id,
@@ -518,15 +553,24 @@ def process_pending_tasks(
                             UPDATE tasks
                             SET status = 'completed', result = ?, plan_json = ?, attempt_count = attempt_count + 1,
                                 cost_usd = cost_usd + ?, completed_at = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ?
-                            WHERE id = ? AND tenant_id = ? AND cancel_requested_at IS NULL AND status != 'cancelled'
+                            WHERE id = ? AND tenant_id = ? AND locked_by = ? AND cancel_requested_at IS NULL AND status != 'cancelled'
                             """,
-                            (json.dumps(result_payload, ensure_ascii=False), json.dumps(plan, ensure_ascii=False), total_cost, done_at, done_at, task_id, tenant_id),
+                            (json.dumps(result_payload, ensure_ascii=False), json.dumps(plan, ensure_ascii=False), total_cost, done_at, done_at, task_id, tenant_id, w_id),
                         )
                         if getattr(cur, "rowcount", 1) == 0:
+                            lost = conn.execute(
+                                "SELECT cancel_requested_at, status FROM tasks WHERE id = ? AND tenant_id = ?",
+                                (task_id, tenant_id),
+                            ).fetchone()
+                            if not lost or (lost["cancel_requested_at"] is None and lost["status"] != "cancelled"):
+                                # Lock lost to a reclaim: another worker owns this task now.
+                                _completion_discarded(conn, tenant_id=tenant_id, task_id=task_id, worker_id=w_id, reason="completed_after_reclaim")
+                                processed += 1
+                                continue
                             # Cancelled while the model was synthesizing: honor the cancel instead of overwriting it with 'completed'.
                             conn.execute(
-                                "UPDATE tasks SET status = 'cancelled', result = ?, cost_usd = cost_usd + ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ? AND tenant_id = ?",
-                                (json.dumps({"partial_steps": step_results, "reason": "cancelled"}, ensure_ascii=False), total_cost, done_at, task_id, tenant_id),
+                                "UPDATE tasks SET status = 'cancelled', result = ?, cost_usd = cost_usd + ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ? WHERE id = ? AND tenant_id = ? AND locked_by = ?",
+                                (json.dumps({"partial_steps": step_results, "reason": "cancelled"}, ensure_ascii=False), total_cost, done_at, task_id, tenant_id, w_id),
                             )
                             metrics.inc("tasks.cancelled")
                             log_event("task.cancelled", tenant_id=tenant_id, task_id=task_id, completed_steps=len(step_results))
@@ -584,6 +628,7 @@ def process_pending_tasks(
                             plan=parse_json_field(task.get("plan_json"), default={}),
                             error=f"{type(task_exc).__name__}: {task_exc}",
                             step_results=[],
+                            worker_id=w_id,
                         )
                         processed += 1
                     finally:
@@ -610,7 +655,8 @@ TASK_FAILURE_CHAT_TEXT = (
 _router_config_error_logged = False
 
 
-def _handle_task_failure(conn: DBConnection, q: RedisTaskQueue, *, tenant_id: str, task: Any, plan: dict[str, Any], error: str, step_results: list[dict[str, Any]]) -> None:
+def _handle_task_failure(conn: DBConnection, q: RedisTaskQueue, *, tenant_id: str, task: Any, plan: dict[str, Any], error: str, step_results: list[dict[str, Any]], worker_id: str | None = None) -> bool:
+    """Returns False when the terminal write was discarded (lock lost to a reclaim)."""
     """Shared attempt/backoff/DLQ path for step failures and unexpected per-task exceptions.
 
     Retries with backoff up to max_attempts, then marks the task failed, pushes
@@ -621,15 +667,18 @@ def _handle_task_failure(conn: DBConnection, q: RedisTaskQueue, *, tenant_id: st
     attempts = int(task["attempt_count"]) + 1
     max_attempts = int(task.get("max_attempts") or 3)
     if attempts >= max_attempts:
-        conn.execute(
+        cur = conn.execute(
             """
             UPDATE tasks
             SET status = 'failed', attempt_count = ?, plan_json = ?, error_detail = ?,
                 locked_by = NULL, lock_expires_at = NULL, updated_at = ?
-            WHERE id = ?
+            WHERE id = ? AND (locked_by IS NULL OR locked_by = ?)
             """,
-            (attempts, json.dumps(plan, ensure_ascii=False), json.dumps({"error": error}), utc_now(), task_id),
+            (attempts, json.dumps(plan, ensure_ascii=False), json.dumps({"error": error}), utc_now(), task_id, worker_id),
         )
+        if worker_id is not None and getattr(cur, "rowcount", 1) == 0:
+            _completion_discarded(conn, tenant_id=tenant_id, task_id=task_id, worker_id=worker_id, reason="failed_after_reclaim")
+            return False
         q.push_dlq(tenant_id=tenant_id, task_id=task_id, reason=str(error)[:500], payload={"step_results": step_results})
         now = utc_now()
         _insert_task_notification(
@@ -650,17 +699,21 @@ def _handle_task_failure(conn: DBConnection, q: RedisTaskQueue, *, tenant_id: st
         )
     else:
         backoff = compute_backoff_seconds(attempts)
-        conn.execute(
+        cur = conn.execute(
             """
             UPDATE tasks
             SET status = 'retrying', attempt_count = ?, plan_json = ?, next_retry_at = ?,
                 error_detail = ?, locked_by = NULL, lock_expires_at = NULL, updated_at = ?
-            WHERE id = ?
+            WHERE id = ? AND (locked_by IS NULL OR locked_by = ?)
             """,
-            (attempts, json.dumps(plan, ensure_ascii=False), _utc_plus_seconds(backoff), json.dumps({"error": error}), utc_now(), task_id),
+            (attempts, json.dumps(plan, ensure_ascii=False), _utc_plus_seconds(backoff), json.dumps({"error": error}), utc_now(), task_id, worker_id),
         )
+        if worker_id is not None and getattr(cur, "rowcount", 1) == 0:
+            _completion_discarded(conn, tenant_id=tenant_id, task_id=task_id, worker_id=worker_id, reason="retry_after_reclaim")
+            return False
         metrics.inc("tasks.retried")
     log_event("task.step_failed", tenant_id=tenant_id, task_id=task_id, attempt=attempts, error=str(error)[:300])
+    return True
 
 
 def _deliver_task_failure_to_chat(conn: DBConnection, *, tenant_id: str, task: Any, done_at: str) -> None:
