@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 from datetime import datetime, timedelta, timezone
@@ -247,3 +248,25 @@ def require_uuid(value: Any, field: str) -> str:
         return str(UUID(str(value).strip()))
     except (ValueError, AttributeError):
         raise ApiError(400, "VALIDATION_ERROR", f"{field} must be a valid UUID")
+
+
+def _encode_ts_cursor(ts: Any, row_id: Any = None) -> str:
+    """URL-safe composite "<ts>|<id>" cursor (or bare "<ts>" when row_id is None).
+
+    A raw "+" in a query string decodes as a space, which breaks timestamptz
+    comparisons on Postgres, so the cursor is emitted base64url-encoded.
+    """
+    raw = f"{ts}|{row_id}" if row_id is not None else str(ts)
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def _decode_ts_cursor(cursor: str) -> str:
+    """Accept the URL-safe cursor plus the legacy raw "<ts>|<id>" and bare-ts forms."""
+    if "|" in cursor or ":" in cursor:
+        return cursor
+    try:
+        padded = cursor + "=" * (-len(cursor) % 4)
+        decoded = base64.urlsafe_b64decode(padded.encode()).decode()
+    except Exception:
+        return cursor
+    return decoded if ("|" in decoded or ":" in decoded) else cursor

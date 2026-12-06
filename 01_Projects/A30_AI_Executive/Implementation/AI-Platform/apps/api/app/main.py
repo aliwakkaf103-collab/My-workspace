@@ -49,6 +49,8 @@ from app.helpers import (
     json_param,
     dump_model,
     is_past,
+    _decode_ts_cursor,
+    _encode_ts_cursor,
     enqueue_outbox_event,
     get_idempotency_record,
     hash_payload,
@@ -128,6 +130,7 @@ from app.session_hint_mw import register_session_hint
 from app.session_state_api import register_session_state
 from app.support_api import register_support_contact
 from app.member_roles_api import register_member_roles
+from app.approvals_api import register_approvals
 from app.devices_api import register_devices
 from app.budgets_api import register_budgets
 from app.metrics_api import register_metrics
@@ -2007,28 +2010,6 @@ def delete_contact(request: Request, contact_id: str, ctx: TenantContext = Depen
 # ============================================================
 # Projects
 # ============================================================
-def _encode_ts_cursor(ts: Any, row_id: Any = None) -> str:
-    """URL-safe composite "<ts>|<id>" cursor (or bare "<ts>" when row_id is None).
-
-    A raw "+" in a query string decodes as a space, which breaks timestamptz
-    comparisons on Postgres, so the cursor is emitted base64url-encoded.
-    """
-    raw = f"{ts}|{row_id}" if row_id is not None else str(ts)
-    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
-
-
-def _decode_ts_cursor(cursor: str) -> str:
-    """Accept the URL-safe cursor plus the legacy raw "<ts>|<id>" and bare-ts forms."""
-    if "|" in cursor or ":" in cursor:
-        return cursor
-    try:
-        padded = cursor + "=" * (-len(cursor) % 4)
-        decoded = base64.urlsafe_b64decode(padded.encode()).decode()
-    except Exception:
-        return cursor
-    return decoded if ("|" in decoded or ":" in decoded) else cursor
-
-
 @app.get("/api/v1/projects", summary="List projects", tags=["Projects"])
 def list_projects(
     request: Request,
@@ -4183,180 +4164,6 @@ def delete_memory_item(request: Request, item_id: str, ctx: TenantContext = Depe
 # ============================================================
 # Approvals
 # ============================================================
-@app.get("/api/v1/approvals", summary="List approval requests", tags=["Approvals"])
-def list_approvals(
-    request: Request,
-    status: str | None = Query(default=None, pattern=r"^(pending|approved|rejected|expired)$"),
-    cursor: str | None = None,
-    limit: int = Query(default=25, ge=1, le=100),
-    ctx: TenantContext = Depends(require_perm("task:read")),
-):
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        sql = "SELECT * FROM approval_requests WHERE tenant_id = ?"
-        params: list[Any] = [ctx.tenant_id]
-        if status:
-            sql += " AND status = ?"
-            params.append(status)
-        if cursor:
-            # Composite "<created_at>|<id>" cursor so rows sharing a timestamp are not skipped.
-            # A bare timestamp (older clients) still works.
-            c_ts, _, c_id = _decode_ts_cursor(cursor).partition("|")
-            if c_id:
-                sql += " AND (created_at < ? OR (created_at = ? AND id < ?))"
-                params.extend([c_ts, c_ts, c_id])
-            else:
-                sql += " AND created_at < ?"
-                params.append(c_ts)
-        sql += " ORDER BY created_at DESC, id DESC LIMIT ?"
-        params.append(limit + 1)
-        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
-    next_cursor = _encode_ts_cursor(rows[limit - 1]["created_at"], rows[limit - 1]["id"]) if len(rows) > limit else None
-    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
-
-
-@app.post("/api/v1/approvals/{approval_id}/decision", summary="Approve or reject request", tags=["Approvals"])
-def decide_approval(
-    request: Request,
-    approval_id: str,
-    body: ApprovalDecisionRequest,
-    ctx: TenantContext = Depends(require_perm("approval:decide")),
-):
-    approval_id = require_uuid(approval_id, "approval_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        if conn.dialect == "postgresql":
-            req = conn.execute(
-                "SELECT * FROM approval_requests WHERE id = ? AND tenant_id = ? FOR UPDATE",
-                (approval_id, ctx.tenant_id),
-            ).fetchone()
-        else:
-            req = conn.execute(
-                "SELECT * FROM approval_requests WHERE id = ? AND tenant_id = ?",
-                (approval_id, ctx.tenant_id),
-            ).fetchone()
-        if not req:
-            raise ApiError(404, "NOT_FOUND", "Approval request not found")
-        if req["status"] != "pending":
-            raise ApiError(409, "CONFLICT", f"Approval already {req['status']}")
-
-        now = utc_now()
-        task = None
-        if req["task_id"]:
-            if conn.dialect == "postgresql":
-                task = conn.execute(
-                    "SELECT * FROM tasks WHERE id = ? AND tenant_id = ? FOR UPDATE",
-                    (req["task_id"], ctx.tenant_id),
-                ).fetchone()
-            else:
-                task = conn.execute(
-                    "SELECT * FROM tasks WHERE id = ? AND tenant_id = ?",
-                    (req["task_id"], ctx.tenant_id),
-                ).fetchone()
-            if (
-                not task
-                or task["status"] != TaskStatus.AWAITING_APPROVAL.value
-                or task["cancel_requested_at"] is not None
-            ):
-                conn.execute(
-                    """
-                    UPDATE approval_requests
-                    SET status = 'expired', decision_reason = ?
-                    WHERE id = ? AND tenant_id = ? AND status = 'pending'
-                    """,
-                    ("Task is no longer awaiting approval", approval_id, ctx.tenant_id),
-                )
-                conn.commit()
-                raise ApiError(409, "CONFLICT", "Task is no longer eligible for approval")
-
-            current_payload_hash = hash_payload(parse_json_field(task["input"], default={}))
-            if current_payload_hash != req["payload_hash"]:
-                conn.execute(
-                    """
-                    UPDATE approval_requests
-                    SET status = 'expired', decision_reason = ?
-                    WHERE id = ? AND tenant_id = ? AND status = 'pending'
-                    """,
-                    ("Task input changed after approval was requested", approval_id, ctx.tenant_id),
-                )
-                conn.execute(
-                    """
-                    UPDATE tasks SET status = 'failed', error_detail = ?, updated_at = ?
-                    WHERE id = ? AND tenant_id = ? AND status = 'awaiting_approval'
-                    """,
-                    (json.dumps({"reason": "approval_payload_mismatch"}), now, req["task_id"], ctx.tenant_id),
-                )
-                conn.commit()
-                raise ApiError(409, "CONFLICT", "Task parameters changed; a new approval is required")
-
-        if is_past(req["expires_at"]):
-            conn.execute(
-                """
-                UPDATE approval_requests SET status = 'expired', decision_reason = ?
-                WHERE id = ? AND tenant_id = ? AND status = 'pending'
-                """,
-                ("Approval request expired", approval_id, ctx.tenant_id),
-            )
-            if req["task_id"]:
-                conn.execute(
-                    """
-                    UPDATE tasks SET status = 'expired', updated_at = ?
-                    WHERE id = ? AND tenant_id = ? AND status = 'awaiting_approval'
-                    """,
-                    (now, req["task_id"], ctx.tenant_id),
-                )
-            conn.commit()
-            raise ApiError(409, "CONFLICT", "Approval request has expired")
-
-        updated = conn.execute(
-            """
-            UPDATE approval_requests
-            SET status = ?, decision_reason = ?, decided_by = ?, decided_at = ?
-            WHERE id = ? AND tenant_id = ? AND status = 'pending' AND expires_at >= ?
-            """,
-            (body.decision, body.reason, ctx.user_id, now, approval_id, ctx.tenant_id, now),
-        )
-        if updated.rowcount != 1:
-            raise ApiError(409, "CONFLICT", "Approval request was already decided or has expired")
-
-        if req["task_id"]:
-            new_task_status = TaskStatus.RUNNING.value if body.decision == "approved" else TaskStatus.FAILED.value
-            task_update = conn.execute(
-                """
-                UPDATE tasks SET status = ?, updated_at = ?
-                WHERE id = ? AND tenant_id = ? AND status = 'awaiting_approval'
-                  AND cancel_requested_at IS NULL
-                """,
-                (new_task_status, now, req["task_id"], ctx.tenant_id),
-            )
-            if task_update.rowcount != 1:
-                conn.rollback()
-                raise ApiError(409, "CONFLICT", "Task is no longer eligible for this approval")
-
-        audit_id = record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action=f"approval.{body.decision}",
-            resource_type="approval_request",
-            resource_id=approval_id,
-            outcome="success",
-            correlation_id=ctx.correlation_id,
-            trace_id=ctx.trace_id,
-            metadata={"reason": body.reason, "payload_hash": req["payload_hash"]},
-        )
-        enqueue_outbox_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            source="ai.approvals",
-            event_type="approval.decided.v1",
-            aggregate_type="approval_request",
-            aggregate_id=approval_id,
-            correlation_id=ctx.correlation_id,
-            data={"approval_id": approval_id, "decision": body.decision, "task_id": req["task_id"]},
-        )
-    return ok_response(request, {"id": approval_id, "status": body.decision, "audit_event_id": audit_id, "decided_at": now})
-
-
 # ============================================================
 # Devices, Documents, Skills, Integrations, Usage, Notifications
 # ============================================================
@@ -5731,6 +5538,7 @@ def execute_soc_response(
         )
     return ok_response(request, {"id": response_id, "status": "executed", "executed_at": now})
 
+register_approvals(app)
 register_devices(app)
 register_budgets(app)
 register_metrics(app)
