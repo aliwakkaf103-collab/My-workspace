@@ -5850,6 +5850,18 @@ paths:
           content:
             application/json:
               schema: {}
+  /api/v1/agents/definitions/{definition_id}/resolved:
+    get:
+      tags:
+      - Agents
+      summary: Effective limits of an agent definition after platform ceilings
+      operationId: m7_get_api_v1_agents_definitions_definition_id_resolved
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /api/v1/agents/messages:
     get:
       tags:

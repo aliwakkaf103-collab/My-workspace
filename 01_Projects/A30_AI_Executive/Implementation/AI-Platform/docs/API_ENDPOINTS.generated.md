@@ -1,7 +1,7 @@
 # A30 API endpoints (generated)
 
 Generated from the running FastAPI app by `scripts/gen_api_reference.py`. Do not edit by hand.
-Operations: **221**. The Auth column says whether the operation declares authentication in the OpenAPI document.
+Operations: **222**. The Auth column says whether the operation declares authentication in the OpenAPI document.
 
 ## Account
 
@@ -39,6 +39,7 @@ Operations: **221**. The Auth column says whether the operation declares authent
 | POST | `/api/v1/agents/definitions/{definition_id}/enable` | Enable a disabled agent definition | yes |
 | GET | `/api/v1/agents/definitions/{definition_id}/evaluations` | List evaluations for an agent definition | yes |
 | POST | `/api/v1/agents/definitions/{definition_id}/evaluations` | Record an evaluation for an agent definition | yes |
+| GET | `/api/v1/agents/definitions/{definition_id}/resolved` | Effective limits of an agent definition after platform ceilings | yes |
 | GET | `/api/v1/agents/instances` | List agent instances | yes |
 | POST | `/api/v1/agents/instances` | Launch agent instance | yes |
 | POST | `/api/v1/agents/instances/{instance_id}/stop` | Stop agent instance | yes |

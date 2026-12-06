@@ -218,10 +218,22 @@ def resolve_finding(request: Request, finding_id: str, ctx: TenantContext = Depe
     return ok_response(request, {"id": finding_id, "resolved": True})
 
 
+def get_resolved(request: Request, definition_id: str, ctx: TenantContext = Depends(require_perm("agent:read"))):
+    from worker.agents import resolve_effective_policy
+
+    definition_id = require_uuid(definition_id, "definition_id")
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = _load_definition(conn, ctx.tenant_id, definition_id)
+    eff = resolve_effective_policy(parse_json_field(row["capabilities"], []), parse_json_field(row["policies"], {}))
+    clamped = eff.pop("clamped")
+    return ok_response(request, {"definition_id": definition_id, "version": int(row["version"]), "status": row["status"], "effective": eff, "clamped": clamped})
+
+
 def register_agent_registry(app: FastAPI) -> None:
     t = ["Agents"]
     app.post("/api/v1/agents/definitions/{definition_id}/evaluations", status_code=201, summary="Record an evaluation for an agent definition", tags=t)(record_evaluation)
     app.get("/api/v1/agents/definitions/{definition_id}/evaluations", summary="List evaluations for an agent definition", tags=t)(list_evaluations)
+    app.get("/api/v1/agents/definitions/{definition_id}/resolved", summary="Effective limits of an agent definition after platform ceilings", tags=t)(get_resolved)
     app.post("/api/v1/agents/messages", status_code=201, summary="Post a structured agent message", tags=t)(post_message)
     app.get("/api/v1/agents/messages", summary="List agent messages for a task", tags=t)(list_messages)
     app.post("/api/v1/agents/supervisor/scan", summary="Run the supervisor scan", tags=t)(run_scan)

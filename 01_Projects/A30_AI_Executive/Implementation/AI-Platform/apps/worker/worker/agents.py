@@ -129,6 +129,53 @@ def resolve_agent_for_task(task_type: str) -> SpecializedAgentSpec:
     return AGENT_CATALOG[key]
 
 
+def resolve_effective_policy(capabilities: Any, policies: Any) -> dict[str, Any]:
+    """M7: what a registry definition may actually do. Values above the platform ceilings are clamped and reported.
+
+    Ceilings are the maxima across AGENT_CATALOG. allowed_tools are limited to tools some catalog agent already
+    has; unknown tool names are dropped and listed in "clamped". Nothing here widens a catalog agent.
+    """
+    caps = [str(c) for c in capabilities] if isinstance(capabilities, (list, tuple)) else []
+    pol = policies if isinstance(policies, dict) else {}
+    known_tools = set().union(*(a.allowed_tools for a in AGENT_CATALOG.values()))
+    ceil_steps = max(a.max_steps for a in AGENT_CATALOG.values())
+    ceil_cost = max(a.max_cost_usd for a in AGENT_CATALOG.values())
+    ceil_timeout = max(a.timeout_seconds for a in AGENT_CATALOG.values())
+    clamped: list[str] = []
+
+    def _num(key: str, default: float, ceiling: float) -> float:
+        raw = pol.get(key, default)
+        try:
+            val = float(raw)
+        except (TypeError, ValueError):
+            clamped.append(f"{key}: invalid, using {default}")
+            return default
+        if val <= 0:
+            clamped.append(f"{key}: not positive, using {default}")
+            return default
+        if val > ceiling:
+            clamped.append(f"{key}: {val:g} above ceiling {ceiling:g}")
+            return ceiling
+        return val
+
+    tools = sorted({c for c in caps if c in known_tools})
+    dropped = sorted({c for c in caps if c not in known_tools})
+    if dropped:
+        clamped.append("allowed_tools: unknown dropped " + ",".join(dropped))
+    handoff_raw = pol.get("can_handoff_to", [])
+    handoff = sorted({str(h) for h in handoff_raw if str(h) in AGENT_CATALOG}) if isinstance(handoff_raw, list) else []
+    if isinstance(handoff_raw, list) and len(handoff) != len({str(h) for h in handoff_raw}):
+        clamped.append("can_handoff_to: unknown agents dropped")
+    return {
+        "allowed_tools": tools,
+        "max_steps": int(_num("max_steps", 3, ceil_steps)),
+        "max_cost_usd": _num("max_cost_usd", 0.5, ceil_cost),
+        "timeout_seconds": _num("timeout_seconds", 30.0, ceil_timeout),
+        "can_handoff_to": handoff,
+        "clamped": clamped,
+    }
+
+
 def execute_agent_handoff(
     *,
     from_agent: str,
