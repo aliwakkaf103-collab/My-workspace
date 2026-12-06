@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- A30 API: main.py split, slice 13. The agents group (definitions list/create/approve, presets list/clone, instances launch/stop/list, catalog) moved from main.py into `apps/api/app/agents_api.py` (`register_agents`), handlers unchanged; an orphaned section header left by the tasks split was collapsed; main.py 4,166 -> 3,833 lines.
 - A30 API: main.py split, slice 12. The tasks group (create/list/get/cancel/retry plus `POST /api/v1/tasks/plan`) moved from main.py into `apps/api/app/tasks_api.py` (`register_tasks`), handlers unchanged; main.py 4,496 -> 4,166 lines.
 - A30 API: main.py split, slice 11. The memory group (search, export, items create/update/approve/delete, auto-curate under `/api/v1/memory`) moved from main.py into `apps/api/app/memory_api.py` (`register_memory`), handlers unchanged; the curation helpers (`_coerce_embedding`, `_load_active_memory_items`, `_apply_auto_curation`) moved to `app/services/memory_curation.py`, imported by both main.py and the new module; main.py 4,922 -> 4,496 lines.
 - A30 API: main.py split, slice 10. The documents group (list/register/get/upload/delete under `/api/v1/documents`) moved from main.py into `apps/api/app/documents_api.py` (`register_documents`), handlers unchanged; main.py 5,069 -> 4,922 lines.
