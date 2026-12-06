@@ -271,6 +271,16 @@ CREATE TABLE IF NOT EXISTS monitors (
     last_status INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS opportunity_sheets (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    title TEXT NOT NULL,
+    total REAL NOT NULL,
+    result_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS telegram_links (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL REFERENCES tenants(id),

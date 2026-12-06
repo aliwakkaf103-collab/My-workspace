@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M11 slice 4: saved opportunity sheets (POST, GET, DELETE /opportunities), migration 0050_opportunity_sheets (additive, RLS). Needs prod apply after backup and live probe.
 - M7 slice 4: planner sets handoff_to on general-intent plans behind `A30_SUPERVISED_HANDOFF`; worker gate checks it. No migration. Unit-gated; live probe via plan preview.
 - M10: migration 0049_auditor_role_check widens the tenant_memberships role CHECK so the auditor role can be assigned on Postgres (found by the CI rehearsal). Needs a fresh backup before it is applied to prod.
 - M12 slice 2 and M10 rehearsal: manual workflow a30-staging-copy.yml (Postgres 16 + full API in the runner, locust authed load, SOC rehearsal with separation flag). Results from a real run reported separately.

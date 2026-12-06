@@ -11,3 +11,7 @@ Status: unit-gated. No screen. NOT live-probed.
 ## Screen (slice 3)
 
 The Usage screen now shows an "Opportunity scoring sheet" under the forecast: a name, six 0-5 inputs, a Score button that calls `POST /api/v1/opportunities/score`, and the total with basis and confidence. Nothing is stored. Still not built: saving sheets (persistence needs a migration). Unit-tested only; NOT live-probed in the browser until the web deploy.
+
+## Saved sheets (slice 4)
+
+`POST /api/v1/opportunities` scores and saves a sheet (permission `task:write`), `GET /api/v1/opportunities` lists the tenant's saved sheets (`usage:read`), `DELETE /api/v1/opportunities/{id}` removes one. Migration 0050_opportunity_sheets adds one table with tenant RLS (additive). The saved copy is the advisory result; saving starts nothing. The web screen still uses the stateless score route.

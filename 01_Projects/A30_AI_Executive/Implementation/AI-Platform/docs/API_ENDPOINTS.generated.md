@@ -1,7 +1,7 @@
 # A30 API endpoints (generated)
 
 Generated from the running FastAPI app by `scripts/gen_api_reference.py`. Do not edit by hand.
-Operations: **224**. The Auth column says whether the operation declares authentication in the OpenAPI document.
+Operations: **227**. The Auth column says whether the operation declares authentication in the OpenAPI document.
 
 ## Account
 
@@ -364,7 +364,10 @@ Operations: **224**. The Auth column says whether the operation declares authent
 |---|---|---|---|
 | GET | `/api/v1/budgets` | Get tenant budget limits and current actual spend | yes |
 | PUT | `/api/v1/budgets` | Update tenant daily and monthly budget limits | yes |
+| GET | `/api/v1/opportunities` | List saved opportunity sheets | yes |
+| POST | `/api/v1/opportunities` | Score and save an opportunity sheet | yes |
 | POST | `/api/v1/opportunities/score` | Advisory opportunity score from caller estimates (stores nothing) | yes |
+| DELETE | `/api/v1/opportunities/{sheet_id}` | Delete a saved opportunity sheet | yes |
 | GET | `/api/v1/usage` | Get usage and cost records | yes |
 | GET | `/api/v1/usage/forecast` | Advisory month-end cost forecast | yes |
 | GET | `/api/v1/usage/outlook` | Advisory per provider/model spend outlook | yes |

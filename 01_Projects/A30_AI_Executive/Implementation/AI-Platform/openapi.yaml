@@ -1605,6 +1605,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/opportunities:
+    get:
+      tags:
+      - Usage
+      summary: List saved opportunity sheets
+      operationId: m11_get_api_v1_opportunities
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+    post:
+      tags:
+      - Usage
+      summary: Score and save an opportunity sheet
+      operationId: m11_post_api_v1_opportunities
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /api/v1/opportunities/{sheet_id}:
+    delete:
+      tags:
+      - Usage
+      summary: Delete a saved opportunity sheet
+      operationId: m11_delete_api_v1_opportunities_sheet_id
+      parameters:
+      - name: sheet_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /api/v1/opportunities/score:
     post:
       tags:
