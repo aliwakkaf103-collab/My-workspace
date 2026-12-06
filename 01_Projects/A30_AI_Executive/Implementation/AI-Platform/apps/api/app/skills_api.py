@@ -198,6 +198,11 @@ def _test_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(re
         manifest = row["manifest"] if isinstance(row["manifest"], dict) else json.loads(row["manifest"] or "{}")
         runner = SkillSandboxRunner()
         report = runner.run_static_security_checks(manifest)
+        # M6 evidence: bind the report to the exact content tested; manifest-only skills have no code to scan.
+        report["evidence"] = {
+            "manifest_hash": canonical_hash(manifest, row["description"] or ""),
+            "scanners": {"applicable": False, "reason": "manifest-only skill, no code artifact"},
+        }
         new_status = "tested" if report["passed"] else "rejected"
         conn.execute(
             "UPDATE skills SET approval_status = ?, last_test_report = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
@@ -217,6 +222,15 @@ def _publish_skill(request: Request, skill_id: str, ctx: TenantContext = Depends
             raise ApiError(404, "NOT_FOUND", "Skill not found")
         if row["approval_status"] not in {"tested", "approved"}:
             raise ApiError(409, "CONFLICT", "Skill must pass sandbox testing before publishing")
+        try:
+            rep = json.loads(row["last_test_report"]) if isinstance(row["last_test_report"], str) else (row["last_test_report"] or {})
+        except (TypeError, ValueError):
+            rep = {}
+        tested_hash = (rep.get("evidence") or {}).get("manifest_hash") if isinstance(rep, dict) else None
+        if tested_hash:
+            pm = row["manifest"] if isinstance(row["manifest"], dict) else json.loads(row["manifest"] or "{}")
+            if tested_hash != canonical_hash(pm, row["description"] or ""):
+                raise ApiError(409, "CONFLICT", "Test evidence is stale: the skill changed after it was tested. Test it again")
         version_no = snapshot_skill(conn, tenant_id=ctx.tenant_id, user_id=ctx.user_id, row=row, note="publish")
         conn.execute(
             "UPDATE skills SET approval_status = 'published', approved_by = ?, approved_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",

@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M6 slice 2: test report carries evidence (content hash, scanners not applicable for manifest-only skills); publish refuses stale evidence. No migration. Unit-gated, NOT live-probed.
 - M6 slice 1: skill versions carry a manifest hash and optional Ed25519 signature (`A30_SKILL_SIGNING_KEY`); rollback and execute refuse tampered versions (migration 0047_skill_version_signing, additive). Unit-gated, NOT live-probed.
 - M1 prep: docs/M1_ON_DEVICE_PREP.md (APK source, pairing steps, test plan). Docs only, NOT run on a device.
 - M3 prep: docs/EMAIL_SETUP_M3.md lists the domain and DNS records needed (docs only).

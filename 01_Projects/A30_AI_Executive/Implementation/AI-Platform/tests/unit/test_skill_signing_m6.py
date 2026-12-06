@@ -69,10 +69,6 @@ class SigningTests(unittest.TestCase):
         self.assertEqual(verify_version(d, d, sig, kid), "no_key")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 import tempfile  # noqa: E402
 
 _DBF = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
@@ -139,3 +135,24 @@ class SignedVersionApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_test_report_carries_evidence_and_stale_evidence_blocks_publish(self):
+        from app.db import db_session
+
+        d = self.client.post("/api/v1/skills/draft", json={"name": "evidence-one", "description": "d", "wanted_tools": ["calculator"]}, headers=self.h).json()["data"]
+        sid = self.client.post("/api/v1/skills", json={"name": d["name"], "checksum": d["checksum"], "manifest": d["manifest"], "description": "d"}, headers=self.h).json()["data"]["id"]
+        t = self.client.post(f"/api/v1/skills/{sid}/test", headers=self.h).json()["data"]["report"]
+        self.assertEqual(len(t["evidence"]["manifest_hash"]), 64)
+        self.assertFalse(t["evidence"]["scanners"]["applicable"])
+        tenant = self.client.get("/api/v1/me", headers=self.h).json()["data"]
+        tid = tenant.get("tenant_id") or tenant.get("tenant", {}).get("id")
+        with db_session(tenant_id=tid) as conn:
+            conn.execute("UPDATE skills SET description = 'changed after test' WHERE id = ?", (sid,))
+        pub = self.client.post(f"/api/v1/skills/{sid}/publish", headers=self.h)
+        self.assertEqual(pub.status_code, 409, pub.text)
+        self.assertIn("stale", pub.text)
+
+
+if __name__ == "__main__":
+    unittest.main()
+

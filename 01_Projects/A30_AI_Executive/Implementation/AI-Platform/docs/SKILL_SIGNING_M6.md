@@ -8,4 +8,4 @@ Every publish and rollback now stores a SHA-256 of the canonical manifest plus d
 - `GET /api/v1/skills/{id}/history` items gain `manifest_hash` and `signed`.
 - Generate a key: `python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`, set it only in Railway variables.
 
-Not built yet (rest of M6): evidence bundle shown to the approver, scanner entries in the test report, approver-not-creator rule. Status: unit-gated; NOT live-probed.
+Slice 2: `POST /skills/{id}/test` report gains `evidence` (manifest_hash of the exact content tested, `scanners.applicable=false` for manifest-only skills, no scanner is run or pretended). Publish refuses with 409 when the content changed after the test (stale evidence). Not built yet: approver-not-creator rule, bandit/semgrep for code artifacts (none exist). Status: unit-gated; NOT live-probed.
