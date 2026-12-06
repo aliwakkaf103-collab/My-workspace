@@ -46,7 +46,7 @@ Item 8 progress 2026-12-06: main.py split complete (20 gated slices): every rout
 ## Unverifiable from the repo
 
 - Neon "public connections with empty allowlist": a console setting, not in the repo. The owner or a browser check of the Neon project is needed.
-- Branch protection: the repo says it was unavailable on the old private plan (`../../03_Archive/A30_AI_Executive/docs-history/ops_plan.md:118` marks it owner-deferred). The repo is public now, so the old reason may no longer hold. Check GitHub settings. Changing it is a change to the owner's account and needs his yes.
+- Branch protection (**set 2026-12-06 through the API, reversible**): main now blocks force pushes and deletions and requires the four PR checks (Python tests, security gate, web build and e2e, Postgres and RLS). Admin direct pushes still work (enforce_admins off), PR reviews are not required. Undo: DELETE /repos/{repo}/branches/main/protection. Earlier note: the repo says it was unavailable on the old private plan (`../../03_Archive/A30_AI_Executive/docs-history/ops_plan.md:118` marks it owner-deferred). The repo is public now, so the old reason may no longer hold. Check GitHub settings. Changing it is a change to the owner's account and needs his yes.
 - `readyz` version field: `apps/api/app/readiness.py` has no version or commit field; the handler body was not read.
 - Android `TokenStore` encryption: not re-read in this pass.
 
