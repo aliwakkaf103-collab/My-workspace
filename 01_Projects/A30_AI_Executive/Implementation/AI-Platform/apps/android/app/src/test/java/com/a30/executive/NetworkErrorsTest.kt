@@ -26,6 +26,6 @@ class NetworkErrorsTest {
         assertTrue(describeNetworkError(HttpException(r), "ar").contains("502"))
     }
     @Test fun defaultDebugUrlIsProd() {
-        assertTrue(BuildConfig.API_BASE_URL.startsWith("https://a30-ai-platform-api.onrender.com/api/v1"))
+        assertTrue(BuildConfig.API_BASE_URL.startsWith("https://a30-ai-executive.pages.dev/api/v1"))
     }
 }

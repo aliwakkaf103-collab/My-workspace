@@ -26,7 +26,7 @@
 
 ## تسجيل الدخول من التطبيق
 
-- التطبيق بيعرض الموقع الحي (`https://ai-platform-0f4e.onrender.com/`) وبيحكي مع الواجهة الحية (`https://a30-ai-platform-api.onrender.com/api/v1/`). (المصدر: `docs/ANDROID_INSTALL.md`)
+- التطبيق بيعرض الموقع الحي (`https://a30-ai-executive.pages.dev/`) وبيحكي مع الواجهة الحية عبر نفس العنوان (`https://a30-ai-executive.pages.dev/api/v1/`). النسخ القديمة من ملف التثبيت كانت تشير إلى عناوين Render الموقوفة ولم تعد تتصل. (المصدر: `docs/ANDROID_INSTALL.md`)
 - الدخول عبر Google مخفي داخل التطبيق بالإصدار الحالي لأنو ما بيشتغل داخل WebView، فاستخدم الدخول بالبريد وكلمة المرور. (المصدر: `docs/ANDROID_INSTALL.md`)
 - إذا نسيت كلمة المرور، شوف صفحة [استعادة الحساب](FAQ_ACCOUNT_RECOVERY_AR.md).
 

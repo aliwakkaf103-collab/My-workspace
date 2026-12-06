@@ -36,8 +36,8 @@ class TestAndroidReleaseConfig(unittest.TestCase):
     def test_endpoints_are_https(self) -> None:
         for url in re.findall(r'https?://[^"\\\s)]+', GRADLE):
             self.assertTrue(url.startswith("https://"), url)
-        self.assertIn("https://ai-platform-0f4e.onrender.com/", GRADLE)
-        self.assertIn("https://a30-ai-platform-api.onrender.com/api/v1/", GRADLE)
+        self.assertIn("https://a30-ai-executive.pages.dev/", GRADLE)
+        self.assertIn("https://a30-ai-executive.pages.dev/api/v1/", GRADLE)
 
     def test_release_is_minified_and_has_no_hardcoded_signing(self) -> None:
         release = _block(_block(GRADLE, "buildTypes"), "release")

@@ -19,8 +19,10 @@ This repo is public, so this file has no private links.
 - Artifact: **A30-debug-apk** (a zip holding `app-debug.apk`), kept 14 days. Re-run the
   workflow if it has expired.
 - It is a **debug APK on purpose**: Android signs it automatically with a debug key, so it
-  installs. It points at the live API (`https://a30-ai-platform-api.onrender.com/api/v1/`) and
-  shows the live site (`https://ai-platform-0f4e.onrender.com/`) in a WebView.
+  installs. Builds from 2026-12-06 onward point at the live API through the Pages proxy
+  (`https://a30-ai-executive.pages.dev/api/v1/`) and show the live site
+  (`https://a30-ai-executive.pages.dev/`) in a WebView. Older artifacts point at the
+  suspended Render hosts and no longer connect.
 - Do not use the `release` APK from the `a30-workspace-android-apks` artifact. That is an
   artifact name, not a workflow: it is produced by the PR validation workflow
   `.github/workflows/a30-source-validation.yml` ("A30 Source Validation"), which builds
@@ -49,6 +51,6 @@ This repo is public, so this file has no private links.
 - No Google Play needed to install. Google sign-in is hidden inside the app for v1
   (it does not work in a WebView), so use the email and password login.
 - The API runs on a free host that sleeps when idle: the first load or reply can take up to
-  a minute. Mobile data to `onrender.com` is not tested from the phone yet.
+  a minute. Mobile data to the Pages host is not tested from the phone yet.
 - Everything used here is free: GitHub Actions on the public repo, the free hosting tier,
   and the debug signing key.

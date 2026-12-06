@@ -37,17 +37,17 @@ android {
         versionName = "2.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrlForBuild\"")
-        buildConfigField("String", "WEB_URL", "\"https://ai-platform-0f4e.onrender.com/\"")
+        buildConfigField("String", "WEB_URL", "\"https://a30-ai-executive.pages.dev/\"")
     }
 
     buildTypes {
         debug {
-            // Local emulator remains the default for developer builds. CI can
-            // override this with the live HTTPS API to produce a phone-testable
-            // debug APK without embedding any secret.
+            // Default is the live API through the Cloudflare Pages proxy
+            // (same-origin keeps the session cookies first-party in the WebView).
+            // Override with A30_DEBUG_API_BASE_URL for a local emulator or another host.
             val debugApiBaseUrl = providers.gradleProperty("A30_DEBUG_API_BASE_URL").orNull
                 ?: System.getenv("A30_DEBUG_API_BASE_URL")
-                ?: "https://a30-ai-platform-api.onrender.com/api/v1/"
+                ?: "https://a30-ai-executive.pages.dev/api/v1/"
             val debugApiBaseUrlForBuild = debugApiBaseUrl
                 .replace("\\", "\\\\")
                 .replace("\"", "\\\"")

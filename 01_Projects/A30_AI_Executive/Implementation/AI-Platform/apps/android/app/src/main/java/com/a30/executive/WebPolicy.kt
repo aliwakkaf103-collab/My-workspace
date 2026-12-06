@@ -4,8 +4,9 @@ import java.net.URI
 
 /** Pure URL rules for the WebView host, kept free of Android types so they are unit-testable. */
 object WebPolicy {
-    const val SITE_HOST = "ai-platform-0f4e.onrender.com"
-    const val API_HOST = "a30-ai-platform-api.onrender.com"
+    // The web app and the API (through the Pages proxy) share this origin.
+    const val SITE_HOST = "a30-ai-executive.pages.dev"
+    const val API_HOST = "a30-ai-executive.pages.dev"
 
     /** True when a navigation should stay inside the app WebView. */
     fun isInApp(url: String?): Boolean {

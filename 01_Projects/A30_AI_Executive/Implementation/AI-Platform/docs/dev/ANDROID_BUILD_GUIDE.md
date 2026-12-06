@@ -6,7 +6,7 @@ How to build the A30 Android app (Kotlin + Jetpack Compose), from `apps/android/
 
 A native Android app in Kotlin using Jetpack Compose, Hilt, Retrofit, Room, and WorkManager. Package `com.a30.executive`, version 2.1.0 (versionCode 3). Minimum SDK 26 (Android 8.0), target and compile SDK 35, Java/Kotlin 17. Source: `apps/android/app/build.gradle.kts`; `apps/android/README.md`.
 
-The debug build points at the live API (`https://a30-ai-platform-api.onrender.com/api/v1/`) by default and shows the live site (`https://ai-platform-0f4e.onrender.com/`) in a WebView. The API base URL is baked in at build time through `buildConfigField`; it is a URL, not a secret. Source: `apps/android/app/build.gradle.kts` (`debug` block, `API_BASE_URL` and `WEB_URL`).
+The debug build points at the live API through the Pages proxy (`https://a30-ai-executive.pages.dev/api/v1/`) by default and shows the live site (`https://a30-ai-executive.pages.dev/`) in a WebView. The API base URL is baked in at build time through `buildConfigField`; it is a URL, not a secret. Source: `apps/android/app/build.gradle.kts` (`debug` block, `API_BASE_URL` and `WEB_URL`).
 
 ## Prerequisites
 
