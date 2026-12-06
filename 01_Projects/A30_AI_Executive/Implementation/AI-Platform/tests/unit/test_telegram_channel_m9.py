@@ -64,6 +64,9 @@ class TestTelegramM9(unittest.TestCase):
         self.sent: list[tuple[str, str]] = []
         auth_rate_limiter._buckets.clear()
         tg._seen_updates.clear()
+        from app import phone_nl as _pn
+        _pn._minute_limiter.reset()
+        tg._PENDING.clear()
         with db_session(tenant_id="ta") as c:
             c.execute("DELETE FROM telegram_links WHERE tenant_id = 'ta'")
             c.execute("DELETE FROM telegram_link_codes WHERE tenant_id = 'ta'")
@@ -180,6 +183,29 @@ class TestTelegramM9(unittest.TestCase):
             phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "ask", "say": "which one?", "calls": []})
             tg.process_update(_update(103, 7, "cancel it"), "ta", _req(), self.send)
             self.assertEqual(self.sent[-1][1], "which one?")
+        finally:
+            phone_nl._plan_with_gemini = orig
+            with db_session() as c:
+                c.execute("UPDATE users SET access_tier = 'chat_user' WHERE id = 'u1'")
+
+    # 12 stage 3: gateway runs a catalog op as the owner, refuses anything else, confirms deletes
+    def test_gateway_catalog_ops(self) -> None:
+        import json as _j
+        from app import phone_nl
+        self._link()
+        with db_session() as c:
+            c.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = 'u1'")
+        orig = phone_nl._plan_with_gemini
+        try:
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": "", "calls": [{"tool": "api", "args": {"op": "contacts.create", "body": {"name": "Sami", "phone": "+963900000000"}}}]})
+            tg.process_update(_update(110, 7, "save contact Sami"), "ta", _req(), self.send)
+            self.assertIn("contacts.create", self.sent[-1][1])
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": "", "calls": [{"tool": "api", "args": {"op": "admin.accounts"}}]})
+            tg.process_update(_update(111, 7, "admin"), "ta", _req(), self.send)
+            self.assertIn("can't do that", self.sent[-1][1])
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": "delete?", "calls": [{"tool": "api", "args": {"op": "contacts.delete", "path": {"contact_id": "x"}}}]})
+            tg.process_update(_update(112, 7, "delete Sami"), "ta", _req(), self.send)
+            self.assertIn("confirm", self.sent[-1][1])
         finally:
             phone_nl._plan_with_gemini = orig
             with db_session() as c:

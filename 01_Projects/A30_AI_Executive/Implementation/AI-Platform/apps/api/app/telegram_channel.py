@@ -315,7 +315,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
     if mode == "ask":
         reply = say or "Can you say that again with more detail?"
     elif mode == "action":
-        calls = [c for c in results if str(c.get("tool")) in chat_actions.TOOLS]
+        calls = [c for c in results if chat_actions.valid(c)]
         if not calls:
             reply = say or "I can't do that one yet."
         elif chat_actions.needs_confirm(calls):

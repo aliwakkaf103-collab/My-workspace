@@ -23,11 +23,64 @@ TOOLS: dict[str, tuple[str, bool]] = {
     "task.cancel": ('{"ref": task id prefix or part of the title}', True),
     "plan.preview": ('{"prompt": str}  (shows the plan A30 would make, creates nothing)', False),
 }
-TOOLS_PROMPT = " ".join(f"{k} {v[0]};" for k, v in TOOLS.items()) + " "
+# Stage 3: one gateway tool over a fixed catalog of site API operations. The call runs in-process as the owner (short-lived
+# token), so permissions, validation and audit are exactly the web API's. op -> (method, path, hint, needs_confirm)
+API_OPS: dict[str, tuple[str, str, str, bool]] = {
+    "contacts.list": ("GET", "/contacts", 'query {"q"}', False),
+    "contacts.search": ("GET", "/contacts/search", 'query {"q","tag","limit"}', False),
+    "contacts.create": ("POST", "/contacts", 'body {"name" required,"email","phone","notes"}', False),
+    "contacts.update": ("PATCH", "/contacts/{contact_id}", 'path {"contact_id"} body {"name","email","phone","notes"}', False),
+    "contacts.delete": ("DELETE", "/contacts/{contact_id}", 'path {"contact_id"}', True),
+    "memory.search": ("GET", "/memory/search", 'query {"q"}', False),
+    "memory.add": ("POST", "/memory/items", 'body {"subject","memory_type" (fact|preference|note),"content","source":"telegram"}', False),
+    "memory.delete": ("DELETE", "/memory/items/{item_id}", 'path {"item_id"}', True),
+    "projects.list": ("GET", "/projects", "no args", False),
+    "projects.create": ("POST", "/projects", 'body {"key" short slug,"name","description"}', False),
+    "monitors.list": ("GET", "/monitors", "no args", False),
+    "monitors.create": ("POST", "/monitors", 'body {"target": "https://...","interval_minutes": 15-1440}', True),
+    "monitors.update": ("PATCH", "/monitors/{monitor_id}", 'path {"monitor_id"} body {"enabled","interval_minutes"}', False),
+    "monitors.delete": ("DELETE", "/monitors/{monitor_id}", 'path {"monitor_id"}', True),
+    "notifications.list": ("GET", "/notifications", "no args", False),
+    "approvals.list": ("GET", "/approvals", 'query {"status"}', False),
+    "approvals.decide": ("POST", "/approvals/{approval_id}/decision", 'path {"approval_id"} body {"decision": "approve"|"reject","reason"}', True),
+    "documents.list": ("GET", "/documents", 'query {"limit"}', False),
+    "documents.search": ("GET", "/document-search", 'query {"q","limit"}', False),
+    "knowledge.search": ("GET", "/knowledge/search", 'query {"query","limit"}', False),
+    "budgets.get": ("GET", "/budgets", "no args", False),
+    "skills.list": ("GET", "/skills", "no args", False),
+    "skill_templates.list": ("GET", "/skill-templates", "no args", False),
+    "skill_templates.run": ("POST", "/skill-templates/{key}/run", 'path {"key"} body {"input"}', True),
+    "integrations.list": ("GET", "/integrations", "no args", False),
+    "audit.list": ("GET", "/audit/events", 'query {"action","limit"}', False),
+    "soc.events": ("GET", "/soc/events", "no args", False),
+    "opportunities.list": ("GET", "/opportunities", "no args", False),
+    "task_templates.list": ("GET", "/task-templates", "no args", False),
+    "conversations.list": ("GET", "/conversations", 'query {"limit"}', False),
+    "preferences.get": ("GET", "/users/me/preferences", "no args", False),
+    "agents.catalog": ("GET", "/agents/catalog", "no args", False),
+}
+TOOLS["api"] = ('{"op": one of the ops below, "path": {...}, "query": {...}, "body": {...}}', False)
+TOOLS_PROMPT = " ".join(f"{k} {v[0]};" for k, v in TOOLS.items()) + " api ops: " + "; ".join(f"{k} = {v[2]}" for k, v in API_OPS.items()) + ". "
+
+
+def valid(call: dict[str, Any]) -> bool:
+    if str(call.get("tool")) not in TOOLS:
+        return False
+    if call.get("tool") == "api":
+        a = call.get("args") if isinstance(call.get("args"), dict) else {}
+        return str(a.get("op")) in API_OPS
+    return True
 
 
 def needs_confirm(calls: list[dict[str, Any]]) -> bool:
-    return any(TOOLS.get(str(c.get("tool")), ("", False))[1] for c in calls)
+    for c in calls:
+        if TOOLS.get(str(c.get("tool")), ("", False))[1]:
+            return True
+        if c.get("tool") == "api":
+            a = c.get("args") if isinstance(c.get("args"), dict) else {}
+            if API_OPS.get(str(a.get("op")), ("", "", "", True))[3]:
+                return True
+    return False
 
 
 def describe(calls: list[dict[str, Any]]) -> str:
@@ -68,6 +121,8 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
     if tool not in TOOLS:
         return f"{tool}: not allowed"
     try:
+        if tool == "api":
+            return _api(ctx, args)
         if tool == "task.list":
             status = args.get("status")
             limit = max(1, min(15, int(args.get("limit") or 8)))
@@ -121,3 +176,44 @@ def run_calls(request: Any, ctx: TenantContext, calls: list[dict[str, Any]], sou
                            resource_id=source, outcome="success", correlation_id=ctx.correlation_id, trace_id=ctx.trace_id,
                            metadata={"calls": describe(calls)[:1000]})
     return "\n".join(out)
+
+
+def _api(ctx: TenantContext, args: dict[str, Any]) -> str:
+    """Run one catalog operation against this same app as the owner. Anything not in API_OPS is refused."""
+    import re
+    from urllib.parse import quote
+
+    from starlette.testclient import TestClient
+
+    from app.main import app
+    from app.security import create_access_token
+
+    op = API_OPS.get(str(args.get("op")))
+    if not op:
+        return f"{str(args.get('op'))[:40]}: not available in chat"
+    method, path, _hint, _c = op
+    pp = args.get("path") if isinstance(args.get("path"), dict) else {}
+    for k in re.findall(r"{(\w+)}", path):
+        v = str(pp.get(k) or "")
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", v):
+            return f"Which one? I need the {k}. Use the list first to find it."
+        path = path.replace("{" + k + "}", quote(v))
+    query = {str(k)[:30]: str(v)[:200] for k, v in (args.get("query") or {}).items()} if isinstance(args.get("query"), dict) else {}
+    body = args.get("body") if isinstance(args.get("body"), dict) else None
+    with db_session() as conn:
+        conn.set_user_context(ctx.user_id)
+        u = conn.execute("SELECT token_version FROM users WHERE id = ?", (ctx.user_id,)).fetchone()
+    token = create_access_token({"sub": ctx.user_id, "tenant_id": ctx.tenant_id, "role": ctx.role.value, "ver": int((u and u["token_version"]) or 0), "tier": ctx.access_tier}, ttl_seconds=60)
+    with TestClient(app, raise_server_exceptions=False) as c:
+        r = c.request(method, "/api/v1" + path, params=query, json=body if method in ("POST", "PATCH", "PUT") else None, headers={"Authorization": f"Bearer {token}"})
+    try:
+        j = r.json()
+    except ValueError:
+        j = {}
+    if r.status_code >= 400:
+        err = (j.get("error") or {}) if isinstance(j, dict) else {}
+        return f"{args.get('op')}: {r.status_code} {str(err.get('message') or '')[:160]}"
+    data = j.get("data") if isinstance(j, dict) else None
+    items = data.get("items") if isinstance(data, dict) and isinstance(data.get("items"), list) else data
+    text = json.dumps(items, ensure_ascii=False, default=str)
+    return f"{args.get('op')} ok: {text[:1200]}"

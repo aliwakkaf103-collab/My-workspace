@@ -69,3 +69,7 @@ Free text from the owner's linked Telegram chat goes through the same planner (`
 ### Task tools in the Telegram chat (stage 2)
 
 The planner can also answer with mode `action` (calls from the `apps/api/app/chat_actions.py` allowlist: task.list, task.get, task.create, task.retry, task.cancel, plan.preview) or mode `ask` (one clarifying question). Calls use the same task handlers and audit log (`chat.action`) as the web API. `task.cancel` waits for a plain yes in the chat; any other message drops it. The short conversation memory and the pending confirmation are in-process only and are lost on a restart.
+
+### Site features in the Telegram chat (stage 3, first batch)
+
+Tool `api` runs one operation from the fixed `API_OPS` catalog in `chat_actions.py` (contacts, memory, projects, monitors, notifications, approvals, documents, knowledge search, budgets, skills, integrations, audit, SOC events, opportunities, templates, conversations, preferences, agents catalog) in-process as the owner with a 60-second token, so permissions, validation and audit match the web API. Deletes, monitor creation, approval decisions and skill runs wait for a plain yes. Anything outside the catalog (auth, admin, ops, device approvals, billing) is not reachable from chat.
