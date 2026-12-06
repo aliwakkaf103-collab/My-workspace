@@ -5,7 +5,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from pathlib import Path
 from uuid import uuid4
 
@@ -173,7 +173,11 @@ class AIPlatformTestSuite(unittest.TestCase):
     def test_06_posthog_auth_and_task_lifecycle_events(self) -> None:
         email = f"posthog-{uuid4().hex[:8]}@a30.local"
         password = "StrongPassword123!"
-        with patch("app.main.auth_rate_limiter.allow", return_value=(True, 0)), patch("app.main.capture_event") as api_capture:
+        # capture_event now lives in the split route modules (route-group split), so patch it where it is used.
+        api_capture = MagicMock()
+        with patch("app.main.auth_rate_limiter.allow", return_value=(True, 0)), patch("app.auth_api.capture_event", api_capture), patch(
+            "app.tasks_api.capture_event", api_capture
+        ), patch("app.agents_api.capture_event", api_capture):
             registered = self.client.post(
                 "/api/v1/auth/register",
                 json={

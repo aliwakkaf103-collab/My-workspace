@@ -40,7 +40,7 @@ HttpFn = Callable[[str, dict[str, str], bytes | None, float], dict[str, Any]]
 
 def _http_json(url: str, headers: dict[str, str], body: bytes | None, timeout: float) -> dict[str, Any]:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST" if body is not None else "GET")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # fixed provider hosts only, never user URLs
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310 - fixed provider hosts only, never user URLs
         return json.loads(resp.read(2_000_000).decode("utf-8", "replace"))
 
 

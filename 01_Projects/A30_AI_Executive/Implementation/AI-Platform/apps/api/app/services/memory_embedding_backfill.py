@@ -31,7 +31,7 @@ def backfill_embeddings(
           AND ({missing}
                OR (? != '' AND embedding_model != ?))
         ORDER BY created_at LIMIT ?
-        """,
+        """,  # nosec B608 - `missing` is one of two fixed literals above; values stay bound
         (tenant_id, model_name, model_name, int(batch_limit)),
     ).fetchall()
     done, failed = 0, []

@@ -74,7 +74,7 @@ def send_telegram_message(chat_id: str, text: str) -> None:
     data = json.dumps({"chat_id": chat_id, "text": text[:MAX_TEXT]}).encode()
     req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data, headers={"Content-Type": "application/json"}, method="POST")
     try:
-        urllib.request.urlopen(req, timeout=10).read(1024)  # noqa: S310 - fixed https host
+        urllib.request.urlopen(req, timeout=10).read(1024)  # noqa: S310  # nosec B310 - fixed https host
     except Exception as exc:  # noqa: BLE001
         log_event("telegram.send_failed", error_type=type(exc).__name__)
 
