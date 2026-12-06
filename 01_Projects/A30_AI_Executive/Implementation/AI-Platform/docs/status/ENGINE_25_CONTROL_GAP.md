@@ -97,27 +97,3 @@ that halts queued work, in-flight work, and device commands together, is
 audited like any other consequential action, and can be lifted only by
 the owner. Until such a control exists, the honest statement is the one
 above: there is no emergency stop module.
-
-## Review notes (2026-12-05)
-
-- New page, batch 10 task 362, branch `muse/p10-engine-25`, base 39aaf91.
-  Confirmed the file did not exist at 39aaf91 (HTTP 404 from
-  raw.githubusercontent.com) before creating it.
-- Design source: `01_Projects/A30_AI_Executive/MASTER_ARCHITECTURE.md`
-  (sections 3 and 5), fetched at 39aaf91.
-- Status record source: `docs/status/ENGINES_STATUS.md`, fetched at
-  39aaf91; its engine 25 row ("Partial ... Missing: an emergency stop")
-  agrees with the checks on this page.
-- Master plan source: `MASTER_PLAN_FULL_VERSION.md` sections 3 and 9,
-  fetched at 39aaf91.
-- Code actually read at 39aaf91: `apps/api/app/main.py` (5,748 lines,
-  searched for emergency / stop / kill-switch / halt / pause / cancel /
-  approval / export / audit / delete routes), `apps/api/app/audit_export.py`
-  (63 lines, read in full), `apps/api/app/device_command_policy.py`
-  (searched for emergency / kill-switch / halt), `apps/worker/worker/main.py`
-  (searched for emergency / kill-switch / halt / pause), and
-  `apps/web/src/App.tsx` (searched for emergency / pause).
-- No live deployment probe was run for this page; "exists" means the code
-  is present at 39aaf91, not that the behaviour was tested live. Nothing
-  here claims tested success.
-- This page contains no Arabic copy, so no Arabic wording rule applies.

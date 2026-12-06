@@ -298,19 +298,6 @@ templates / filter / retry / cancel), `AgentsScreen`, `relativeTime`,
 `ProjectsScreen` edit flow (save / Escape-to-cancel). Test results were
 not run — not verified.
 
-## Review notes (2026-12-05)
-
-- `ApiList` is imported from `../api/client` (line 5) but never referenced
-  anywhere else in the file — a dead import, harmless but worth removing.
-- `docs/dev/screens/` does not exist yet at base `64bee44`; this page is
-  the first file under it, so the patch creates the directory path.
-- The file re-exports `localizeDigits` / `localizeDigitsText` from
-  `./digits` (line 17); `lazyScreens.test.ts` asserts the chrome takes
-  those helpers from the light `digits` module rather than from this file.
-- Counts to re-check if the file changes: 787 lines; 5 exported components
-  + `relativeTime` (6 exports); 12 `apiFetch` call sites; 100 unique translation keys
-  (77 direct + 23 via maps).
-
 ## Not verified
 
 - Runtime behaviour of any of these screens (no run, no browser check);

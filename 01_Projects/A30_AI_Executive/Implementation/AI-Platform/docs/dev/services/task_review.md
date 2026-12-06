@@ -108,27 +108,3 @@ module as `tr`.
 | `TestReviewApi.test_fail_retries_once_then_review_failed` | `review_task` + `decide`: empty result scores 0 with no model call, first fail retries the child to `pending`; re-review while pending → 409; second fail → `review_failed`, no further retry (409 `REVIEW_EXHAUSTED`); history via `list_task_reviews` shows `retry_queued` then `review_failed`; sibling and parent unaffected. |
 | `TestReviewApi.test_guards_and_isolation` | `review_task` / `list_task_reviews`: parent (not a child) → 409; child with no result → 409; other tenant → 404; non-UUID id → 400. |
 | `TestMigration.test_migration_shape` | `migrations/versions/0029_task_reviews.py`: `down_revision = "0028_document_tags"`, `FORCE ROW LEVEL SECURITY`, `GRANT SELECT, INSERT ON task_reviews`, and `task_reviews` referenced in `apps/api/app/db.py`. |
-
-## Review notes (2026-12-05)
-
-- The LLM call in `review_task` happens outside any DB transaction (between
-  the two `db_session` blocks); the second, locked load plus the attempt-count
-  comparison (`attempt_n != n_prior`) rejects a concurrent review with 409
-  `CONFLICT`.
-- `review_task` returns `task_status: "pending"` when it retried, otherwise
-  the task's unchanged status; `retry_count` counts only actual retries.
-- A review that already ended in `review_failed` is rejected before any
-  scoring (409 `REVIEW_EXHAUSTED`); a second review of a passed task is not
-  blocked by the code — only the failed-exhausted state is.
-- `list_task_reviews` caps history at 10 rows (`LIMIT 10`); older attempts
-  are not returned by this endpoint.
-- No other test file for this module was found: guessed paths under
-  `apps/api/tests/` (`test_task_review.py`, `test_services_task_review.py`,
-  `test_task_review_api.py`) all returned 404, as did `tests/test_task_review.py`
-  and `tests/unit/test_review.py`. The only test file found is
-  `tests/unit/test_task_review_m1.py`, located via the repo tree listing
-  (the GitHub API was rate-limited at the time of checking).
-- The `task_reviews` migration (`migrations/versions/0029_task_reviews.py`,
-  2,071 bytes at base `35575ad`) was fetched and confirmed to create the
-  table with the tenant index and RLS policy; its contents were not
-  otherwise verified against the live database.

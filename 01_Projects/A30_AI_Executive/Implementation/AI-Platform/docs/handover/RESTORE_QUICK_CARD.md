@@ -74,19 +74,3 @@ One page for the owner. Full detail: `docs/DISASTER_RECOVERY.md`,
 - A green CI backup test or a healthy readiness endpoint does not satisfy
   the production recovery gates in `docs/DISASTER_RECOVERY.md` §4.
   Source: `docs/DISASTER_RECOVERY.md` §4.
-
-## Review notes (2026-12-05)
-
-- `docs/DISASTER_RECOVERY.md` contradicts itself on Neon: the 2026-12-03
-  banner says production lives in Neon and a restore was proven, while
-  §1–§2 (written 2026-11-30) still say Neon holds no production rows and
-  "the production database has not yet been copied". This card follows the
-  banner (the newer statement); the lead still has to reconcile §1–§2.
-- Whether a new dump actually lands on the owner's cloud drive after each
-  weekly run is an operational check outside the repo and was not verified
-  here. Source: `docs/DISASTER_RECOVERY.md` review notes (tasks 48, 192).
-- The backup passphrase is a secret: this card names the setting only,
-  never a value. The old passphrase must be kept to decrypt old dumps if
-  it is ever rotated. Source: `docs/OPERATIONS_RUNBOOK.md` §4.
-- No Arabic wording in this file; `apps/web/src/i18n/arCopy.test.ts` was
-  read first per protocol (tanwin-then-alef, `sfStep2` has no "(manifest)").

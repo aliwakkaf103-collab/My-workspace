@@ -149,26 +149,3 @@ Explicitly NOT in the first slice (each needs its own owner decision):
 - Implementation tree listing at 39aaf91 via the GitHub API (file-name
   searches for `schedul`, `calendar`, `reminder`, `recurr`, `timezone`,
   `deadline`).
-
-## Review notes (2026-12-05)
-
-- The engine-10 gap page (`docs/status/ENGINE_10_EVALUATION_GAP.md`,
-  batch 10 task 351) does not exist at base 39aaf91 — it is a new page
-  in the same batch, built in parallel. This page follows the structure
-  task 351 states ("as designed in MASTER_ARCHITECTURE.md versus code
-  today; list the smallest first slice that could be built free") in
-  the style of the existing status pages (for example
-  `docs/status/ACCOUNT_DELETION_STATUS.md`).
-- The "no code" claim was verified independently for this page (tree
-  search plus greps above at 39aaf91), not copied from
-  `ENGINES_STATUS.md` or the master plan. Both agree with the result.
-- Not verified: a content-level search of `apps/web/src` for
-  calendar/scheduling mentions — only file names were searched, and
-  GitHub code search needs authentication, so a stray string in web
-  code cannot be ruled out from this docs-only task. No scheduling UI
-  was found by file name.
-- Not verified: whether any live Google connection already holds the
-  `calendar.readonly` scope — that needs a live connection/token check,
-  outside this docs-only task (same open item as the spike doc).
-- No Arabic copy is in this file, so no Arabic wording decision arose.
-  Western digits throughout.

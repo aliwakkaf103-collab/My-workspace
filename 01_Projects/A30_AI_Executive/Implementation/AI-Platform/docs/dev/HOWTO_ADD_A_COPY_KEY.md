@@ -46,9 +46,3 @@ If a new key touches one of these rules, follow the rule; if the rule seems wron
 ## How the strings reach the screen
 
 Dictionaries are loaded on demand per language. Source: `apps/web/src/i18n/dictionaries.ts` — `loadDictionary(lang)` imports the `virtual:i18n-ar` or `virtual:i18n-en` chunk, caches it, and shares one in-flight request between concurrent callers. `registerDictionary` / `getDictionary` read the cache. `dictPreload.ts` preloads only the saved language's chunk from `index.html`.
-
-## Review notes (2026-12-05)
-
-- The 969-key count was counted from the file at base commit `a0ebc176`; it will change as keys are added or removed.
-- The tests were read, not run in this worktree, so the test commands above are as documented in `apps/web/package.json`, not as executed here.
-- The placeholder mechanism (`{n}` and friends) is a plain string convention in `translations.ts`; no formatting helper was checked in this task, so a key with a placeholder the UI never fills in would show the braces literally. That was not verified.

@@ -127,25 +127,3 @@
   was proven once —
   [MASTER_PLAN_FULL_VERSION.md](../../../../MASTER_PLAN_FULL_VERSION.md)
   and [DISASTER_RECOVERY.md](../DISASTER_RECOVERY.md).
-
-## Review notes (2026-12-05)
-
-- Task 364 (new page, 2026-12-05): skeleton created from
-  [MASTER_PLAN_FULL_VERSION.md](../../../../MASTER_PLAN_FULL_VERSION.md)
-  section 9 and [FINISH_LINE.md](../FINISH_LINE.md), both fetched
-  live at base 39aaf91. The file did not exist at 39aaf91 (curl
-  fetch returned HTTP 404, verified 2026-12-05). Every page linked
-  from this page was verified to exist at 39aaf91 by curl fetch
-  (HTTP 200): MASTER_PLAN_FULL_VERSION.md,
-  docs/FINISH_LINE.md, docs/MATRIX_wave34.md,
-  docs/ANDROID_PHONE_TEST.md, docs/BACKLOG.md,
-  docs/status/ENGINES_STATUS.md, docs/ANDROID_INSTALL.md,
-  docs/API_REFERENCE.md, docs/OPEN_ITEMS.md,
-  docs/DATA_SAFETY.md, docs/DISASTER_RECOVERY.md. No claim in this
-  page is made without a link to one of those pages.
-- No Arabic text in this file; the tanwin-then-alef rule and Western
-  digits were checked and nothing needed changing.
-- Open: the version number and release date are placeholders until
-  the finish line is met; the waves 1-4 tally and the 100-op cap
-  figures are deliberately not asserted here pending the batch 10
-  recount (tasks 347-348).

@@ -62,37 +62,3 @@ maintains goals. And the noticing half is itself off in production
 (monitors and supervisor scan) or unscheduled (weekly digest), so the
 engine's live behaviour today is the on-demand daily digest plus the
 engine-15 budget warnings.
-
-## Review notes (2026-12-05)
-
-- Two different digests; do not merge them. The daily digest (P03,
-  in-app, created on first app open) is not the weekly security digest
-  (email, manual-only workflow). The master plan section 2 line
-  "Staged monitors and daily digest | digest built; monitors off in
-  prod" refers to the daily one and agrees with this page.
-- Whether `A30_MONITORS_ENABLED` or `A30_SUPERVISOR_SCAN_ENABLED` is
-  set in the Render dashboard (outside `render.yaml`) was not checked;
-  `render.yaml` has no trace of either flag. Same caveat as
-  `MONITORS_STATUS.md`: if the dashboard set a flag, that watcher
-  would be on despite `render.yaml`.
-- Whether the weekly security digest has ever been sent (manual
-  dispatch) was not verified; no send log was read.
-- The daily GitHub Actions uptime monitor
-  (`.github/workflows/a30-uptime-monitor.yml`) belongs to engine 16,
-  not engine 08; it is not counted here.
-- Goal tracking inside another module was not checked; only the tree
-  path search was run, so "maintain goals" is recorded as not built
-  with that limit stated, not as a proven absence from every module.
-- Sources read at 39aaf91 (all HTTP 200 from
-  raw.githubusercontent.com, except where noted):
-  `MASTER_ARCHITECTURE.md`, `MASTER_PLAN_FULL_VERSION.md`,
-  `docs/status/ENGINES_STATUS.md`, `docs/status/MONITORS_STATUS.md`,
-  `apps/api/app/services/monitors.py`,
-  `apps/api/app/services/security_digest.py`,
-  `scripts/weekly_security_digest.py`,
-  `apps/api/app/digest_api.py`, `apps/api/app/agent_registry.py`,
-  `apps/worker/worker/main.py` (flag and loop lines only),
-  `render.yaml` (flag search only),
-  `.github/workflows/a30-weekly-digest.yml`, and the GitHub API tree
-  listing at 39aaf91 (1,639 paths). This file itself was confirmed
-  absent at 39aaf91 (HTTP 404) before it was written.

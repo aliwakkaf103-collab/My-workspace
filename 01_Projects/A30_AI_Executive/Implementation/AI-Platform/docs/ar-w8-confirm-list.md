@@ -66,34 +66,3 @@ Everything else follows one pattern, so a single yes covers it: مش for غير,
 | `w8Print` | اطبع هالصفحة |
 
 The 18 keys that are already neutral stay as they are (list at the bottom of the review doc).
-
-## Review notes (2026-12-05)
-
-Status check against live `apps/web/src/i18n/translations.ts` (ar block), fetched from main 2026-12-05. No wording decisions made here; this only records what is in the code now.
-
-- 43 of the 49 proposed keys are in `translations.ts` exactly as proposed in this list.
-- 5 keys are in `translations.ts` with wording different from the proposal:
-  - `w8StatusUnreachable` — live: الخدمة ما ردّت. يمكن عم تفيق، جرّب مرة تانية بعد دقيقة. (matches the alternative in the "5 wording choices" table above, not the proposed text)
-  - `w8CaptureRejected` — live: ما انحفظ. شكله محتوى مش مفيد أو مكرر. (matches the alternative in the "5 wording choices" table above)
-  - `w8CiReasonInvalidEmail` — live: البريد الإلكتروني مش صحيح (neither the current البريد غير صالح nor the proposed الإيميل مش صحيح; uses البريد الإلكتروني)
-  - `w8CapturePlaceholder` — live: مثلًا: بفضّل الأجوبة القصيرة (same wording as proposed, with tanwin-then-alef ًا; the proposal as written in this file uses اً)
-  - `w8CiHelp` — live: الصف الأول عناوين فيها عمود الاسم، وإذا بدك البريد الإلكتروني والهاتف والملاحظات. لحد 200 صف و200 كيلوبايت. (matches the Levantine proposal in the review doc except البريد الإلكتروني for الإيميل)
-- 1 key is still the current MSA text in `translations.ts` (not applied):
-  - `w8StatusFrozen` — live: مغلقة للتطوير. تسجيل الدخول متوقف حاليًا.
-- The 18 already-neutral keys listed at the bottom of the review doc all match `translations.ts` exactly (verified live).
-- Note: the proposed text in this file and in the review doc writes tanwin as اً in `w8StatusFrozen` (حالياً) and `w8CapturePlaceholder` (مثلاً); live `translations.ts` uses tanwin-then-alef (ًا) throughout, as required by `apps/web/src/i18n/arCopy.test.ts` (which fails any ar value containing اً). The proposed strings are left as written; no wording changed here.
-- Source: live `translations.ts` (ar block, 67 `w8*` keys) and `arCopy.test.ts`, both fetched from main 2026-12-05.
-
-### Second pass — Arabic read-through (2026-12-05, task 213)
-
-Second-pass read-through only; no wording rewritten. All 49 proposed strings read naturally for a Syrian reader except the unsure sentences listed below. Register is consistently Levantine in the proposals; digits are Western throughout (no Arabic-Indic digits found, byte-checked); tanwin forms checked byte-level (see below).
-
-- Tanwin correction to the note above: the proposal rows in this file use tanwin-then-alef ًا (line 11 `w8StatusFrozen` حاليًا, line 37 `w8CapturePlaceholder` مثلًا). The alef-then-tanwin اً forms appear only inside the review-note examples themselves (lines 79 and 84). So the statement above that "the proposed text in this file ... writes tanwin as اً" does not hold for the file at HEAD `3211453d` — the file was most likely fixed by the lead's tanwin sweep after the first-pass note was written. The earlier note is left as written; this entry corrects the record.
-- Unsure sentences (listed, not rewritten — all are live UI strings in `translations.ts`, ar block):
-  - `w8ErrorBody` — "أعد التحميل" — MSA imperative inside an otherwise Levantine sentence ("الصفحة واجهت خطأ مش متوقع. ... وجرّب مرة تانية"). Spoken Syrian would be "أعيد التحميل" or "حمّل من جديد". Live: `apps/web/src/i18n/translations.ts:890`.
-  - `w8CapturePending` — "بانتظار مراجعتك بالذاكرة" — "بانتظار" is MSA register; spoken Syrian would be "ناطر مراجعتك" or "عم يستنى مراجعتك". Live: `translations.ts:911`.
-  - `w8CiReasonLimit` — "وصلت للحد الأقصى لجهات الاتصال" — MSA nouns (الحد الأقصى / جهات الاتصال) read formal against the Levantine set, though "وصلت للحد الأقصى" is a common fixed phrase. Live: `translations.ts:936` (the live string adds a second sentence, "احذف بعض جهات الاتصال وحاول مرة تانية.", not shown in this file's table).
-  - `w8RiHelp` — "بيعيد تضمين النص المحفوظ للمستند بنموذج التضمين الحالي" — "تضمين" is a technical MSA noun; the second sentence ("استخدمه إذا البحث ما عاد يلاقي مستند") reads naturally. Live: `translations.ts:938`.
-  - `w8CtNote` — "تعامل مع نصها كبيانات" — "تعامل" reads MSA-formal next to Levantine "هدول ... مش جواب"; borderline. Live: `translations.ts:944`.
-- No new verdict on the "5 wording choices" table: live `translations.ts` already uses the "تفيق" alternative for `w8StatusUnreachable` and the "شكله" alternative for `w8CaptureRejected`, as the first-pass note records (verified live: `w8StatusUnreachable` and `w8CaptureRejected` in `translations.ts`).
-- Source for all live checks: `translations.ts` (ar block) fetched from main at HEAD `3211453d`, 2026-12-05.

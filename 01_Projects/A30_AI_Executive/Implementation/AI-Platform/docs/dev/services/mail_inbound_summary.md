@@ -100,25 +100,3 @@ is claimed). Four tests, all mocking `_inbound_connection_token` and
 | `test_summaries_are_metadata_only` | `list_recent_subjects` returns `[{id, from, subject, date}]`; asserts `format=metadata` is requested and `format=full`/`format=raw` never are; a body present in the mocked upstream payload is never read. |
 | `test_api_failure_returns_empty` | `list_recent_subjects` returns `[]` when `urlopen` raises `OSError`. |
 | `test_listing_is_inbox_only_get` | The listing call is a `GET` with `labelIds=INBOX` and `maxResults=5` when called with `max_results=5`. |
-
-## Review notes (2026-12-05)
-
-- Base commit: `35575ad`. Source read live from
-  `raw.githubusercontent.com` at that commit; every claim above cites a
-  function name from `mail_inbound_summary.py` unless stated otherwise.
-- No caller found in the files checked (listed under Callers). GitHub
-  code-search API returned rate-limited (`403`) at check time, so no
-  exhaustive repo-wide caller search was possible; the "no caller" claim
-  covers only the files listed.
-- Test files checked and not found (HTTP 404):
-  `apps/api/tests/test_mail_inbound_summary.py`,
-  `apps/api/tests/services/test_mail_inbound_summary.py`,
-  `tests/test_mail_inbound_summary.py`. There is no `apps/api/tests/`
-  directory at base `35575ad` (the `apps/api/` tree lists only `app/` and
-  `render_entrypoint.py`); tests live under `tests/` at the platform root.
-- The `docs/dev/services/` directory listing could not be verified (GitHub
-  web tree page returned 404 for `docs/dev/services`, then the browser
-  service rate-limited); the page follows the task's stated repo path.
-  Sibling-page conventions were therefore not checked.
-- Tests were read, never run; no test result is claimed anywhere on this
-  page. No live Gmail call was made.

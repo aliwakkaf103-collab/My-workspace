@@ -118,21 +118,3 @@ this module.
 No `preset` match was found in `tests/test_platform.py` or
 `tests/conftest.py`. Tests were read, not run; no test result is claimed
 here.
-
-## Review notes (2026-12-05)
-
-- `docs/dev/services/` did not exist at base `35575ad`; this page creates
-  the first file in it.
-- `apps/api/tests/` does not exist at this base (404); the test suite lives
-  at `AI-Platform/tests/` (`tests/unit/` holds the preset tests).
-- "Only caller is `main.py`" is scoped to the files fetched for this task:
-  `main.py` and `agent_definition_ops.py`, `agent_registry.py`,
-  `task_collab_api.py`, `wave8_routes.py`, `skill_foundry_api.py` (none of
-  the latter five contain the string `preset`). The GitHub API tree
-  endpoint was rate-limited when checked, so no repo-wide grep was
-  possible; a wider search could still find other references.
-- `preset_default_name` raising `KeyError` on an unknown role is a latent
-  edge, unreachable through the current endpoint (see Entry points).
-- The reviewer preset has the lowest autonomy (`1`) and is the only one
-  with the `calculator` capability; the writer is the only preset with a
-  single capability.

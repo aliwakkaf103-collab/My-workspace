@@ -100,14 +100,3 @@ one import + one register line in `main.py`, contract class
 `MembershipRoleChangeRequest` appended to `contracts/__init__.py`, openapi path
 appended, tests in `tests/unit/test_member_roles_route_s08.py`. No migration
 needed (all columns exist).
-
-## Review notes (2026-12-05)
-
-Checked against live main 3211453d (2026-12-05). This doc is a 2026-12-04 proposal; the route has since been built, and the route and role names below have drifted from the code.
-
-1. Role list is wrong. The doc says the body role is "one of owner, admin, operator, developer, viewer (Role enum)". The live `Role` enum (`packages/domain/domain/__init__.py`) is owner, admin, operator, developer, reviewer, member — there is no `viewer`, and `reviewer` and `member` are missing from the doc. The `MembershipRoleChangeRequest` contract comment and the route's `_ROLE_RANK` table agree on the six values.
-2. "Nothing here is built yet" / "There is no route" is stale. The route exists: `apps/api/app/member_roles_api.py` implements `PATCH /api/v1/tenants/{tenant_id}/members/{user_id}/role`, imported and registered in `apps/api/app/main.py` (lines 128, 5748). The contract `MembershipRoleChangeRequest` exists in `packages/contracts/contracts/__init__.py`, and the route is pinned by `tests/unit/test_member_roles_route_s08.py` (7 tests).
-3. The guard is not the proposed `member:write`. No `member:write` permission exists in `ROLE_PERMISSIONS` (`packages/policies/policies/__init__.py`). The built route guards with `require_tier("super_admin")` plus the lockdown allowlist (`_require_owner_allowlist`), so role management is platform-owner-only. Open question 1 is therefore answered in code as owner-only, not as tenant-owner/admin delegation.
-4. Open question 2 is answered in code as recommended: on demotion the route revokes the target's refresh families in the same transaction (`sessions_api.revoke_all_for_user_conn`, audit action `member.role_changed.demotion_revoke`); a revoke failure rolls the role change back. Pinned by route tests 02 and 07. The live 200 response also carries `demoted` and `sessions_revoked`, which the doc's response shape does not show.
-5. Open question 3 is answered in code: `tiers.py::set_access_tier` now bumps `users.token_version` on tier revocation (comment cites "S08 (Ali, 2026-12-04)"), so the "Related gap" section is closed, not open. Pinned by `tests/unit/test_tier_revoke_ver_s08.py`.
-6. Still accurate, verified live: `app/roles.py::set_membership_role` bumps `token_version` in the same transaction, audits `member.role_changed` with old/new role, returns `None` on no-op, raises `ValueError` on unknown role and `LookupError` with no active membership; `deps.get_current_context` rejects a stale `ver` claim with 401; `test_role_change_ver_s08.py` pins this with exactly two tests; `sessions_api.revoke_all_for_user_conn` is the helper S07 sign-out-everywhere uses.

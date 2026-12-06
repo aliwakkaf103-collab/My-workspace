@@ -115,16 +115,3 @@ live:
 - `apps/api/app/main.py` — `list_agent_instances()` (around line 2484): the
   API endpoint that lists `agent_instances` rows for a tenant. It does not use
   this feed.
-
-## Review notes (2026-12-05)
-
-- The module is dead code in production at base `64bee44`: tested, but with no
-  caller and no API endpoint exposing it. If a dashboard needs it, the lead
-  still has to wire an endpoint (or a worker caller) to `build_heartbeat_feed()`.
-- `_parse()` is duplicated verbatim in `stale_recovery.py`. If either copy
-  changes, the other should be checked.
-- The `is_past` re-export exists for future callers; there are none yet.
-- Not verified: whether any caller exists under `packages/`, `tools/`, or
-  `apps/web/` (only `apps/worker/` and `apps/api/app/` were searched for
-  imports); who writes `agent_instances.last_heartbeat_at` in production; and
-  whether the two unit tests pass at base `64bee44` (they were read, not run).

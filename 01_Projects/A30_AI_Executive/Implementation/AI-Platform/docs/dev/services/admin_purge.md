@@ -118,26 +118,3 @@ listing of `apps/api/tests/` could not be obtained because the GitHub API
 returned a rate-limit error, so coverage by a differently named test file
 cannot be ruled out from the fetched sources. No test was run for this page;
 no test result is claimed.
-
-## Review notes (2026-12-05)
-
-- The module comment in `detach_user_references` / `_DELETED_BY_VALUE` says
-  12 such columns were found on 2026-12-04 (e.g. `task_comments.author_id`);
-  that count is taken from the comment, not re-verified against a live
-  database.
-- `purge_user` raises nothing of its own: an un-purgeable solo tenant
-  surfaces as the `RuntimeError` from `purge_tenant`, which the endpoint
-  converts into the disable fallback.
-- `_delete_where` swallows every exception per table (rollback to savepoint,
-  table retried next pass); a table that fails for a reason other than FK
-  order (e.g. a permission error) is retried up to 8 times and then reported
-  as un-purgeable rather than failing fast.
-- Unlike `purge_tenant`, which raises `RuntimeError` when tables remain after
-  8 passes, `purge_user` does not check the leftover tables from its
-  by-value deletes (step 5): if a table still cannot be purged, the final
-  `DELETE FROM users` fails on the foreign key, the exception propagates to
-  `admin_delete_account`, and the endpoint takes the disable fallback.
-- The endpoint's non-PostgreSQL branch deletes `notifications` for the user;
-  the PostgreSQL path via `purge_user` deletes `notifications` only if that
-  table has a `user_id`/`owner_id`/`created_by` column (via
-  `_tables_with_column`), which was not verified against the live schema.

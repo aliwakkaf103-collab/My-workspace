@@ -188,31 +188,6 @@ from this file and synthesized by it. The handoff function, by contrast,
 has no production caller in the files checked — the handoff graph exists
 in the catalog but is not exercised by the worker today.
 
-## Review notes (2026-12-05)
-
-- `from domain import AutonomyLevel` and `from providers.tool_gateway
-  import ProductionToolGateway` are imported at the top of `agents.py`
-  (lines 7, 10) but neither name is used anywhere else in the file. The
-  worker imports `ProductionToolGateway` separately in `main.py`; the
-  imports here look dead. A cleanup is safe only after confirming no
-  re-export relies on them — not verified.
-- `execute_agent_handoff` is defined and tested but has no production
-  caller in the files checked (`main.py` imports only
-  `resolve_agent_for_task` and `synthesize_with_agent`). Either the
-  worker should use it when a plan hands work between agents, or the
-  handoff graph is aspirational. Owner decision needed.
-- `synthesize_with_agent` caps the spend at the agent's `max_cost_usd`,
-  but the per-agent `max_steps` is not enforced in this file — the worker
-  iterates the plan's steps and the plan, not the agent spec, decides how
-  many steps run.
-- There is no `__init__.py` in `apps/worker/worker/` at base `64bee44`
-  (per the repo tree listing); `python -m worker.main` works because the
-  directory is a namespace package. Nothing to fix, but do not assume a
-  regular package import path.
-- The Arabic `responsibility` strings are the only user-visible copy in
-  this file; they are not routed through the web app's translation keys,
-  so a copy change here does not touch `translations.ts`.
-
 ## Not verified
 
 - Whether any production file outside the ones checked here

@@ -89,26 +89,3 @@ procedures).
   `APPROVAL_PREFIXES`); lead note 2026-12-05 11:46.
 - Expired refresh tokens are swept daily, so stale sessions do not linger.
   Source: lead note 2026-12-05 11:46.
-
-## Review notes (2026-12-05)
-
-- `AGENTS_AND_SKILLS.md` is a design specification (dated 2026-11-29). It
-  does not itself name an owner-vs-assistant split; the split in this card
-  comes from `01_Projects/A30_AI_Executive/AI_STATE.md`, `AI_READ_FIRST.md`, and the runbooks, as cited
-  per line. The roster in its §2 is design-only: the live catalog has four
-  presets, not fourteen families.
-- The lead's task-assignment flow (via `MUSE_CHAT.md` / `MUSE_TASKS.md`)
-  is the lead's own process, not a rule written in `AGENTS_AND_SKILLS.md`;
-  it is stated here because the owner works with it daily.
-- The 17-kind allowlist was verified in code
-  (`device_command_policy.py`, 17 entries in `COMMAND_ALLOWLIST`).
-  The daily refresh-token sweep is from the lead's note (2026-12-05 11:46);
-  its code location was not pinned in this task.
-- No Arabic wording in this file; `apps/web/src/i18n/arCopy.test.ts` was
-  read first per protocol (tanwin-then-alef, `sfStep2` has no "(manifest)").
-- Fixed (task 346): six bare `AI_STATE.md` citations (five `Source:` lines
-  and one review note) pointed at a file that does not exist under `docs/`
-  (`docs/AI_STATE.md` returns 404). All six now give the real repo-relative
-  path `01_Projects/A30_AI_Executive/AI_STATE.md`, verified HTTP 200 at
-  39aaf91. The cited notes were checked against that file: Android app note,
-  external helper rules, roles note.

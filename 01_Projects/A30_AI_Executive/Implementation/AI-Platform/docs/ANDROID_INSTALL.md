@@ -52,12 +52,3 @@ This repo is public, so this file has no private links.
   a minute. Mobile data to `onrender.com` is not tested from the phone yet.
 - Everything used here is free: GitHub Actions on the public repo, the free hosting tier,
   and the debug signing key.
-
-## Review notes (2026-12-05)
-
-- Could not verify from here whether downloading a public repo's Actions artifact
-  needs a signed-in GitHub account (needs a signed-out browser check); the claim
-  in "Syria notes" is left as written.
-- "The first load or reply can take up to a minute" and "mobile data to
-  `onrender.com` is not tested from the phone yet" are untested-from-the-phone
-  claims; they are left as written until the owner tests them on the Galaxy A30.

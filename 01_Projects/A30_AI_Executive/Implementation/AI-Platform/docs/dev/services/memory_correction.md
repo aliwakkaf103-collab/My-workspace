@@ -109,24 +109,3 @@ None found at base `35575ad`. These paths all returned 404:
 No test file for this service was found; no test was run for this page, and
 no test result is claimed. The service is untested as far as this check
 could establish.
-
-## Review notes (2026-12-05)
-
-- Base commit `35575ad` verified by fetching the source file from the repo
-  at that commit (HTTP 200, 71 lines).
-- Caller search covered `apps/api/app/main.py` in full (0 matches for
-  `memory_correction` / `correct_memory`); other app modules were not
-  exhaustively searched — the GitHub code-search API was rate-limited at
-  the time of this check, so a caller outside `main.py` cannot be ruled
-  out. If one exists, this page's "Callers" section needs correcting.
-- `apps/api/app/services/__init__.py` and `apps/api/app/services/memory.py`
-  both 404 at this base; `apps/api/tests/conftest.py` and
-  `apps/api/tests/test_memory_items.py` both 404 — the tests directory
-  layout at this base was not listed, so the "no tests" claim rests on the
-  six paths above, not a full directory listing.
-- `apps/api/openapi.yaml` 404 at this base, so the "no correction endpoint
-  in the spec" claim rests on `main.py` only.
-- Open question for the owner: is `memory_correction.py` intentionally
-  unwired (dead code awaiting a route), or is a caller expected? Either
-  way, the new row's `NULL` embedding means a corrected fact will not be
-  found by semantic search until something re-embeds it.

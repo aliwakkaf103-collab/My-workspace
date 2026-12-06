@@ -117,15 +117,3 @@ way for the validation itself:
 What is verified: the test asserts the shipped catalog passes validation at
 base `64bee44`. Whether CI runs that test is not verified (workflows were
 not checked).
-
-## Review notes (2026-12-05)
-
-- Not verified: whether any CI workflow runs
-  `tests/unit/test_agent_catalog_validation_f01.py`; whether the worker
-  process is deployed anywhere (no worker service in `render.yaml`); and
-  whether `ProductionToolGateway().list_tools()` reflects the live gateway
-  in production.
-- Open item for the lead: decide whether `validate_catalog()` should be
-  called at worker startup (e.g. in `worker/main.py`) so a bad catalog fails
-  fast instead of only failing a unit test, or whether test-only validation
-  is intentional.

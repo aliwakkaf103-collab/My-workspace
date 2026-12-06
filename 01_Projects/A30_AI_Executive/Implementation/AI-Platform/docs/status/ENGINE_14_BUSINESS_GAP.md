@@ -14,7 +14,8 @@ business half is not built. Status words follow
 business lifecycle, delivery, and project performance". The same file's
 section 2 puts engine 14 in one box with engine 15 ("Project / Business /
 Financial Intelligence"); that shared box is already flagged as naming
-drift in the MASTER_ARCHITECTURE.md review notes.
+drift in the MASTER_ARCHITECTURE.md review notes (archived in
+`03_Archive/review-notes-2026-12-05.md`).
 
 `01_Projects/A30_AI_Executive/BUSINESS_AND_RESOURCE_GOVERNANCE.md`
 sections 3-4 spell out the business half as a 10-step lifecycle:
@@ -154,27 +155,3 @@ requires, has no module of its own.
 - Naming drift (already flagged in the MASTER_ARCHITECTURE.md review
   notes, not changed here): the section 2 box "Project / Business /
   Financial Intelligence" covers two engines, 14 and 15.
-
-## Review notes (2026-12-05)
-
-- Scope: new page, docs only, batch 10 task 359. No existing file was
-  changed. The page states the gap; it does not implement anything.
-- Sources fetched live at base 39aaf91: `MASTER_ARCHITECTURE.md`
-  (sections 2, 3, and review notes), `BUSINESS_AND_RESOURCE_GOVERNANCE.md`
-  (sections 3-4, 8), `docs/status/ENGINES_STATUS.md` (engine 14 row and
-  counts), `MASTER_PLAN_FULL_VERSION.md` section 9 (status words; the
-  plan also notes batch 10 tasks 351-362 add one gap page per engine),
-  `apps/api/app/main.py` (5,748 lines, projects routes and `project_id`
-  uses), `apps/web/src/screens/CoreScreens.tsx` (`ProjectsScreen`),
-  `apps/web/src/screens/projectForm.ts`,
-  `apps/web/src/screens/projectsScreen.test.tsx`, and
-  `packages/contracts/contracts/__init__.py:137-146` (project request
-  shapes). The tree check used the GitHub API recursive tree at
-  39aaf91.
-- Not verified: whether the projects API and screen behave live on the
-  deployed service (no live probe was run in this pass); whether costs
-  are attributed per project by the engine 15 code; whether the
-  `projects` table migration is among the numbered versions (the table
-  is used by `main.py`, the migration file itself was not read).
-- This document contains no Arabic strings, so no Arabic wording
-  decision arose. All numbers use Western digits.

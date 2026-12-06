@@ -159,21 +159,3 @@ These names appear in the repo but are not read by the API code:
   `REDIS_PASSWORD`, `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`,
   `TLS_CERT_DIR` — named in `.env.example` for the self-hosted Docker
   Compose stack; the API code does not read them.
-
-## Review notes (2026-12-05)
-
-- The list was built by grepping `os.getenv` / `os.environ` in `apps/api/`
-  and `packages/` at base commit `a0ebc176`. Settings read only by scripts,
-  the web app, or the Android app are not listed, except for the "Not API
-  settings" section above.
-- "Read at" is the first place found, not the only place: `APP_ENV`,
-  `APP_SECRET_KEY`, `DATABASE_URL`, and `MODEL_PROVIDER` are read in several
-  files.
-- No values are given anywhere in this page, including defaults. Defaults
-  live in the code next to each `os.getenv` call and in `.env.example`; read
-  them there, and never copy a real value into a document.
-- `GOOGLE_OAUTH_CLIENT_ID` (account linking) and `GOOGLE_SIGNIN_CLIENT_ID`
-  (sign-in with Google) are two different client ids; do not merge them.
-- `A30_MAIL_FROM` was verified only as the digest recipient fallback
-  (`apps/api/app/services/security_digest.py:107`); if it is also used as a
-  mail sender elsewhere, that use is not recorded here.

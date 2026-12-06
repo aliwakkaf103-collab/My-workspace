@@ -164,22 +164,3 @@ service** (only the static web site, the API service, Redis, and Postgres),
 even though `infra/containers/Dockerfile.worker` exists with
 `CMD ["python", "-m", "worker.main"]`. Whether the worker image is deployed
 anywhere else is **not verified**.
-
-## Review notes (2026-12-05)
-
-- `dry_run_plan` appends the message `"execution_policy.steps must be a
-  list"` when there are *too many* steps (line 119) — the message text does
-  not describe the actual condition. Cosmetic; the `ok: false` outcome is
-  still correct.
-- `MAX_PLAN_STEPS` (line 140) is defined after `dry_run_plan` uses it; this
-  works because the name is resolved at call time, but moving it above the
-  function would be clearer.
-- The module docstring says promotion "needs human approval elsewhere" —
-  the approval flow itself lives in the API skill routes, not here.
-- Not verified: whether `POST /api/v1/skills/draft` and the dry-run route
-  are reachable by the web UI in the deployed build (the routes are
-  registered; the UI wiring was not checked in this task).
-- Not verified: whether the worker image (`Dockerfile.worker`) is deployed
-  anywhere outside `render.yaml`.
-- Not verified: live behaviour of any of the above — all claims are from
-  reading the code at base `64bee44`, not from running it.

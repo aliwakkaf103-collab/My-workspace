@@ -221,10 +221,3 @@ A finding raised by a supervisor agent: `tenant_id`, `task_id`, `kind`, `detail`
 ## Migrations that add no table
 
 Migrations `0008` (creates the non-owner app role `ai_app_user`), `0009` (RLS on `tenant_memberships`), `0011` (column only), `0012` (column only), `0018` (RLS on `chat_attachments`), `0020` (scrubs secret detail from error fields), `0021`, `0038`, `0039` (indexes only), `0022` (column only), `0024` (columns only), `0033` (column only), `0035` (columns only), and `0036` (RLS on `contacts`) create no new table; they are listed here so the count of 54 tables above can be checked against the 39 migrations. Source: the migration files named.
-
-## Review notes (2026-12-05)
-
-- The count of 54 tables comes from counting `CREATE TABLE` statements in the migration files; it was not checked against a live database, so a table could in principle differ on a real deployment.
-- `invite_codes` migration `0032` (invite tier) was not read in detail; the paragraph above covers only what `0014` creates.
-- The `agent_instances` and `tasks` column lists in the base SQL file contain repeated entries in the source text; the paragraphs above list each column once and may miss a column that only appears in a repeated block.
-- RLS coverage is stated only where a migration was read; not every table's RLS state was verified one by one.

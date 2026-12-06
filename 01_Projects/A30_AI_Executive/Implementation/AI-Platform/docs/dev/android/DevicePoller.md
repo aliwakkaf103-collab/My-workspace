@@ -90,20 +90,3 @@ not run — no test result is claimed.
 | `result_post_retries_then_gives_up_without_stopping` | 3 result attempts, 2 s sleeps, then waits normally |
 | `result_gone_is_not_retried` | A 409 result is not retried |
 | `run_loops_until_unauthorized` | `run` loops and returns the stop reason |
-
-## Review notes (2026-12-05)
-
-- Claims checked against `DevicePoller.kt` at base `35575ad`; caller checked
-  against `PhoneControlService.kt` and `PhoneControlSection.kt` at the same
-  base; tests read from `DevicePollerTest.kt` and `Fakes.kt` at the same base.
-- `PollOutcome` / `ResultOutcome` and the `DeviceApiClient` mappings (HTTP
-  status → outcome) live in other files (`Models.kt`, `DeviceApiClient.kt`)
-  and were not read for this page; nothing about them is claimed here beyond
-  what `DevicePoller.kt` and its test show.
-- The test-folder listing could not be verified: the GitHub API was
-  rate-limited and a web listing fetch failed (429). `Fakes.kt` was found by
-  direct fetch; other test files in that folder, if any, were not listed.
-- No other caller of `DevicePoller` was found: the only construction site
-  checked is `PhoneControlService.onStartCommand`. A repo-wide search was not
-  possible (GitHub code search needs auth; API rate-limited).
-- Tests were read, never run; no test result is claimed.

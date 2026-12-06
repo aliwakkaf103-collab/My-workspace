@@ -77,9 +77,3 @@ Runs on: on demand only. It deliberately has no push trigger — the file's own 
 | a30-zap-baseline | — | — | — | Yes (needs target) |
 | image-to-pdf-android | Yes (Image_to_PDF paths) | — | — | Yes |
 | posthog-live-verification | — | — | — | Yes |
-
-## Review notes (2026-12-05)
-
-- This map comes from reading the 13 workflow files in `.github/workflows/` at base commit `a0ebc176`. No workflow was run here, so the "what it checks" column describes what the files say, not an observed green run.
-- The weekly backup and weekly digest schedules are commented out in their files; whether they are meant to run on a schedule (for example from Render or another scheduler) was not verified — the files themselves say nothing about it.
-- The uptime monitor's 05:23 UTC cron is taken from the file; whether the live service is actually up at that time was not checked here.

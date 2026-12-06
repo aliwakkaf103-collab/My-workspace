@@ -136,27 +136,3 @@ cross-model continuity, and any account-connection automation.
   is not built; see `docs/status/ACCOUNT_DELETION_STATUS.md`)?
 - Is one identity record enough, or does A30 need separate profiles per
   device or per role (owner vs subscriber)?
-
-## Review notes (2026-12-05)
-
-- Docs-only review (batch 10, task 352). No content above was rewritten;
-  the findings below are the review result. Base commit 39aaf91.
-- The target file did not exist at 39aaf91: a curl fetch of
-  `docs/status/ENGINE_13_IDENTITY_GAP.md` at that commit returned
-  HTTP 404, so this page is new.
-- The engine-10 gap page (`docs/status/ENGINE_10_EVALUATION_GAP.md`,
-  batch 10 task 351) does not exist at 39aaf91 either — it is a parallel
-  batch-10 task, not yet merged — so this page follows the structure of
-  `docs/status/ENGINES_STATUS.md` and the batch-5 review notes in
-  `MASTER_ARCHITECTURE.md` instead of copying the engine-10 page.
-- The "5 engines with no code (10, 13, 21, 23, 24)" claim is repeated
-  from `MASTER_PLAN_FULL_VERSION.md` section 9 and
-  `docs/status/ENGINES_STATUS.md`, and was re-checked here against the
-  tree at 39aaf91 for engine 13 only: `reputation`, `disclosure`, and
-  `identity` (code) searches return nothing except the static
-  `00_System/Identity.md` doc. The other four engines were not
-  re-checked in this task.
-- No Arabic copy is used in this page, so no Arabic wording decision
-  arose. Western digits throughout.
-- Nothing in this page was live-probed: the claims rest on tree search
-  and fetched files at 39aaf91, not on a running instance.

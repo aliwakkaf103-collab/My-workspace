@@ -154,10 +154,3 @@ Screenshots of chosen screens with the mocked API at 390 px, for visual review. 
 ### pg.mjs
 
 Checks the public GitHub Pages chat-samples index (`https://aliwakkaf103-collab.github.io/My-workspace/chat-samples/`): lists every linked sample page, loads each, and logs its HTTP status, title, length, and page errors. It does not log in and does not touch the app; it is a link checker for the published samples. Source: `tools/probes/pg.mjs`.
-
-## Review notes (2026-12-05)
-
-- The probes were read, not run, in this worktree: no probe was executed here, so no PASS/FAIL result is claimed. The `tools/probes/README.md` coverage map lists 17 probes; this page also covers the 9 files the README does not list (`b2`, `b3`, `fab-pos`, `fc`, `mock-dialogs`, `mock-render`, `mock-shots`, `ov`, `pg`, `rv`) because the README's "run all" loop executes every `*.mjs` except `lib.mjs`, including them.
-- Small mismatch to flag: `tools/probes/README.md` says the palette opens with Ctrl+K, but `command-palette.mjs` opens it with Ctrl+Shift+K. The page follows the script.
-- `pg.mjs` points at a public GitHub Pages URL; whether that site is still live was not checked here.
-- `w28-upload-progress.mjs` seeds a project when uploads need one; the README says the probe cleans up the document it creates, and that claim was not re-verified by running it.

@@ -119,22 +119,3 @@ result is claimed here). It builds a temporary SQLite database
 
 No other test file found references `run_retention`: `tests/test_platform.py`
 does not mention it.
-
-## Review notes (2026-12-05)
-
-- Base commit `35575ad` verified live for the source file, `app/helpers.py`
-  (`is_past`, `utc_now`), `app/db.py` (`DBConnection.execute`),
-  `apps/api/app/main.py`, `tests/unit/test_memory_retention_e04.py`, and
-  `docs/dev/DB_TABLES_OVERVIEW.md` (`memory_items`).
-- `docs/dev/services/` did not exist at this base, and
-  `docs/dev/services/memory_retention.md` did not exist: this page is a new
-  file in a new directory, added by this patch only.
-- A repo-wide search for other callers of `run_retention` was not possible
-  git-free: the GitHub code-search API needs authentication and the contents
-  API was rate-limited at check time. The "no production caller" claim rests
-  on the module's own audit note plus the absence of any reference in
-  `main.py`. The `tests/unit/` directory listing from the GitHub web UI is
-  paginated, so further memory-related test files beyond the ones checked
-  cannot be ruled out from the listing alone; the named test file above was
-  verified directly.
-- Tests were read, never run; no test outcome is claimed.

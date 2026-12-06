@@ -199,23 +199,3 @@ Test run status: not verified — the tests were read, not run (see below).
   file's own comment, not verified here.
 - Live behaviour (queueing a real command, approval flow end-to-end):
   not tested.
-
-## Review notes (2026-12-05)
-
-- New page for batch 11, task 396. Branch `muse/p11-screen-devicecommandspanel`,
-  base `64bee44`.
-- Sources read at base `64bee44` via the raw file URLs:
-  `apps/web/src/screens/DeviceCommandsPanel.tsx` (12,333 bytes),
-  `apps/web/src/screens/deviceCommandPayload.ts` (2,596 bytes),
-  `apps/web/src/screens/deviceCommandsPanel.test.tsx` (106 lines),
-  `apps/web/src/i18n/translations.ts` (101,001 bytes, grepped for all 40
-  keys — each present in ar and en). Screen directory listing from the
-  GitHub API tree at `64bee44` (not truncated).
-- Open items for the lead:
-  - Confirm where `DeviceCommandsPanel` is mounted (route / parent screen)
-    so this page can link to it; it is not referenced by `CoreScreens.tsx`,
-    `App.tsx`, `main.tsx`, or `ConversationsScreen.tsx`.
-  - Confirm whether the `reason` field of the decision POST intentionally
-    echoes the decision value (`{ decision, reason: decision }`).
-  - The `soon` prop disables the whole panel; the page does not say when
-    `soon` is set — that depends on the (unverified) parent.

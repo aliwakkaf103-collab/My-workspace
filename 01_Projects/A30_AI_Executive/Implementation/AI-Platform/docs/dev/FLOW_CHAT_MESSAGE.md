@@ -176,21 +176,3 @@ Same file, `apps/api/app/main.py`, for context only:
   `POST /api/v1/chat/tts` (speak text aloud, WAV),
   `POST /api/v1/chat/attachments` (upload an image for a chat message),
   `GET /api/v1/chat/attachments/{attachment_id}`.
-
-## Review notes (2026-12-05)
-
-- The worker files named in the task brief (`agents.py`, `queue.py`,
-  `run_timeline.py`) are all task-execution machinery, not chat machinery.
-  The doc says so explicitly in section 4 so a reader does not assume a
-  queued/async reply path exists.
-- `maybe_autotitle` and `tracked_generate`/`flush_usage` live in other
-  modules (`app/auto_title.py`, `app/usage_purpose.py`), not in `main.py`;
-  both were checked and are cited with their file.
-- Not verified: the exact model/provider chosen by `ModelRouter` for
-  `chat_reply` at runtime (provider discovery is env-driven; the router code
-  itself was not read for this task). Not verified: whether
-  `recall_memories` / `hybrid_knowledge_search` are defined in `main.py` or
-  imported helpers — only their call sites and arguments were checked.
-- Open item for the lead: confirm the doc's claim that no chat path enqueues
-  work — the check was a read of `post_message` and the three worker files;
-  a grep across the whole API for other chat send paths was not done.

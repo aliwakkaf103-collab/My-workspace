@@ -123,25 +123,3 @@ Class `TestMailTemplateRegistry`, seven tests:
   `register` purposes.
 
 No test result is claimed here: the tests were read, never run.
-
-## Review notes (2026-12-05)
-
-- `docs/dev/services/` did not exist at base `35575ad`; this page creates
-  that directory. No sibling `transactional_mail.md` existed at the base
-  (HTTP 404).
-- `available_templates()`: no in-repo caller was found in the files
-  checked (`app/main.py`, `app/services/transactional_mail.py`). The
-  module docstring says it powers introspection (admin panels, tests,
-  docs); the only confirmed consumer is the test file above. A repo-wide
-  search was not possible — the GitHub API tree endpoint returned a rate
-  limit during this check — so this is "no caller found in the files
-  checked", not "no caller exists".
-- Candidate test names that returned 404 and were not used:
-  `tests/unit/test_mail_templates_g05.py`,
-  `tests/unit/test_transactional_mail.py`,
-  `tests/unit/test_transactional_mail_g05.py`,
-  `tests/unit/test_welcome_mail.py`.
-- Candidate service files that returned 404: `app/services/mailer.py`,
-  `app/services/mail.py`, `app/services/email.py`,
-  `app/services/auth.py`.
-- Tests were read only, never run; no test outcome is claimed.

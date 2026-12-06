@@ -166,25 +166,3 @@ Related helper tests (they cover modules `AuthScreen` imports, not the screen it
   storage, fresh nonce per sign-in.
 - `safeNav.test.ts` — `isGoogleAuthorizationUrl` accepts the Google consent URL and
   rejects non-strings.
-
-## Review notes (2026-12-05)
-
-- Sources read at base `64bee44`: `apps/web/src/screens/AuthScreen.tsx` (369 lines,
-  full file), `apps/web/src/i18n/translations.ts` (key-existence check for all 44
-  keys used; values spot-checked), `apps/web/src/api/sessionExpiry.ts`
-  (`SESSION_EXPIRED_COPY`, full file, 20 lines), the GitHub tree at `64bee44` for
-  `apps/web/src/screens/` and `apps/web/tests/`, and the `describe`/`it` headers of
-  the eight test files listed above (plus `googleNonce.test.ts` and
-  `safeNav.test.ts`).
-- **Not verified**: no test was run for this page; server-side behaviour of the
-  `/auth/*` endpoints (rate limits, lockout, token expiry, email delivery) was not
-  read; whether every translation value is correct Arabic/English was not checked
-  (only key existence for all keys, values for a few); the `WakingHint`, `Card`,
-  `Button`, `StateBanner`, `SkipLink` and `LangToggleLabel` components were not read
-  beyond their use in this file.
-- Open items for the lead: confirm the server-side contract for `/auth/session`,
-  `/auth/register`, `/auth/register/code`, `/auth/password-reset/*` and
-  `/auth/google/*` (what the API actually enforces, so this page can state it);
-  confirm whether the reset-request endpoint really sends a link only "if the
-  account is registered" as `authResetNotice` says; decide whether the Google
-  sign-in hiding in the Android wrapper is still v1-correct.

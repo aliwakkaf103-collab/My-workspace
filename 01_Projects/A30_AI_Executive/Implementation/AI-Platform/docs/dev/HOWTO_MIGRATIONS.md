@@ -88,9 +88,3 @@ In production the API entrypoint runs `alembic -c migrations/alembic.ini upgrade
 - Editing an old migration: databases that already applied it will not re-run it, so the change silently never lands there.
 - Forgetting `downgrade()`: the dry-run check fails, and a bad deploy cannot be rolled back.
 - Putting a secret in the file: migration files are committed to the repo. Setting names only, never values.
-
-## Review notes (2026-12-05)
-
-- `alembic` itself is not installed in this worktree's environment, so `alembic heads` / `alembic current` were not run here; the one-head claim rests on the dry-run script (run above: 39 migrations, 0 problems) and a direct read of every file's `revision` / `down_revision`.
-- The `upgrade head` / `downgrade -1` round-trip for a new migration was not run here (no PostgreSQL in this environment); it is stated as the step to run, not as a tested result.
-- `docs/DATA_SAFETY.md` says the chain was verified up to `0037` on real PostgreSQL 16; `0038` and `0039` are index-only changes and are covered by the static check above, not by a live run recorded here.

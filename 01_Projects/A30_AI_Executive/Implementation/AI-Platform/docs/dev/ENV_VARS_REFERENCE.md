@@ -321,40 +321,6 @@ surveyed for this page (see "Not verified").
   `os.environ[...]` and compares them with `render.yaml`, so re-running it
   is the check for drift.
 
-## Review notes (2026-12-05)
-
-- `render.yaml` declares 23 keys for the API service and every one of them
-  is read by the code, so `scripts/check_env_drift.py --strict` should pass
-  on the declared-but-unread side at base `64bee44`; the drift is in the
-  other direction — of the roughly 110 distinct variable names the code
-  reads (plus the two dynamic `ROUTE_LIMIT_<NAME>_PER_MINUTE` and
-  `A30_MEMORY_MIN_CONFIDENCE_<CATEGORY>` patterns), 87 are not declared in
-  `render.yaml` and 74 are set nowhere in `render.yaml`, either
-  `.env.example`, or either compose file. Most have safe defaults.
-- The web service has no `envVars` in `render.yaml`, so the three `VITE_`
-  variables and the Cloudflare `API_ORIGIN` binding depend on dashboard
-  settings that are not in the repo and could not be verified here.
-- Two different Google OAuth pairs exist: `GOOGLE_OAUTH_CLIENT_ID` /
-  `GOOGLE_OAUTH_CLIENT_SECRET` (OAuth connect flow and Gmail token refresh)
-  and `GOOGLE_SIGNIN_CLIENT_ID` / `GOOGLE_SIGNIN_CLIENT_SECRET` (Google
-  sign-in); they are read in different places and neither pair is set in
-  `render.yaml` or `.env.example`.
-- Two different sender addresses exist: `SMTP_FROM_EMAIL` (password-reset
-  mail, `email.py`) and `A30_MAIL_FROM` (transactional mail and the weekly
-  digest fallback, `transactional_mail.py`); only the first is set in
-  `render.yaml`.
-- `DATABASE_URL` has two lives: a local SQLite default in `config.py` for
-  development, and a value built at startup by `render_entrypoint.py` from
-  the Render database bindings; the entrypoint overwrites `os.environ`.
-- `APP_SECRET_KEY` is both the session/token secret and the fallback key
-  material for `OAUTH_TOKEN_ENCRYPTION_KEY` (`crypto_vault.py:13`).
-- `MODEL_PROVIDER=gemini` is set in `render.yaml`, but `GEMINI_API_KEY`
-  itself is `sync: false`, so the provider setting is useless until the key
-  is added in the Render dashboard.
-- `A30_MONITORS_ENABLED` and `A30_SUPERVISOR_SCAN_ENABLED` both default to
-  off, so the worker's monitor and supervisor loops do not run unless an
-  operator turns them on.
-
 ## Sources
 
 - Repo `aliwakkaf103-collab/My-workspace`, base commit `64bee44`,

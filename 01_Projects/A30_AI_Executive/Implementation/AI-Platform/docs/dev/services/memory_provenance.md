@@ -100,26 +100,3 @@ The following paths were probed and all returned 404:
 - `apps/api/test_memory_provenance.py`
 
 No test was run for this page, and no test result is claimed.
-
-## Review notes (2026-12-05)
-
-- Source read live at base `35575ad` via raw.githubusercontent.com
-  (HTTP 200, 1,652 bytes, 41 lines). Every claim above is checked
-  against that file or against `apps/api/app/helpers.py`
-  (`parse_json_field`) and `apps/api/app/main.py` (the `auto_curation`
-  provenance writer), both fetched the same way.
-- The caller check is partial: the GitHub code-search / tree API
-  returned 403 (rate limit exceeded for this IP), so no repo-wide
-  search for `describe_provenance` / `memory_provenance` could be run.
-  The "no caller found" statement covers only the nine files listed
-  under Callers. If a caller exists elsewhere (for example in a router
-  or the web app), this page will need a follow-up correction.
-- `apps/api/app/routers/memory.py`,
-  `apps/api/app/services/memory_search.py`, and
-  `apps/api/app/services/memory.py` do not exist at base `35575ad`
-  (HTTP 404); they were probed as likely caller locations.
-- `describe_provenance` treats any `lang` other than `"ar"` as English;
-  there is no validation of the `lang` argument.
-- `confidence_pct` assumes `confidence` is a 0–1 float; a value above 1
-  would produce a percentage above 100, and a non-numeric value would
-  raise inside `describe_provenance`.

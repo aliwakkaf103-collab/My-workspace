@@ -166,32 +166,3 @@ import site — so these tests do **not** execute `transactional_mail.py` code:
 No test was found that calls `send_with_retry`, `check_mail_rate_guard`,
 `_send_with_channels`, `_refresh_gmail_token`, or the Gmail/SMTP channels
 directly. Tests were read, not run; no test result is claimed here.
-
-## Review notes (2026-12-05)
-
-- Base commit `35575ad` verified live: `transactional_mail.py` fetched
-  (HTTP 200, 17,327 bytes, 432 lines) and `main.py` fetched (HTTP 200) from
-  `raw.githubusercontent.com` at that commit; all function names and call
-  sites above were checked against those fetched files.
-- `docs/dev/services/` did not exist at base commit `35575ad` (the GitHub
-  `docs/dev` listing shows only `screens` and `worker` subdirectories); this
-  page creates the new `services` subdirectory.
-- No test file directly importing `transactional_mail` was found. Checked
-  paths that returned 404: `apps/api/tests/test_transactional_mail.py`,
-  `apps/api/tests/test_mail.py`, `apps/api/tests/test_gmail.py`,
-  `apps/api/tests/test_mail_delivery.py`, `tests/test_transactional_mail.py`,
-  and `tests/unit` listing entries containing mail/gmail/login-code/reset
-  (only `test_email_code_cooldown_s02.py` and `test_contacts_email.py`
-  matched). A full-repo grep was not possible: the GitHub trees API returned
-  403 (rate limit) during this task, so a direct import elsewhere in the repo
-  cannot be ruled out from the fetched evidence alone.
-- `tests/test_platform.py` was fetched and contains no reference to
-  `transactional_mail`.
-- The `admin_gmail_send` endpoint bypasses the shared cascade: it calls
-  `_send_via_gmail_api` directly, so its sends have no SMTP fallback, no
-  `send_with_retry` backoff, and no `check_mail_rate_guard` throttle. That is
-  what the code at base commit shows; whether it is intended is an owner
-  decision, not stated here.
-- `deliver_login_code` with `purpose="register"` records kind
-  `register_code` in the caller, while the purpose value itself is passed to
-  the `login_code` template.

@@ -155,17 +155,3 @@ There are two expiry mechanisms:
   (`approval_status`: `draft` → `tested` → `approved` → `published` /
   `disabled`); it does not use `approval_requests`.
 - Memory candidates use a `candidate` status on memory rows, not approvals.
-
-## Review notes (2026-12-05)
-
-- The 24-hour expiry is the same for task approvals and SOC approvals; there
-  is no per-risk or per-action timeout in the code read.
-- `expire_pending_approvals` exists but has no production caller (see §5);
-  expiry today depends on a decision attempt.
-- The web UI sends `reason` = the decision value itself, so the stored
-  decision reason carries no human-written explanation.
-- Not verified: whether any caller of `expire_pending_approvals` exists
-  outside `apps/api/app/main.py` and `apps/worker/worker/main.py` (those two
-  files were checked and contain none); the full repo was not searched.
-- Not verified: the live behaviour of the inbox and card (read from source
-  only; no run or render was performed).

@@ -122,23 +122,3 @@ by any code checked here; it stays in `'awaiting_approval'` (set by
   `app.helpers` code was not read.
 - Whether any other code expires `approval_requests` rows (for example inline
   SQL in the API): not checked outside the worker package.
-
-## Review notes (2026-12-05)
-
-- Wire-up is blocked on the module's own note: normalise the PG-unsafe row
-  handling (datetimes/UUIDs flow out raw) before calling
-  `expire_pending_approvals` from anywhere.
-- Open item for the lead: decide where to call it from — the natural place
-  is the `run_forever()` loop in `main.py`, following the
-  `run_credential_sweep_safely` pattern — and how often.
-- Open item for the lead: decide whether expiry should emit an outbox event
-  or a notification. Today the function is silent, so a user whose approval
-  timed out gets no signal.
-- Open item for the lead: confirm the `awaiting_approval` to `expired` task
-  transition is valid in `domain.validate_task_transition`; if it is not,
-  expired approvals will leave their tasks stuck in `'awaiting_approval'`.
-- Sources checked: `apps/worker/worker/approval_timeout.py` (whole file),
-  all 15 files in `apps/worker/worker/` (grep for `expire_pending_approvals`
-  / `approval_timeout`), `apps/worker/worker/main.py` (approval handling and
-  the `run_forever()` loop), `render.yaml` (service list). Base commit
-  `64bee44`.

@@ -137,20 +137,3 @@ mocked via `vi.mock("../api/client")`).
 
 Test run result: not verified — the tests were read, not executed
 (no test run in this task).
-
-## Review notes (2026-12-05)
-
-- The guide content is static JSON bundled with the web app; updating
-  the guide means editing `apps/web/src/guide/appGuideAr.json`, not
-  this screen. The JSON's own note warns that not every button was
-  tried on a real phone.
-- `SupportScreen` has no retry and no loading indicator: while the
-  fetch is in flight it shows only the intro text.
-- The WhatsApp link strips non-digits for the URL but displays the raw
-  API value; a malformed `whatsapp` value from the API would produce a
-  broken `wa.me` link with no validation in the screen.
-- Not verified: whether the API backend implements `GET /support-contact`
-  (only the web client's call was read); where `GuideScreen` /
-  `SupportScreen` are routed or linked from (nav keys `navGuide` /
-  `navSupport` exist, but the router wiring was not read); whether the
-  test suite passes.

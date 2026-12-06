@@ -18,9 +18,3 @@ English terms as used in the code and docs, with a one-line meaning and the file
 
 - No dedicated `runs` table for agent runs was found in `docs/dev/DB_TABLES_OVERVIEW.md`; the "agent run" meaning above rests on `run_timeline.py` and the worker loop, not on a stored run row — lead to confirm this is the intended reading.
 - The `device_commands` paragraph in `docs/dev/DB_TABLES_OVERVIEW.md` says 17 allowlisted kinds; the count was confirmed by counting the entries in `COMMAND_ALLOWLIST` in the fetched `device_command_policy.py` (17 entries), but the live API allowlist endpoint was not probed.
-
-## Review notes (2026-12-05)
-
-- Terms were taken only from files fetched at base `64bee44` (listed in the table); nothing was copied from memory or from another batch's working files.
-- `docs/GLOSSARY_AR_EN.md` already defines "Workspace / tenant" for users; this page keeps the same meaning and adds the code-level definition (`tenants` table, `tenant_id`, RLS).
-- ADR-0002 is still worded as a proposal ("القرار المقترح", "لم يُعتمد رسميًا بعد") while its tiers are already implemented and tested (S12/S13 live PASS, S16/S17 unit-only per the ADR's own review notes); the tier row above describes the code as it is, not the ADR's adoption status.

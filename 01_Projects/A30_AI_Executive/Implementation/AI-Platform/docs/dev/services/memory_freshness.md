@@ -70,25 +70,3 @@ checked — the module is currently a standalone helper awaiting a caller.
 No test covers this module at base `35575ad`, as far as checked: there is no
 `freshness` entry in the `tests/unit/` listing, and no test file was found that
 imports `memory_freshness` (see Review notes). No test was run for this page.
-
-## Review notes (2026-12-05)
-
-- Source read live from the repo at base `35575ad` via
-  `raw.githubusercontent.com` (HTTP 200, 40 lines); every claim above cites a
-  function or constant in that file.
-- Caller check was file-by-file, not repo-wide: GitHub code search returned
-  `401 Requires authentication`, so a repo-wide search for `memory_freshness`
-  references could not be run. Files checked and found clean are listed under
-  Callers above; a caller in an unchecked file (for example under `apps/worker`
-  or `apps/web`) cannot be ruled out.
-- Test check was the `tests/unit/` directory listing at base `35575ad` (no file
-  name contains `freshness`) plus the candidate paths
-  `apps/api/tests/test_memory_freshness.py`, `tests/test_memory_freshness.py`,
-  and `apps/api/tests/test_freshness.py` (all HTTP 404). `tests/integration/`,
-  `tests/load/`, and `tests/security/` listings were not checked file by file.
-- `docs/dev/services/` does not exist at base `35575ad` (the `docs/dev/`
-  listing shows no `services/` subdirectory); this page creates the directory.
-- Open: the module has no caller and no test at this base — wiring
-  `flag_memories` into a route or job, and adding unit tests for
-  `freshness_flag` (threshold boundaries, unknown category, unparseable
-  timestamp) and `flag_memories`, is work for the owner, not claimed here.

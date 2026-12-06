@@ -110,25 +110,3 @@ contain none of those strings, and `docs/dev/TEST_SUITE_MAP.md` does not
 mention the module either. Note `test_approval_timeout_f07.py` covers a
 different approval system (`worker.approval_timeout.expire_pending_approvals`),
 not this module. No test in this task was run, so no test result is claimed.
-
-## Review notes (2026-12-05)
-
-- The worker-side skip ("the worker skips its children until approve",
-  module docstring) was not verified against worker code in this task: the
-  worker package was not located via the paths probed
-  (`apps/api/worker/approval_timeout.py` returned 404; `apps/api/app`
-  contains no `worker` directory), so the claim rests on the docstring only.
-- `docs/dev/services/` did not exist at base (its tree listing returned
-  404), so this page creates that directory; no sibling service page existed
-  to match for style.
-- The `plan_gates` table definition was checked in `app/db.py` only; whether
-  `migrations/sql/AI_PostgreSQL_Schema_v2_0.sql` also defines it was not
-  checked, and no plan/gate migration file was found in the `migrations`
-  listing.
-- `approve-plan` moves the parent to `blocked`, not directly to runnable:
-  the first child becomes runnable only after approval, per the route
-  summary ("Approve a plan so its first child can run").
-- `cancel_plan` audits only when `cancelled or parent_changed` is true, so
-  a repeat cancel of an already-cancelled plan writes no audit event.
-- `reject_plan` always audits `plan.rejected`, even when nothing was
-  cancelled (unlike `cancel_plan`).

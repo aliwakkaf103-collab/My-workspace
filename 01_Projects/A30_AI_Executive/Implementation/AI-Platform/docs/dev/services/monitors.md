@@ -146,26 +146,3 @@ Tests were read, not run. No test result is claimed here.
   test for the subscriber-side notification preferences UI for the
   monitor types (found in the repo tree; contents not read for this
   page).
-
-## Review notes (2026-12-05)
-
-- Source, worker caller, dry-run script, and all three test files
-  were fetched from base commit `35575ad` via
-  `raw.githubusercontent.com`; no git was used.
-- `apps/api/app/main.py` was fetched and grepped: it does not import
-  `app.services.monitors` and has no `run_monitors` /
-  `A30_MONITORS` reference. The only "monitor" matches are the SOC
-  asset endpoints (`/api/v1/soc/assets`), which are unrelated.
-- `_notify` reads the last 200 notifications per (user, type) for
-  dedupe; a marker older than that window could in principle notify
-  again. That is what the code does; it is not a claim that dedupe is
-  perfect.
-- `run_monitors` fetches each URL once per pass and shares the result
-  across tenants, so one pass costs one `GET` per URL regardless of
-  tenant count.
-- `check_backup` notifies owners only; `check_stuck_tasks` notifies
-  all active members; `check_sites` notifies owners only.
-- The `infra/monitoring/` Prometheus/Grafana setup and the GitHub
-  Actions uptime monitor (`.github/workflows/a30-uptime-monitor.yml`,
-  per `docs/status/MONITORS_STATUS.md`) are outside this module and
-  are not covered here.

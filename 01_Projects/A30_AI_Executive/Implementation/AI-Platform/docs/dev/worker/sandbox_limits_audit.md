@@ -137,26 +137,3 @@ So the worker — and therefore this audit module — is not deployed by
 `render.yaml`. Whether the worker runs anywhere else (another host, a
 workflow, a manual run) is **not verified**. The test suite is the only place
 the audit is known to run.
-
-## Review notes (2026-12-05)
-
-- The audit is test-only in practice: its only caller is
-  `tests/unit/test_sandbox_limits_audit_f02.py`. If the lead intends it as a
-  production gate, it needs to be wired into a caller — e.g. called from
-  `SkillSandboxRunner` before execution, or from `validate_skill_manifest` —
-  because today nothing invokes it outside tests.
-- The ceilings it enforces (512 MB, 2.0 CPUs, 128 PIDs) are stricter than the
-  defaults `build_gvisor_command` uses (128 MB, 0.5 CPUs, 32 PIDs), so the
-  default command passes with headroom; a manifest may request up to the
-  ceiling without tripping the audit.
-- `audit_manifest_limits` and `validate_skill_manifest` overlap on the
-  1–120s timeout rule but are not connected: a manifest can pass validation
-  while exceeding the audit's memory/CPU ceilings, and vice versa the audit
-  does not check `allow_host_fs`, `allow_docker_socket`, permissions, or
-  `allowed_tools`.
-- `audit_command` does not verify the `--tmpfs` flags or the image name, and
-  its `--volume=/:` forbidden fragment only catches a root mount written
-  exactly that way; other host paths mounted read-only are allowed by design
-  (`--volume=<workdir>:/workspace:ro` is the intended form).
-- The `render.yaml` check found no worker service; if the worker is meant to
-  run in production, that deployment gap is a separate open item for the lead.

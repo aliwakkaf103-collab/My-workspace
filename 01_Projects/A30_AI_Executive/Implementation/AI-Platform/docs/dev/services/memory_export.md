@@ -69,36 +69,3 @@ Nothing. `export_memory` issues one `SELECT` and performs no `INSERT`,
 No dedicated test file for this service was found at the paths probed (see
 Review notes). No test result is claimed here — tests were read/listed, never
 run.
-
-## Review notes (2026-12-05)
-
-- Test files probed and not found (all HTTP 404 at base `35575ad`):
-  `apps/api/tests/test_memory_export.py`,
-  `apps/api/tests/services/test_memory_export.py`,
-  `apps/api/tests/test_export.py`,
-  `apps/api/tests/test_memory.py`,
-  `apps/api/tests/test_memory_items.py`,
-  `apps/api/tests/test_memory_export_items.py`,
-  `apps/api/tests/test_e03_memory.py`,
-  `apps/api/tests/test_api_memory.py`,
-  `apps/api/tests/test_memory_api.py`,
-  `apps/api/tests/test_export_memory.py`,
-  `apps/api/tests/test_memory_service.py`,
-  `apps/api/app/tests/test_memory_export.py`,
-  `apps/api/tests/test_services_memory.py`,
-  `tests/test_memory_export.py`, `smoke.mjs`, `apps/api/smoke.mjs`.
-  `apps/api/tests/conftest.py` also 404, so the test layout could not be
-  confirmed from these probes.
-- The GitHub API tree/contents listing was unavailable (rate limit exhausted,
-  `remaining: 0`), so a test file under a different name or path cannot be
-  ruled out. The statement above is "not found at the paths probed", not
-  "no test exists".
-- Sibling service pages to mirror for house style were not found either:
-  `docs/dev/services/memory_items.md`, `docs/dev/services/README.md`, and
-  `docs/dev/services/index.md` all 404 at base `35575ad`.
-- `include_sensitive=True` has no caller in `main.py`; whether any other
-  module calls `export_memory` was not exhaustively searched (only `main.py`
-  was read for callers).
-- The `memory_items` table is also read/written by other memory code (for
-  example `_load_active_memory_items` in `main.py:3341`); this page covers
-  only the export service, not the rest of the memory subsystem.

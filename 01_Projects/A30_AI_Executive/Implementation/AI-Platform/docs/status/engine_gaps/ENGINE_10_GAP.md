@@ -112,35 +112,3 @@ Scope note, per `MASTER_PLAN_FULL_VERSION.md` section 9: building all 25
 engines as designed is a separate, longer program and is not promised
 inside the 4 to 6 week full-version window. This page describes the gap;
 it does not promise a build date.
-
-## Review notes (2026-12-05)
-
-- New page, batch 12 task 469, branch `muse/p12-engine-10-gap`, base
-  9f75c92. Verified against current main, HEAD `8e3e5e4c`
-  ("MUSE_TASKS: batch 13 (tasks 479-528)"); the file did not exist at
-  that HEAD (`docs/status/engine_gaps/` has no files in the tree).
-- Method: git-free. Base files were fetched with curl from
-  raw.githubusercontent.com at current main; no git command was used.
-  The patch was built with plain `diff -u` against `/dev/null` and
-  verified with `patch -p1 --dry-run` on a fresh scratch directory.
-- Sources read at `8e3e5e4c`: `docs/status/ENGINES_STATUS.md` (64 lines),
-  `01_Projects/A30_AI_Executive/MASTER_ARCHITECTURE.md` (section 3 row
-  10 and the engine-10 review note), `MASTER_PLAN_FULL_VERSION.md`
-  (section 9), `docs/status/ENGINE_10_EVALUATION_GAP.md` (batch-10 page,
-  for the overlap), `apps/api/app/agent_registry.py` (229 lines),
-  `apps/api/app/services/chunk_quality.py` (34 lines),
-  `apps/api/app/services/memory_retrieval_filter.py` (29 lines),
-  `scripts/postdeploy_smoke.py` (198 lines, docstring and structure
-  read), `migrations/versions/0037_agent_registry_m7.py` (table
-  definition lines), `apps/web/src/qaPreview.ts` (header and sample
-  data), `scripts/seed_qa_notifications.py` (docstring).
-  Tree search used the GitHub API recursive tree at `8e3e5e4c` (1583
-  paths under `AI-Platform/`, `truncated: false`).
-- Counts stated are from that tree: 1583 paths under `AI-Platform/`,
-  626 files under `tests/`, 32 Python files under
-  `apps/api/app/services/`. No other counts are claimed.
-- Not verified: the content of the 626 test files as a whole (only path
-  matches were checked); whether the QA-tenant smoke account is still
-  available for live eval runs.
-- This page has no Arabic copy, so no Arabic wording decision arose; it
-  follows the English style of the sibling pages in `docs/status/`.

@@ -62,34 +62,3 @@ Deletion is an owner-only action.
   admin route above. That is the documented path in `docs/DATA_SAFETY.md:19`:
   "There is no self-service 'delete my account' route in v0.1. Deletion is an
   owner action."
-
-## Review notes (2026-12-05)
-
-- Checked against the code at base 64bee44: `apps/api/app/main.py`
-  (`admin_delete_account`, `get_me`, `delete_conversation`,
-  `delete_memory_item`, `export_memory_items`, `export_conversation`),
-  `apps/api/app/services/admin_purge.py` (`purge_user`, `purge_tenant`,
-  `detach_user_references`), `docs/DATA_SAFETY.md`,
-  `docs/PRIVACY_NOTE_AR.md`, `docs/DATA_SAFETY_AR.md`, and all 233 files
-  under `apps/web/src`.
-- Changed: the tombstone name/slug was `deleted-<id>`; the code builds it from
-  the first 12 hex chars of the tenant id with dashes removed
-  (`admin_purge.py:104-107`), so the claim now says that. `docs/DATA_SAFETY.md:16`
-  carries the same `deleted-<id>` shorthand; fixing that page is for the lead,
-  not this page.
-- Changed: corrected line numbers — 403 check `1842-1844` to `1843-1844`,
-  409 check `1849-1850` to `1848-1849`, disable fallback `1857-1864` /
-  `1875-1882` to `1861-1864` / `1879-1882`, conversation delete `3674-3697`
-  to `3674-3704` — and added the function name to each citation.
-- Verified, unchanged: no `DELETE /me` route exists (the only `/api/v1/me`
-  route is `GET`, `get_me` at `main.py:1528`); the only account-deletion route
-  is the admin one; a disabled account cannot log in (login paths require
-  `users.status = 'active'`, `main.py:755`, `888`, `971`, `1007`, `1056`).
-- Whether a disabled account can still be re-enabled, and by whom, is still
-  open: no re-enable route exists among the admin routes (`main.py:1564`,
-  `1621`, `1790`, `1835`, `1886`) and no statement in `main.py` sets
-  `users.status` back to `'active'`; re-enabling would need direct database
-  access or a new route, which is a decision for the lead.
-- The Arabic data-safety page (`docs/DATA_SAFETY_AR.md:31`) lists a
-  self-service delete button as an open owner decision for v0.1; this page
-  does not decide it.

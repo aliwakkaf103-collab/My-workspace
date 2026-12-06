@@ -52,24 +52,3 @@
 | 48 | Feedback/Evaluation | P8 | مفقود | تقييم الوكلاء والمهارات |
 | 49 | Release Management | P9 | مفقود | Alembic, CI/CD, Feature Flags |
 | 50 | Admin/Operations | P5/P9 | مفقود | لوحة الإدارة وسجل التغييرات |
-
-## Review notes (2026-12-05)
-
-مراجعة التتبع (المهمة 70، الفرع `muse/traceability-review`): تم التحقق مباشرة من كل مسار ملف مذكور في عمود المسار عبر `raw.githubusercontent.com` بتاريخ 2026-12-05 (HTTP 200 = موجود، 404 = غير موجود)؛ والمجلدات عبر صفحات `github.com/tree` لأن واجهة برمجة تطبيقات GitHub كانت محدودة المعدل (403). الصفوف التالية تشير إلى ملفات لم تعد موجودة:
-
-- 01 Executive Core — `apps/api/app/services/executive.py`
-- 06 Research Agent — `apps/worker/worker/agents/research.py`
-- 07 Coding Agent — `apps/worker/worker/agents/coding.py`
-- 08 Browser Agent — `apps/worker/worker/agents/browser.py`
-- 10 Vision/OCR — `apps/worker/worker/services/ocr.py`
-- 12 Communication Agent — `apps/worker/worker/agents/comms.py`
-- 16 Skill Builder — `apps/worker/worker/skills/sandbox.py`
-- 19 Tool Gateway — `packages/providers/providers/tools.py`
-- 22 Scheduler — `apps/worker/worker/scheduler.py`
-- 30 Desktop Connector — `apps/desktop/`
-- 39 Defensive SOC Agent — `apps/worker/worker/agents/soc.py`
-
-المجموع: 11 مسارًا من أصل 50 مجالًا تشير إلى ملفات غير موجودة. جميع مسارات الملفات الأخرى في الجدول موجودة، ومنها `packages/domain/domain/intent.py` و`apps/api/app/services/planner.py` و`apps/api/app/main.py` و`apps/worker/worker/main.py` و`packages/policies/policies/__init__.py` و`packages/providers/providers/router.py` و`apps/android/` و`packages/providers/` و`apps/web/src/` و`infra/containers/`. الإدخالات التي ليست مسارات ملفات (جداول قاعدة بيانات مثل `agent_definitions`، ونقاط نهاية مثل `/health/live`) لم يتم التحقق منها لأنها ليست ملفات. لم يُغيَّر أي رقم أو حالة في الجدول أعلاه؛ هذه الملاحظة إضافة فقط.
-
-الممر الثاني للروابط والمسارات (المهمة 209، الفرع `muse/p3-traceability-matrix`، بتاريخ 2026-12-05): أُعيد التحقق مباشرة من كل مسار ملف ومجلد في الجدول عبر `raw.githubusercontent.com` وصفحات `github.com/tree` على `main`؛ النتيجة مطابقة تمامًا لمراجعة المهمة 70 أعلاه — المسارات الـ11 نفسها ما زالت غير موجودة (01 و06 و07 و08 و10 و12 و16 و19 و22 و30 و39)، وجميع المسارات الأخرى ما زالت موجودة، ومنها `apps/web/src/` و`infra/containers/`. لا توجد روابط URL في الملف. لم يُغيَّر أي مسار في الجدول لأن المسارات غير الموجودة هي مسارات مستهدفة لمجالات حالتها «مفقود» أصلًا، فغيابها متسق مع الحالة المذكورة وليس خطأً صريحًا في المسار.
-نقاط النهاية في الصف 44: المساران المكتوبان `/health/live` و`/health/ready` يُرجعان 404 على جذر الـAPI الحي (`a30-ai-platform-api.onrender.com`)، لكنهما موجودان بالبادئة `/api/v1` — `‎/api/v1/health/live` و`/api/v1/health/ready` يُرجعان HTTP 200، وكذلك `/health/live` على مضيف الويب (`ai-platform-0f4e.onrender.com`)؛ لذا لم يُعدَّلا في الجدول، وهذا التوضيح للتأكيد فقط.

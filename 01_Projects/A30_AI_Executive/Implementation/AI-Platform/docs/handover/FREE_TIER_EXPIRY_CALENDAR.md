@@ -52,25 +52,3 @@ times are UTC unless stated. Western digits throughout.
 | 7 days | Weekly backup encrypted dump artifact; Android APK build artifact. | `.github/workflows/a30-weekly-backup.yml` (line 71); `.github/workflows/a30-android-apk.yml` (line 54) |
 | 14 days | Android APK workflow's other artifact. | `.github/workflows/a30-android-apk.yml` (line 48) |
 | 90 days | Source-validation workflow artifacts. | `.github/workflows/a30-source-validation.yml` (line 159) |
-
-## Review notes (2026-12-05)
-
-- The exact reset day of the monthly Neon and Render pools is not stated in
-  the repo docs: both are "per month" allowances, and the day the counter
-  resets is the account/workspace billing date, which has to be read from
-  the Neon and Render dashboards. Do not assume the 1st of the month.
-- The "artifacts kept 14 days" figure in
-  `docs/FREE_TIER_LIMITS_AND_MONITORING.md` is unverified — GitHub's default
-  is 90 days and the per-workflow settings above differ (1, 7, 14, 90). The
-  14-day value is a repo Settings value, not a GitHub default.
-- The weekly backup weekday is not in the repo: the schedule lives in the
-  external Instinct backup task. The backup workflow's commented-out cron
-  (`0 3 * * 0`, Sunday) is the manual alternative, not the live schedule.
-- The 2026-12-24 suspension timestamp (`2026-12-24T14:15:50Z`) is quoted
-  from `docs/DISASTER_RECOVERY.md`; the exact time was not independently
-  verified in this task.
-- The Neon check dated 2026-12-31 is a planned check copied from
-  `docs/release/V0_1_KNOWN_LIMITS.md`, not a completed check.
-- No Arabic text in this file, so the tanwin rule in
-  `apps/web/src/i18n/arCopy.test.ts` does not apply here; the file was read
-  first per task rules.

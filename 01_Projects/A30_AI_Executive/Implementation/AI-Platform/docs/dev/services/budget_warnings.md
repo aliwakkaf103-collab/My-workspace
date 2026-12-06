@@ -120,24 +120,3 @@ partial notifications for that tenant.
   limit, 403; web tree fetch for `apps/api/tests` returned 404), so a test
   file under a different name cannot be ruled out. No test was run for this
   page, and no test result is claimed.
-
-## Review notes (2026-12-05)
-
-- Source read live from raw.githubusercontent.com at base `35575ad`:
-  `budget_warnings.py` (200, 3,863 bytes, 84 lines), `main.py` (200,
-  278,777 bytes, 5,828 lines), `services/budget.py` (200, 4,877 bytes),
-  `app/db.py` (200, 40,827 bytes; `db_session` at line 885).
-- Callers: `main.py` searched for `budget_warnings`, `run_budget_warnings`,
-  `check_tenant_budget` — zero hits. Guessed scheduler/job/worker/cron/task
-  modules all 404; their absence is reported, not claimed as proof no
-  scheduler exists anywhere.
-- Tests: all guessed test paths 404 (listed above); directory listing
-  unavailable, so the "no tests" statement is limited to the paths checked.
-- The module's own docstring claims "every member gets one in-app
-  notification per calendar month" — verified against the code: the insert
-  loop covers all `tenant_memberships` rows and the per-period dedup skips
-  repeats. The "No email, no cost" claim is consistent with the code (only
-  a `notifications` insert; no mail call).
-- Edge noted, not changed: `warn_pct` falls back to `DEFAULT_WARN_PCT` only
-  when no `tenant_budgets` row exists; a row with `warn_threshold_pct` NULL
-  would raise on `int(None)`. Docs only — no code change made.

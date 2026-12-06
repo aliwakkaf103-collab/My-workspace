@@ -119,20 +119,3 @@ catalog and gateway returns 0 errors and exactly one warning —
   that also reads the registered tools from `ProductionToolGateway`.
 - `apps/worker/worker/main.py` — the worker loop; uses `ProductionToolGateway`
   directly (`tool_gateway.execute(...)`) but never calls this review module.
-
-## Review notes (2026-12-05)
-
-- The module is small and self-contained; its only dependency beyond the
-  catalog is the gateway's `list_tools()` output shape (`name`,
-  `side_effect`, `risk_level` as a plain string).
-- Because nothing in production calls it, the allowlist can drift between
-  reviews without anything noticing: a tool added to the gateway but allowed
-  to no agent only shows up as an `info` finding when someone runs the review.
-  Whether that gap matters is a lead decision — not verified whether a CI job
-  or scheduled check runs this review.
-- The `warn` for side-effect tools is advisory text only; enforcement is in
-  `ProductionToolGateway.execute()`, not here. Do not treat a clean review
-  result as proof that approval gating works — that is a different check.
-- `review_allowlists()` assumes every tool dict has `name`, `side_effect`,
-  and `risk_level` keys; a malformed entry would raise `KeyError` instead of
-  producing a finding. Not verified whether any caller guards against that.

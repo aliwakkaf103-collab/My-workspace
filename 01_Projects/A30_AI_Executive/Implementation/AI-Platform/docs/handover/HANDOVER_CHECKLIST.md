@@ -134,21 +134,3 @@ Rotate a secret when it changes hands; the rotation table is in
   describe Neon as a prepared destination, while the 2026-12-03 banner says
   production data lives in Neon — the lead still has to reconcile them (see
   that file's review notes).
-
-## Review notes (2026-12-05)
-
-- Every file named above was checked to exist in this worktree at base
-  `a0ebc176` before writing this page.
-- The 17-kind allowlist count was counted from `COMMAND_ALLOWLIST` in
-  `apps/api/app/device_command_policy.py` (13 original kinds plus
-  `device.vibrate`, `device.clipboard_set`, `device.open_url`, `device.ring`).
-- The restore proof (2026-12-03, 50 tables) is taken from the
-  `docs/DISASTER_RECOVERY.md` banner and its review notes; the exact row counts
-  were not re-verified in this task.
-- No Arabic text in this file, so the tanwin rule in
-  `apps/web/src/i18n/arCopy.test.ts` does not apply here; the file was read
-  first per task rules.
-- `docs/INDEX.md` was not updated to list this new `docs/handover/` folder:
-  this task creates one file only, so the index still has to be updated by
-  the lead if the folder should be listed there.
-- Link check (task 424, 2026-12-05): fixed one bare DISASTER_RECOVERY.md reference to `docs/DISASTER_RECOVERY.md` (target exists at base 64bee44; the file's own convention is the `docs/`-prefixed form, used 5 times elsewhere in this file). All other relative links in this file checked OK at base 64bee44.

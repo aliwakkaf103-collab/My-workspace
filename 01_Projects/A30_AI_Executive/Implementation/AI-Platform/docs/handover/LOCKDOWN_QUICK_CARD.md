@@ -202,30 +202,3 @@ not use the allowlist. Source: `apps/api/app/main.py` (line 278,
   whose session is cut off mid-use (the banner is fetched once on app
   load in `App.tsx`; whether it appears without a reload was not
   checked).
-
-## Review notes (2026-12-05)
-
-- New page, no code changed. Base `64bee44`, branch
-  `muse/p11-lockdown-card`.
-- Sources read live from the repo at base `64bee44`:
-  `apps/api/app/lockdown.py` (whole file),
-  `apps/api/app/main.py` (lockdown call sites),
-  `apps/api/app/deps.py` (`get_current_context`, `require_tier`),
-  `apps/web/src/App.tsx` (`FreezeNotice`),
-  `apps/web/src/admin/security/LockdownStatusPanel.tsx`,
-  `apps/web/src/i18n/translations.ts` (lockdown and freezeNotice keys),
-  `render.yaml`, `docs/OPERATOR_RUNBOOK.md`,
-  `docs/handover/INCIDENT_QUICK_CARD.md`,
-  `docs/handover/WHO_DOES_WHAT.md`, and the unit tests
-  `tests/unit/test_web_lockdown_panel.py`,
-  `tests/unit/test_web_alert_lockdown.py`,
-  `tests/unit/test_web_freeze_notice_i18n.py`.
-- `docs/handover/HANDOVER_CHECKLIST.md`,
-  `docs/OPERATIONS_RUNBOOK.md`, and `docs/RUNBOOK_QUICKSTART.md` were
-  checked and do not mention lockdown.
-- Open items for the lead: confirm the live Render values of
-  `A30_LOCKDOWN` / `A30_LOCKDOWN_ALLOWED_EMAILS` and the intended
-  allowlist; confirm whether the `invited` bypass is intentional for
-  the lockdown period; confirm whether the freeze banner should
-  re-check `/public/status` after load so a mid-session lockdown shows
-  without a reload.

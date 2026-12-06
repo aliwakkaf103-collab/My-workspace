@@ -155,27 +155,6 @@ outside the files listed in [Sources](#sources).
   deployed API actually serves them was **not verified** (no live probe in
   this task).
 
-## Review notes (2026-12-05)
-
-- `build_gvisor_command()` is defined but never called in this module or
-  any caller file checked; the gVisor hardening it describes is not
-  exercised by `execute_skill()`. If the lead intends the gVisor path to be
-  real, an execution adapter that calls it still has to be implemented —
-  the module itself says so in its production error message.
-- The free adapter's read-only restriction exists because timeouts are not
-  propagated into gateway calls (in-code comment in `execute_skill()`); a
-  timed-out thread keeps running, so a side-effect tool could complete
-  after the caller saw a timeout. That is the stated reason the free
-  adapter is read-only-only.
-- `sandbox_limits_audit.py` duplicates the limits (`MAX_MEMORY_MB = 512`,
-  `MAX_CPUS = 2.0`, `MAX_PIDS = 128`) and the required gVisor flags, but
-  no caller of `audit_command()` / `audit_manifest_limits()` was found
-  among the files checked — **not verified** whether it is wired into any
-  CI or runtime check.
-- The manifest default in `execute_skill()` falls back to the first allowed
-  tool, or `knowledge_search` when none is declared, with
-  `inputs["query"]` or the manifest name as the query.
-
 ## Sources
 
 Base commit `64bee44`, repo `aliwakkaf103-collab/My-workspace`, platform

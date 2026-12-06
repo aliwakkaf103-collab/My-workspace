@@ -27,6 +27,7 @@ This section stores material that is no longer active but may still be useful fo
 - `A30_AI_Executive/muse/`: the task queue and chat file of the outside helper (Muse), stopped on 2026-12-06 by the owner's order. History only.
 - `review-notes-2026-12-05.md`: verification logs and flags that helper reviews had appended to the live documents, moved here unchanged on 2026-12-06.
 - `A30_AI_Executive/IMPLEMENTATION_MIGRATION.md`: the one-time record of copying the AI-Platform source into this workspace (2026-12-01), moved here on 2026-12-06. History only; its relative links are not maintained.
+- `review-notes-ai-platform-docs-2026-12-06.md`: the same kind of review blocks taken out of 223 docs under `Implementation/AI-Platform/` (about 590 KB), moved unchanged with a source heading per block.
 - `A30_AI_Executive/complete-ai-platform-migration.yml`: the one-time migration workflow, no longer run.
 - `a30-gitlab-ci-archived-2026-12-05.yml`: the root `.gitlab-ci.yml` (free-tier GitLab CI for A30). Archived 2026-12-05 because GitLab pipelines are blocked for the owner (phone verification; Syria is not in GitLab's country list — see `01_Projects/A30_AI_Executive/AI_STATE.md`); the local gate `scripts/pre_push_gate.sh` is the standing check. Restore to the repo root if GitLab access is ever unblocked.
 

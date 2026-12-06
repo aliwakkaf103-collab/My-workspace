@@ -175,24 +175,6 @@ P05 Task templates: save a task input as a named template (migration 0031 task_t
 P09 Memory item edit with version history: editing creates a superseding item and the UI shows the chain (older versions with timestamps, read-only); uses the existing supersede mechanism, no new table if possible.
 P26 Admin invites: list with status and revoke button (owner only, existing invite endpoints; add a revoke endpoint if missing, audit event invite.revoked).
 
-## Review notes (2026-12-05)
-
-Typo pass (batch 4, task 82): no spelling or grammar changes were needed in the body; no Arabic strings appear in this file, so no tanwin wording decision arose (apps/web/src/i18n/arCopy.test.ts read first). Two whitespace fixes applied in the body (W1 line: collapsed triple space before "(no schema..."; S12 line: removed trailing space). Points left as written for the lead:
-
-- Budget note says "running W1-W3 first (41 ops)", but the wave plan lists W1 (14) + W2 (13) + W3 (13) = 40 ops. Source: this file's own wave plan. Lead to confirm which number is right.
-- SPECS common rules say "AR is a placeholder note in your report" — ambiguous phrasing, left as written; lead to clarify if it means AR strings are placeholder notes in builder reports.
-- Spelling convention is mixed: British "Colour-contrast", "localised", "sanitisation", "serialised" vs American "localized" (W14 spec) and "behavior" (S21 spec). Left as written; lead to pick one convention if it matters.
-
-Numbers-and-dates pass (batch 6, task 165): sums recomputed from this file; no body numbers changed, only notes added here.
-- Title "100 operations" verified: S01-S34 = 34, W01-W33 = 33, P01-P33 = 33; 34 + 33 + 33 = 100.
-- Wave headers verified against the ops listed in each wave line (unique ops): W1 14, W2 13, W3 13, W4 12, W5 13, W6 13, W7 12, W8 10; 14 + 13 + 13 + 12 + 13 + 13 + 12 + 10 = 100. W2 names S11 twice (once in the list, once in the parenthetical "(S11 is the only migration...)"), so a naive count reads 14; the unique count is 13.
-- W1-W3 = 14 + 13 + 13 = 40, but the budget note still says 41 ops. Conflict stands from the batch-4 note above; lead to confirm which number is right.
-- SPECS "25 ops" for waves 3 and 4 verified: W3 (13) + W4 (12) = 25, and the spec sections list 6 (tier chain) + 3 (reliability) + 1 (RLS) + 4 (web i18n) + 4 (web states) + 4 (product) + 3 (product 2) = 25.
-- "About 6-8 deploys" is consistent with the wave plan (one deploy per wave = 8). "8 waves x ~13 builders is ~100 builder runs" is approximate (8 x 13 = 104); "~8 prober runs" matches one per wave.
-- Cross-doc check against MATRIX_wave34.md (live, main): "Wave 5 (13 ops)" matches W5 (13). Conflict: MATRIX_wave34.md says W21 "existed before" (not live-tested, not counted), while this file lists W21 as an op to build. Lead to confirm whether W21 stays in the 100.
-- No dates appear in the body other than this "Review notes (2026-12-05)" heading; nothing else to date-check.
-- Unverified, left as written (no live source found, no as-of date in the file): budget note "18.5 percent used" (no source, no as-of date); "12-15 builders at once" and "~10 agents" (no live source). The remaining numbers are design decisions, not measured claims, so they need no source: 30-day purge (S25), 2000-message cap (P01), max 50 templates per tenant (P05), cap 20 per call (P25), 80 percent warning (P19), 44px touch targets (W09), 390px / 1280px viewports (W11), 4 steps (P28), ~150 lines per op, migrations 0031 / 0032.
-
 ## Waves 6-8 ticket split (batch 10, task 349)
 
 All 35 ops below are taken from the wave plan lines in this file (W6 13 + W7 12 + W8 10 = 35); every id matches its one-line label in Areas 1-3 above. Status per MASTER_PLAN_FULL_VERSION.md section 9: waves 6-8 are "not yet split into tickets", so all 35 are **not built**. Sizes are rough guesses only (S = small, M = medium, L = large), not estimates. "Must exist first" is read from the op's own label and from wave order (waves run in dependency order, so a W7 op may build on W6 work and a W8 op on W7 work). No dates: the plan carries no calendar dates.

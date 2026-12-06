@@ -123,21 +123,3 @@ Review notes).
 The test builds a temporary SQLite database (`init_db`, `get_connection`)
 and inserts rows with its `_insert` helper. No test run was performed for
 this page, so no pass/fail result is claimed.
-
-## Review notes (2026-12-05)
-
-- No production caller found in the files checked (see Callers). If a caller
-  is added later (route, worker job, or script), this page needs a Callers
-  update. A repo-wide content search could not be run: GitHub code search
-  requires sign-in, and the GitHub API returned rate-limit errors during this
-  task, so the "no caller" claim covers only the files listed above.
-- `docs/dev/services/` does not exist at base `35575ad` (the `docs/dev/`
-  listing shows only `screens/`, `worker/`, and `.md` files); this page
-  creates that directory. No sibling service page existed at this base to
-  copy the layout from.
-- Not to be confused with `docs/adr-0002-backfill-check.md`, which is about a
-  different backfill (promoting `users.access_tier` to `super_admin` for
-  allowlisted owners) and does not mention this module.
-- Open item (needs the lead): confirm whether `backfill_embeddings` is meant
-  to stay test-only for now or be wired to a route/worker job, and who owns
-  the transaction commit around it.

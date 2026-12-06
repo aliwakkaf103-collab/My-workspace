@@ -141,21 +141,3 @@ it at this HEAD.
 - Implementation tree listing at HEAD a1c24ce via the GitHub API
   (1,723 files; file-name searches for `schedul`, `calendar`,
   `reminder`, `recur`, `timezone`, `deadline`).
-
-## Review notes (2026-12-05)
-
-- The gap list was verified independently for this page (tree search
-  plus greps above at HEAD a1c24ce), not copied from
-  `ENGINES_STATUS.md`, the master plan, or the batch-10 gap page. All
-  three agree with the result, and no engine-21 code appeared between
-  base 39aaf91 and this HEAD.
-- Not verified: a content-level search of `apps/web/src` for
-  calendar/scheduling mentions — only file names were searched, and
-  GitHub code search needs authentication, so a stray string in web
-  code cannot be ruled out from this docs-only task. No scheduling UI
-  was found by file name.
-- Not verified: whether any live Google connection already holds the
-  `calendar.readonly` scope — that needs a live connection/token check,
-  outside this docs-only task (same open item as the spike doc).
-- No Arabic copy is in this file, so no Arabic wording decision arose.
-  Western digits throughout.

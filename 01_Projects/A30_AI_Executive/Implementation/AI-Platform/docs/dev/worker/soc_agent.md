@@ -169,29 +169,3 @@ Test results were **not verified** (tests were not run for this page).
   only production caller.
 - `apps/web/src/screens/SocSecurityScreen.tsx` — the UI that drives the SOC
   API routes.
-
-## Review notes (2026-12-05)
-
-- New page. Sources checked at base `64bee44`: `apps/worker/worker/soc_agent.py`
-  (read in full), `apps/api/app/main.py` (import line 174, `sys.path` lines
-  28–31, SOC routes `POST /api/v1/soc/events` and `POST /api/v1/soc/incidents`),
-  `apps/worker/worker/main.py` (no `soc` reference), `render.yaml` (no worker
-  service), `infra/containers/Dockerfile.worker` (exists, unreferenced by
-  `render.yaml`), `migrations/versions/0007_p8_defensive_soc.py` (five SOC
-  tables), `apps/api/app/db.py:885` (`db_session` commits on clean exit),
-  `apps/web/src/screens/SocSecurityScreen.tsx` (`/soc/*` calls),
-  `docs/SECURITY_SOC_ARCHITECTURE.md`, and a search over all 628 fetched
-  `.py` files under the platform root for `soc_agent`, `ingest_security_event`,
-  `correlate_incident`, `classify_event_mitre`, and `assert_asset_authorized`
-  (only `apps/api/app/main.py`, `soc_agent.py` itself, and two unit tests match).
-- Not verified: whether the live Render API serves base `64bee44`; how the
-  incident status-update endpoint validates against `INCIDENT_STATES` (the
-  constant is defined here but referenced by no other Python file); the RLS
-  lines of migration `0007` (only the architecture doc's claim was read);
-  test results for the two SOC unit tests.
-- Open item for the lead: `soc_agent.py` lives under `apps/worker/worker/`
-  but only ever runs inside the API process — consider moving it under
-  `apps/api` (or documenting why it stays in the worker tree) so the
-  location stops implying a worker job that does not exist. Also:
-  `INCIDENT_STATES` is defined but unused anywhere else — either wire the
-  status-update endpoint to it or drop it.

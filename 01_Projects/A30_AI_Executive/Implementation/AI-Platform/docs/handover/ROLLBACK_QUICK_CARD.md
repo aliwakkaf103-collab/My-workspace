@@ -64,17 +64,3 @@ then be triggered (a push to `main` alone does not start one). Prefer this
 when the previous deploy is too old. Only the lead agent merges.
 Source: `docs/OPERATIONS_RUNBOOK.md` §3 step 6;
 `01_Projects/A30_AI_Executive/AI_STATE.md` (lead is the only merger).
-
-## Review notes (2026-12-05)
-
-- This card is a summary of the rehearsal checklist, which states it has
-  NOT been rehearsed. No rollback has been proven on the live service in
-  this task; do not claim otherwise.
-- "Owner health card" is the owner-session `GET /api/v1/admin/health`
-  check (`docs/OPERATIONS_RUNBOOK.md` §1 step 3); the runbook also calls it
-  "the health page" (§2.1).
-- The qa account is attested in `01_Projects/A30_AI_Executive/AI_STATE.md`
-  ("probed on the deployed build with a qa account"); its credentials live
-  in the owner's password manager, not in the repo.
-- No Arabic wording in this file; `apps/web/src/i18n/arCopy.test.ts` was
-  read first per protocol (tanwin-then-alef, `sfStep2` has no "(manifest)").

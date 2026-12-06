@@ -76,7 +76,8 @@ for plans only — not steps 1, 2, or 4 of the designed job.
 ### `task_review` — not verified
 
 `task_review` is named as a nearest fragment in the
-`MASTER_ARCHITECTURE.md` review notes and in `ENGINES_STATUS.md`,
+`MASTER_ARCHITECTURE.md` review notes (archived in
+`03_Archive/review-notes-2026-12-05.md`) and in `ENGINES_STATUS.md`,
 but neither fetched source gives its file path, and no path for it
 could be located from `MASTER_ARCHITECTURE.md`. Its file was not
 fetched, so no claim is made here about what it does or whether it
@@ -138,23 +139,3 @@ Neon Postgres, the audit trail); nothing here needs a paid tier.
 Slice 1 alone is shippable and is the recommended start. Slices 2-4
 build on it in order. No slice needs a new provider, a new
 database, or a paid service.
-
-## Review notes (2026-12-05)
-
-- New page (batch 10, task 355). Base commit 39aaf91. The file did
-  not exist at 39aaf91: a fetch of its exact raw URL returned
-  HTTP 404.
-- Sources fetched at 39aaf91 and read for this page:
-  `01_Projects/A30_AI_Executive/MASTER_ARCHITECTURE.md`,
-  `01_Projects/A30_AI_Executive/Implementation/AI-Platform/docs/status/ENGINES_STATUS.md`,
-  `01_Projects/A30_AI_Executive/MASTER_PLAN_FULL_VERSION.md`
-  (section 9), and
-  `01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/api/app/services/plan_gate.py`
-  (HTTP 200, 9,973 bytes).
-- `task_review` is named in two checked sources but its file path
-  could not be located from them, so it is reported as not
-  verified rather than described. No directory listing, GitHub API
-  call, or git command was used.
-- No Arabic copy is in this page, so no Arabic wording decision
-  arose. Status word "not built" matches
-  `MASTER_PLAN_FULL_VERSION.md` section 9.

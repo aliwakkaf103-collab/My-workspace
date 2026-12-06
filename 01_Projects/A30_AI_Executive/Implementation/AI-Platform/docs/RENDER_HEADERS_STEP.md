@@ -22,10 +22,3 @@ The Report-Only header mirrors the enforced build-time CSP `<meta>` (see `apps/w
 
 Safe for the Android app: it loads the site as a top-level page, not a frame. `microphone=(self)` keeps voice input working.
 Live status: as of 2026-12-05 the four enforced headers are set (curl shows them with the values above), but `Content-Security-Policy-Report-Only` is not set yet — add it in the dashboard as above.
-
-## Review notes (2026-12-05)
-
-- The headers list now matches `render.yaml` exactly: five headers, including `Content-Security-Policy-Report-Only`. The other four headers were already identical to `render.yaml`.
-- The Report-Only value was verified directive by directive against `apps/web/src/csp.ts` (`buildReportOnlyCsp`, with apiOrigin `https://a30-ai-platform-api.onrender.com`); every directive matches.
-- Live `curl -sI https://ai-platform-0f4e.onrender.com/` on 2026-12-05 shows the four enforced headers with the exact values from `render.yaml`; Report-Only is absent, and HSTS plus `x-content-type-options: nosniff` are also present.
-- The Render dashboard tab and section names in step 2 could not be verified without a Render login; they are unchanged.

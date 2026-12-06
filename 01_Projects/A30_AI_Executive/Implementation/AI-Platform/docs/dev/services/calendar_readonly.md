@@ -81,36 +81,3 @@ Writes:
 No test covers `calendar_connection_token` itself (token lookup, expiry,
 refresh, decrypt failure) — only `list_upcoming_events` with the token
 function mocked out.
-
-## Review notes (2026-12-05)
-
-- Source read live at base `35575ad` via raw.githubusercontent.com:
-  `apps/api/app/services/calendar_readonly.py` (HTTP 200, 3,886 bytes,
-  two public functions: `calendar_connection_token`,
-  `list_upcoming_events`).
-- `apps/api/app/main.py` at the same base contains zero matches for
-  "calendar", consistent with the spike doc's "not wired into chat, sync,
-  or any UI" status. Also checked with zero matches for
-  `calendar_readonly` / `list_upcoming_events` /
-  `calendar_connection_token`: `apps/api/app/services/planner.py`,
-  `apps/api/app/services/knowledge.py`,
-  `apps/api/app/services/memory_retrieval_filter.py`,
-  `apps/api/app/digest_api.py`. Repo-wide absence of other callers was
-  not exhaustively verified — GitHub code search needs authentication,
-  which this task does not have — so the "no production callers" claim
-  rests on the files checked above plus the spike doc's own 2026-12-05
-  check.
-- Test file `tests/unit/test_calendar_readonly_spike.py` exists at base
-  `35575ad` (HTTP 200); the guessed paths
-  `apps/api/tests/test_calendar_readonly.py` and
-  `apps/api/tests/test_calendar.py` return 404. Tests were read, not run;
-  no test result is claimed.
-- Helpers verified in the fetched source at the same base:
-  `utc_now` / `is_past` / `utc_after` in `apps/api/app/helpers.py`;
-  `_refresh_gmail_token` in
-  `apps/api/app/services/transactional_mail.py:46` (exchanges the refresh
-  token and persists the new access token in `oauth_tokens`);
-  `decrypt_secret` in `apps/api/app/services/crypto_vault.py:23`.
-- Open: whether any live Google connection already holds the
-  `calendar.readonly` scope — needs a live connection/token check,
-  outside this docs-only task.

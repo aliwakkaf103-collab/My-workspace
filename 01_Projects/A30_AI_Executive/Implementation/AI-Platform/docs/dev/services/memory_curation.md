@@ -130,32 +130,3 @@ Tests were read, not run. No test result is claimed here.
   `is_noise` and `min_confidence_for` directly:
   `test_new_noise_forms`, `test_category_floor`,
   `test_env_override_and_backward_compat`.
-
-## Review notes (2026-12-05)
-
-- The per-category floors in `min_confidence_for()` do not take effect on
-  the live path: `_apply_auto_curation()` in `main.py` calls
-  `decide_candidate()` without passing `category`, so it defaults to
-  `""` and the delta is 0.0. The category floors are only exercised by
-  `test_memory_curation_tuning_e01.py`, which passes `category`
-  explicitly. If per-category floors are meant to apply in production,
-  `_apply_auto_curation()` needs to pass `item["category"]`.
-- The near-duplicate check only runs when the candidate has an embedding;
-  a candidate with no embedding skips straight to the sensitivity and
-  confidence checks.
-- The exact-duplicate and conflict checks compare only against active
-  items, not against other candidates in the queue, so two identical
-  candidates created in quick succession can both be decided before
-  either becomes active.
-- `decide_candidate()` trusts the caller-supplied `active_items` and
-  `coerce_embedding`; it performs no tenant scoping itself — scoping is
-  the caller's (`_load_active_memory_items()` filters by `tenant_id`).
-- No other caller of this module was found: `main.py` is the only file
-  importing it (line 145:
-  `from app.services.memory_curation import auto_curate_enabled, decide_candidate`). The GitHub code-search API was rate-limited at
-  check time, so this is based on the `main.py` import and the module
-  itself, not a repo-wide search.
-- `apps/api/tests/test_memory_curation.py`,
-  `apps/api/tests/test_memory.py` and `tests/test_memory_curation.py`
-  do not exist at base `35575ad` (HTTP 404); the tests live under
-  `tests/unit/` as listed above.

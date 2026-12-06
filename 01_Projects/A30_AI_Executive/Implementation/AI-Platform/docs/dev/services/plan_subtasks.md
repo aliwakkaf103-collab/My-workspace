@@ -105,19 +105,3 @@ not run):
   `auto_create_task=False` returns no task.
 - `test_blocked_prompt_creates_nothing` — a blocked prompt with
   `create_subtasks=True` does not return a 500.
-
-## Review notes (2026-12-05)
-
-- `docs/dev/services/` does not exist at base `35575ad` (`docs/dev/` holds
-  only `screens/` and `worker/`); this page creates the directory.
-- The module docstring says the worker's existing "unblock when dependencies
-  completed" pass releases children in order; that worker pass was not read
-  for this page — only the test
-  `test_worker_runs_children_in_order_then_parent` exercises it.
-- The single call site was found by searching `apps/api/app/main.py`; no
-  repo-wide code search was available git-free (the GitHub API returned a
-  rate-limit error for the tree listing, so directory listings were read from
-  the GitHub web tree pages instead).
-- `ROLLUP_TITLE` is marked in the source as an MSA placeholder for the owner
-  to confirm.
-- Tests were read only, never run; no test result is claimed.

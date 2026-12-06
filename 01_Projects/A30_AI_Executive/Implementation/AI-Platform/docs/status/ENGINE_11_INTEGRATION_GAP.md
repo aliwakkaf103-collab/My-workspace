@@ -161,36 +161,3 @@ engines as designed is a separate, longer program.
    dispatches incoming webhooks.
 5. Recovery: reconnect/refresh handling that restores a failed
    integration in place instead of revoke-and-reconnect.
-
-## Review notes (2026-12-05)
-
-- Correction to `docs/status/ENGINES_STATUS.md`: its engine-11 row cites
-  `apps/api/app/providers/oauth.py`. That path returns HTTP 404 at
-  39aaf91 — the file is `packages/providers/providers/oauth.py`. The
-  "Partial" verdict itself still stands. This page does not edit
-  `ENGINES_STATUS.md`; the correction is recorded here for the lead.
-- `ENGINES_STATUS.md` also understates the auth half: it lists only the
-  list/connect/revoke routes, while the full OAuth 2.0 + PKCE flow
-  (`main.py:5215-5510`: providers list, connect, Google callback,
-  callback with encrypted token storage, OAuth revoke) exists and was
-  verified by reading the code at 39aaf91.
-- The request models (`IntegrationCreateRequest`, `OAuthConnectRequest`,
-  `OAuthCallbackRequest`) are imported from the `contracts` module
-  (`main.py:97-101`); the contracts file itself was not read, so field
-  details beyond what the routes use (provider, name, credential
-  reference, scopes, project id) are not verified.
-- The web panels (`IntegrationsPanel.tsx`, `IntegrationHealthPanel.tsx`)
-  were read; the subscriber page
-  (`apps/web/src/subscriber/SubscriberIntegrationsPage.tsx`) was not
-  read, so its behaviour is not verified.
-- `tool_gateway.py` (272 lines) was read for its public surface only
-  (`validate_json_schema`, `ProductionToolGateway`); whether any
-  integration route calls it was not verified.
-- Status words follow `MASTER_PLAN_FULL_VERSION.md` section 9, which
-  lists engine 11 among the 7 partial engines. The plan's defined status
-  words (built / built, not live-tested / in progress / not built /
-  held) have no single word for a partial engine, so this page keeps the
-  plan's own word, "partial", and states the per-capability state in the
-  table above instead of forcing one plan word onto the whole engine.
-- No Arabic copy appears in this page, so no Arabic wording decision
-  arose. All numbers use Western digits.

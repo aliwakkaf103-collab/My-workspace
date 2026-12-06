@@ -130,31 +130,3 @@ section 4:
 3. Any FAIL becomes a task with an owner and a date. A dependency with a
    known vulnerability and no fix planned is a risk to record, not a line
    to skip.
-
-## Review notes (2026-12-05)
-
-- No monthly routine existed in the repo before this page: the runbooks
-  cover daily/weekly operation (`docs/OPERATOR_RUNBOOK.md`,
-  `docs/OPERATIONS_RUNBOOK.md`) and the free-tier doc lists the unmonitored
-  items, but no document sets a monthly cadence. The cadence and the
-  time estimates on this page are set by this page, not quoted from a
-  source — the checks themselves are all sourced.
-- The `pip-audit` / `bandit` / `npm audit` commands are quoted from
-  `.github/workflows/a30-source-validation.yml` (repo root); that workflow
-  is PR-only, so running them by hand monthly is this page's proposal, not
-  a documented procedure.
-- The Neon "100 CU-hours per project per month" wording comes from the
-  review notes of `docs/FREE_TIER_LIMITS_AND_MONITORING.md`, not its table
-  (which still says "account cap 360000 s per month").
-- The exact monthly reset day for Neon and Render is not in the repo; see
-  `docs/handover/FREE_TIER_EXPIRY_CALENDAR.md` review notes.
-- The server allowlist is 17 kinds now (13 plus `device.vibrate`,
-  `device.clipboard_set`, `device.open_url`, `device.ring`) and expired
-  refresh tokens are swept daily — both are automatic and need no monthly
-  step; they are recorded here so the monthly reviewer does not go looking
-  for them. Sources: `apps/api/app/device_command_policy.py`
-  (`COMMAND_ALLOWLIST`); `apps/worker/worker/main.py`
-  (`A30_CREDENTIAL_SWEEP_INTERVAL_SECONDS` default 86400).
-- No Arabic text in this file, so the tanwin rule in
-  `apps/web/src/i18n/arCopy.test.ts` does not apply here; the file was read
-  first per task rules.

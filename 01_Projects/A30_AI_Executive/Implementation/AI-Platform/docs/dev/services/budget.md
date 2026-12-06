@@ -105,27 +105,3 @@ Tests were read, not run. No test result is claimed here.
 | `tests/unit/test_budget_write_permission_b6.py` | Exercises `PUT /api/v1/budgets` through the API: policy table and role matrix for the `budget:write` permission. |
 | `tests/unit/test_budget_thresholds.py` | Covers the `BudgetUpdateRequest` contract used by `PUT /api/v1/budgets` (warn must be below critical; defaults 70/90); it does not import `budget.py` itself, but its docstring states the contract exists because `budget.py` checks critical first. |
 | `tests/unit/test_budget_warning_actual_filter.py` | Covers `budget_warnings.check_tenant_budget` (estimated rows do not trigger a warning), not `budget.py` itself; listed here because it exercises the same `usage_records.is_actual` rule. |
-
-## Review notes (2026-12-05)
-
-- `check_budget_before_execution` has no production call site found in
-  `apps/api/app/main.py` at base `35575ad`: it is imported there but never
-  called in that file, and `BudgetExceededError` is not referenced there
-  either. Its live behaviour is therefore covered only by
-  `test_budget_enforcement_boundaries_b6.py` and
-  `test_model_router_and_budget_p4.py`. A full-repo call-site search was not
-  possible from the raw-file fetch used for this page; if another production
-  caller exists (for example in the worker), this page should be updated.
-- `tests/test_budget.py`, `apps/api/tests/test_budget.py`,
-  `tests/test_services_budget.py`, and `apps/api/app/tests/test_budget.py`
-  were not found at this base (HTTP 404 on fetch); the tests listed above
-  live under `tests/unit/`.
-- `get_spend_summary` scans all of the tenant's actual usage rows and
-  filters by `created_at` string prefix in Python rather than summing in SQL;
-  that is the implementation as found, not a recommendation.
-- `record_actual_usage` does not check the budget itself; it records usage
-  unconditionally. Enforcement happens only where a caller invokes
-  `check_budget_before_execution` first.
-- The web `BudgetOverviewPanel.tsx` / `SubscriberBudgetCard.tsx` pages and
-  the `PERF_BUDGET.md` / `CARD_BUDGET*_AR.md` docs are about display and
-  performance budgets, not this service; they were not used as sources.

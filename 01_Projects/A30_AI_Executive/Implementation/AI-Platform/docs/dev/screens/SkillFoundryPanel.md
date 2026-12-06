@@ -176,20 +176,6 @@ skill-foundry test file is `skillFoundry.test.tsx`).
 The test file was read, not run — whether the tests pass was not verified for
 this page.
 
-## Review notes (2026-12-05)
-
-- The panel has no loading indicator for a run in flight: the `running` copy key
-  exists in `skillFoundryCopy.ts` but nothing in the panel sets or displays a
-  running state, so a slow run gives the user no feedback and the run button
-  stays enabled (double-clicking would fire a second `POST .../run`).
-- Quota is shown as `used/limit` only; `resets_at` is part of the `Quota` type
-  but is never displayed, even though `quotaReached` says the limit resets at
-  midnight UTC.
-- History is capped at the latest 20 runs (`?limit=20`) with no pagination or
-  "load more".
-- The Arabic copy in `skillFoundryCopy.ts` is flagged in its own header comment
-  as plain MSA placeholders needing Ali's review.
-
 ## Not verified
 
 - Whether `skillFoundry.test.tsx` passes (read, not run).

@@ -62,9 +62,3 @@
 - الموافقة بحد ذاتها ما بتنفذ الإجراء: إجراء الرد على الحادثة مثلًا لازم يتنفذ بخطوة منفصلة (`POST /api/v1/soc/responses/{response_id}/execute`)، والتنفيذ بينرفض إذا ما كانت الموافقة `approved`.
 - الموافقة على مهمة ما بتعني إنو المهمة رح تنجح — بس بتعني إنو مسموح تكمل تنفيذها.
 - موافقات تعريف الوكيل وعناصر الذاكرة والمهارات إلها نقاط منفصلة خاصة فيها، وما انشرحت بهالصفحة.
-
-## Review notes (2026-12-05)
-
-- كل الحقائق من الكود: `apps/api/app/main.py` (نقطتا `/api/v1/approvals` و`/api/v1/approvals/{approval_id}/decision`، ونقطة `propose-response` بحوالي السطر 5677، والصلاحيات `approval:decide` و`task:read`) و`apps/worker/worker/main.py` (إنشاء طلب الموافقة لما سياسة الاستقلالية تقرر `WAIT_FOR_APPROVAL`، بحوالي السطر 284، وانتهاء 24 ساعة عبر `utc_after(24)`) و`apps/api/app/services/plan_gate.py` (بوابة الخطة: `create_gate` و`approve-plan` و`reject-plan` و`cancel-plan` و`run`) و`apps/worker/worker/approval_timeout.py` (دالة `expire_pending_approvals`، وملاحظتها إنو ما فيه مستدعٍ إنتاجي إلها لسا) و`packages/contracts/contracts/__init__.py` (حقول `ApprovalDecisionRequest`: القرار `approved` أو `rejected`، والسبب إجباري من 1 لحد 2000 حرف) و`apps/api/app/helpers.py` (دالة `utc_after`).
-- الصفحة ما ذكرت شاشة موافقات بالتطبيق لأنو شاشات التطبيق ما انفحصت بهالمهمة.
-- بوابة الخطة ما إلها مدة انتهاء بالكود اللي انفحص؛ ما انذكر انتهاء تلقائي إلها لأنو غير مؤكد.

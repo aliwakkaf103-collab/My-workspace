@@ -32,8 +32,3 @@
 ## قديش الإشعارات مفيدة
 
 - لوحة "قديش الإشعارات مفيدة" بتبين نسبة يلي فتحتها بآخر 30 يوم؛ الاقتراحات نصيحة بس، وما في شي بينكتم عنك (المصدر: `apps/web/src/i18n/translations.ts` — `relevanceHint`؛ `apps/web/src/subscriber/NotificationRelevancePanel.tsx`).
-
-## Review notes (2026-12-05)
-
-- في نقطة `POST /notifications/read-all` بتعليم الكل كمقروء بالكود (المصدر: `apps/api/app/main.py`)، بس ما لقيت زر بالواجهة بيعمل هالشي — التعليم من الواجهة إشعار إشعار.
-- الملخص اليومي (`daily_digest`) وتحذير الميزانية (`budget_warning`) ما بيظهروا بلوحة التفضيلات — اللوحة بتعرض بس الأنواع الخمسة من `NOTIFICATION_TYPES`؛ تعطيل الملخص اليومي من التفضيلات ما لقيت له طريق بالواجهة، رغم إن الكود بيحكي عنه (المصدر: `apps/api/app/digest_api.py`).

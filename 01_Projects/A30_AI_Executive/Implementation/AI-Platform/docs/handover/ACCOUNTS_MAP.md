@@ -111,28 +111,3 @@ The in-app Help & Support screen shows a support email and a WhatsApp
 number. The values are not in the repo: they live in `SUPPORT_EMAIL` and
 `SUPPORT_WHATSAPP` on the API service in the Render dashboard, and
 `GET /api/v1/support-contact` serves them to signed-in users.
-
-## Review notes (2026-12-05)
-
-- The SMTP provider is not named in the repo: `render.yaml` and
-  `apps/api/app/email.py` carry only the `SMTP_*` setting names, and the
-  weekly-digest workflow refers to "the transactional mail account". The
-  provider name has to come from the owner's Render dashboard; it is not
-  guessed here.
-- Two frontend hosts exist in the sources: Render static
-  (`https://ai-platform-0f4e.onrender.com`, named as the web address in
-  `docs/OPERATOR_RUNBOOK.md`) and Cloudflare Pages
-  (`https://a30-ai-executive.pages.dev`, still probed daily by
-  `a30-uptime-monitor.yml`). Which one is the current canonical frontend is
-  not settled in the docs — the lead should confirm.
-- `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` line 69 notes
-  `PUBLIC_APP_URL=https://a30-ai-executive.pages.dev` while `render.yaml`
-  sets `PUBLIC_APP_URL` to the Render web URL; that mismatch is the same
-  open question as above.
-- The Neon cap wording: `docs/FREE_TIER_LIMITS_AND_MONITORING.md` says
-  "account cap 360000 s per month" in its table and corrects it to 100
-  CU-hours per project per month in its review notes; this page uses the
-  corrected wording and says so.
-- No Arabic text in this file, so the tanwin rule in
-  `apps/web/src/i18n/arCopy.test.ts` does not apply here; the file was read
-  first per task rules.

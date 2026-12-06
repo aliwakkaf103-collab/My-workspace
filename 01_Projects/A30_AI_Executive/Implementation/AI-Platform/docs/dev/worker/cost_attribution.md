@@ -155,29 +155,3 @@ nothing has run it):
 - `cost_usd` is rounded to 6 decimal places and `share_pct` to 1 decimal
   place, so the returned per-agent figures need not sum exactly to
   `total_usd` / `100.0`.
-
-## Review notes (2026-12-05)
-
-- New page, base `64bee44`, branch `muse/p11-worker-cost-attribution`.
-  Source read in full: `apps/worker/worker/cost_attribution.py` (1,909 bytes,
-  one function, `attribute_costs`).
-- Caller search: zero references to `cost_attribution` / `attribute_costs`
-  in all 15 files of `apps/worker/worker/` and in `apps/api/app/main.py`,
-  `apps/api/app/cost_forecast.py`, `apps/api/app/services/budget.py`,
-  `apps/api/app/db.py` (all fetched from the raw base at `64bee44`).
-- Production status checked against `render.yaml` at the platform root (no
-  worker service) and `apps/api/render_entrypoint.py` (spawns
-  `python -m worker.main` as a subprocess).
-- Not verified: whether any caller exists outside the files listed above —
-  no repo-wide code search was available (GitHub code search requires
-  authentication); whether `usage_records` holds rows in production or the
-  function has ever executed there; whether sibling pages exist under
-  `docs/dev/worker/` (that directory did not exist at base `64bee44`).
-- Open items for the lead: (1) confirm there is genuinely no caller
-  elsewhere in the repo (e.g. `apps/web`, scripts, migrations) before
-  treating "no production caller" as final; (2) decide whether to wire
-  `attribute_costs` into a route or job, or leave it dormant — if wiring it
-  up, normalize the row types first per the header note; (3) decide whether
-  the per-agent aggregation here should replace or sit alongside the direct
-  `usage_records` queries in `list_usage`, `usage_series`,
-  `compute_outlook` and `get_spend_summary`.

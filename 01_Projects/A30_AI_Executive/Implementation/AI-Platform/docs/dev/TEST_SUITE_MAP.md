@@ -228,36 +228,6 @@ Other workflows that run tests:
   production hosts (checked by `tests/load/target_guard.py`) because the
   baseline scan still sends many requests, even though it is passive.
 
-## Review notes (2026-12-05)
-
-- Counts in this page come from the repository tree at base `64bee44`
-  (GitHub API recursive tree) and the files listed under Sources below.
-  They were not re-counted from a checkout, and no test was run while
-  writing this page.
-- The `validation-gate` job needs all five heavy jobs but has no
-  `if: always()` clause, so when `android-build` is skipped (no Android
-  change in the pull request) the gate job itself is skipped too, rather
-  than reporting green. That is the workflow as written; whether the lead
-  wants `if: always()` plus a result check is an open item for the lead.
-- The manual-only comments in `a30-isolated-tests.yml` and
-  `a30-postgres-tests.yml` say a new always-on check would gate Render's
-  `autoDeployTrigger=checksPass`. Whether that Render setting is actually
-  enabled was not verified; it is stated here only as the workflows'
-  own reason.
-- The claim that the instrumented `WebLoginTest` runs on physical-device
-  Firebase runs is taken from the comment in `a30-android-apk.yml` and
-  the `docs/android-login-test.md` reference inside it; that doc was not
-  read while writing this page.
-- `tests/load/locustfile.py` was not read in full; only its existence,
-  its filename, and the absence of any Locust invocation in the workflows
-  were checked. How it is meant to be run (target, users, duration) is
-  not documented here.
-- No pytest configuration file exists, so there is no configured
-  `testpaths`, marker, or `-p no:cacheprovider` default; the local
-  `pre_push_gate.sh` passes `-p no:cacheprovider` explicitly, and CI
-  passes explicit test paths. If a `pytest.ini` or `pyproject.toml` is
-  added later, this page's "no config" statement needs updating.
-
 ## Sources
 
 - Repository tree at base `64bee44` (GitHub API recursive tree):

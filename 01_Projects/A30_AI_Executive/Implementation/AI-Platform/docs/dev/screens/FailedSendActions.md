@@ -62,21 +62,3 @@ contents API, 54 entries) contains `FailedSendActions.tsx` and no
 `FailedSendActions.test.*` file, and no other test file in that directory is
 named for it. Whether any test elsewhere in the repo renders this component
 was not verified.
-
-## Review notes (2026-12-05)
-
-- Source read: `apps/web/src/screens/FailedSendActions.tsx` at base
-  `64bee44` (17 lines, fetched from the raw file URL). All claims about the
-  component above come from that file.
-- Translations read: `apps/web/src/i18n/translations.ts` at base `64bee44`
-  (101,001 bytes); the two keys used by the component were grepped and their
-  values and line numbers are cited in the table above.
-- Tests checked: directory listing of `apps/web/src/screens/` at base
-  `64bee44` (GitHub tree page and contents API, 54 entries, no
-  `FailedSendActions.test.*` present).
-- Not verified: which parent component renders `FailedSendActions` and what
-  its `onRetry` / `onDismiss` handlers do (including which API, if any, a
-  retry calls); the behaviour and styling of `Button` from
-  `../components/ui` and of the `msg-failed-actions` CSS class; whether any
-  test outside `apps/web/src/screens/` renders this component; whether the
-  component is exercised by any end-to-end test.

@@ -281,22 +281,3 @@ server-side): PDF, DOCX, XLSX, plain text, Markdown, CSV.
   upload path checked here.
 - The exact loader that fills the `documents` prop in `App.tsx` beyond
   the `path: "/documents"` entry seen at `App.tsx:98`.
-
-## Review notes (2026-12-05)
-
-- The upload is synchronous: a large document holds the HTTP request
-  open through extraction and embedding. There is no queue, no retry
-  and no background worker picking the job up, even though the
-  processing module lives under `apps/worker/`.
-- The original file bytes are not stored. Only the extracted chunks and
-  their embeddings are kept, plus the recorded `storage_key`, checksum
-  and metadata. Re-upload is the only way back to the original bytes.
-- `process_document_bytes` validates the bytes a second time (the API
-  already called `validate_uploaded_bytes` before registering the row),
-  so a document can be registered as `pending` and then fail validation
-  again during processing and end up `failed`.
-- The XLSX fallback silently stores a placeholder chunk
-  (`"[XLSX extracted without openpyxl]"`) when `openpyxl` is missing,
-  instead of failing the upload.
-- Every stored chunk is flagged `untrusted_content: true`, and search
-  results carry that flag to the UI, which shows an "untrusted" badge.

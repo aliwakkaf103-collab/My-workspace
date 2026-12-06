@@ -37,28 +37,3 @@ Never in the repo, chats or logs. Env vars live in the Render dashboard. Credent
 
 ## Rules that never change
 Free tier only. Never claim untested success. Keep "built and gated" separate from "live-probed". Do not touch the separate Image_to_PDF project.
-
-## Review notes (2026-12-05)
-
-Clarity pass and link check of this file only (task 46, branch `muse/runbook-quickstart-review`). No facts, numbers or dates changed. Arabic copy rules checked against `apps/web/src/i18n/arCopy.test.ts` (tanwin-then-alef ًا, never اً; `sfStep2` has no "(manifest)"): this file contains no Arabic wording, so no Arabic change was needed.
-
-Changes made in this review:
-- `AI_STATE.md` path corrected in two places (Live probe step 3, Android): the file lives at `01_Projects/A30_AI_Executive/AI_STATE.md`, i.e. `../../AI_STATE.md` from `AI-Platform/` — a bare `AI_STATE.md` under `AI-Platform/` returns 404 live. Source: live raw.githubusercontent.com check, 2026-12-05.
-
-Link check (all fetched live from raw.githubusercontent.com, 2026-12-05, HTTP 200 unless noted):
-- `docs/OPERATOR_RUNBOOK.md`, `docs/PRODUCTION_DEPLOYMENT_GUIDE.md`, `docs/DISASTER_RECOVERY.md`, `docs/MATRIX_wave34.md` — exist.
-- `scripts/pre_push_gate.sh`, `scripts/render_deploy.py`, `scripts/postdeploy_smoke.py`, `scripts/run_tests_isolated.sh`, `scripts/run_unit_sharded.sh`, `scripts/migration_dryrun_check.py`, `scripts/openapi_contract_check.py`, `scripts/rls_probe.py`, `infra/containers/docker-compose.yml`, `.env.example`, `migrations/alembic.ini` — exist.
-- `.github/workflows/a30-source-validation.yml` — exists at the repo root, not under `AI-Platform/`; the file only names it, so no change.
-- `AI_STATE.md` — 404 under `AI-Platform/` and under `AI-Platform/docs/`; exists at `01_Projects/A30_AI_Executive/AI_STATE.md` (fixed above).
-
-Claims checked against code or a live source:
-- Gate steps: `scripts/pre_push_gate.sh` runs `npx tsc --noEmit` and `npx vitest run` in `apps/web`, then `pytest -q` on even/odd halves of `tests/unit/test_*.py` with `-p no:cacheprovider`, and prints `GATE_OK` — matches this file.
-- PR-only workflow: `.github/workflows/a30-source-validation.yml` triggers on `workflow_dispatch` and `pull_request` to `main` only (no push trigger) — matches "never runs on direct pushes to `main`".
-- Deploy script: `scripts/render_deploy.py` is dry-run by default, `--go` sends, `--service` is required and must start with `srv-` — matches this file.
-- Live endpoints, checked 2026-12-05 (Render free plan, first request slow as the file says): web `https://ai-platform-0f4e.onrender.com/` 200, `GET /api/v1/livez` 200, `GET /api/v1/readyz` 200, `GET /api/v1/public/status` 200.
-- Android: `AI_STATE.md` confirms Firebase Robo run 4, Pixel 5 API 30, 2026-12-03 — matches this file.
-
-Open items (not changed; left for the lead):
-- "Render's old Postgres is suspended 2026-12-24" — no mention of Neon or that date was found in `docs/PRODUCTION_DEPLOYMENT_GUIDE.md`; left as written, needs a checked source to confirm or correct.
-- "It ran green on a throwaway PR on 2026-12-04" (workflow) and "debug APK is `A30-debug-2.1.0.apk`" — not verifiable from the fetched files; left as written.
-- Base commit: task base was 68c3855, but the file was fetched from live `main`, which memory now records as advanced past 68c3855 (7adcab44, batch-3 first-8 merge) — the lead should rebase this patch against current `main` before applying.

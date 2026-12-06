@@ -78,27 +78,3 @@ Tests were read, not run. No test result is claimed here.
     and `d1` stays `active`.
   - `test_tenant_scoped` — `find_duplicate_groups` for tenant
     `"nobody"` returns `[]`.
-
-## Review notes (2026-12-05)
-
-- Grouping is by normalized `content` only, not by `subject`: two rows
-  with the same content under different subjects still merge.
-- Normalization is lossy on purpose: case, punctuation, and extra
-  whitespace are ignored, so near-identical wording counts as a
-  duplicate even when the facts differ only in punctuation.
-- The dry-run return value includes the full `groups` list, so a caller
-  can inspect exactly what would merge before applying.
-- Files checked and not found (404 on raw fetch at base `35575ad`):
-  `apps/api/tests/test_memory_dedupe.py`,
-  `apps/api/app/tests/test_memory_dedupe.py`,
-  `tests/test_memory_dedupe.py`, `tests/unit/test_memory_dedupe.py`,
-  `tests/unit/dedupe_e08.py`, `tests/integration/test_memory_dedupe.py`.
-  The test file was located via the `tests/unit` directory listing
-  (name `test_memory_dedupe_e08.py`); the GitHub API was rate-limited
-  during this task, so no tree listing could be fetched directly.
-- `apps/api/app/services/memory.py`,
-  `apps/api/app/services/__init__.py`, `apps/api/app/routers/memory.py`,
-  and `apps/api/app/api/memory.py` also returned 404; that only means
-  those paths do not exist, not that no other caller exists — the
-  caller search covered `main.py`, `memory_curation.py`, and
-  `knowledge.py` only.

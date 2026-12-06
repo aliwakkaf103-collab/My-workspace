@@ -105,37 +105,3 @@ version in `main.py`, which has no degraded-to-stopping step. Wiring
 `apply_recovery()` into the worker loop (or replacing
 `check_stale_agent_heartbeats()` with it) is an open decision for the lead,
 not something this page assumes.
-
-## Review notes (2026-12-05)
-
-- The module docstring ("long-degraded go to failed (re-queueable)") does
-  not match the code: `plan_recovery()` moves long-degraded agents to
-  `stopping`, not `failed`, because `degraded → failed` is not in
-  `ALLOWED_AGENT_TRANSITIONS` (`packages/domain/domain/__init__.py:55-66`).
-  Either the docstring should say `stopping`, or a `stopping → failed`
-  step belongs somewhere. The "re-queueable" part is only true after a
-  later `stopping → failed` move, since `FAILED → QUEUED` is the
-  re-queue edge.
-- `timedelta` is imported in `stale_recovery.py` but never used.
-- The 90-second default in `plan_recovery()` matches the 90-second
-  default of `settings.heartbeat_stale_seconds` used by
-  `check_stale_agent_heartbeats()`, but the two are separate constants in
-  separate files; changing one does not change the other.
-- Callers outside `apps/worker/` were not verified: no repo-wide content
-  search was run (no clone; see below). If the lead wires this module in,
-  the `degraded → stopping` step will start firing in production for the
-  first time — confirm something downstream handles `stopping` agents
-  (today `stopping` is only reached, if at all, by other paths; not
-  verified here).
-- Sources checked at base `64bee44`: `apps/worker/worker/stale_recovery.py`
-  (whole file, 66 lines); `apps/worker/worker/main.py`
-  (`check_stale_agent_heartbeats`, `run_forever`, imports);
-  `packages/domain/domain/__init__.py` (`AgentState`,
-  `ALLOWED_AGENT_TRANSITIONS`, `validate_agent_transition`);
-  `apps/api/app/config.py` (`heartbeat_stale_seconds`);
-  `tests/unit/test_stale_recovery_f04.py`;
-  `tests/unit/test_stale_recovery_applied_only.py`;
-  `render.yaml` (whole file — no worker service);
-  `infra/containers/Dockerfile.worker` (whole file); all other files under
-  `apps/worker/worker/` (grep for `stale_recovery` / `plan_recovery` /
-  `apply_recovery` — no hits).

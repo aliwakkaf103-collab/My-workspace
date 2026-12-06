@@ -166,23 +166,3 @@ Tests were read, never run; no test result is claimed here.
 No test file found by name in `tests/unit` or `tests/integration`
 names `recall_memories` directly; chat-reply tests exercise the chat
 path that calls it (see Review notes).
-
-## Review notes (2026-12-05)
-
-- `docs/dev/services/` did not exist at base `35575ad`; this page is
-  its first file. No sibling service page existed to copy the layout
-  from.
-- Test discovery: the GitHub API tree listing was rate-limited, so
-  test files were found by listing `tests/unit` and
-  `tests/integration` through the web UI and grepping the fetched
-  files. A repo-wide grep for callers of `recall_memories` /
-  `hybrid_knowledge_search` was not possible; other callers or tests
-  may exist beyond `main.py` and the three test files above.
-  `test_chat_reply.py` and `test_chat_reply_fallback.py` contain no
-  reference to `knowledge` or `recall_memories` by name.
-- `load_pinned` (`apps/api/app/memory_pins.py`, line 58) was
-  confirmed to exist at base `35575ad`.
-- The `0.15` minimum vector similarity, the `0.65/0.35` and `0.6/0.4`
-  weights, the 320-character snippet length, and the 8-term cap in
-  the ANN candidate path are literal values in the source, not
-  configuration.

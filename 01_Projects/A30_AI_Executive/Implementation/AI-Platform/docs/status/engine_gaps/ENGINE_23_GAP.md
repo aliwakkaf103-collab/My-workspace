@@ -107,28 +107,6 @@ from reading their code):
 | Jurisdiction | Nothing; no `jurisdiction` match; neither static page names one | Missing |
 | Operational constraints | Engine 04 allowlist constrains device commands; engine 05 gates plans | No platform-level legal/operational constraint check; engine 23 share missing |
 
-## Review notes (2026-12-05)
-
-- "No code" was verified by this page's author against the tree at HEAD
-  `a1c24ce`, not only quoted: `legal` matches only the batch-10 gap page
-  and `tests/unit/test_web_legal_pages.py`; `compliance`, `consent`,
-  `jurisdiction`, `licens`, and `disclosure` match nothing. This agrees
-  with `MASTER_ARCHITECTURE.md` ("no code as named") and with
-  `docs/status/ENGINES_STATUS.md` ("None", checked at base `a0ebc176`).
-- The `policy` matches were checked one by one and are other engines'
-  policies (device commands, Android WebView, password rules); none is a
-  legal engine.
-- Both static pages were fetched at HEAD `a1c24ce` and read. Neither names
-  a jurisdiction, a governing law, a license, or a disclosure duty.
-  `terms.html` mentions the law only in generic clauses.
-- `tests/unit/test_web_legal_pages.py` was read in full at HEAD `a1c24ce`;
-  it tests static page content only.
-- `docs/DATA_SAFETY.md`, `docs/DATA_SAFETY_AR.md`, `docs/PRIVACY_NOTE_AR.md`,
-  and `docs/faq/FAQ_PRIVACY_AR.md` were verified to exist in the tree only;
-  their contents were not read.
-- No code was changed. No existing file was changed. No claim in an existing
-  file was altered.
-
 ## Sources (all fetched at HEAD `a1c24ce` unless stated otherwise)
 
 - `01_Projects/A30_AI_Executive/MASTER_ARCHITECTURE.md` — section 3 row 23,

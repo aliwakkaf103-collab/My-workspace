@@ -75,12 +75,3 @@ different things. Do not confuse them.
 | Is a tier change audited? | Yes: `tier.granted` / `tier.revoked` (`tiers.py`, `set_access_tier`). |
 | Is a role change audited? | Yes: `member.role_changed` (`roles.py`, `set_membership_role`). |
 | Does lowering a tier log the user out? | Existing access tokens fail at once; refresh mints a lower-tier token (`tiers.py`, `set_access_tier`). |
-
-## Review notes (2026-12-05)
-
-- The per-tier capability matrix is missing from the two sources this card was
-  built from. If the lead wants this card to say what each tier can do, the
-  capability mapping needs to be found in the route guards / policy code (not
-  checked here) or decided by the owner.
-- The role names likewise need a read of the `Role` enum in `domain` (not
-  checked here — outside the two-file scope of this task).

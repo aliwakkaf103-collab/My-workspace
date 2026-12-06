@@ -125,32 +125,6 @@ Those stay open until the questions below are decided.
 - Is the full engine in scope for v1? Per `MASTER_PLAN_FULL_VERSION.md`
   section 9 it is a separate, longer program, not a 4 to 6 week promise.
 
-## Review notes (2026-12-05)
-
-- "No code" was verified by this page's author against the tree at
-  `39aaf91`, not only quoted: `legal` matches only
-  `tests/unit/test_web_legal_pages.py`; `compliance`, `consent`,
-  `jurisdiction`, `licens`, and `disclosure` match nothing. This agrees with
-  `MASTER_ARCHITECTURE.md` ("no code as named") and with
-  `docs/status/ENGINES_STATUS.md` ("None", checked at base `a0ebc176`).
-- The `policy` matches were checked one by one and are other engines'
-  policies (device commands, Android WebView, password rules); none is a
-  legal engine.
-- Both static pages were fetched at `39aaf91` and read, and both returned
-  HTTP 200 from the live web deployment on 2026-12-05.
-- `tests/unit/test_web_legal_pages.py` was read in full at `39aaf91`; it
-  tests static page content only.
-- `docs/DATA_SAFETY.md`, `docs/DATA_SAFETY_AR.md`, `docs/PRIVACY_NOTE_AR.md`,
-  and `docs/faq/FAQ_PRIVACY_AR.md` were verified to exist in the tree only;
-  their contents were not read. The batch-3 task-14 rework reported
-  `DATA_SAFETY.md` (English) as stale on the credential sweep; that claim was
-  not re-checked for this page.
-- No engine-10 gap page exists at base `39aaf91` (no `ENGINE_10` or `GAP`
-  page under `docs/status/`), so the structure follows
-  `docs/status/ENGINES_STATUS.md` instead.
-- No code was changed. No existing file was changed. No claim in an existing
-  file was altered.
-
 ## Sources (all fetched at base `39aaf91` unless stated otherwise)
 
 - `01_Projects/A30_AI_Executive/MASTER_ARCHITECTURE.md` — section 3 row 23,

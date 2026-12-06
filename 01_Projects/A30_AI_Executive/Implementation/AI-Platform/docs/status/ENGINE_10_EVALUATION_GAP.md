@@ -134,32 +134,3 @@ Open decisions for the owner/lead: the golden-case file path and the first
 10 to 20 cases; whether live-model runs on the QA tenant are allowed and how
 often; where the report file lives and who reads it. Nothing in this slice
 needs a new account, a payment method, or a deploy.
-
-## Review notes (2026-12-05)
-
-- New page, batch 10 task 351, branch `muse/p10-engine-10`, base 39aaf91.
-  The file did not exist at 39aaf91: a curl fetch of the raw file returned
-  HTTP 404 before this page was created.
-- Method: git-free. Base files were fetched with curl from
-  raw.githubusercontent.com at 39aaf91; no git command was used. The patch
-  was built with plain `diff -u` against `/dev/null` and verified with
-  `patch -p1 --dry-run` on a fresh scratch directory.
-- Sources read at 39aaf91: `01_Projects/A30_AI_Executive/MASTER_ARCHITECTURE.md`
-  (248 lines), `01_Projects/A30_AI_Executive/MASTER_PLAN_FULL_VERSION.md`
-  (66 lines, section 9), `docs/status/ENGINES_STATUS.md` (64 lines),
-  `apps/api/app/agent_registry.py` (229 lines),
-  `apps/api/app/services/chunk_quality.py` (34 lines),
-  `apps/api/app/services/memory_retrieval_filter.py` (29 lines),
-  `scripts/postdeploy_smoke.py` (198 lines, docstring and structure read),
-  `migrations/versions/0037_agent_registry_m7.py` (table definition lines).
-  Tree search used the GitHub API recursive tree at 39aaf91 (1639 paths,
-  `truncated: false`).
-- Counts stated are from that tree: 1639 paths, 621 files under `tests/`,
-  32 Python files under `apps/api/app/services/`. No other counts are
-  claimed.
-- Not verified: the content of the 621 test files as a whole (only path
-  matches were checked); the content of `tools/android-smoke/smoke.mjs`
-  (path found in the tree search, file not read); whether the QA tenant
-  smoke account is still available for live eval runs.
-- This page has no Arabic copy, so no Arabic wording decision arose; it
-  follows the English style of the sibling pages in `docs/status/`.

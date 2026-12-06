@@ -125,24 +125,3 @@ Partly — and the gap matters.
   `RedisTaskQueue(client=fake)`. No test file is dedicated to `queue.py`
   itself. **Not verified:** whether the backoff math or the DLQ round-trip
   has direct unit coverage.
-
-## Review notes (2026-12-05)
-
-- Base commit `64bee44`; sources read live from the repo at that commit:
-  `apps/worker/worker/queue.py` (145 lines, read in full),
-  `apps/worker/worker/main.py` (1,053 lines; queue-related sections read),
-  `apps/api/app/readiness.py` (read in full),
-  `apps/api/app/dead_letter_api.py` (read in full),
-  `apps/api/app/main.py` (readyz/dead-letter sections),
-  `apps/api/app/config.py` (settings lines),
-  `render.yaml` (read in full),
-  `infra/containers/Dockerfile.worker` (read in full),
-  `infra/containers/docker-compose.prod.yml` (worker service section),
-  the `apps/worker/worker/` tree listing, and
-  `tests/unit/test_worker_task_failure_path.py`,
-  `tests/unit/test_worker_concurrency_p2.py`,
-  `tests/unit/test_worker_tenant_isolation.py` (import lines).
-- Facts, numbers, and dates above are as written in those sources.
-- Not verified: any worker process running in production; a full-repo
-  search for `enqueue_task` / `dequeue_task` callers (code search needs
-  auth); DLQ retention/cleanup; direct unit coverage of `queue.py`.

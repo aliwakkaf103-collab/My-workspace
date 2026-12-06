@@ -203,33 +203,3 @@ result is claimed here.
 No other test file for this module was found in the checked sources: the
 only filename containing `task_tree` under `tests/` at base `35575ad` is
 `test_task_tree_handoff_m1.py` (see "Review notes").
-
-## Review notes (2026-12-05)
-
-- Base commit `35575ad` verified live: `task_tree.py` (12,636 bytes),
-  `main.py` (278,777 bytes) and `test_task_tree_handoff_m1.py` (8,390
-  bytes) all fetched with HTTP 200 from `raw.githubusercontent.com`.
-- `docs/dev/services/` does not exist at base `35575ad` (the GitHub tree
-  page for it returns 404; `docs/dev/` exists, with `screens/` and
-  `worker/` subdirectories). This patch creates the directory with this
-  file; no index page was updated because none lists `docs/dev/services/`
-  yet.
-- Test-file discovery: the GitHub REST API was rate-limited (403) at the
-  time of checking, and a `browser.open` of the tests tree page failed
-  with an upstream 429 (not retried). The `tests/unit/` listing was
-  instead read from the GitHub tree HTML page fetched with `curl`; the
-  embedded file list names exactly one `task_tree` test file,
-  `test_task_tree_handoff_m1.py`. The `tests/integration/`,
-  `tests/security/` and `tests/load/` listings were read the same way and
-  contain no `task_tree` file.
-- Callers: only `apps/api/app/main.py` was grepped for uses of
-  `task_tree` / `register_task_tree_routes` / `check_child_allowed` /
-  `bound_text` / the three endpoint functions. A repo-wide import search
-  was not possible without the GitHub code-search API, so "no other
-  caller" is limited to the sources checked above.
-- `apps/api/tests/` does not exist at base `35575ad` — `apps/api/` holds
-  only `app/` and `render_entrypoint.py`. Tests live under the top-level
-  `tests/` directory, not under `apps/api/`.
-- Tests were read, never run; no test outcome is claimed.
-- `A30_MAX_CHILD_TASKS` is named as coded in `max_children()`; whether it
-  is documented in `docs/dev/ENV_VARS_REFERENCE.md` was not checked.

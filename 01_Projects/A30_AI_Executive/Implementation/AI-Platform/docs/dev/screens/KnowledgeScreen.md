@@ -171,22 +171,3 @@ is named for this screen, and whether any of them exercises
   was exercised against a live backend.
 - Whether `guideScreens.test.tsx` or `lazyScreens.test.tsx` (or any other
   test in the directory) covers this screen indirectly.
-
-## Review notes (2026-12-05)
-
-- Three imports in `KnowledgeScreen.tsx` are never used elsewhere in the
-  file (each appears only on its import line): `ApiClientError` and
-  `newIdempotencyKey` from `../api/client`, and `formatDateTime` from
-  `../i18n/formatTime`. `ApiList` is used (in the `apiFetch<ApiList>` search
-  call).
-- `uploaded` documents show the same "Queued" label as `queued` ones, because
-  `DOC_STATUS_KEYS` maps `uploaded` to `docStatusQueued`. If "uploaded" is
-  meant to read differently, that mapping needs a new key.
-- The English `attachmentUnsupported` value ("This file type isn't
-  supported") is shorter than the Arabic one, which also suggests trying
-  another format; the two strings do not say the same thing.
-  (`translations.ts` lines 786 and 1784.)
-- There is no dedicated test file for this screen in its directory, while
-  neighbouring screens (auth, approvals, conversations, guide) do have
-  `*.test.*` files. Adding one would cover the upload prechecks, the
-  search-error retry, and the delete confirmation.

@@ -72,10 +72,3 @@ Source: the four workflow files in `.github/workflows/`. See also `docs/dev/CI_W
 ## Permissions (for context, not a build step)
 
 The manifest requests `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, plus `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, and `WRITE_EXTERNAL_STORAGE` (max SDK 28, for downloads on API 26–28). Shizuku is optional and off by default, enabled only when the user explicitly opts in. Firebase Cloud Messaging code is present (service in the manifest, `firebase.messaging` dependency), but the `com.google.gms.google-services` plugin is not applied in `app/build.gradle.kts`, so FCM is not wired up by the build as it stands. Source: `apps/android/app/src/main/AndroidManifest.xml` (via the verified notes in `apps/android/README.md`); `apps/android/app/build.gradle.kts`.
-
-## Review notes (2026-12-05)
-
-- The Gradle wrapper was added after this page was first written (see the wrapper section). A build through it has not been run yet.
-- No build was run in this worktree (no JDK/Android SDK here), so the commands above are taken from the README and the workflow files, not from an observed successful build.
-- The manifest permission list is taken from the verified review notes already in `apps/android/README.md`, not from a fresh read of `AndroidManifest.xml` line by line; the FCM plugin claim was checked against the `plugins` block in `app/build.gradle.kts`.
-- The free Render host sleeps when idle, so the first load or first API reply on the phone can take up to about a minute; that is the host, not the APK. Source: `docs/ANDROID_INSTALL.md`.

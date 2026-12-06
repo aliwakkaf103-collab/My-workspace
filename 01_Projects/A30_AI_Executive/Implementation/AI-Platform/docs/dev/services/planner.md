@@ -127,22 +127,3 @@ returns a shallow copy of the input:
   yields a blocked plan with `block_reason` `"policy_denied"`.
 
 No test results are claimed here; the tests were read, not run.
-
-## Review notes (2026-12-05)
-
-- Source, caller, and test file were fetched from the repo at base commit
-  `35575ad` via the raw-file URLs; no git commands were used.
-- `tests/test_planner.py`, `apps/api/tests/test_planner.py`, and
-  `tests/services/test_planner.py` were not found (HTTP 404); the planner
-  tests live in `tests/unit/test_intent_and_planner_p2.py`.
-- `apps/api/app/services/executor.py` and `apps/api/app/services/agent_loop.py`
-  were not found (HTTP 404); they are not callers of this module.
-- `docs/dev/services/` did not exist at the base commit; this is the first
-  page in that directory.
-- The tool map in `build_execution_plan()` has no entries for the
-  `schedule`, `security_audit`, `device_action`, or `communication` intent
-  types, so step 2 for those intents uses the `knowledge_search` fallback.
-- The `0.02` estimated cost and the per-step costs are constants in the
-  source, not measured values.
-- `replan_on_failure()` was checked only against `apps/api/app/main.py`;
-  no repo-wide caller search was performed.

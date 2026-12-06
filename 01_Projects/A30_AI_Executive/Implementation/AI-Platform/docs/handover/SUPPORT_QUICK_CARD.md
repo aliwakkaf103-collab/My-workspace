@@ -57,23 +57,3 @@ One page for the owner. Full detail: `docs/SUPPORT_CONTACT_SETUP.md`.
   member gets 200 with only the two fields.
   Source: `docs/SUPPORT_CONTACT_SETUP.md` review notes;
   `tests/security/test_support_contact_authz_b7.py`.
-
-## Review notes (2026-12-05)
-
-- The endpoint and screen behaviour are cited from
-  `docs/SUPPORT_CONTACT_SETUP.md` and its review notes, which checked them
-  against code on 2026-12-05 (`apps/api/app/support_api.py`,
-  `apps/web/src/screens/GuideScreens.tsx`,
-  `tests/unit/test_support_contact_p17.py`,
-  `tests/security/test_support_contact_authz_b7.py`). The code was not
-  re-read line by line in this task.
-- Open drift, not fixed here: `openapi.yaml` still summarises
-  `GET /api/v1/support-contact` as "owner session only", though the code
-  serves any signed-in user. Flagged for the lead.
-  Source: `docs/SUPPORT_CONTACT_SETUP.md` review notes.
-- This card names no real contact values — only the setting names and the
-  labelled example shapes from the source doc (`support@YOUR_DOMAIN`,
-  `+15551234567`, not real values).
-- No Arabic wording added beyond the screen name «المساعدة والدعم» quoted
-  from the source doc; `apps/web/src/i18n/arCopy.test.ts` was read first
-  per protocol (tanwin-then-alef, `sfStep2` has no "(manifest)").

@@ -106,25 +106,3 @@ verified in this task (no live API call was made).
   made in this task.
 - Absence of the missing capabilities rests on the tree filename listing at
   39aaf91 and the files read above, not on a full-text search of every file.
-
-## Review notes (2026-12-05)
-
-- New page (batch 10, task 356). Base commit 39aaf91; the file did not
-  exist at that commit (raw.githubusercontent.com returned HTTP 404).
-- Sources fetched at 39aaf91: `MASTER_ARCHITECTURE.md`,
-  `docs/status/ENGINES_STATUS.md`, `apps/api/app/services/knowledge.py`,
-  `apps/api/app/knowledge_citations.py`, `apps/api/app/wave8_routes.py`,
-  `apps/api/app/main.py` (knowledge routes and chat grounding only), the
-  GitHub tree listing (1639 entries), and
-  `apps/worker/worker/stale_recovery.py` (header and `plan_recovery`
-  signature, to confirm it is agent recovery, not knowledge refresh).
-- One correction to the first draft of the "What exists" section: the
-  citations route is not registered in `main.py` directly (no `citation`
-  match in `main.py` at all); it is registered via
-  `wave8_routes.py:8,15` and wired from `main.py:5212`. The page states
-  the wired path, not the direct one.
-- Open: whether the search and citations routes are deployed and live
-  tested on Render is undecided — no live probe was run for this task.
-  The owner or lead decides whether a live probe is wanted and when the
-  four "not built" capabilities (discovery, compare/verify, contradiction
-  detection, stale refresh) are scheduled.

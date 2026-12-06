@@ -99,14 +99,3 @@ File: `apps/web/src/i18n/langSplit.test.tsx`.
 A rule is changed by changing its test, not by editing copy to dodge it. If a
 rule seems wrong for a new string, agree the change with the lead first; a
 test edited silently hides the disagreement.
-
-## Review notes (2026-12-05)
-
-- The 969-key count was counted from `translations.ts` at base commit
-  `a0ebc176`; it will change as keys are added or removed.
-- The tests were read, not run in this worktree, so the test command is as
-  documented in `apps/web/package.json`, not as executed here.
-- This page covers only the tests found in `apps/web/src/i18n/` and the
-  offline-queue copy test. Other test files may pin individual strings (for
-  example screen tests); they were not surveyed here, so this page is not a
-  complete list of every string assertion in the app.

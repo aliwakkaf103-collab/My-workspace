@@ -134,38 +134,3 @@ that page left open — it verifies `task_review` here (read in
 full at current HEAD; that page could not locate its file path).
 Where the two pages overlap, they agree: no dedicated module,
 `plan_gate` is approval gating only.
-
-## Review notes (2026-12-05)
-
-- New page (batch 12, task 473). Branch `muse/p12-engine-24-gap`.
-  The file did not exist at HEAD: a fetch of its exact raw URL
-  returned HTTP 404, and no `docs/status/engine_gaps/` directory
-  exists on main yet.
-- Sources fetched from current main at HEAD
-  `8e3e5e4c94d3e37ae9bada51e2bb41c3cce29d25` and read for this page:
-  `docs/status/ENGINES_STATUS.md`,
-  `01_Projects/A30_AI_Executive/MASTER_ARCHITECTURE.md`
-  (section 3 row 24, section 4 Decision Engine, section 5 item 8,
-  review notes),
-  `01_Projects/A30_AI_Executive/MASTER_PLAN_FULL_VERSION.md`
-  (section 9),
-  `01_Projects/A30_AI_Executive/MUSE_TASKS.md` (task 473),
-  `docs/status/ENGINE_24_DECISION_GAP.md`,
-  `apps/api/app/services/plan_gate.py` (197 lines, read in full),
-  `apps/api/app/services/task_review.py` (278 lines, read in full),
-  `apps/api/app/services/knowledge.py` (`hybrid_knowledge_search`),
-  `apps/api/app/knowledge_citations.py` (`get_citations`),
-  `apps/web/src/screens/KnowledgeAndGovernanceScreens.tsx`,
-  `migrations/versions/0030_plan_gate.py` (`plan_gates` table),
-  `apps/api/app/main.py` (approve routes only, by line search).
-- Absence method: a filename search of the full repo tree at HEAD
-  for `proposal`, `decision`, `governance`, and `option` under
-  `Implementation/AI-Platform/`, plus reading the nearest
-  fragments in full. No repo-wide content grep was run, so a
-  dedicated module under an unrelated name would not have been
-  found by filename; none is named in `ENGINES_STATUS.md` or
-  `MASTER_ARCHITECTURE.md` either.
-- No git commands and no clone were used. Files were fetched with
-  `curl` from `raw.githubusercontent.com` and the GitHub API tree
-  endpoint; the patch was built with plain `diff` and verified
-  with `patch --dry-run` on a scratch copy.

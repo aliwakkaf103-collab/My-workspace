@@ -96,19 +96,3 @@ Every error response from the API uses one envelope. Source:
   `GONE`, `UNSUPPORTED_MEDIA_TYPE`, `UPSTREAM_TIMEOUT`, and the `HTTP_ERROR`
   fallback come from. If a route raises one of those statuses as an
   `HTTPException`, the client sees the mapped code, not the status text.
-
-## Review notes (2026-12-05)
-
-- The table was built by grepping `ApiError(`, `error_response(code=`, and
-  the status map in `apps/api/app/` at base commit `a0ebc176`. Codes raised
-  only inside `packages/` or the worker were not surveyed; if a code exists
-  there, it is missing from this table.
-- "First seen" is the first occurrence in an alphabetical file scan, not
-  necessarily the most important use. Counts (for example `NOT_FOUND` 87
-  times, `CONFLICT` 56, `VALIDATION_ERROR` 66) were counted the same way and
-  will drift as code changes.
-- No live check was done: the codes above are as written in the code, not as
-  observed from the live API.
-- The device-command allowlist behind `COMMAND_NOT_ALLOWED` is 17 kinds at
-  the lead's 2026-12-05 note (13 plus vibrate, clipboard_set, open_url,
-  ring); the list itself was not re-verified in this task.

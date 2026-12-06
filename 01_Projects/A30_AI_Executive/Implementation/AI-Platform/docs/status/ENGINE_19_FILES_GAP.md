@@ -13,7 +13,8 @@ page; "not verified" means it was not checked and no claim is made either way.
 > metadata, versioning, indexing, conversion, storage, and access checks.
 
 Engine 19 has no box in the section 2 top-level diagram; that gap is already
-recorded in the review notes of `MASTER_ARCHITECTURE.md`.
+recorded in the review notes of `MASTER_ARCHITECTURE.md` (archived in
+`03_Archive/review-notes-2026-12-05.md`).
 
 ## Status
 
@@ -178,24 +179,3 @@ All items below were read in the code at 39aaf91.
 | OCR | Does not exist | No `ocr` in the files read; candidate module paths 404; both checked sources agree |
 | Conversion | Not found in the files read | No conversion step in the three files read; elsewhere not verified |
 | Versioning | Not found in the files read | No version field or history in the files read; elsewhere not verified |
-
-## Review notes (2026-12-05)
-
-- The OCR gap is the sharpest one: it is the only design capability in the
-  row that two independent checked sources (`MASTER_ARCHITECTURE.md` review
-  notes and `ENGINES_STATUS.md`) both record as having no code at all, and
-  the code read for this page confirms it.
-- The silent 0-chunk case deserves a fix before any OCR work: an image-only
-  PDF is marked `indexed` with no chunks, so nothing signals that the
-  document contributed no searchable text. A status or warning for "no text
-  extracted" would make the OCR gap visible instead of silent.
-- "Partial" here is a low bar, as in `ENGINES_STATUS.md`: document upload,
-  parsing, indexing, and delete integrity exist, but four of the nine named
-  capabilities (OCR, conversion, versioning, discovery) are missing or
-  unverified, and storage persistence was not verified.
-- `ENGINES_STATUS.md` itself was checked against the code at base commit
-  `a0ebc176`, not at 39aaf91; its engine 19 row was re-checked against the
-  three code files above at 39aaf91 for this page and still holds.
-- No file or key was renamed in this task, so no old-string search was needed.
-  No claim in this page was changed from a checked source; where this page
-  says "not verified", the code was not read.

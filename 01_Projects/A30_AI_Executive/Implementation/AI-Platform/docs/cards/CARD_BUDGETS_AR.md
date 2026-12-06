@@ -31,8 +31,3 @@
 - قبل أي تنفيذ، النظام بيفحص: إذا الصرف + التكلفة المتوقعة فوق الحد اليومي أو الشهري، التنفيذ بينرفض (المصدر: `apps/api/app/services/budget.py` — `check_budget_before_execution`).
 - لما صرف الشهر يعبر حد التنبيه، كل عضو بيوصله إشعار واحد داخل التطبيق بهالشهر (المصدر: `apps/api/app/services/budget_warnings.py`).
 - كل مهمة لحالها إلها سقف تكلفة افتراضي 5 دولار (المصدر: `apps/api/app/db.py` — جدول المهام `budget_max_usd`).
-
-## Review notes (2026-12-05)
-
-- نموذج الحفظ بالواجهة بيبعت الحدين بس؛ حد التنبيه والخطر بيرجعوا للافتراضي 70 و90 عند كل حفظ من الواجهة، لأن الـ API بياخد قيمهم من الطلب (المصدر: `apps/api/app/main.py` — `update_tenant_budget`؛ `packages/contracts/contracts/__init__.py` — `BudgetUpdateRequest`).
-- خدمة تحذير الميزانية فيها افتراضي تاني للتنبيه: 80% إذا ما كان في سجل ميزانية أصلًا (المصدر: `apps/api/app/services/budget_warnings.py` — `DEFAULT_WARN_PCT`)، بينما السجل الافتراضي بيحط 70% — الفرق بيأثر بس قبل ما ينعمل أول سجل.

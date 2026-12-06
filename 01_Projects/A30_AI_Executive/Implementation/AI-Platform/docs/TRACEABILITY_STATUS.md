@@ -57,27 +57,3 @@ target column exist now. It does not say a domain is finished or works: only tha
 | 50 | Admin/Operations | - | - |
 
 Totals: 18 named paths present, 11 missing, across 50 domains (as of 2026-12-05 — see review notes below).
-
-## Review notes (2026-12-05)
-
-Traceability review (task 70, branch `muse/traceability-review`): every file path named in this file was re-checked live on 2026-12-05 via `raw.githubusercontent.com` (HTTP 200 = present, 404 = gone); directories were checked via their `github.com/tree` pages because the GitHub API was rate-limited (403). Result: the table above is accurate as written — all 11 paths it lists as missing are confirmed gone, and all 18 paths it lists as present are confirmed present. No row or total was changed.
-
-Paths confirmed missing (11):
-
-- `apps/api/app/services/executive.py` (row 1, Executive Core)
-- `apps/worker/worker/agents/research.py` (row 6, Research Agent)
-- `apps/worker/worker/agents/coding.py` (row 7, Coding Agent)
-- `apps/worker/worker/agents/browser.py` (row 8, Browser Agent)
-- `apps/worker/worker/services/ocr.py` (row 10, Vision/OCR)
-- `apps/worker/worker/agents/comms.py` (row 12, Communication Agent)
-- `apps/worker/worker/skills/sandbox.py` (row 16, Skill Builder)
-- `packages/providers/providers/tools.py` (row 19, Tool Gateway)
-- `apps/worker/worker/scheduler.py` (row 22, Scheduler)
-- `apps/desktop/` (row 30, Desktop Connector)
-- `apps/worker/worker/agents/soc.py` (row 39, Defensive SOC Agent)
-
-Also confirmed present live: `scripts/traceability_check.py`, the generator named in the header above. This note is an addition only.
-
-Numbers second pass (task 210, branch `muse/p3-traceability-status`, 2026-12-05): sums recomputed from the table — 50 rows; 18 named paths present across 16 rows (rows 4 and 11 name 2 paths each); 11 named paths missing across 11 rows; 23 rows name neither a present nor a missing path (16 + 11 + 23 = 50; 18 + 11 = 29 named paths). The totals line is accurate as written; only its 'as of' date was added above. Cross-check: `TRACEABILITY_MATRIX.md` also lists 50 domains and states 11 of them point to missing files — no conflict. Live spot-check on 2026-12-05 via `raw.githubusercontent.com`: present (HTTP 200) — `packages/domain/domain/intent.py`, `apps/api/app/services/planner.py`, `apps/api/app/main.py`, `packages/providers/providers/router.py`, `packages/policies/policies/__init__.py`, `scripts/traceability_check.py`; missing (HTTP 404) — `apps/api/app/services/executive.py`, `apps/worker/worker/agents/research.py`, `apps/worker/worker/agents/soc.py`, `packages/providers/providers/tools.py` — all consistent with the table. No percentages appear in this file. Open: the header names the generator (`scripts/traceability_check.py`) but records no generation date, so the totals' 'as of' date is the 2026-12-05 verification date, not a generation date. No row or total was changed.
-
-ENGINES_STATUS cross-check (task 339, branch `muse/p10-trace-status`, 2026-12-05): the table was refreshed against `docs/status/ENGINES_STATUS.md` (fetched at 39aaf91; that page itself was checked against the code at a0ebc176, per its header). All 29 named paths were re-checked live at 39aaf91 — 18 present (HTTP 200, directories via their `github.com/tree` pages) and 11 missing (HTTP 404) — exactly as the table says. No row or total was changed; the totals line (18 present, 11 missing, 50 domains) still holds. Evidence per row where ENGINES_STATUS changes the reading: row 39 (Defensive SOC Agent) — `apps/worker/worker/agents/soc.py` is still missing (404), but engine 17 is Code via `apps/worker/worker/soc_agent.py` (200), so the row means the named path is missing, not that no SOC code exists; row 12 (Communication Agent) — `apps/worker/worker/agents/comms.py` is still missing (404), but engine 12 is Code via the contacts routes in `apps/api/app/main.py:1937` and `apps/api/app/services/transactional_mail.py` (both 200); row 20 (Integration Hub, blank in this table) — engine 11 is Partial and its main.py integration routes check out at `apps/api/app/main.py:4398-4450` (200), but the other file it cites, `apps/api/app/providers/oauth.py`, is gone at 39aaf91 (404, and the `apps/api/app/providers/` directory is gone) — the OAuth flow now lives in main.py itself (`/api/v1/integrations/providers`, line 5215), so that ENGINES_STATUS citation is stale; flagged here, not fixed here, because ENGINES_STATUS.md is outside this task's named file. Rows that agree with ENGINES_STATUS with no change needed: row 22 (Scheduler) — `scheduler.py` missing (404), engine 21 None; row 10 (Vision/OCR) — `ocr.py` missing (404), engine 19 Partial with OCR missing; row 6 (Research Agent) — `research.py` missing (404), engine 07 Partial (`knowledge.py` present, 200); rows 3, 13, 17, 33 — `planner.py`, `memory_curation.py`, `plan_gate.py`, `router.py` all present (200), matching engines 01, 06, 05, 09 Code. Open: this file tracks named-path existence only (see header), so a 'missing' row must not be read as 'not built' — rows 12 and 39 are the live examples; a capability-level status per domain would need a separate column and a lead decision.

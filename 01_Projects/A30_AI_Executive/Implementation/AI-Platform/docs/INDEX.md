@@ -50,10 +50,3 @@ the owner's chat words > `01_Projects/A30_AI_Executive/AI_STATE.md` > `01_Projec
 
 ## Housekeeping rules
 Facts go in `01_Projects/A30_AI_Executive/AI_STATE.md` with date and method. Decisions go in `01_Projects/A30_AI_Executive/AI_DECISIONS.md`. Open work goes in `OPEN_ITEMS.md`. Do not add dated checkpoints to README or this index. Never commit secrets.
-
-## Review notes (2026-12-05)
-
-Links-only second pass (task 150). Every file path, folder and URL named above was checked live against main at 3211453d on 2026-12-05: each named file returned HTTP 200 from raw.githubusercontent.com, each named folder returned HTTP 200 on its GitHub tree page.
-
-- Fixed: bare `AI_STATE.md` and `AI_DECISIONS.md` in "Trust order" and in "Housekeeping rules" were plainly wrong — no such files exist under `docs/` (both return 404 there). The real files live at `01_Projects/A30_AI_Executive/AI_STATE.md` and `01_Projects/A30_AI_Executive/AI_DECISIONS.md`.
-- Not decided: the "dated 2026-12-03" claim for `docs/images/A30_Project_Map.png` — the file exists, but its date could not be verified (GitHub API rate-limited, 403; the commits page gave no date). The "v2.1.0" Android version, the "100 ops" count for `docs/ops_plan.md`, the "11 yes/no checks" for `docs/FINISH_LINE.md`, and the "U-001.." / "ADR-025.." ranges are claims, not links, and were not re-verified in this pass.

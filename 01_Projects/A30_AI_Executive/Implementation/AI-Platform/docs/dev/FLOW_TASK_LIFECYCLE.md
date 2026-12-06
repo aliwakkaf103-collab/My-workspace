@@ -325,20 +325,3 @@ caller was found in the checked sources.
 - **Migrations / the `tasks` table definition were not checked**, so
   column defaults (e.g. `max_attempts`) are reported only as the code
   reads them (`max_attempts or 3` in `_handle_task_failure`).
-
-## Review notes (2026-12-05)
-
-- The worker's claim loop accepts tasks in `running` and `retrying` as
-  claimable, not only `pending`/`queued` — this is how retries and
-  lock-recovery re-enter execution, but it means a `running` task with an
-  expired lease can be picked up by a second worker pass.
-- `POST /api/v1/tasks/plan` returns a status (`pending_approval` /
-  `blocked` / `pending`) that describes the plan, while the parent row is
-  only later moved to `pending_approval` by `create_gate` — callers
-  reading the row immediately after creation may briefly see `pending`.
-- The `failed` → `queued` transition in the table is not used by the retry
-  endpoint, which resets to `pending` instead; no writer of
-  `failed` → `queued` was found in the checked sources.
-- The Redis queue and the database claim path are two parallel mechanisms:
-  unblocking enqueues to Redis, but execution claims from the database, so
-  the Redis sorted set is effectively write-only in the checked code.

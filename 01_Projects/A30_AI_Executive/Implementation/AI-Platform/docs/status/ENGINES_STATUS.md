@@ -43,22 +43,3 @@ finished. "Partial" means some named capability has code and some has none.
 - None: 5 engines (10, 13, 21, 23, 24).
 
 That is 13 with code, 7 partial, 5 with none, out of 25.
-
-## Review notes (2026-12-05)
-
-- "Code" here is a low bar: one supporting module. It does not mean the
-  engine does everything its table row promises. Engine 01, for example,
-  has planner and memory-retrieval code, but no separate Learning Engine or
-  Self-Monitoring module was found; those live only as bullet points in
-  MASTER_ARCHITECTURE.md section 4.
-- Engine 04 has no module named "Execution Router"; routing is the device
-  command queue (`device_command_policy.py`, `device_pairing.py`) plus the
-  worker queue. The naming drift (Execution Engine vs Execution Router vs
-  Cloud Brain) is already flagged in MASTER_ARCHITECTURE.md review notes.
-- Engine 09: model routing and cost tracking exist, but provider fallback
-  and model evaluation were not verified as separate behaviour; do not read
-  "Code" as "fallback tested".
-- This page agrees with the batch-5 review of MASTER_ARCHITECTURE.md
-  (task 91), which listed the same five engines as having no code
-  (10, 13, 21, 23, 24) and the same partials (14, 19); the checks were
-  re-run against the tree at a0ebc176 for this page.

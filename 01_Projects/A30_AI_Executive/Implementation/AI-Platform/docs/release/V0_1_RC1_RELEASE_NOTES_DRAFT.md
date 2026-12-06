@@ -28,19 +28,3 @@ Deploys are triggered by the lead only. Rollback steps: `OPERATIONS_RUNBOOK.md` 
 2. A newer smoke run on current main passes.
 3. Privacy page corrected.
 4. A changelog entry added to the in-app "what's new".
-
-## Review notes (2026-12-05)
-
-Numbers-and-dates second pass (task 217), base main `3211453d`. All counts below were re-checked live on 2026-12-05; sums recomputed.
-
-- Verified: 5 messages — `apps/api/app/auto_title.py`, `FIRST_TITLE_AT = 5` ("once the conversation has about 5 messages"; first title retried up to `RETRY_UNTIL = 16` messages if the model call fails).
-- Verified: 594 strings — `AR_REVIEW.md` header: 594 rows, 591 new + 3 changed (rows 592–594); 591 + 3 = 594. Also: 594 of 968 live `ar` keys covered, 374 added after; 594 + 374 = 968. `V0_1_KNOWN_LIMITS.md` also states 594.
-- Verified: 14-step phone test — `release/V0_1_PHONE_TEST_AR.md` title: "14 خطوة، حوالي 20 دقيقة".
-- Verified: two-account probe — `AI_STATE.md` 2026-12-03: tenant isolation probed live with two disposable accounts, zero overlap, cross-tenant reads return 404.
-- Verified: one successful restore — `AI_STATE.md` 2026-12-03: restore proven on a throwaway Neon branch, 50 of 50 tables, 47 identical row counts, 3 differ only by rows written after the dump.
-- Verified: Android 11 / WebView 83 — `AI_STATE.md`: emulator smoke run 47453532787, 21 of 21 steps, Chrome 83 WebView; Pixel 5 API 30 is Android 11. `V0_1_KNOWN_LIMITS.md` agrees (Android 11, Pixel 5, WebView Chrome 83).
-- Verified: rollback section 3 — `OPERATIONS_RUNBOOK.md`, "## 3. Roll back to a previous deploy".
-- Verified: changelog baseline `53d68ff8` exists — `CHANGELOG_since_53d68ff8.md` header: "Changelog since 53d68ff8 (2026-12-05...), main at 661cafbe".
-- Open: the changelog is stale — its header says main at `661cafbe`, but main is now `3211453d`, so "New since the last handover" misses every commit after `661cafbe`. The changelog file itself needs a refresh; no line in this file was changed for it.
-- Open (wording, not a number): "tested only on emulator" vs `AI_STATE.md`, which also records a Firebase Robo run 4 on a Pixel 5 API 30 device showing the site rendered inside the app. Whether that counts as "a real phone" is an owner/lead call; line left unchanged.
-- No percentages, no other dates and no other counts appear in this file. No UI string was removed or altered.

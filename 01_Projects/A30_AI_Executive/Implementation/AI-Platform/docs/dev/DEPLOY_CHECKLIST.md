@@ -105,19 +105,3 @@ section 1.
   not undo migrations the bad deploy already applied — do not roll back
   blindly if a migration ran; fix forward or restore from backup. Source:
   `docs/OPERATIONS_RUNBOOK.md`, section 3.
-
-## Review notes (2026-12-05)
-
-- The live URLs and endpoints above were last live-checked 2026-12-05 in the
-  runbooks' own review notes (web 200, `/api/v1/livez` 200, `/api/v1/readyz`
-  200, `/api/v1/public/status` 200). They were not re-checked from this
-  worktree; a fresh check is one `curl` each if the deploy looks wrong.
-- `docs/OPERATIONS_RUNBOOK.md` deliberately names no hostnames or service
-  ids (the repository is public); the URLs and service names here come from
-  `docs/RUNBOOK_QUICKSTART.md`, `docs/PRODUCTION_DEPLOYMENT_GUIDE.md`, and
-  `render.yaml` instead.
-- The service ids (`srv-...`) for the deploy command live only in the hosting
-  dashboard; they are not in the repo, so this page cannot list them.
-- A fresh-host (non-Render) deploy is a different path — Docker Compose on a
-  self-hosted host with gVisor — and is covered in
-  `docs/PRODUCTION_DEPLOYMENT_GUIDE.md`, sections 1-2, not here.

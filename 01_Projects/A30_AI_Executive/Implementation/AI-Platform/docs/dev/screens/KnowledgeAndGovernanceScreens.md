@@ -255,18 +255,3 @@ in that directory. `memoryBulkDecideWave7.test.tsx` tests
 `PendingApprovalsCard` from `./CoreScreens` — none of them import this
 file. Whether the listed tests pass was **not verified** (they were not
 run). Test files outside `apps/web/src/screens/` were **not verified**.
-
-## Review notes (2026-12-05)
-
-- The file mixes five screens plus a helper and a re-export; a future split
-  (e.g. `MemoryScreens.tsx`, `BudgetsUsageScreen.tsx`,
-  `AuditAndAdminScreens.tsx`) would make the test story above easier, but
-  that is a refactor, not a docs fix.
-- `AuditAndAdminScreens` fetches invites only in `admin` mode; the other
-  modes render purely from props.
-- `MemoryScreen` never fetches the memory list itself — the parent owns the
-  fetch and `onReload`; the "load more" button only calls the parent's
-  `onLoadMore`.
-- The delete confirm in `MemoryScreen` and the approve/reject confirms in
-  `ToolsAndApprovalsScreen` all reuse the same `confirmSensitiveTitle`
-  wording.

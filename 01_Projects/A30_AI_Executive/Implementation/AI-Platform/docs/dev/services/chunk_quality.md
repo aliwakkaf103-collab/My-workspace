@@ -66,15 +66,3 @@ documents itself with its own `chunk_segments` and does not call
 - `test_empty_list` — `check_chunks([])` gives `good_ratio` 1.0.
 
 Tests were read, not run; no test result is claimed here.
-
-## Review notes (2026-12-05)
-
-- The caller sweep was file-by-file over the plausible ingestion/API files
-  listed above; GitHub code search requires authentication, so no
-  full-repo grep was possible. If a caller exists elsewhere, it is not in
-  the files checked.
-- `apps/web/src/screens/chunkSplit.test.ts` exists in the tree but was not
-  read; its name suggests web-side chunk splitting, not this module.
-- The module has no HTTP route, no database access, and no configuration:
-  the only tunables are the `min_chars` / `max_chars` keyword arguments
-  and the `MIN_CHARS` / `MAX_CHARS` constants.

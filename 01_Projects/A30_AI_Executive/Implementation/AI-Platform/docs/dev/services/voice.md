@@ -159,19 +159,3 @@ that call it.
 - Not covered by any test found: `record_voice_usage()` itself (no test calls it
   or asserts a `usage_records` row with a `purpose:voice_*` key) and
   `_gemini_key()` (no test for the missing-key `VoiceError`).
-
-## Review notes (2026-12-05)
-
-- `docs/dev/services/` did not exist at base `35575ad` (the directory listing
-  returned 404); this page is the first file in that directory.
-- Caller list is the two route handlers in `main.py`, verified by reading the
-  file. A repo-wide search for other importers of `app.services.voice` was not
-  possible: the GitHub API tree endpoint returned rate-limited, so no other
-  caller is claimed.
-- `test_usage_purpose.py` was checked and does not cover voice: it tests
-  `app.usage_purpose` (`PURPOSES` / `purpose_of`) for chat replies, titles, and
-  search, and contains no voice reference.
-- The provider docstring names the TTS model `gemini-3.8-flash-lite-tts`; that
-  string is quoted as written in `providers/voice.py` and was not verified
-  against any Gemini model list.
-- No test was run for this page; no test result is claimed.
