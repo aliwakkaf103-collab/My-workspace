@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M6 rest: optional separation-of-duties gate (`A30_REQUIRE_SEPARATE_APPROVER`) refuses publishing a skill by its creator; off by default (single-user tenant). No migration. Unit-gated, NOT live-probed.
 - M12 slice 1: load/ZAP target guard now refuses the Railway and Pages production hosts; new manual workflow a30-zap-local.yml scans a local app in the runner. No staging service built.
 - M10 slice 1: written incident playbooks for every SOC classifier technique, `GET /api/v1/soc/playbooks` (read-only, no migration). Auditor role, rehearsal and telemetry NOT built. Unit-gated, NOT live-probed.
 - M11 slice 2: `POST /api/v1/opportunities/score`, advisory scoring from caller estimates with basis and confidence; stores nothing, no migration. Unit-gated, NOT live-probed.

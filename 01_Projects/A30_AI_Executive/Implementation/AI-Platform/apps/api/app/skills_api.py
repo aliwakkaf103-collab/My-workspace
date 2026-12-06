@@ -7,6 +7,7 @@ main (circular import).
 from __future__ import annotations
 
 import json
+import os
 from uuid import uuid4
 
 from fastapi import Depends, Query, Request
@@ -226,6 +227,8 @@ def _publish_skill(request: Request, skill_id: str, ctx: TenantContext = Depends
             rep = json.loads(row["last_test_report"]) if isinstance(row["last_test_report"], str) else (row["last_test_report"] or {})
         except (TypeError, ValueError):
             rep = {}
+        if os.environ.get("A30_REQUIRE_SEPARATE_APPROVER", "").lower() in {"1", "true", "yes"} and row["created_by"] == ctx.user_id:
+            raise ApiError(403, "POLICY_DENIED", "Separation of duties: a skill cannot be published by its creator")
         tested_hash = (rep.get("evidence") or {}).get("manifest_hash") if isinstance(rep, dict) else None
         if tested_hash:
             pm = row["manifest"] if isinstance(row["manifest"], dict) else json.loads(row["manifest"] or "{}")
