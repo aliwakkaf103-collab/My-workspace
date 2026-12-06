@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M1 prep: docs/M1_ON_DEVICE_PREP.md (APK source, pairing steps, test plan). Docs only, NOT run on a device.
 - M3 prep: docs/EMAIL_SETUP_M3.md lists the domain and DNS records needed (docs only).
 - M9 Telegram channel: link-code, webhook (secret header), unlink, chat through the web path (migration 0046_telegram_channel, additive). Built and unit-gated, NOT live-probed.
 - M8 monitoring: per-tenant site monitors API (migration 0045_monitors, additive), SSRF-guarded targets, cap 10/tenant; fetch_status IPv4-first fallback. Not yet live-probed.
