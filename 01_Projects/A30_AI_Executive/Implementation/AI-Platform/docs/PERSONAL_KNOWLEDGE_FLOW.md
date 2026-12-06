@@ -27,7 +27,7 @@ Rules of the flow:
 2. **Provenance always.** Every item records `source` (e.g. `chat`, `seed-persona-v1`, `document:<id>`) so the My memory screen can show where each fact came from (decision U-009, U-026).
 3. **Conflicts surface, never silently overwrite.** The existing conflict flag handles "the owner said X, later said Y".
 4. **Secrets never enter memory.** `contains_secret` already blocks them at the API.
-5. **Tenant isolation is enforced by `tenant_id` filters on every memory/knowledge query** — his knowledge never crosses accounts. (RLS also protects some tables, e.g. `refresh_tokens`; the `ai_app_user` role name itself was not found in code — see Review notes.)
+5. **Tenant isolation is enforced by `tenant_id` filters on every memory/knowledge query** — his knowledge never crosses accounts. (RLS also protects some tables, e.g. `refresh_tokens`; the `ai_app_user` role name itself was not found in code — review log archived in `../../../../../03_Archive/review-notes-ai-platform-docs-2026-12-06.md`.)
 
 ## Stage 2a — seed batch (proposed first fill)
 

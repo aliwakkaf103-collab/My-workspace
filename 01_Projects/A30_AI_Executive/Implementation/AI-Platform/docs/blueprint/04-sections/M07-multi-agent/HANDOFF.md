@@ -111,7 +111,7 @@ Write these failing tests before code: resolver clamp table (values above and be
 - Capabilities in a registry row are free text lists; map them only to tools that exist in the gateway and drop the rest, otherwise a row could name a tool it cannot use (`ProductionToolGateway.execute` rejects unregistered tools, `packages/providers/providers/tool_gateway.py`).
 - Prompt injection between agents: handoff payloads are untrusted data for the next agent; reuse `_escape_untrusted` and the `<untrusted_data>` wrapper in `agents.py`.
 - Cost: more agents per task means more LLM calls against the tenant budget; keep per-task caps from the definition and the existing tenant budget check.
-- Lines in `AGENTS_AND_SKILLS.md` were cited from the plan's own review notes and a text search; read the file in full before coding the Auditor path [UNVERIFIED beyond the cited lines].
+- Lines in `AGENTS_AND_SKILLS.md` were cited from the plan's review notes (archived in ../../../../../../../../03_Archive/review-notes-ai-platform-docs-2026-12-06.md) and a text search; read the file in full before coding the Auditor path [UNVERIFIED beyond the cited lines].
 
 ## How to deliver patches back
 

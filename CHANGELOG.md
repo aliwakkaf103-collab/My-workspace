@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- A30 docs: RUNBOOK_QUICKSTART updated to the current production truth (Pages web + Railway mirror, Render suspended; deploy paths for both; Android build URL via the Pages proxy); 8 dangling "review notes" pointers across 8 docs re-pointed to the archive files that now hold them.
 - A30 docs: archived the stale `docs/BOARD.md` lane tracker to `03_Archive/A30_AI_Executive/docs-history/` (owner decision); OPEN_ITEMS corrected: waves 6-8 were assigned and live-probed (not unassigned), Google login-CSRF marked resolved by the nonce binding (47663a8d), Muse row closed.
 - A30 docs: archived 16 dated one-time records (wave plans, probe reports, dated audits) from `Implementation/AI-Platform/docs/` to `03_Archive/A30_AI_Executive/docs-history/`; all 30+ references in live docs, code comments and one existence-pinning test re-pointed, links inside the moved files fixed. Why: keep the live docs tree to living documents.
 - A30 docs: moved the appended "Review notes" and recount blocks out of 223 files under `Implementation/AI-Platform/` into `03_Archive/review-notes-ai-platform-docs-2026-12-06.md` (unchanged, source heading per block). Why: verification-log filler made the live docs hard to read.

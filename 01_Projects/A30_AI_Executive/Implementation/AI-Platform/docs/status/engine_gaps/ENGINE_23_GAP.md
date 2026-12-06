@@ -24,7 +24,7 @@
 `docs/status/ENGINES_STATUS.md` lists engine 23 as "None": "No legal/policy
 engine code. Terms and privacy live only as static web pages; the only
 `legal` match in code is a test for those pages." `MASTER_ARCHITECTURE.md`
-review notes say the same: "no code as named."
+review notes (archived in `03_Archive/review-notes-2026-12-05.md`) say the same: "no code as named."
 
 ## Code today
 

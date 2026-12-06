@@ -123,7 +123,7 @@ All items below were read in the code at 39aaf91.
   `apps/api/app/services/ocr.py`, `apps/worker/worker/ocr.py`,
   `apps/api/app/ocr.py`, `apps/api/app/services/document_ocr.py`.
 - This agrees with the two checked sources: the review notes of
-  `MASTER_ARCHITECTURE.md` record that a tree search for `ocr` returns
+  `MASTER_ARCHITECTURE.md` (archived in `03_Archive/review-notes-2026-12-05.md`) record that a tree search for `ocr` returns
   nothing, and `docs/status/ENGINES_STATUS.md` records the same ("Missing:
   OCR — no OCR code found").
 - Consequence, from the code read: PDF extraction uses only

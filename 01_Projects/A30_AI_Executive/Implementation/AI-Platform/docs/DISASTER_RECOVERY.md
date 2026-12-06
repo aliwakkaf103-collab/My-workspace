@@ -4,7 +4,7 @@
 
 
 - **Status:** Scripts and a CI-only restore test exist; a restore of a real dump was proven once (2026-12-03, 50 of 50 tables); a weekly Neon dump is scheduled; scheduled public-endpoint probes are configured; production backup and recovery are not yet verified as a repeating routine.
-- **Last reviewed:** 2026-12-05 (Neon status in sections 1-2 reconciled with the 2026-12-03 status update; see Review notes, task 342)
+- **Last reviewed:** 2026-12-05 (Neon status in sections 1-2 reconciled with the 2026-12-03 status update; review log archived in `../../../../../03_Archive/review-notes-ai-platform-docs-2026-12-06.md`, task 342)
 
 ## 1. Recovery objectives and current evidence
 

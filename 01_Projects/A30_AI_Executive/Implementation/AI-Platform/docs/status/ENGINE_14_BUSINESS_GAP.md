@@ -130,7 +130,7 @@ Related but separate: engine 15 (Financial Intelligence & Resource
 Governance) is listed as Code in `ENGINES_STATUS.md` (budgets, spend
 checks, cost forecast), so budget and cost plumbing exists next door;
 whether costs are attributed per project was not verified in this pass
-(see review notes). That does not make engine 14's business half built:
+(see the archived review notes, `03_Archive/review-notes-2026-12-05.md`). That does not make engine 14's business half built:
 revenue/expense tracking per opportunity or project, as the lifecycle
 requires, has no module of its own.
 

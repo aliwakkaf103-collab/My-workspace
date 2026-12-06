@@ -44,7 +44,7 @@ implementation — none of those pieces does that job on its own.
 
 There is **no dedicated module** for engine 24. The nearest code
 fragments are the ones named in the batch-5 review notes of
-`MASTER_ARCHITECTURE.md` and in `ENGINES_STATUS.md`: `plan_gate`,
+`MASTER_ARCHITECTURE.md` (archived in `03_Archive/review-notes-2026-12-05.md`) and in `ENGINES_STATUS.md`: `plan_gate`,
 `task_review`, and the approvals flow. Of those, only `plan_gate`
 was located and read at base 39aaf91; the others were not verified
 (see below).
