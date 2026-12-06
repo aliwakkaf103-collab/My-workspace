@@ -15,6 +15,7 @@ for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", 
 
 from fastapi.testclient import TestClient  # noqa: E402
 import app.main as main_mod  # noqa: E402
+import app.system_api as system_mod  # noqa: E402
 from app.main import app  # noqa: E402
 from app.observability import extract_trace_id  # noqa: E402
 from app.rate_limit import auth_rate_limiter  # noqa: E402
@@ -57,7 +58,7 @@ class TestErrorEnvelope(unittest.TestCase):
         self.assertNotIn("x@example.test", r.text)
 
     def test_unhandled_exception_is_generic_500_without_leak(self) -> None:
-        with mock.patch.object(main_mod, "lockdown_enabled", side_effect=RuntimeError("db password is hunter2")):
+        with mock.patch.object(system_mod, "lockdown_enabled", side_effect=RuntimeError("db password is hunter2")):
             r = self.c.get("/api/v1/public/status")
         body = self._assert_envelope(r, 500, "INTERNAL_ERROR", header=False)  # the 500 handler sits outside the request-id middleware: body meta carries the id, the header is absent
         self.assertNotIn("hunter2", r.text)

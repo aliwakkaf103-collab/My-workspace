@@ -12,14 +12,14 @@ for pkg in ("apps/api", "packages/domain", "packages/policies", "packages/contra
         sys.path.insert(0, p)
 
 APP_DIR = ROOT_DIR / "apps/api/app"
-SRC = (APP_DIR / "main.py").read_text()
+SRC = (APP_DIR / "system_api.py").read_text()
 CHAT_SRC = (APP_DIR / "chat_api.py").read_text()
 
 
 class VoiceHealthIsolationTest(unittest.TestCase):
     def test_readyz_is_async_on_dedicated_executor(self):
         self.assertIn("_HEALTH_EXECUTOR = ThreadPoolExecutor(max_workers=2", SRC)
-        self.assertRegex(SRC, r"async def health_ready\(request: Request\):")
+        self.assertRegex(SRC, r"async def _health_ready\(request: Request\):")
         self.assertIn("run_in_executor(_HEALTH_EXECUTOR, _readiness_check, request)", SRC)
 
     def test_voice_routes_hold_a_slot(self):

@@ -19,6 +19,7 @@ os.environ.setdefault("DATABASE_URL", f"sqlite:///{_f.name}")
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app import main as api_main  # noqa: E402
+from app import system_api as api_sys  # noqa: E402
 from app import readiness  # noqa: E402
 
 
@@ -45,7 +46,7 @@ def test_age_from_heartbeat():
 def test_readyz_ready_with_degraded_fields_and_no_key_leak(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    monkeypatch.setattr(api_main, "worker_heartbeat_age_seconds", lambda: None)
+    monkeypatch.setattr(api_sys, "worker_heartbeat_age_seconds", lambda: None)
     r = TestClient(api_main.app).get("/api/v1/readyz")
     assert r.status_code == 200
     d = r.json()["data"]
@@ -56,7 +57,7 @@ def test_readyz_ready_with_degraded_fields_and_no_key_leak(monkeypatch):
 
 def test_readyz_healthy_and_key_value_never_returned(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-secret-value-123")
-    monkeypatch.setattr(api_main, "worker_heartbeat_age_seconds", lambda: 12)
+    monkeypatch.setattr(api_sys, "worker_heartbeat_age_seconds", lambda: 12)
     r = TestClient(api_main.app).get("/api/v1/readyz")
     d = r.json()["data"]
     assert d["llm_key_present"] is True and d["worker_heartbeat_age_seconds"] == 12 and d["degraded"] == []
@@ -67,8 +68,8 @@ def test_readyz_503_when_db_down(monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("db down")
 
-    monkeypatch.setattr(api_main, "db_session", boom)
-    monkeypatch.setattr(api_main, "_READYZ_DB_OK_AT", 0.0)
+    monkeypatch.setattr(api_sys, "db_session", boom)
+    monkeypatch.setattr(api_sys, "_READYZ_DB_OK_AT", 0.0)
     r = TestClient(api_main.app).get("/api/v1/readyz")
     assert r.status_code == 503
     assert r.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
@@ -92,8 +93,8 @@ def test_readyz_caches_db_ping(monkeypatch):
         def __exit__(self, *a):
             return False
 
-    monkeypatch.setattr(api_main, "db_session", lambda **k: Ctx())
-    monkeypatch.setattr(api_main, "_READYZ_DB_OK_AT", 0.0)
+    monkeypatch.setattr(api_sys, "db_session", lambda **k: Ctx())
+    monkeypatch.setattr(api_sys, "_READYZ_DB_OK_AT", 0.0)
     c = TestClient(api_main.app)
     assert c.get("/api/v1/readyz").status_code == 200
     assert c.get("/api/v1/readyz").status_code == 200

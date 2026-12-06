@@ -1,22 +1,19 @@
 from __future__ import annotations
 
-import asyncio
 import base64
 import json
 import os
-import time
 import re
 import secrets
 import sys
 import logging
 import threading
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, Query, Request
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -35,17 +32,14 @@ from app.conv_search import EXPAND_PROMPT, parse_expansion, search_conversations
 from app.conv_search import escape_like as _escape_like
 from app.config import settings, validate_security_config
 from app.email import is_email_configured, send_password_reset_email  # noqa: F401  (import names kept patchable for tests)
-from app.analytics import PosthogASGIMiddleware, posthog_client, project_token, posthog_host
+from app.analytics import PosthogASGIMiddleware, posthog_client
 from app.db import close_pools, db_session, init_db
 from app.deps import ApiError, enforce_prometheus_access, get_current_context, require_chat_user_scope, require_perm, require_tier
 from app.envelope import build_openapi_schema, error_response, get_request_id, ok_response, sanitize_request_id
-from app.lockdown import lockdown_enabled
 from app.memory_pins import check_can_pin, is_pinned, parse_expiry
 from app.helpers import (
     dump_model,
     is_past,
-    _decode_ts_cursor,
-    _encode_ts_cursor,
     enqueue_outbox_event,
     get_idempotency_record,
     hash_payload,
@@ -53,7 +47,6 @@ from app.helpers import (
     iso_ts,
     parse_json_field,
     record_audit_event,
-    require_uuid,
     save_idempotency_record,
     utc_after,
     utc_now,
@@ -95,6 +88,9 @@ from app.skills_api import register_skills
 from app.integrations_api import register_integrations
 from app.soc_api import register_soc
 from app.auth_api import register_auth, _clear_auth_cookies, _set_auth_cookies
+from app.system_api import register_system
+from app.audit_api import register_audit
+from app.knowledge_api import register_knowledge
 from app.admin_api import register_admin
 from app.agents_api import register_agents
 from app.tasks_api import register_tasks
@@ -110,7 +106,6 @@ from app.budgets_api import register_budgets
 from app.metrics_api import register_metrics
 from app.usage_api import register_usage
 from app.body_size_mw import BodySizeLimitMiddleware
-from app.readiness import llm_key_present, worker_heartbeat_age_seconds
 from app.services.transactional_mail import deliver_welcome_task as _deliver_welcome
 from app.services.transactional_mail import record_mail_delivery as _record_mail_delivery
 from app.client_ip import client_ip as client_ip_of, user_key as request_user_key
@@ -122,7 +117,7 @@ from app.rate_limit import (
 from app.usage_purpose import flush_usage, purpose_of, start_buffer, tracked_generate
 from app.skill_foundry_api import register as register_skill_foundry
 from app.services.budget import check_budget_before_execution, get_or_create_budget, get_spend_summary
-from app.services.knowledge import hybrid_knowledge_search, recall_memories
+from app.services.knowledge import recall_memories
 from app.services.memory_curation import _apply_auto_curation, _coerce_embedding, _load_active_memory_items, auto_curate_enabled, decide_candidate
 from app.services.memory_export import export_memory
 
@@ -155,7 +150,6 @@ from app.memory_import import register_memory_import
 from app.audit_export import register_audit_export
 from app.documents_tags import register_document_tags
 from app.wave8_routes import register_wave8
-from providers.tool_gateway import ProductionToolGateway
 from worker.agents import AGENT_CATALOG
 from app.services.agent_presets import PresetCloneRequest, list_presets, preset_default_name, preset_definition_fields
 from app.services.plan_subtasks import create_subtasks_from_plan
@@ -171,7 +165,6 @@ from domain import AgentState, AutonomyLevel, TaskStatus, TenantContext, validat
 from domain.intent import parse_intent
 from policies import contains_secret
 
-
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     validate_security_config()
@@ -185,7 +178,6 @@ async def lifespan(_: FastAPI):
                 posthog_client.flush()
             except Exception:
                 log_event("posthog.flush_failed")
-
 
 from fastapi.responses import PlainTextResponse
 
@@ -227,7 +219,6 @@ app.add_middleware(
     ],
 )
 
-
 @app.middleware("http")
 async def maintenance_mode_middleware(request: Request, call_next):
     maintenance_enabled = os.getenv("A30_MAINTENANCE_MODE", "false").lower() in {"1", "true", "yes"}
@@ -244,7 +235,6 @@ async def maintenance_mode_middleware(request: Request, call_next):
         )
     return await call_next(request)
 
-
 @app.middleware("http")
 async def request_context_middleware(request: Request, call_next):
     request_id = sanitize_request_id(request.headers.get("X-Request-ID")) or str(uuid4())
@@ -252,7 +242,6 @@ async def request_context_middleware(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Request-ID"] = request_id
     return response
-
 
 @app.exception_handler(ApiError)
 async def api_error_handler(request: Request, exc: ApiError):
@@ -267,7 +256,6 @@ async def api_error_handler(request: Request, exc: ApiError):
         resp.headers["Retry-After"] = str(max(1, secs))
     return resp
 
-
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, exc: RequestValidationError):
     safe_errors = [{"loc": e.get("loc"), "msg": e.get("msg"), "type": e.get("type")} for e in exc.errors()]
@@ -278,7 +266,6 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
         message="Invalid request payload or parameters",
         details=safe_errors,
     )
-
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error_handler(request: Request, exc: StarletteHTTPException):
@@ -299,13 +286,11 @@ async def http_error_handler(request: Request, exc: StarletteHTTPException):
         resp.headers[k] = v
     return resp
 
-
 @app.exception_handler(EmbeddingProviderError)
 async def embedding_error_handler(request: Request, exc: EmbeddingProviderError):
     # A failed embedding call is an upstream problem, not an internal bug: say so, without
     # leaking URLs, keys or provider bodies (the message is already scrubbed at the source).
     return error_response(request, status_code=502, code="UPSTREAM_ERROR", message=f"Embedding service error: {exc}")
-
 
 @app.exception_handler(Exception)
 async def unhandled_error_handler(request: Request, exc: Exception):
@@ -334,8 +319,6 @@ async def unhandled_error_handler(request: Request, exc: Exception):
     resp = error_response(request, status_code=500, code="INTERNAL_ERROR", message="An unexpected error occurred")
     resp.headers["X-Request-ID"] = get_request_id(request)
     return resp
-
-
 
 @app.middleware("http")
 async def rate_limit_and_trace_middleware(request: Request, call_next):
@@ -372,9 +355,6 @@ async def rate_limit_and_trace_middleware(request: Request, call_next):
     response.headers["X-Trace-Id"] = trace_id
     return response
 
-# ============================================================
-# Health Checks (Unauthenticated)
-# ============================================================
 # S10: added after the @app.middleware stack so it is outermost and covers short-circuit responses (429, maintenance).
 app.add_middleware(BodySizeLimitMiddleware)  # S20: 413 on oversized bodies (inside security headers, outside the rest)
 app.add_middleware(SecurityHeadersMiddleware)
@@ -382,166 +362,15 @@ register_session_hint(app)  # W12: JS-readable a30_session_hint mirrors ai_acces
 register_session_state(app)  # W12: always-200 session probe for cross-origin boots without stored tokens
 register_support_contact(app)  # P17: support email/WhatsApp from env, owner session only
 
-
-@app.get("/api/v1/analytics/config", summary="Public browser analytics configuration", tags=["Analytics"])
-def public_analytics_config(request: Request):
-    # The PostHog project token is a public ingestion key intended for browser SDKs.
-    return ok_response(
-        request,
-        {"enabled": bool(project_token), "project_token": project_token or None, "host": posthog_host},
-    )
-
-
-@app.get("/api/v1/livez", summary="Kubernetes/Docker liveness probe", tags=["Health"])
-@app.get("/api/v1/health/live", summary="Liveness check", tags=["Health"])
-def health_live(request: Request):
-    return ok_response(request, {"status": "alive"})
-
-
-@app.get("/api/v1/public/status", summary="Public platform status (freeze notice)", tags=["Health"])
-def public_status(request: Request):
-    """Unauthenticated, no secrets: lets the site show the closed-for-development notice."""
-    return ok_response(request, {"frozen": bool(lockdown_enabled())})
-
-
-# Health checks run on their own small executor: the default request threadpool (40 threads)
-# can be fully busy with slow voice/LLM calls, and a starved /readyz makes Render restart the
-# instance (seen 2026-12-03: two restarts under TTS load).
-_HEALTH_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="readyz")
-
-
-@app.get("/api/v1/readyz", summary="Kubernetes/Docker readiness probe", tags=["Health"])
-@app.get("/api/v1/health/ready", summary="Readiness check", tags=["Health"])
-async def health_ready(request: Request):
-    loop = asyncio.get_running_loop()
-    return await loop.run_in_executor(_HEALTH_EXECUTOR, _readiness_check, request)
-
-
-_READYZ_DB_OK_AT = 0.0
-_READYZ_DB_CACHE_SECONDS = float(os.getenv("READYZ_DB_CACHE_SECONDS", "30"))
-
-
-def _readiness_check(request: Request):
-    global _READYZ_DB_OK_AT
-    try:
-        # Direct (non-pooled) connection: readiness must fail fast when the DB is
-        # down instead of waiting on the pool's checkout timeout. A successful ping is
-        # cached briefly so frequent platform probes do not keep a free-tier database awake.
-        if time.monotonic() - _READYZ_DB_OK_AT >= _READYZ_DB_CACHE_SECONDS or _READYZ_DB_OK_AT == 0.0:
-            with db_session(pooled=False) as conn:
-                conn.execute("SELECT 1").fetchone()
-            _READYZ_DB_OK_AT = time.monotonic()
-        hb_age = worker_heartbeat_age_seconds()
-        llm_ok = llm_key_present()
-        return ok_response(
-            request,
-            {
-                "status": "ready",
-                "db": "ok",
-                "worker_heartbeat_age_seconds": hb_age,
-                "llm_key_present": llm_ok,
-                # Informational: a missing worker or LLM key never fails readiness.
-                "degraded": [name for name, bad in (("worker", hb_age is None), ("llm", not llm_ok)) if bad],
-            },
-        )
-    except Exception as exc:
-        # Class name only: connection errors can embed the DSN.
-        logger.warning("readiness check failed: %s", type(exc).__name__)
-        return error_response(request, status_code=503, code="SERVICE_UNAVAILABLE", message="Database is not ready")
-
-
 # ============================================================
 # Projects
 # ============================================================
-# ============================================================
-# Agents (Definitions & Instances)
-# ============================================================
-# ============================================================
-# Conversations & Messages
-# ============================================================
 
-# ============================================================
-# Audit Events (Restricted Roles)
-# ============================================================
-@app.get("/api/v1/audit/events", summary="List audit events", tags=["Audit"])
-def list_audit_events(
-    request: Request,
-    action: str | None = None,
-    resource_type: str | None = None,
-    sort_order: str = Query(default="desc", pattern=r"^(asc|desc)$"),
-    cursor: str | None = None,
-    limit: int = Query(default=25, ge=1, le=100),
-    ctx: TenantContext = Depends(require_perm("audit:read")),
-):
-    op = "<" if sort_order == "desc" else ">"
-    order = "DESC" if sort_order == "desc" else "ASC"
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        sql = "SELECT * FROM audit_events WHERE tenant_id = ?"
-        params: list[Any] = [ctx.tenant_id]
-        if action:
-            sql += " AND action = ?"
-            params.append(action)
-        if resource_type:
-            sql += " AND resource_type = ?"
-            params.append(resource_type)
-        if cursor:
-            # Composite "<occurred_at>|<id>" cursor: events sharing a timestamp are not skipped.
-            # A bare timestamp (older clients) still works.
-            c_ts, _, c_id = _decode_ts_cursor(cursor).partition("|")
-            if c_id:
-                sql += f" AND (occurred_at {op} ? OR (occurred_at = ? AND id {op} ?))"
-                params.extend([c_ts, c_ts, c_id])
-            else:
-                sql += f" AND occurred_at {op} ?"
-                params.append(c_ts)
-        sql += f" ORDER BY occurred_at {order}, id {order} LIMIT ?"
-        params.append(limit + 1)
-        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
-    next_cursor = _encode_ts_cursor(rows[limit - 1]["occurred_at"], rows[limit - 1]["id"]) if len(rows) > limit else None
-    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
-
-
-# ============================================================
-# Devices, Documents, Skills, Integrations, Usage, Notifications
-# ============================================================
 from app.device_pairing import router as device_pairing_router  # noqa: E402  (op 12)
 from app.device_command_policy import router as device_command_policy_router  # noqa: E402  (ops 13/14)
 
 app.router.routes.extend(device_pairing_router.routes)  # same routes on any FastAPI version
 app.router.routes.extend(device_command_policy_router.routes)
-
-
-@app.get("/api/v1/knowledge/search", summary="Hybrid semantic and keyword search across documents and memory", tags=["Knowledge"])
-def search_knowledge(
-    request: Request,
-    query: str = Query(default=""),
-    project_id: str | None = None,
-    document_id: str | None = None,
-    category: str | None = None,
-    limit: int = Query(default=20, ge=1, le=100),
-    ctx: TenantContext = Depends(require_perm("memory:read")),
-):
-    if project_id:
-        project_id = require_uuid(project_id, "project_id")
-    if document_id:
-        document_id = require_uuid(document_id, "document_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        items = hybrid_knowledge_search(
-            conn,
-            tenant_id=ctx.tenant_id,
-            query=query,
-            project_id=project_id,
-            document_id=document_id,
-            category=category,
-            limit=limit,
-        )
-    return ok_response(request, {"items": items, "next_cursor": None})
-
-
-@app.get("/api/v1/tools", summary="List registered tools and JSON schemas", tags=["Tools"])
-def list_registered_tools(request: Request, ctx: TenantContext = Depends(require_perm("agent:read"))):
-    return ok_response(request, {"items": ProductionToolGateway().list_tools()})
-
 
 register_skill_versions(app)
 register_notification_prefs(app)
@@ -569,14 +398,15 @@ register_audit_export(app, require_tier=require_tier)
 register_document_tags(app)
 register_wave8(app)
 
-
-
 register_conversations(app)
 register_skills(app)
 register_integrations(app)
 register_soc(app)
 register_admin(app)
 register_auth(app)
+register_system(app)
+register_audit(app)
+register_knowledge(app)
 register_agents(app)
 register_tasks(app)
 register_memory(app)
