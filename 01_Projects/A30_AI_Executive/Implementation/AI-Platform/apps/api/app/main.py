@@ -128,6 +128,7 @@ from app.session_hint_mw import register_session_hint
 from app.session_state_api import register_session_state
 from app.support_api import register_support_contact
 from app.member_roles_api import register_member_roles
+from app.metrics_api import register_metrics
 from app.usage_api import register_usage
 from app.body_size_mw import BodySizeLimitMiddleware
 from app.readiness import llm_key_present, worker_heartbeat_age_seconds
@@ -4770,18 +4771,6 @@ def plan_from_prompt(
     return ok_response(request, {"intent": parsed.to_dict(), "plan": plan.to_dict(), "task": created_task})
 
 
-@app.get("/api/v1/metrics", summary="Get runtime orchestration metrics", tags=["Observability"])
-def get_runtime_metrics(request: Request, ctx: TenantContext = Depends(require_perm("usage:read"))):
-    return ok_response(request, {"counters": metrics.snapshot()})
-
-
-@app.get("/api/v1/metrics/prometheus", summary="Prometheus text exposition metrics", tags=["Observability"])
-def get_prometheus_metrics(request: Request):
-    # Closed by default (session with usage:read); A30_PROMETHEUS_PUBLIC=1 opens it for an internal scraper.
-    enforce_prometheus_access(request)
-    return PlainTextResponse(metrics.to_prometheus_text(), media_type="text/plain; version=0.0.4")
-
-
 @app.patch("/api/v1/memory/items/{item_id}", summary="Update or merge memory item", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
 def update_memory_item(
     request: Request,
@@ -5825,5 +5814,6 @@ def execute_soc_response(
         )
     return ok_response(request, {"id": response_id, "status": "executed", "executed_at": now})
 
+register_metrics(app)
 register_usage(app)
 register_member_roles(app)  # S08: platform-owner membership role changes with instant revocation
