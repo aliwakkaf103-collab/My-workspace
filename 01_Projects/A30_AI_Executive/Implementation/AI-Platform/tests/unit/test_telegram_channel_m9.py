@@ -1,0 +1,158 @@
+"""M9 Telegram channel: secret header, one-time link code, unlinked refusal, unlink, tenant isolation, reply path."""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+for pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts", "packages/policies", "packages/providers"):
+    p = str(ROOT_DIR / pkg)
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+_F = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+_F.close()
+_URL = f"sqlite:///{_F.name}"
+
+from starlette.requests import Request  # noqa: E402
+
+from app import telegram_channel as tg  # noqa: E402
+from app.db import db_session, init_db  # noqa: E402
+from app.deps import ApiError  # noqa: E402
+from app.rate_limit import auth_rate_limiter  # noqa: E402
+from app.security import hash_token  # noqa: E402
+
+NOW = "2026-01-01T00:00:00Z"
+
+
+def _req() -> Request:
+    return Request({"type": "http", "method": "POST", "path": "/x", "headers": [], "query_string": b""})
+
+
+def _update(uid: int, chat: int, text: str, ctype: str = "private") -> dict:
+    return {"update_id": uid, "message": {"text": text, "chat": {"id": chat, "type": ctype}}}
+
+
+class TestTelegramM9(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._old = os.environ.get("DATABASE_URL")
+        os.environ["DATABASE_URL"] = _URL
+        init_db(_URL)
+        with db_session(_URL) as c:
+            for t in ("ta", "tb"):
+                c.execute("INSERT INTO tenants (id, slug, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", (t, t, t, NOW, NOW))
+            c.execute("INSERT INTO users (id, email, display_name, password_hash, created_at, updated_at) VALUES ('u1', 'u1@example.test', 'u', 'x', ?, ?)", (NOW, NOW))
+            c.execute("INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES ('m1', 'ta', 'u1', 'owner', 'active', ?)", (NOW,))
+            c.execute("INSERT INTO projects (id, tenant_id, owner_id, key, name, created_at, updated_at) VALUES ('p1', 'ta', 'u1', 'k', 'p', ?, ?)", (NOW, NOW))
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        if cls._old is None:
+            os.environ.pop("DATABASE_URL", None)
+        else:
+            os.environ["DATABASE_URL"] = cls._old
+        os.path.exists(_F.name) and os.remove(_F.name)
+
+    def setUp(self) -> None:
+        self.sent: list[tuple[str, str]] = []
+        auth_rate_limiter._buckets.clear()
+        tg._seen_updates.clear()
+        with db_session(tenant_id="ta") as c:
+            c.execute("DELETE FROM telegram_links WHERE tenant_id = 'ta'")
+            c.execute("DELETE FROM telegram_link_codes WHERE tenant_id = 'ta'")
+
+    def send(self, chat_id: str, text: str) -> None:
+        self.sent.append((chat_id, text))
+
+    def _code(self, code: str = "ABCD2345", expires: str = "2999-01-01T00:00:00Z") -> None:
+        with db_session(tenant_id="ta") as c:
+            c.execute("INSERT INTO telegram_link_codes (id, tenant_id, user_id, code_hash, expires_at, created_at) VALUES (?, 'ta', 'u1', ?, ?, ?)", (code + expires, hash_token(code), expires, NOW))
+
+    def _link(self, chat: int = 7) -> None:
+        self._code()
+        self.assertEqual(tg.process_update(_update(900 + chat, chat, "/start ABCD2345"), "ta", _req(), self.send), "linked")
+
+    def _count(self, table: str) -> int:
+        with db_session(tenant_id="ta") as c:
+            return int(c.execute(f"SELECT COUNT(*) AS n FROM {table} WHERE tenant_id = 'ta'").fetchone()["n"])
+
+    # 1
+    def test_unlinked_chat_refused_and_nothing_stored(self) -> None:
+        before = self._count("messages")
+        self.assertEqual(tg.process_update(_update(1, 5, "hello"), "ta", _req(), self.send), "refused")
+        self.assertEqual(self.sent, [(("5"), tg.REFUSAL_TEXT)])
+        self.assertEqual(self._count("messages"), before)
+        self.assertEqual(self._count("telegram_links"), 0)
+
+    # 2
+    def test_webhook_wrong_secret_rejected_before_body_is_read(self) -> None:
+        class Req:
+            def __init__(self, h):
+                self.headers = h
+
+            async def body(self):
+                raise AssertionError("body read before the secret check")
+
+        with mock.patch.dict(os.environ, {"TELEGRAM_WEBHOOK_SECRET": "s3cret"}):
+            for hdr in ({}, {tg.SECRET_HEADER: "wrong"}):
+                with self.assertRaises(ApiError) as cm:
+                    asyncio.run(tg._webhook(Req(hdr), "ta"))
+                self.assertEqual(cm.exception.status_code, 401)
+            self.assertTrue(tg.secret_ok("s3cret"))
+        with mock.patch.dict(os.environ, {"TELEGRAM_WEBHOOK_SECRET": ""}):
+            self.assertFalse(tg.secret_ok(""))
+            self.assertFalse(tg.secret_ok("anything"))
+
+    # 3
+    def test_code_single_use_expiry_and_rate_limit(self) -> None:
+        self._code()
+        self.assertEqual(tg.process_update(_update(1, 7, "/start ABCD2345"), "ta", _req(), self.send), "linked")
+        self.assertEqual(tg.process_update(_update(2, 8, "/start ABCD2345"), "ta", _req(), self.send), "bad_code")
+        self._code("EXPIRED2", expires="2000-01-01T00:00:00Z")
+        self.assertEqual(tg.process_update(_update(3, 9, "/start EXPIRED2"), "ta", _req(), self.send), "bad_code")
+        outcomes = [tg.process_update(_update(10 + i, 11, f"/start WRONG{i}"), "ta", _req(), self.send) for i in range(7)]
+        self.assertEqual(outcomes[:5], ["bad_code"] * 5)
+        self.assertIn("rate_limited", outcomes[5:])
+
+    # 4
+    def test_linked_chat_gets_reply_through_chat_path(self) -> None:
+        self._link()
+        with mock.patch("app.conversations_api._generate_chat_reply", return_value=("hi from A30", [])):
+            self.assertEqual(tg.process_update(_update(50, 7, "hello"), "ta", _req(), self.send), "replied")
+        self.assertEqual(self.sent[-1], ("7", "hi from A30"))
+        with db_session(tenant_id="ta") as c:
+            rows = c.execute("SELECT sender_type, content FROM messages WHERE tenant_id = 'ta' ORDER BY sequence_no").fetchall()
+        self.assertEqual([(r["sender_type"], r["content"]) for r in rows][-2:], [("user", "hello"), ("agent", "hi from A30")])
+
+    # 5
+    def test_unlink_stops_replies_immediately(self) -> None:
+        self._link()
+        with db_session(tenant_id="ta") as c:
+            c.execute("UPDATE telegram_links SET revoked_at = ? WHERE tenant_id = 'ta'", (NOW,))
+        self.assertEqual(tg.process_update(_update(60, 7, "hello"), "ta", _req(), self.send), "refused")
+
+    # cross-tenant
+    def test_link_in_one_tenant_not_usable_in_another(self) -> None:
+        self._link()
+        self.assertEqual(tg.process_update(_update(70, 7, "hello"), "tb", _req(), self.send), "refused")
+        self.assertEqual(tg.process_update(_update(71, 7, "hello"), "nope", _req(), self.send), "ignored")
+
+    def test_group_chats_and_non_text_ignored(self) -> None:
+        self.assertEqual(tg.process_update(_update(80, 7, "hi", ctype="group"), "ta", _req(), self.send), "ignored")
+        self.assertEqual(tg.process_update({"update_id": 81, "message": {"chat": {"id": 7, "type": "private"}}}, "ta", _req(), self.send), "ignored")
+        self.assertEqual(self.sent, [])
+
+    def test_duplicate_update_processed_once(self) -> None:
+        self.assertEqual(tg.process_update(_update(90, 5, "hello"), "ta", _req(), self.send), "refused")
+        self.assertEqual(tg.process_update(_update(90, 5, "hello"), "ta", _req(), self.send), "ignored")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -218,6 +218,8 @@ variables in `packages/providers/` (see "Providers" below).
 | `A30_SUPERVISOR_SCAN_INTERVAL_SECONDS` | `300` (5 min) | Not set anywhere in the repo | `worker/main.py:926` |
 | `A30_MONITORS_ENABLED` | `false` | Not set anywhere in the repo | `worker/main.py:949` |
 | `A30_MONITORS_INTERVAL_SECONDS` | `900` (15 min) | Not set anywhere in the repo | `worker/main.py:950` |
+| `TELEGRAM_BOT_TOKEN` | unset (channel sends nothing) | Secret, Railway variables only | `app/telegram_channel.py` |
+| `TELEGRAM_WEBHOOK_SECRET` | unset (webhook rejects every call) | Secret, Railway variables only | `app/telegram_channel.py` |
 | `WORKER_IDLE_MAX_SECONDS` | `60` | Not set anywhere in the repo | `worker/main.py:970` |
 | `WORKER_IDLE_MIN_SECONDS` | `5` | Not set anywhere in the repo | `worker/main.py:971` |
 | `SKILL_EXEC_ADAPTER` | `""` (disabled; the only accepted value is `gateway_mediated`) | Not set anywhere in the repo | `worker/skill_sandbox.py:59` (constant `ADAPTER_ENV`), read at `:76` (`selected_free_adapter()`) |

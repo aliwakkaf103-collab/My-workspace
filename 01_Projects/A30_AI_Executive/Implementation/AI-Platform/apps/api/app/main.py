@@ -105,6 +105,7 @@ from app.approvals_api import register_approvals
 from app.devices_api import register_devices
 from app.budgets_api import register_budgets
 from app.monitors_api import register_monitors
+from app.telegram_channel import register_telegram
 from app.metrics_api import register_metrics
 from app.usage_api import register_usage
 from app.body_size_mw import BodySizeLimitMiddleware
@@ -422,6 +423,7 @@ register_approvals(app)
 register_devices(app)
 register_budgets(app)
 register_monitors(app)
+register_telegram(app)
 register_metrics(app)
 register_usage(app)
 register_member_roles(app)  # S08: platform-owner membership role changes with instant revocation

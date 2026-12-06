@@ -42,7 +42,7 @@ PUBLIC_MUTATING = {
     "/api/v1/auth/password-reset/confirm",
     # Not cookie-session routes: each authenticates with its own credential (pairing code,
     # device token, backup bearer token). See test_token_routes_reject_session_cookie below.
-    "/api/v1/devices/pair",
+    "/api/v1/devices/pair", "/api/v1/channels/telegram/webhook/{tenant_slug}",
     "/api/v1/device/commands/{command_id}/result",
     "/api/v1/ops/backup-report",
 }

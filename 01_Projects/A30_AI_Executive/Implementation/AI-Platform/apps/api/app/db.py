@@ -271,6 +271,26 @@ CREATE TABLE IF NOT EXISTS monitors (
     last_status INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS telegram_links (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    chat_id TEXT NOT NULL,
+    conversation_id TEXT,
+    created_at TEXT NOT NULL,
+    revoked_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS telegram_link_codes (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    code_hash TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS web_search_usage (
     tenant_id TEXT NOT NULL REFERENCES tenants(id),
     day TEXT NOT NULL,

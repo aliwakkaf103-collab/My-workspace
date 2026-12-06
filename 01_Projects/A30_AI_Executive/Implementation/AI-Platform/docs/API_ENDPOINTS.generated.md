@@ -1,7 +1,7 @@
 # A30 API endpoints (generated)
 
 Generated from the running FastAPI app by `scripts/gen_api_reference.py`. Do not edit by hand.
-Operations: **217**. The Auth column says whether the operation declares authentication in the OpenAPI document.
+Operations: **221**. The Auth column says whether the operation declares authentication in the OpenAPI document.
 
 ## Account
 
@@ -93,6 +93,15 @@ Operations: **217**. The Auth column says whether the operation declares authent
 | GET | `/api/v1/auth/sessions` | List my active sessions | yes |
 | DELETE | `/api/v1/auth/sessions/{session_id}` | Revoke one of my sessions | yes |
 | GET | `/api/v1/me` | Current user profile and memberships | yes |
+
+## Channels
+
+| Method | Path | Summary | Auth |
+|---|---|---|---|
+| GET | `/api/v1/channels/telegram/link` | Is a Telegram chat linked | yes |
+| DELETE | `/api/v1/channels/telegram/link` | Unlink Telegram | yes |
+| POST | `/api/v1/channels/telegram/link-code` | Create a one-time Telegram link code | yes |
+| POST | `/api/v1/channels/telegram/webhook/{tenant_slug}` | Telegram webhook (secret header required) | yes |
 
 ## Contacts
 

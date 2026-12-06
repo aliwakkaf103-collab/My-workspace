@@ -1,0 +1,239 @@
+"""M9 Telegram channel: talk to A30 from a private Telegram chat linked to one account.
+
+Flow: a signed-in user asks for a one-time link code, sends `/start CODE` to the bot, and the server binds that
+Telegram chat id to the user. Linked chats go through the same chat path as the web (`_post_message`), so
+permissions, usage accounting and retention are identical. Unlinked chats get one fixed refusal and nothing is stored.
+
+The webhook checks the secret header (constant time) before it reads the body, and always answers 200 so
+Telegram does not retry. The tenant comes from the webhook URL (`/webhook/{tenant_slug}`), set once with setWebhook.
+Plain HTTPS to the Bot API, no library. Tokens come from TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET only.
+"""
+from __future__ import annotations
+
+import hmac
+import json
+import os
+import secrets
+import urllib.request
+from collections import OrderedDict
+from typing import Any, Callable
+from uuid import uuid4
+
+from fastapi import Depends, Request
+from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+
+from app.db import db_session
+from app.deps import ApiError, require_perm
+from app.envelope import ok_response
+from app.helpers import is_past, record_audit_event, utc_after, utc_now
+from app.observability import log_event
+from app.rate_limit import auth_rate_limiter
+from app.security import hash_token
+from domain import Role, TenantContext
+
+CODE_TTL_SECONDS = 600
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+SECRET_HEADER = "x-telegram-bot-api-secret-token"
+MAX_TEXT = 4000
+REFUSAL_TEXT = "This chat is not linked to an A30 account. Create a link code in the A30 app, then send /start CODE here."
+LINK_OK_TEXT = "Linked. You can talk to A30 here now."
+LINK_BAD_TEXT = "That code is invalid, expired or already used."
+BUSY_TEXT = "Too many attempts. Try again in a few minutes."
+NO_PROJECT_TEXT = "Your account has no project yet. Open the A30 app once, then try again."
+
+Sender = Callable[[str, str], None]
+_seen_updates: "OrderedDict[str, None]" = OrderedDict()
+
+
+class LinkCodeOut(BaseModel):
+    code: str
+    expires_in_seconds: int
+
+
+def register_telegram(app) -> None:
+    app.post("/api/v1/channels/telegram/link-code", status_code=201, summary="Create a one-time Telegram link code", tags=["Channels"])(_link_code)
+    app.get("/api/v1/channels/telegram/link", summary="Is a Telegram chat linked", tags=["Channels"])(_status)
+    app.delete("/api/v1/channels/telegram/link", summary="Unlink Telegram", tags=["Channels"])(_unlink)
+    app.post("/api/v1/channels/telegram/webhook/{tenant_slug}", summary="Telegram webhook (secret header required)", tags=["Channels"])(_webhook)
+
+
+def _bot_token() -> str:
+    return os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+
+
+def _secret() -> str:
+    return os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
+
+
+def send_telegram_message(chat_id: str, text: str) -> None:
+    """Default sender: Bot API sendMessage over HTTPS. Never logs the token or the text."""
+    token = _bot_token()
+    if not token:
+        return
+    data = json.dumps({"chat_id": chat_id, "text": text[:MAX_TEXT]}).encode()
+    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        urllib.request.urlopen(req, timeout=10).read(1024)  # noqa: S310 - fixed https host
+    except Exception as exc:  # noqa: BLE001
+        log_event("telegram.send_failed", error_type=type(exc).__name__)
+
+
+def _new_code() -> str:
+    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
+
+
+def _link_code(request: Request, ctx: TenantContext = Depends(require_perm("conversation:write"))):
+    code = _new_code()
+    now = utc_now()
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        conn.execute("UPDATE telegram_link_codes SET used_at = ? WHERE tenant_id = ? AND user_id = ? AND used_at IS NULL", (now, ctx.tenant_id, ctx.user_id))
+        conn.execute(
+            "INSERT INTO telegram_link_codes (id, tenant_id, user_id, code_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (str(uuid4()), ctx.tenant_id, ctx.user_id, hash_token(code), utc_after(hours=0, seconds=CODE_TTL_SECONDS), now),
+        )
+        record_audit_event(conn, tenant_id=ctx.tenant_id, actor_type="user", actor_id=ctx.user_id, action="telegram.link_code_created", resource_type="channel", resource_id="telegram", outcome="success")
+    return ok_response(request, {"code": code, "expires_in_seconds": CODE_TTL_SECONDS}, status_code=201)
+
+
+def _status(request: Request, ctx: TenantContext = Depends(require_perm("conversation:read"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        row = conn.execute("SELECT created_at FROM telegram_links WHERE tenant_id = ? AND user_id = ? AND revoked_at IS NULL", (ctx.tenant_id, ctx.user_id)).fetchone()
+    return ok_response(request, {"linked": row is not None, "linked_at": None if row is None else str(row["created_at"])})
+
+
+def _unlink(request: Request, ctx: TenantContext = Depends(require_perm("conversation:write"))):
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        res = conn.execute("UPDATE telegram_links SET revoked_at = ? WHERE tenant_id = ? AND user_id = ? AND revoked_at IS NULL", (utc_now(), ctx.tenant_id, ctx.user_id))
+        record_audit_event(conn, tenant_id=ctx.tenant_id, actor_type="user", actor_id=ctx.user_id, action="telegram.unlinked", resource_type="channel", resource_id="telegram", outcome="success")
+    return ok_response(request, {"unlinked": res.rowcount > 0})
+
+
+def secret_ok(header_value: str | None) -> bool:
+    expected = _secret()
+    if not expected or not header_value:
+        return False
+    return hmac.compare_digest(header_value.encode(), expected.encode())
+
+
+async def _webhook(request: Request, tenant_slug: str):
+    if not secret_ok(request.headers.get(SECRET_HEADER)):
+        raise ApiError(401, "UNAUTHENTICATED", "Invalid webhook secret")
+    try:
+        update = json.loads((await request.body())[:100_000] or b"{}")
+    except ValueError:
+        return ok_response(request, {"ok": True})
+    try:
+        await run_in_threadpool(process_update, update, tenant_slug, request, send_telegram_message)
+    except Exception as exc:  # noqa: BLE001 - Telegram must always get 200
+        log_event("telegram.update_failed", error_type=type(exc).__name__)
+    return ok_response(request, {"ok": True})
+
+
+def _dedupe(update_id: Any) -> bool:
+    """True when this update id was already handled (Telegram retries on slow answers)."""
+    if update_id is None:
+        return False
+    key = str(update_id)
+    if key in _seen_updates:
+        return True
+    _seen_updates[key] = None
+    while len(_seen_updates) > 500:
+        _seen_updates.popitem(last=False)
+    return False
+
+
+def process_update(update: Any, tenant_slug: str, request: Request | None, send: Sender) -> str:
+    """Handle one update. Returns a short outcome label (used by tests and logs, never user text)."""
+    if not isinstance(update, dict):
+        return "ignored"
+    msg = update.get("message")
+    if not isinstance(msg, dict) or not isinstance(msg.get("text"), str):
+        return "ignored"
+    chat = msg.get("chat") or {}
+    if chat.get("type") != "private" or chat.get("id") is None:
+        return "ignored"
+    chat_id = str(chat["id"])
+    text = msg["text"].strip()
+    if not text or _dedupe(update.get("update_id")):
+        return "ignored"
+    with db_session() as conn:
+        tenant = conn.execute("SELECT id FROM tenants WHERE slug = ? AND status = 'active'", (tenant_slug,)).fetchone()
+    if not tenant:
+        return "ignored"
+    tenant_id = str(tenant["id"])
+    if text.split()[0].split("@")[0].lower() in ("/start", "/link"):
+        parts = text.split()
+        return _redeem(tenant_id, chat_id, parts[1] if len(parts) > 1 else "", send)
+    with db_session(tenant_id=tenant_id) as conn:
+        link = conn.execute(
+            "SELECT id, user_id, conversation_id FROM telegram_links WHERE tenant_id = ? AND chat_id = ? AND revoked_at IS NULL", (tenant_id, chat_id)
+        ).fetchone()
+    if not link:
+        send(chat_id, REFUSAL_TEXT)
+        return "refused"
+    return _chat(request, tenant_id, chat_id, dict(link), text, send)
+
+
+def _redeem(tenant_id: str, chat_id: str, raw_code: str, send: Sender) -> str:
+    ok, _retry = auth_rate_limiter.allow(f"tglink:{tenant_id}:{chat_id}", limit=5)
+    if not ok:
+        send(chat_id, BUSY_TEXT)
+        return "rate_limited"
+    code = "".join(raw_code.upper().split())
+    if not code:
+        send(chat_id, REFUSAL_TEXT)
+        return "refused"
+    code_hash = hash_token(code)
+    with db_session(tenant_id=tenant_id) as conn:
+        row = conn.execute("SELECT id, user_id, code_hash, expires_at, used_at FROM telegram_link_codes WHERE tenant_id = ? AND code_hash = ?", (tenant_id, code_hash)).fetchone()
+        if not row or row["used_at"] is not None or is_past(row["expires_at"]) or not hmac.compare_digest(str(row["code_hash"]), code_hash):
+            send(chat_id, LINK_BAD_TEXT)
+            return "bad_code"
+        now = utc_now()
+        used = conn.execute("UPDATE telegram_link_codes SET used_at = ? WHERE id = ? AND used_at IS NULL", (now, str(row["id"])))
+        if used.rowcount != 1:
+            send(chat_id, LINK_BAD_TEXT)
+            return "bad_code"
+        user_id = str(row["user_id"])
+        conn.execute("UPDATE telegram_links SET revoked_at = ? WHERE tenant_id = ? AND revoked_at IS NULL AND (user_id = ? OR chat_id = ?)", (now, tenant_id, user_id, chat_id))
+        conn.execute("INSERT INTO telegram_links (id, tenant_id, user_id, chat_id, created_at) VALUES (?, ?, ?, ?, ?)", (str(uuid4()), tenant_id, user_id, chat_id, now))
+        record_audit_event(conn, tenant_id=tenant_id, actor_type="user", actor_id=user_id, action="telegram.linked", resource_type="channel", resource_id="telegram", outcome="success")
+    send(chat_id, LINK_OK_TEXT)
+    return "linked"
+
+
+def _chat(request: Request | None, tenant_id: str, chat_id: str, link: dict[str, Any], text: str, send: Sender) -> str:
+    from app.conversations_api import _post_message
+    from contracts import MessageCreateRequest
+
+    user_id = str(link["user_id"])
+    with db_session(tenant_id=tenant_id) as conn:
+        m = conn.execute("SELECT role FROM tenant_memberships WHERE tenant_id = ? AND user_id = ? AND status = 'active'", (tenant_id, user_id)).fetchone()
+        u = conn.execute("SELECT access_tier FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not m:
+            send(chat_id, REFUSAL_TEXT)
+            return "refused"
+        conv_id = link["conversation_id"]
+        if conv_id is None:
+            proj = conn.execute("SELECT id FROM projects WHERE tenant_id = ? ORDER BY created_at LIMIT 1", (tenant_id,)).fetchone()
+            if not proj:
+                send(chat_id, NO_PROJECT_TEXT)
+                return "no_project"
+            conv_id = str(uuid4())
+            now = utc_now()
+            conn.execute(
+                "INSERT INTO conversations (id, tenant_id, project_id, title, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (conv_id, tenant_id, str(proj["id"]), "Telegram", user_id, now, now),
+            )
+            conn.execute("UPDATE telegram_links SET conversation_id = ? WHERE id = ?", (conv_id, str(link["id"])))
+    ctx = TenantContext(tenant_id=tenant_id, user_id=user_id, role=Role(m["role"]), correlation_id=str(uuid4()), trace_id=str(uuid4()), access_tier=str((u and u["access_tier"]) or "chat_user"))
+    resp = _post_message(request, str(conv_id), MessageCreateRequest(content=text[:MAX_TEXT]), ctx)  # type: ignore[arg-type]
+    try:
+        data = json.loads(resp.body)["data"]
+        reply = str(data.get("reply_content") or "")
+    except Exception:  # noqa: BLE001
+        reply = ""
+    if reply:
+        send(chat_id, reply)
+    return "replied" if reply else "no_reply"

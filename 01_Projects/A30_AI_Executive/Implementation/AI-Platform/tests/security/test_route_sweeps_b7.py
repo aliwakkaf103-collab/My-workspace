@@ -61,6 +61,7 @@ PUBLIC = {
     ("POST", "/api/v1/auth/password-reset/request"),
     ("POST", "/api/v1/auth/password-reset/confirm"),
     ("POST", "/api/v1/devices/pair"),  # one-time pairing code is the credential
+    ("POST", "/api/v1/channels/telegram/webhook/{tenant_slug}"),  # secret header is the credential
     ("POST", "/api/v1/ops/backup-report"),  # own bearer token, off by default
 }
 SKIP_METHODS = {"HEAD", "OPTIONS"}
