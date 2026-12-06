@@ -3,7 +3,17 @@ import re
 import unittest
 from pathlib import Path
 
-SRC = (Path(__file__).resolve().parents[2] / "apps/api/app/main.py").read_text()
+import sys
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+for pkg in ("apps/api", "packages/domain", "packages/policies", "packages/contracts", "packages/providers"):
+    p = str(ROOT_DIR / pkg)
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+APP_DIR = ROOT_DIR / "apps/api/app"
+SRC = (APP_DIR / "main.py").read_text()
+CHAT_SRC = (APP_DIR / "chat_api.py").read_text()
 
 
 class VoiceHealthIsolationTest(unittest.TestCase):
@@ -13,10 +23,10 @@ class VoiceHealthIsolationTest(unittest.TestCase):
         self.assertIn("run_in_executor(_HEALTH_EXECUTOR, _readiness_check, request)", SRC)
 
     def test_voice_routes_hold_a_slot(self):
-        self.assertEqual(len(re.findall(r"with _voice_slot\(\):", SRC)), 2)
+        self.assertEqual(len(re.findall(r"with _voice_slot\(\):", CHAT_SRC)), 2)
 
     def test_slot_cap_returns_503_when_full(self):
-        from app import main
+        from app import chat_api as main
 
         held = []
         try:
