@@ -30,6 +30,7 @@ from app.helpers import (
 )
 from app.observability import log_event, metrics
 from app.services.plan_gate import create_gate as create_plan_gate
+from app.services.budget import release_reservations_for_task
 from app.services.plan_subtasks import create_subtasks_from_plan
 from app.services.planner import build_execution_plan
 from contracts import PlanExecuteRequest, TaskCancelRequest, TaskCreateRequest
@@ -229,6 +230,7 @@ def _cancel_task(
                 "UPDATE tasks SET status = 'cancelled', cancel_requested_at = ?, error_detail = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
                 (now, json.dumps({"reason": body.reason}), now, task_id, ctx.tenant_id),
             )
+            release_reservations_for_task(conn, tenant_id=ctx.tenant_id, task_id=task_id)
             final_status = "cancelled"
         record_audit_event(
             conn,

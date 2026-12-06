@@ -660,6 +660,17 @@ CREATE TABLE IF NOT EXISTS tenant_budgets (
     critical_threshold_pct INTEGER NOT NULL DEFAULT 90,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS tenant_budget_reservations (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    task_id TEXT,
+    amount_usd REAL NOT NULL,
+    status TEXT NOT NULL DEFAULT 'reserved',
+    created_at TEXT NOT NULL,
+    settled_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_budget_resv_tenant_status ON tenant_budget_reservations (tenant_id, status);
 """
 
 

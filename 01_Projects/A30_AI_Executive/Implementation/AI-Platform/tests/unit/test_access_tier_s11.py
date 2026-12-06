@@ -48,7 +48,7 @@ class TestAccessTier(unittest.TestCase):
             d = re.search(r'^down_revision = "([^"]+)"', t, re.M)
             if d:
                 downs.add(d.group(1))
-        self.assertEqual(revs - downs, {"0039_perf_indexes"})  # single head after perf indexes
+        self.assertEqual(revs - downs, {"0040_budget_reservations"})  # single head after budget reservations
 
     def test_migration_promotes_only_allowlisted_owner(self):
         m = _load()
