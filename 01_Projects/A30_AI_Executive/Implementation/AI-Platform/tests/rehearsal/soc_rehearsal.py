@@ -57,7 +57,7 @@ with db_session(tenant_id=tid) as conn:
     for email, role in (("reviewer@rehearsal.local", "reviewer"), ("auditor@rehearsal.local", "auditor")):
         uid = str(uuid4())
         conn.execute("INSERT INTO users (id, email, display_name, password_hash, mfa_enabled, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                     (uid, email, role, hash_password("Rehearse123!"), 0, "active", now, now))
+                     (uid, email, role, hash_password("Rehearse123!"), False if conn.dialect == "postgresql" else 0, "active", now, now))
         conn.execute("INSERT INTO tenant_memberships (id, tenant_id, user_id, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?)", (str(uuid4()), tid, uid, role, "active", now))
 
 owner = login("owner@ai-platform.local", "Admin123!")

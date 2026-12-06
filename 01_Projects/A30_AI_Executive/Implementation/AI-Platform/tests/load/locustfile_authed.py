@@ -29,7 +29,7 @@ class AuthedReader(HttpUser):
         self.hdr = {"Authorization": f"Bearer {token}"} if token else {}
 
     @task(4)
-    def tasks(self):
+    def task_list(self):
         self.client.get("/api/v1/tasks", headers=self.hdr, name="tasks")
 
     @task(3)
