@@ -59,7 +59,9 @@ The code exists and works, but the flag that runs it is not set.
   (`apps/worker/worker/main.py:1009-1014`); they clean up data, they do not
   alert.
 - Outside the app, the GitHub Actions uptime monitor runs daily against the
-  live API (cron `23 5 * * *`, `.github/workflows/a30-uptime-monitor.yml`
+  live deployment - the Cloudflare Pages frontend and the Pages-to-Railway
+  mirror `/api/v1/readyz` proxy, since the Render API service is suspended
+  (cron `23 5 * * *`, `.github/workflows/a30-uptime-monitor.yml`
   at the repo root, not under the platform root), and the owner
   `/admin/health` card shows deployed commit, tasks, messages,
   outbox, worker status, and model-key presence

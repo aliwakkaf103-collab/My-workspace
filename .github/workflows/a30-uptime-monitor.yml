@@ -7,8 +7,8 @@ on:
   schedule:
     # Once a day instead of every 6 hours: a
     # sparse liveness check keeps its value at a sixth of the runner minutes.
-    # It never kept the free Render service warm anyway - that would need a
-    # ping every few minutes, which the free Actions quota cannot sustain.
+    # A ping every few minutes would be needed to keep a free host warm,
+    # which the free Actions quota cannot sustain.
     - cron: '23 5 * * *'
 
 permissions:
@@ -24,17 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # Render free tier sleeps and also restarts during deploys.
-      # Wake the API first, with a window long enough for a cold start plus a deploy, so the checks below
-      # measure the app and not the wake-up.
-      - name: Wake Render API (cold start / deploy window)
-        run: |
-          curl --silent --show-error --location --fail \
-            --retry 20 --retry-all-errors --retry-delay 15 --retry-max-time 600 --max-time 60 \
-            --output /dev/null \
-            --write-out 'Render API wake HTTP %{http_code}\n' \
-            https://a30-ai-platform-api.onrender.com/api/v1/readyz
-
+      # The Render API service is suspended (billing); the live API is the Railway mirror
+      # behind the Cloudflare Pages /api proxy, so the checks go through Pages only.
       - name: Check Cloudflare Pages frontend
         run: |
           curl --fail --silent --show-error --location \
@@ -43,16 +34,7 @@ jobs:
             --write-out 'Cloudflare Pages HTTP %{http_code}\n' \
             https://a30-ai-executive.pages.dev/
 
-      - name: Check Render API readiness
-        run: |
-          curl --fail --silent --show-error --location \
-            --retry 12 --retry-all-errors --retry-delay 15 --retry-max-time 600 --max-time 60 \
-            --output /tmp/a30-api-ready.json \
-            --write-out 'Render API readiness HTTP %{http_code}\n' \
-            https://a30-ai-platform-api.onrender.com/api/v1/readyz
-          python -c 'import json; d=json.load(open("/tmp/a30-api-ready.json")); assert d.get("data", {}).get("status") == "ready", d'
-
-      - name: Check Cloudflare Pages to Render API proxy
+      - name: Check Cloudflare Pages to Railway mirror API proxy
         run: |
           curl --fail --silent --show-error --location \
             --retry 12 --retry-all-errors --retry-delay 15 --retry-max-time 600 --max-time 60 \
