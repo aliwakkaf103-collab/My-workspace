@@ -219,6 +219,7 @@ def _propose_soc_response(
             """,
             (resp_id, ctx.tenant_id, incident_id, body.action_type, body.target_ref, app_id, now, ctx.user_id),
         )
+    metrics.inc("soc_responses_proposed_total")
     return ok_response(request, {"response_id": resp_id, "approval_id": app_id, "status": "pending_approval"}, status_code=201)
 
 
@@ -241,6 +242,7 @@ def _execute_soc_response(
             (resp_row["approval_id"], ctx.tenant_id),
         ).fetchone()
         if not app_row or app_row["status"] != "approved":
+            metrics.inc("soc_responses_execute_denied_total")
             raise ApiError(403, "POLICY_DENIED", "Explicit human approval is required before executing incident response")
 
         result_payload = {"executed": True, "action_type": resp_row["action_type"], "target_ref": resp_row["target_ref"]}
@@ -262,5 +264,6 @@ def _execute_soc_response(
             resource_id=response_id,
             outcome="success",
         )
+    metrics.inc("soc_responses_executed_total")
     return ok_response(request, {"id": response_id, "status": "executed", "executed_at": now})
 

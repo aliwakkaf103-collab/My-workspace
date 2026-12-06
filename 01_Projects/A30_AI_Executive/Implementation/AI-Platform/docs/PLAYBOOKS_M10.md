@@ -4,7 +4,7 @@
 
 They guide a human. Nothing runs automatically; containment still goes through an approved response (`execute_soc_response`).
 
-Status: unit-gated. NOT done: the one rehearsal on a real authorized asset, the independent read-only Auditor role (needs a migration and a new permission), app-layer telemetry. NOT live-probed.
+Status: unit-gated. NOT done: the one rehearsal on a real authorized asset, the independent read-only Auditor role (needs a migration and a new permission), app-layer telemetry (counters soc_responses_proposed_total, soc_responses_executed_total, soc_responses_execute_denied_total, plus the existing soc_events_ingested_total and soc_incidents_created_total, on /api/v1/metrics). NOT live-probed.
 
 ## Auditor role and separation of duties (slice 2)
 
