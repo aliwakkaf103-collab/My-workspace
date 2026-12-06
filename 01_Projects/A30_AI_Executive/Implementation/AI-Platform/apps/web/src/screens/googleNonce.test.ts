@@ -37,3 +37,14 @@ describe("google sign-in browser nonce", () => {
     expect(a).not.toBe(b);
   });
 });
+
+describe("android app detection", () => {
+  it("adds app=1 only for the A30 Android WebView user agent", async () => {
+    const { googleStartPath, isAndroidApp } = await import("./googleNonce");
+    const cn = "a".repeat(64);
+    expect(isAndroidApp("Mozilla/5.0 (Linux; Android 9) Chrome/83 A30AndroidApp/2.1.0")).toBe(true);
+    expect(isAndroidApp("Mozilla/5.0 Chrome/120")).toBe(false);
+    expect(googleStartPath(cn, "x A30AndroidApp/2.1.0")).toBe(`/auth/google/start?cn=${cn}&app=1`);
+    expect(googleStartPath(cn, "Mozilla/5.0")).toBe(`/auth/google/start?cn=${cn}`);
+  });
+});

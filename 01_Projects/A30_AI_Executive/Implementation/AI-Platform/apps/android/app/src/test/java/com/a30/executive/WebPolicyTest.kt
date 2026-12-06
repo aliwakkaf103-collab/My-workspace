@@ -43,4 +43,22 @@ class WebPolicyTest {
         assertFalse(js.contains("a'b'"))
         assertTrue(js.contains("A30Android.save"))
     }
+    @Test fun googleReturnLinkMapsToSite() {
+        val t = "abcdEFGH1234_-xyzABCD1234"
+        assertEquals("https://a30-ai-executive.pages.dev/?gt=$t", WebPolicy.googleReturnUrl("a30app://auth/google?gt=$t"))
+        assertEquals("https://a30-ai-executive.pages.dev/?google_error=cancelled", WebPolicy.googleReturnUrl("a30app://auth/google?google_error=cancelled"))
+    }
+    @Test fun googleReturnLinkRejectsAnythingElse() {
+        assertEquals(null, WebPolicy.googleReturnUrl(null))
+        assertEquals(null, WebPolicy.googleReturnUrl("a30app://auth/google?gt=short"))
+        assertEquals(null, WebPolicy.googleReturnUrl("a30app://auth/google?gt=abcdEFGH1234_-xyzABCD1234%0Aevil"))
+        assertEquals(null, WebPolicy.googleReturnUrl("a30app://auth/google?google_error=%3Cscript%3E"))
+        assertEquals(null, WebPolicy.googleReturnUrl("a30app://evil/google?gt=abcdEFGH1234_-xyzABCD1234"))
+        assertEquals(null, WebPolicy.googleReturnUrl("https://a30-ai-executive.pages.dev/?gt=abcdEFGH1234_-xyzABCD1234"))
+        assertEquals(null, WebPolicy.googleReturnUrl("a30app://auth/google"))
+    }
+    @Test fun lookAlikeGoogleHostsAreNotAuth() {
+        assertFalse(WebPolicy.isExternalAuth("https://evilaccounts.google.com.evil.example/"))
+        assertFalse(WebPolicy.isExternalAuth("https://notaccounts.google.com.example/"))
+    }
 }

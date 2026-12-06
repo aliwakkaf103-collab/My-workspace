@@ -123,7 +123,9 @@ class MainActivity : ComponentActivity(), WebHostCallbacks {
         web = WebView(this)
         WebHost.configure(web, this, DownloadBridge(applicationContext))
         warmUpApi()
-        if (savedInstanceState == null) web.loadUrl(BuildConfig.WEB_URL) else web.restoreState(savedInstanceState)
+        val googleReturn = WebPolicy.googleReturnUrl(intent?.dataString)
+        if (googleReturn != null) web.loadUrl(googleReturn)
+        else if (savedInstanceState == null) web.loadUrl(BuildConfig.WEB_URL) else web.restoreState(savedInstanceState)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -166,6 +168,13 @@ class MainActivity : ComponentActivity(), WebHostCallbacks {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // Return from Google sign-in in the system browser: hand the one-time ticket to the WebView.
+        WebPolicy.googleReturnUrl(intent.dataString)?.let { web.loadUrl(it) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

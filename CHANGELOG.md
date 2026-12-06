@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- feat(m2): Google sign-in from the Android app returns through an a30app://auth/google deep link (state app marker, WebPolicy.googleReturnUrl, singleTask activity); server, web and 3 Android tests; not device-tested, not deployed.
 - feat(m1): Android verifies Ed25519-signed device commands (BouncyCastle 1.77, key pinned at pairing, fails closed once pinned); 5 new JVM tests with Python-signed vectors, 64 Android unit tests pass; not device-tested.
 - docs: V1_ACCEPTANCE gets live evidence for A3, emergency stop/resume (E1), mail (E4) and budgets page (E5); E2, E3 and B13 recorded as not proven.
 - feat(m1): Ed25519-signed device commands, server side. Optional key `A30_DEVICE_SIGNING_KEY`, migration 0042 adds `device_commands.signature`, pairing reply carries the public key, polled commands carry the signature. Off by default; Android verification not built; 3 new tests.

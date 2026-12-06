@@ -24,6 +24,26 @@ object WebPolicy {
         return host == "accounts.google.com" || host.endsWith(".accounts.google.com")
     }
 
+    /**
+     * Maps the a30app://auth/google deep link (sent by the API after Google sign-in from the app) to the
+     * site URL the WebView loads. Only a well-formed ticket (gt) or a known error code is forwarded; anything
+     * else returns null. The ticket is useless without the nonce held by the WebView.
+     */
+    fun googleReturnUrl(link: String?): String? {
+        if (link.isNullOrBlank()) return null
+        val uri = runCatching { URI(link) }.getOrNull() ?: return null
+        if (uri.scheme != "a30app" || uri.host != "auth" || uri.path != "/google") return null
+        val params = (uri.rawQuery ?: "").split('&').filter { it.contains('=') }.associate { it.substringBefore('=') to it.substringAfter('=') }
+        val base = "https://$SITE_HOST/"
+        val ticket = params["gt"]
+        if (ticket != null) return if (Regex("[A-Za-z0-9_-]{16,128}").matches(ticket)) "$base?gt=$ticket" else null
+        val err = params["google_error"]
+        if (err != null && err in GOOGLE_ERRORS) return "$base?google_error=$err"
+        return null
+    }
+
+    private val GOOGLE_ERRORS = setOf("cancelled", "not_configured", "state", "exchange", "identity", "closed", "locked", "server")
+
     /** Drops the query and fragment so reset codes, OAuth state and ids never reach logcat. */
     fun redactUrl(url: String?): String = (url ?: "").substringBefore('#').substringBefore('?')
 

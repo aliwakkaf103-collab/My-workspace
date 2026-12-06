@@ -46,3 +46,15 @@ The Google auth routes in `apps/api/app/main.py`:
 (`main.py:1032`), `google_signin_redirect` (`main.py:943`), and
 `google_signin_exchange` (`main.py:994`). The secret used for state
 signing is the app secret.
+
+## Android app hand-off (M2, 2026-12-06)
+
+Google blocks sign-in inside embedded WebViews, so the app keeps the Google page in the system browser and brings the result back through a deep link:
+
+1. The web app (inside the app WebView, user agent contains `A30AndroidApp/`) calls `GET /api/v1/auth/google/start?cn=<challenge>&app=1`. The nonce stays in the WebView's localStorage as before. The signed state carries an app marker (`_a` after the challenge, covered by the signature).
+2. The callback redirects the system browser to `a30app://auth/google?gt=<ticket>` (or `?google_error=<code>`) instead of the web URL when the state carries the marker. Web sign-in is unchanged.
+3. `MainActivity` (intent filter for that exact scheme, host and path, `singleTask`) maps the link with `WebPolicy.googleReturnUrl` (only a 16-128 character URL-safe ticket or a known error code passes) and loads `https://a30-ai-executive.pages.dev/?gt=...` in the WebView, where the existing `/auth/google/exchange` runs with the nonce.
+
+A hijacked deep link yields nothing: the ticket is one-time, expires in 2 minutes and needs the nonce only the WebView holds.
+
+Status: server tests (`tests/unit/test_google_signin_app_handoff.py`), web unit test and 3 new Android JVM tests pass. NOT run on a device or emulator; whether the system browser follows the 302 into the custom scheme on the owner's phone is NOT verified; the server change is NOT deployed. No Google console change is needed (the redirect URI is still the API callback).

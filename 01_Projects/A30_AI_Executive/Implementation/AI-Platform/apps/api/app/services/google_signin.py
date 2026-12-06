@@ -57,16 +57,26 @@ def nonce_matches(nonce: str | None, cn: str | None) -> bool:
     return hmac.compare_digest(challenge_for(nonce), cn or "")
 
 
-def issue_state(secret: str, cn: str | None = None) -> str:
+APP_SUFFIX = "_a"
+
+
+def issue_state(secret: str, cn: str | None = None, app: bool = False) -> str:
     """Signed state that carries the browser challenge (cn) so the sign-in can only be finished by the browser that started it."""
     nonce = uuid4().hex
     exp = str(int(time.time()) + STATE_TTL_SECONDS)
-    payload = f"{nonce}.{exp}.{cn or '-'}"
+    cn_field = (cn or "-") + (APP_SUFFIX if app and cn else "")
+    payload = f"{nonce}.{exp}.{cn_field}"
     return f"{payload}.{_sign(payload, secret)}"
 
 
 def parse_state(state: str, secret: str) -> str | None:
     """Return the challenge inside a valid, unexpired state, or None. '-' means the state carries none."""
+    parsed = parse_state_full(state, secret)
+    return parsed[0] if parsed else None
+
+
+def parse_state_full(state: str, secret: str) -> tuple[str, bool] | None:
+    """(challenge, started_from_the_android_app) for a valid, unexpired state, else None."""
     try:
         nonce, exp, cn, sig = state.split(".")
     except ValueError:
@@ -79,7 +89,8 @@ def parse_state(state: str, secret: str) -> str | None:
             return None
     except ValueError:
         return None
-    return cn
+    app = cn.endswith(APP_SUFFIX)
+    return (cn[: -len(APP_SUFFIX)] if app else cn), app
 
 
 def verify_state(state: str, secret: str) -> bool:

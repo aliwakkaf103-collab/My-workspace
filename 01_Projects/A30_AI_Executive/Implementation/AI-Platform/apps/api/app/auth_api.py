@@ -38,6 +38,7 @@ from app.services.google_signin import (
     issue_state as issue_google_state,
     nonce_matches as google_nonce_matches,
     parse_state as parse_google_state,
+    parse_state_full as parse_google_state_full,
     verify_id_token as verify_google_id_token,
     verify_state as verify_google_state,
 )
@@ -504,8 +505,16 @@ def _provision_google_account(conn: Any, *, email: str, name: str, sub: str) -> 
 def _google_signin_redirect(request: Request, code: str | None = None, state: str | None = None, error: str | None = None):
     from fastapi.responses import RedirectResponse
 
+    from_app = False
+    parsed_state = parse_google_state_full(state, settings.secret_key) if state else None
+    if parsed_state:
+        from_app = parsed_state[1]
+
     def back(**params: str) -> RedirectResponse:
-        return RedirectResponse(f"{_web_url()}/?{urllib.parse.urlencode(params)}", status_code=302)
+        # The Android app registers this scheme; the one-time ticket is useless without the
+        # nonce that only the app's WebView holds, so a hijacked link cannot sign anyone in.
+        base = "a30app://auth/google" if from_app else f"{_web_url()}/"
+        return RedirectResponse(f"{base}?{urllib.parse.urlencode(params)}", status_code=302)
 
     config = google_signin_config()
     if error or not config or not code or not state:
@@ -570,13 +579,13 @@ def _google_signin_exchange(request: Request, body: GoogleTicketRequest):
         return _issue_session(request, conn, dict(user), tenant_slug=None, device_id=body.device_id, auth_method="google")
 
 
-def _google_signin_start(request: Request, cn: str | None = None):
+def _google_signin_start(request: Request, cn: str | None = None, app: int = 0):
     config = google_signin_config()
     if not config:
         raise ApiError(501, "GOOGLE_SIGNIN_NOT_CONFIGURED", "Sign in with Google is not configured yet")
     if not is_valid_google_challenge(cn):
         raise ApiError(400, "VALIDATION_ERROR", "cn must be the 64-character hex sha256 of a browser-held nonce")
-    state = issue_google_state(settings.secret_key, cn)
+    state = issue_google_state(settings.secret_key, cn, app=bool(app))
     return ok_response(
         request,
         {

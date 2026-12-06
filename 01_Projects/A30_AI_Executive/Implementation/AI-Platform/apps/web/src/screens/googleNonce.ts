@@ -33,3 +33,13 @@ export function takeGoogleNonce(now: number = Date.now()): string | null {
     return null;
   }
 }
+
+/** The Android app adds A30AndroidApp/<version> to the WebView user agent. */
+export function isAndroidApp(ua: string = typeof navigator === "undefined" ? "" : navigator.userAgent): boolean {
+  return /\bA30AndroidApp\//.test(ua);
+}
+
+/** /auth/google/start path; the app flag makes the server hand the ticket back through the a30app:// link. */
+export function googleStartPath(cn: string, ua?: string): string {
+  return `/auth/google/start?cn=${cn}${isAndroidApp(ua) ? "&app=1" : ""}`;
+}

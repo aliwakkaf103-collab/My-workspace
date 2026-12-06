@@ -1,6 +1,6 @@
 import { WakingHint } from "../components/WakingHint";
 import React, { useEffect, useState } from "react";
-import { beginGoogleNonce, takeGoogleNonce } from "./googleNonce";
+import { beginGoogleNonce, googleStartPath, takeGoogleNonce } from "./googleNonce";
 import { SESSION_EXPIRED_COPY } from "../api/sessionExpiry";
 import { apiFetch, ApiClientError, type AuthTokenSet } from "../api/client";
 import { Button, Card, StateBanner } from "../components/ui";
@@ -104,7 +104,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
     setLoading(true);
     try {
       const cn = await beginGoogleNonce();
-      const res = await apiFetch<{ authorization_url: string }>(`/auth/google/start?cn=${cn}`);
+      const res = await apiFetch<{ authorization_url: string }>(googleStartPath(cn));
       if (!isGoogleAuthorizationUrl(res.authorization_url)) throw new Error("unexpected authorization url");
       window.location.assign(res.authorization_url);
     } catch {
