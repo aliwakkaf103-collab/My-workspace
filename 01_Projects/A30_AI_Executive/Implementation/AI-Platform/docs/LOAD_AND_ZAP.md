@@ -17,3 +17,7 @@ Actions, "A30 ZAP baseline (staging or local only)" (`.github/workflows/a30-zap-
 - `tests/load/target_guard.py` now also refuses the Railway mirror and the Cloudflare Pages host (they were missing, only the old Render hosts were listed).
 - New workflow `.github/workflows/a30-zap-local.yml` (manual): boots the API inside the runner on SQLite and runs the ZAP passive baseline against `http://127.0.0.1:8000`, no staging service needed. Report is uploaded as the `zap-local-report` artifact.
 - Staging environment (Neon branch plus a second hosted service): NOT built; it would spend free-tier quota, and the Neon branch limit is unverified.
+
+## Staging copy in CI (M12 slice 2, free)
+
+Workflow `.github/workflows/a30-staging-copy.yml` (manual). In the runner it starts a Postgres 16 service container, runs alembic to head, boots the API, runs the SOC rehearsal (`tests/rehearsal/soc_rehearsal.py`, loopback only) and two locust runs (`locustfile.py` public, `locustfile_authed.py` authenticated reads, 20 users, 90 s). Results are in the run log and the `staging-results` artifact. Limits: the runner is a throwaway copy with seeded dev data, the API connects as the Postgres superuser (so RLS is not exercised), and numbers describe a 2-core runner, not Railway.

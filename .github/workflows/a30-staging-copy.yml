@@ -1,0 +1,79 @@
+name: A30 staging copy (Postgres, full stack, load and rehearsal in the runner)
+
+# Manual only. Everything runs inside the runner against 127.0.0.1: Postgres 16 service container,
+# alembic to head, API and worker, a real authenticated load run (locust), and the SOC rehearsal.
+# No production host is touched and nothing is paid for.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: ci-postgres-password
+          POSTGRES_DB: a30_stg
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APP_ENV: development
+      APP_SECRET_KEY: ci-only-throwaway-secret-key-not-real-000
+      DATABASE_URL: postgresql://postgres:ci-postgres-password@localhost:5432/a30_stg
+      POSTGRES_APP_PASSWORD: ci-app-password-0123456789abcdef
+      A30_SOC_SEPARATE_AUDITOR: "true"
+      PYTHONPATH: apps/api:apps/worker:packages/domain:packages/contracts:packages/policies:packages/providers
+    defaults:
+      run:
+        working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - run: pip install locust -r requirements.txt -c requirements-constraints.txt
+      - name: Extensions and migrations to head
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+              conn.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
+          PY
+          alembic -c migrations/alembic.ini upgrade head
+          alembic -c migrations/alembic.ini current
+      - name: Start API (seeds the dev tenant)
+        run: |
+          nohup python -m uvicorn app.main:app --app-dir apps/api --host 127.0.0.1 --port 8000 > /tmp/api.log 2>&1 &
+          for i in $(seq 1 40); do curl -sf http://127.0.0.1:8000/api/v1/livez && break; sleep 2; done
+          curl -sf http://127.0.0.1:8000/api/v1/livez || (tail -50 /tmp/api.log; exit 1)
+      - name: SOC rehearsal
+        run: python tests/rehearsal/soc_rehearsal.py http://127.0.0.1:8000 | tee /tmp/rehearsal.txt
+      - name: Load run (public + authenticated, 20 users, 90 s)
+        env:
+          LOAD_EMAIL: owner@ai-platform.local
+          LOAD_PASSWORD: Admin123!
+        run: |
+          locust -f tests/load/locustfile.py --headless -u 10 -r 2 -t 60s --host http://127.0.0.1:8000 --csv /tmp/load_public --only-summary
+          locust -f tests/load/locustfile_authed.py --headless -u 20 -r 4 -t 90s --host http://127.0.0.1:8000 --csv /tmp/load_authed --only-summary
+          echo "--- public"; cat /tmp/load_public_stats.csv | cut -d, -f2,3,4,6,10,11
+          echo "--- authed"; cat /tmp/load_authed_stats.csv | cut -d, -f2,3,4,6,10,11
+      - name: API log tail
+        if: always()
+        run: tail -30 /tmp/api.log || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: staging-results
+          path: |
+            /tmp/rehearsal.txt
+            /tmp/load_public_stats.csv
+            /tmp/load_authed_stats.csv
