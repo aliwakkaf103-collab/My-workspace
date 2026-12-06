@@ -95,6 +95,7 @@ dependencies {
     implementation(libs.work.runtime)
     implementation(libs.datastore.prefs)
     implementation(libs.security.crypto)
+    implementation("org.bouncycastle:bcprov-jdk18on:1.77")
     implementation(libs.coroutines.android)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)

@@ -45,7 +45,13 @@ class DevicePoller(
                     // Never run the same command id twice in this process.
                     if (!handled.add(cmd.id)) continue
                     if (handled.size > 500) handled.remove(handled.first())
-                    val ack = executor.execute(cmd)
+                    // Once a server key is pinned, an unsigned or badly signed command is never run.
+                    val pinned = store.signingKey()
+                    val ack = if (pinned != null && !CommandSignature.verify(pinned, cmd)) {
+                        CommandAck.failed(DeviceKinds.REFUSED_BAD_SIGNATURE)
+                    } else {
+                        executor.execute(cmd)
+                    }
                     when (sendResult(token, cmd.id, ack)) {
                         ResultOutcome.Unauthorized -> {
                             store.clear()

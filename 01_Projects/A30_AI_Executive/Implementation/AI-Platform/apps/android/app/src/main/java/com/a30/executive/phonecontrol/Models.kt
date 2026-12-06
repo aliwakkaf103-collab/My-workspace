@@ -12,12 +12,20 @@ object DeviceKinds {
     val SUPPORTED: Set<String> = setOf(OPEN_APP, NOTIFY, TORCH, VIBRATE, CLIPBOARD_SET, OPEN_URL, RING)
 
     const val REFUSED_NOT_SUPPORTED = "refused:not_supported_on_device"
+    const val REFUSED_BAD_SIGNATURE = "refused:bad_signature"
 }
 
 data class DeviceCommand(
     val id: String,
     val kind: String,
     val payload: Map<String, Any?>,
+    // Signing fields (server key A30_DEVICE_SIGNING_KEY). Null when the server sends none.
+    val tenantId: String? = null,
+    val deviceId: String? = null,
+    val createdAt: String? = null,
+    val signature: String? = null,
+    /** Raw payload JSON text, so the signature is checked over the exact numbers the server signed. */
+    val payloadJson: String? = null,
 )
 
 /** Body of POST /device/commands/{id}/result. The server only accepts status done or failed. */
@@ -30,7 +38,7 @@ data class CommandAck(val status: String, val result: Map<String, Any?>) {
 }
 
 /** Holds the device token; toString never prints it. */
-class PairedDevice(val deviceId: String, val deviceToken: String) {
+class PairedDevice(val deviceId: String, val deviceToken: String, val signingPublicKey: String? = null) {
     override fun toString(): String = "PairedDevice(deviceId=$deviceId, deviceToken=<redacted>)"
 }
 

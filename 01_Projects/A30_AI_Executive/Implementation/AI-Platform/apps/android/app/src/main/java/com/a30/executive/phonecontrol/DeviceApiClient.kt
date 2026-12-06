@@ -32,7 +32,7 @@ class DeviceApiClient(baseUrl: String, private val transport: HttpTransport) {
         val token = data.str("device_token")
         val deviceId = data.str("device_id")
         if (token == null || deviceId == null || !token.startsWith("dvt.")) return PairOutcome.Rejected(res.code, null)
-        return PairOutcome.Paired(PairedDevice(deviceId, token))
+        return PairOutcome.Paired(PairedDevice(deviceId, token, data.str("signing_public_key")))
     }
 
     fun pollCommands(deviceToken: String): PollOutcome {
@@ -59,7 +59,17 @@ class DeviceApiClient(baseUrl: String, private val transport: HttpTransport) {
             } catch (_: Exception) {
                 emptyMap()
             }
-            items.add(DeviceCommand(id, kind, payload))
+            val p = o.get("payload")
+            items.add(
+                DeviceCommand(
+                    id, kind, payload,
+                    tenantId = o.str("tenant_id"),
+                    deviceId = o.str("device_id"),
+                    createdAt = o.str("created_at"),
+                    signature = o.str("signature"),
+                    payloadJson = if (p != null && p.isJsonObject) p.toString() else null,
+                ),
+            )
         }
         return PollOutcome.Commands(items)
     }

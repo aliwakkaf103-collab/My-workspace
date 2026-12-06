@@ -7,6 +7,8 @@ import androidx.security.crypto.MasterKey
 interface DeviceTokenStore {
     fun token(): String?
     fun deviceId(): String?
+    /** Server Ed25519 public key pinned at pairing, or null when the server does not sign. */
+    fun signingKey(): String? = null
     fun save(device: PairedDevice)
     fun clear()
 }
@@ -27,8 +29,11 @@ class EncryptedDeviceTokenStore(context: Context) : DeviceTokenStore {
     override fun token(): String? = prefs.getString(KEY_TOKEN, null)
     override fun deviceId(): String? = prefs.getString(KEY_DEVICE_ID, null)
 
+    override fun signingKey(): String? = prefs.getString(KEY_SIGNING_KEY, null)
+
     override fun save(device: PairedDevice) {
-        prefs.edit().putString(KEY_TOKEN, device.deviceToken).putString(KEY_DEVICE_ID, device.deviceId).apply()
+        prefs.edit().putString(KEY_TOKEN, device.deviceToken).putString(KEY_DEVICE_ID, device.deviceId)
+            .putString(KEY_SIGNING_KEY, device.signingPublicKey).apply()
     }
 
     override fun clear() {
@@ -38,5 +43,6 @@ class EncryptedDeviceTokenStore(context: Context) : DeviceTokenStore {
     private companion object {
         const val KEY_TOKEN = "device_token"
         const val KEY_DEVICE_ID = "device_id"
+        const val KEY_SIGNING_KEY = "signing_public_key"
     }
 }
