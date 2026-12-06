@@ -5,3 +5,7 @@
 Rules: numbers above the platform ceilings (the maxima in `AGENT_CATALOG`: 6 steps, 2.0 USD, 60 s) are clamped, invalid or non-positive numbers fall back to safe defaults (3 steps, 0.5 USD, 30 s), tools no catalog agent has are dropped, handoff targets must be catalog agents. Nothing is widened.
 
 Status: read-only report, unit-gated. The worker does NOT yet use registry definitions to run tasks (still the static catalog), and handoff messages are not written yet. NOT live-probed.
+
+## Supervised handoff decision (slice 2)
+
+`worker.agents.supervise_handoff` returns allowed/denied with reason (ok, unauthorized, loop, max_hops) and `escalate=true` on denial. Pure function, no model call. NOT wired into the worker loop: that needs a design decision (who gets the escalation notice, what the task does after a denial). Unit-tested only.

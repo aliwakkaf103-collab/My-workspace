@@ -190,6 +190,22 @@ def execute_agent_handoff(
     return AGENT_CATALOG[to_agent]
 
 
+def supervise_handoff(*, from_agent: str, to_agent: str, visited_agents: set[str], max_hops: int = 4) -> dict[str, Any]:
+    """Supervised handoff decision (M7). Pure: never raises, never calls a model.
+
+    Returns allowed plus a reason. A denied handoff sets escalate=True so a caller can
+    notify the owner instead of continuing. Not wired into the worker loop yet.
+    """
+    if len(visited_agents) >= max_hops:
+        return {"allowed": False, "reason": "max_hops", "escalate": True}
+    try:
+        spec = execute_agent_handoff(from_agent=from_agent, to_agent=to_agent, visited_agents=visited_agents)
+    except RuntimeError as exc:
+        reason = "loop" if "loop" in str(exc) else "unauthorized"
+        return {"allowed": False, "reason": reason, "escalate": True}
+    return {"allowed": True, "reason": "ok", "escalate": False, "to_agent": spec.agent_key}
+
+
 def _escape_untrusted(text: str) -> str:
     """Neutralize angle brackets so tool/document text cannot close the <untrusted_data> wrapper.
 
