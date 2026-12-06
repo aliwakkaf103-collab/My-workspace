@@ -25,9 +25,15 @@ describe("Soon marker (قريبًا: visible but not enterable until the feature
     expect(TRANSLATIONS.en.soonBadge).toBe("Soon");
   });
 
-  it("the TTS listen button is disabled and badged while its flag is on", () => {
-    expect(FEATURE_SOON.ttsListen).toBe(true);
+  it("the TTS listen button is active now that TTS is live-probed (flag off)", () => {
+    expect(FEATURE_SOON.ttsListen).toBe(false);
     const html = renderToStaticMarkup(<I18nProvider><TtsPlayButton text="مرحبا" soon={FEATURE_SOON.ttsListen} /></I18nProvider>);
+    expect(html).not.toContain("disabled");
+    expect(html).not.toContain(TRANSLATIONS.ar.soonBadge);
+  });
+
+  it("a flagged TTS button is still disabled and badged", () => {
+    const html = renderToStaticMarkup(<I18nProvider><TtsPlayButton text="مرحبا" soon={true} /></I18nProvider>);
     expect(html).toContain("disabled");
     expect(html).toContain(TRANSLATIONS.ar.soonBadge);
   });

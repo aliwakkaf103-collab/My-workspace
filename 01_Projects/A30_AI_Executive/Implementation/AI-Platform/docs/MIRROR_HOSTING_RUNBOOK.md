@@ -8,7 +8,7 @@ The Render web and API services were suspended for billing. The Render database 
 ## What is running now (live-probed)
 - Host: Railway, one service, API only, trial credit (30 days or $5), no card.
 - Build: main as of commit a8ab5e7e (redeployed 2026-12-06 about 13:55 +03 after a fresh backup; migrations through 0044 applied, Neon head 0044_web_search_usage verified read-only). Search env set on Railway: A30_SEARCH_PROVIDER=tavily and A30_SEARCH_API_KEY (free tier, key in the vault only). Auto-deploy is OFF, so pushes to main do not reach it. To redeploy: in Railway, connect branch main to the production environment with auto-deploy left disabled, then click Deploy.
-- Worker is off with `A30_WORKER_DISABLED=true` and `A30_MAINTENANCE_MODE=false`. Do not use `A30_MAINTENANCE_MODE=true` to turn the worker off: it also makes the API answer 503 to login and writes.
+- Worker is ON (`A30_WORKER_DISABLED=false`) and `A30_MAINTENANCE_MODE=false`. Do not use `A30_MAINTENANCE_MODE=true` to turn the worker off: it also makes the API answer 503 to login and writes.
 - Web: Cloudflare Pages `a30-ai-executive` proxies `/api` to the mirror through its `API_ORIGIN` setting.
 - PASS on the mirror: boot from Neon with no Render variables (readyz 200, db ok, worker degraded only), qa account login, contacts create/patch/delete, quiet-hours API round trip, chat guard, skill-template and skill-run GETs through the Pages proxy, notifications, agent definitions, tasks, projects.
 - NOT tested: quiet-hours silencing of a real notification, the approval_timeout JSON write (worker job), the rendered web UI, the phone app, memory use on Railway.
@@ -21,7 +21,7 @@ The Render web and API services were suspended for billing. The Render database 
 ## Variables (names only)
 Same values as Render, copied by a private route and never typed in chat: `A30_NEON_MIGRATION_URL`, `POSTGRES_APP_PASSWORD` (must equal the Render value, otherwise the Neon app role password changes), `OAUTH_TOKEN_ENCRYPTION_KEY`, `APP_SECRET_KEY` (changing it logs everyone out), `GEMINI_API_KEY`, the Google sign-in variables, `SMTP_*` if mail is used.
 
-Set fresh: `APP_ENV=production`, `MODEL_PROVIDER=gemini`, `A30_WORKER_DISABLED=true`, `A30_MAINTENANCE_MODE=false`, `COOKIE_SECURE=true`, `POSTGRES_ENFORCE_APP_ROLE=true`, `CORS_ALLOWED_ORIGINS` and `PUBLIC_APP_URL` set to the Pages origin, and the pool variables `DB_POOL_MIN_SIZE=0`, `DB_POOL_MAX_SIZE=3`, `DB_POOL_MAX_IDLE_SECONDS=10`.
+Set fresh: `APP_ENV=production`, `MODEL_PROVIDER=gemini`, `A30_WORKER_DISABLED=false` (worker on since 2026-12-06 14:01 +03; set true to turn it off), `A30_MAINTENANCE_MODE=false`, `COOKIE_SECURE=true`, `POSTGRES_ENFORCE_APP_ROLE=true`, `CORS_ALLOWED_ORIGINS` and `PUBLIC_APP_URL` set to the Pages origin, and the pool variables `DB_POOL_MIN_SIZE=0`, `DB_POOL_MAX_SIZE=3`, `DB_POOL_MAX_IDLE_SECONDS=10`.
 
 Leave unset: `MIGRATION_DATABASE_URL`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `REDIS_URL`, `PORT`. Without `REDIS_URL` the readiness check reports the worker heartbeat as unknown instead of failing.
 

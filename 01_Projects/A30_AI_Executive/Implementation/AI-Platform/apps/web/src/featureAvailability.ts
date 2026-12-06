@@ -5,9 +5,10 @@
  * flag to false when the feature really works and the UI becomes active again.
  */
 export const FEATURE_SOON = {
-  /** TTS "استمع/Listen": the Google free TTS quota returned 429 on the last recorded
-   *  attempt and the known-limits doc says not to rely on it. */
-  ttsListen: true,
+  /** TTS "استمع/Listen": live-probed OK on 2026-12-06 (chat/tts 200, WAV, round-tripped through
+   *  chat/transcribe with exact Arabic text). Free-tier quota can still return 429; the button
+   *  then shows its retry state. */
+  ttsListen: false,
   /** "طباعة هذه الصفحة/Print this page": window.print() is a no-op inside the Android
    *  WebView, so the button does nothing on the phone. */
   printPage: true,

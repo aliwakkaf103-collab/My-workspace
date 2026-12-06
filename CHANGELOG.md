@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M4: live chat/tts + chat/transcribe round trip passed on the mirror (Arabic text recovered exactly), so the TTS Listen button is active again (flag off). Hold-to-talk and autoplay were already built. Not tested on a real phone. Worker enabled on the Railway mirror.
 - safe_fetch: try IPv4 addresses first and fall through dead addresses (every candidate already passed the public-IP check). Live web_fetch from the Railway mirror failed with http_error before this.
 - Deployed a8ab5e7e to the Railway mirror: migrations 0043 and 0044 applied (backup taken first), `/api/v1/audit/verify` live ok, web tools listed live, Tavily free tier configured. Live search NOT probed (worker off).
 - M5 web research: `web_search`/`web_fetch` tools for the research agent (Brave/Tavily free tier, off by default), per-tenant daily quota (migration 0044), numbered sources, task tainted on web read. See `Implementation/AI-Platform/docs/RESEARCH_WEB.md`. Not deployed; live search not probed.
