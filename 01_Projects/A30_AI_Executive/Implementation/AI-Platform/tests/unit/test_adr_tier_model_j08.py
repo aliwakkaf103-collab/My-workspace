@@ -15,9 +15,9 @@ ADR = (ROOT_DIR / "docs" / "adr" / "0002-three-tier-role-model.md").read_text(en
 
 
 class TestAdr(unittest.TestCase):
-    def test_status_is_proposed_not_approved(self):
-        self.assertIn("مقترح (Proposed)", ADR)
-        self.assertNotIn("معتمد (Approved)", ADR)
+    def test_status_is_approved_by_owner(self):
+        self.assertIn("معتمد (Approved)", ADR)
+        self.assertIn("2026-12-06", ADR)
 
     def test_names_all_three_tiers_and_open_questions(self):
         for tier in ("Super admin", "Subscriber", "Chat user", "أسئلة مفتوحة"):
