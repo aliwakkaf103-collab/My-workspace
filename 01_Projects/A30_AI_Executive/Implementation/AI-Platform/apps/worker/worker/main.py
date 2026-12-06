@@ -691,7 +691,7 @@ def process_pending_tasks(
                         # would also discard every other task finished earlier in the pass.
                         conn.commit()
         except Exception as exc:  # noqa: BLE001 - one bad tenant must not starve the others
-            log_event("worker.tenant_process_failed", tenant_id=tenant_id, error_type=type(exc).__name__)
+            log_event("worker.tenant_process_failed", tenant_id=tenant_id, error_type=type(exc).__name__, error=str(exc)[:300])
     return processed
 
 
