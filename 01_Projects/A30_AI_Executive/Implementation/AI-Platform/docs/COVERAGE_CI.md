@@ -1,6 +1,6 @@
 # Coverage in CI (implementation notes for B111)
 
-Status: proposed, not implemented. No coverage tooling is installed today (2026-12-05, B090 finding): apps/web has no `@vitest/coverage-v8` and no coverage script, and the API test env has no `pytest-cov`. This doc is the agreed plan once the owner approves the new dev dependencies.
+Status: API side implemented 2026-12-06 (pytest-cov and ruff in requirements-dev.txt, `pyproject.toml`, a ruff step and a `--cov` summary in the python-tests job, no threshold). Web coverage is still proposed. No coverage tooling is installed today (2026-12-05, B090 finding): apps/web has no `@vitest/coverage-v8` and no coverage script, and the API test env has no `pytest-cov`. This doc is the agreed plan once the owner approves the new dev dependencies.
 
 ## Baseline (2026-12-05, main @ bce4d15d)
 

@@ -109,13 +109,14 @@ object WebHost {
         s.databaseEnabled = true
         s.allowFileAccess = false
         s.allowContentAccess = false
+        // Kept off the gesture rule on purpose: TTS play() runs after an async fetch, past the tap.
         s.mediaPlaybackRequiresUserGesture = false
         s.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         s.setSupportZoom(false)
         s.userAgentString = s.userAgentString + " A30AndroidApp/" + BuildConfig.VERSION_NAME
         val cm = CookieManager.getInstance()
         cm.setAcceptCookie(true)
-        cm.setAcceptThirdPartyCookies(web, true)
+        cm.setAcceptThirdPartyCookies(web, false) // the API is same-origin under /api/v1 (Pages proxy); no cross-site cookie is needed
         web.addJavascriptInterface(bridge, BRIDGE)
         web.setDownloadListener { url, ua, cd, mime, _ -> cb.download(url, ua, cd, mime) }
         runCatching { Log.w("A30Web", "webview=" + WebView.getCurrentWebViewPackage()?.let { it.packageName + " " + it.versionName } + " sdk=" + Build.VERSION.SDK_INT) }

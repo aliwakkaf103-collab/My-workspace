@@ -68,12 +68,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt -c requirements-constraints.txt pytest
+      - name: Lint (ruff, defect rules)
+        run: ruff check .
       - name: Run full Python test suite
         # pytest, not unittest: tests/conftest.py and tests/unit/conftest.py isolate the
         # import-time environment and the global rate limiters. A single-process unittest
         # run of the same files fails ~20 tests on cross-module leakage.
         run: |
-          PYTHONPATH=apps/api:apps/worker:packages/domain:packages/contracts:packages/policies:packages/providers python -m pytest tests/test_platform.py tests/unit tests/security -q
+          PYTHONPATH=apps/api:apps/worker:packages/domain:packages/contracts:packages/policies:packages/providers python -m pytest tests/test_platform.py tests/unit tests/security -q --cov --cov-report=term:skip-covered
       - name: OpenAPI contract drift check (B081)
         # Fails the gate when routes and the committed openapi.yaml drift apart.
         run: |
