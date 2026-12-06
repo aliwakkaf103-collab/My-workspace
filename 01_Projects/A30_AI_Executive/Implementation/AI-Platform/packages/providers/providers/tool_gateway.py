@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import ast
 import operator
 import time
@@ -108,6 +110,47 @@ def _payload_strings(payload: Any, *, _depth: int = 0):
             yield from _payload_strings(item, _depth=_depth + 1)
 
 
+def _web_search_handler(p: dict[str, Any]) -> dict[str, Any]:
+    from providers.search import SearchUnavailable, get_provider, provider_name, safe_error
+
+    try:
+        results = get_provider().search(str(p["query"]), int(p.get("limit") or 5))
+    except SearchUnavailable as exc:
+        raise RuntimeError("SEARCH_UNAVAILABLE: web search is off") from exc
+    except Exception as exc:  # provider or network failure: never leak the key
+        raise RuntimeError("SEARCH_UNAVAILABLE: " + safe_error(exc)) from None
+    return {"query": p["query"], "provider": provider_name(), "results": [r.as_dict() for r in results]}
+
+
+def _web_fetch_handler(p: dict[str, Any]) -> dict[str, Any]:
+    from datetime import datetime, timezone
+
+    from app.services.safe_fetch import UnsafeUrlError, fetch_text
+    from providers.web_text import html_to_text
+
+    max_bytes = int(os.getenv("A30_FETCH_MAX_BYTES", "1000000"))
+    timeout = float(os.getenv("A30_FETCH_TIMEOUT_SECONDS", "10"))
+    try:
+        got = fetch_text(str(p["url"]), max_bytes=max_bytes, timeout=timeout)
+    except UnsafeUrlError as exc:
+        raise RuntimeError(f"FETCH_BLOCKED: {exc}") from None
+    ctype = str(got.get("content_type") or "").lower()
+    if "html" in ctype:
+        text, title, clipped = html_to_text(got["text"])
+    else:
+        text, title, clipped = got["text"][:20000], "", len(got["text"]) > 20000
+    return {
+        "url": p["url"],
+        "final_url": got["url"],
+        "status": got["status"],
+        "title": title,
+        "fetched_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "text": text,
+        "truncated": bool(got.get("truncated")) or clipped,
+        "untrusted_content": True,
+    }
+
+
 class ProductionToolGateway:
     """Secure Tool Registry & Gateway with JSON Schema validation, allowlist, rate limit, and approval gate."""
 
@@ -165,6 +208,44 @@ class ProductionToolGateway:
                 side_effect=False,
                 risk_level=RiskLevel.LOW,
                 handler=lambda p: {"document_ref": p["document_ref"], "untrusted_content": True},
+            )
+        )
+        self.register(
+            ToolDefinition(
+                name="web_search",
+                description="Read-only public web search (provider selected by A30_SEARCH_PROVIDER; off by default)",
+                input_schema={
+                    "type": "object",
+                    "required": ["query"],
+                    "additionalProperties": False,
+                    "properties": {
+                        "query": {"type": "string", "maxLength": 300},
+                        "limit": {"type": "integer", "minimum": 1, "maximum": 8},
+                        "step_id": {"type": "string"},
+                    },
+                },
+                output_schema={"type": "object"},
+                side_effect=False,
+                risk_level=RiskLevel.LOW,
+                handler=_web_search_handler,
+                rate_limit_per_min=10,
+            )
+        )
+        self.register(
+            ToolDefinition(
+                name="web_fetch",
+                description="Read-only fetch of one public web page as plain text (SSRF-safe, size capped)",
+                input_schema={
+                    "type": "object",
+                    "required": ["url"],
+                    "additionalProperties": False,
+                    "properties": {"url": {"type": "string", "maxLength": 2000}, "step_id": {"type": "string"}},
+                },
+                output_schema={"type": "object"},
+                side_effect=False,
+                risk_level=RiskLevel.LOW,
+                handler=_web_fetch_handler,
+                rate_limit_per_min=20,
             )
         )
         self.register(

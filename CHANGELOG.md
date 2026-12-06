@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M5 web research: `web_search`/`web_fetch` tools for the research agent (Brave/Tavily free tier, off by default), per-tenant daily quota (migration 0044), numbered sources, task tainted on web read. See `Implementation/AI-Platform/docs/RESEARCH_WEB.md`. Not deployed; live search not probed.
 - feat(policy): tainted propagation: untrusted-source tasks (input.tainted or source email/web/message/document/monitor) never auto-approve above read-only; children and dependents inherit; worker and tool gateway enforce; no migration; not deployed.
 - feat(audit): tamper-evident per-tenant hash chain on audit events, GET /api/v1/audit/verify, migration 0043 (additive); SQLite tests plus a local PG16 run; not deployed.
 - feat(m2): Google sign-in from the Android app returns through an a30app://auth/google deep link (state app marker, WebPolicy.googleReturnUrl, singleTask activity); server, web and 3 Android tests; not device-tested, not deployed.

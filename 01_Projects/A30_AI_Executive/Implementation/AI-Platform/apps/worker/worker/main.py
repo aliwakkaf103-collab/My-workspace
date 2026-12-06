@@ -22,6 +22,7 @@ from app.helpers import enqueue_outbox_event, hash_payload, is_past, parse_json_
 from app.observability import log_event, metrics
 from app.services.budget import BudgetExceededError, check_budget_before_execution, record_actual_usage
 from app.services.planner import build_execution_plan, replan_on_failure
+from worker import web_research
 from worker.agents import resolve_agent_for_task, synthesize_with_agent
 from providers.router import ModelRouter
 from providers.tool_gateway import ProductionToolGateway
@@ -378,6 +379,11 @@ def process_pending_tasks(
                         if not steps:
                             steps = [{"step_id": "step-1", "order": 1, "tool_name": "knowledge_search", "title": task["title"]}]
 
+                        if web_research.wanted(str(task["task_type"])) and not any(s.get("tool_name") == "web_search" for s in steps):
+                            steps = [web_research.web_step(str(task["title"]))] + steps
+                        web_sources: list[dict[str, Any]] = []
+                        web_note: str | None = None
+
                         for step in steps:
                             abort_reason = _is_cancelled_or_timed_out(conn, task_id, tenant_id, task.get("deadline_at"))
                             if abort_reason:
@@ -393,6 +399,29 @@ def process_pending_tasks(
                                 elif tool_name == "document_reader":
                                     tool_payload = {"document_ref": task["title"][:200], "step_id": str(step.get("step_id", "step-1"))}
 
+                                if tool_name == "web_search":
+                                    try:
+                                        if prod_gateway is None:
+                                            raise RuntimeError("SEARCH_UNAVAILABLE: no production gateway")
+                                        wr = web_research.run_web_search(
+                                            conn, prod_gateway, tenant_id=tenant_id, task_id=task_id, query=str(task["title"]),
+                                            allowed_tools=agent_spec.allowed_tools, autonomy_level=autonomy,
+                                            remaining_budget_usd=float(task["budget_max_usd"]) - float(task["cost_usd"]),
+                                            tainted=task_tainted, correlation_id=str(task["operation_id"]),
+                                        )
+                                    except RuntimeError as web_exc:
+                                        msg = str(web_exc)
+                                        if not msg.startswith(("QUOTA_EXCEEDED", "SEARCH_UNAVAILABLE")):
+                                            raise
+                                        # Web research is optional: answer from tenant knowledge and say why.
+                                        web_note = msg[:300]
+                                        step_results.append({"step_id": step.get("step_id"), "tool": tool_name, "ok": False, "error": web_note})
+                                        continue
+                                    web_sources.extend(wr["sources"])
+                                    web_research.mark_task_tainted(conn, tenant_id, task_id)
+                                    task_tainted = True
+                                    step_results.append({"step_id": step.get("step_id"), "tool": tool_name, "ok": True, "output": wr["output"]})
+                                    continue
                                 if prod_gateway is not None:
                                     _wire_knowledge_tool(prod_gateway, tenant_id)
                                     tool_res = prod_gateway.execute(
@@ -538,6 +567,10 @@ def process_pending_tasks(
                                 "tokens_used": total_tokens,
                                 "steps": step_results,
                             }
+                            if web_sources:
+                                result_payload["sources"] = web_sources
+                            if web_note:
+                                result_payload["web_search_note"] = web_note
                         else:
                             model_res = model_provider.generate(
                                 prompt=f"{task['title']}: {json.dumps(task_input, ensure_ascii=False)}",

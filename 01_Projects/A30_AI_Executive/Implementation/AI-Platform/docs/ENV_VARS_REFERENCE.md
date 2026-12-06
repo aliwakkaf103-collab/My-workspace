@@ -223,3 +223,13 @@ Read by the frontend at build time via `import.meta.env`; they are baked into th
 1. Never commit values. A variable named here is documentation; its value lives in the deploy platform.
 2. Adding a variable to code means adding a row here and (for deploy-level ones) a `render.yaml` key, or `scripts/check_env_drift.py --strict` complains.
 3. Boolean flags accept `1/true/yes` (case-insensitive) unless a row says otherwise.
+
+## Web research (M5)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `A30_SEARCH_PROVIDER` | `off` | `off`, `brave` or `tavily` |
+| `A30_SEARCH_API_KEY` | unset | Provider key (secret, free tier) |
+| `A30_SEARCH_DAILY_LIMIT` | `20` | Searches per tenant per UTC day |
+| `A30_FETCH_MAX_BYTES` | tool default | Max bytes per fetched page |
+| `A30_FETCH_TIMEOUT_SECONDS` | tool default | Fetch timeout |
