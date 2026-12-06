@@ -1,6 +1,5 @@
-"""B7/N2: /api/v1/metrics/prometheus stays public by default (Render scraping), and
-A30_PROMETHEUS_PUBLIC=0 restricts it to an authenticated session holding usage:read.
-Health endpoints are never affected by the flag."""
+"""B7/N2: /api/v1/metrics/prometheus is closed by default (authenticated session holding usage:read),
+and A30_PROMETHEUS_PUBLIC=1 opens it for an internal scraper. Health endpoints are never affected."""
 from __future__ import annotations
 
 import os
@@ -59,13 +58,23 @@ class TestPrometheusFlag(unittest.TestCase):
             else:
                 os.environ[k] = v
 
-    def test_public_by_default_for_anonymous(self):
+    def test_closed_by_default_for_anonymous(self):
         os.environ.pop("A30_PROMETHEUS_PUBLIC", None)
         r = TestClient(app, raise_server_exceptions=False).get("/api/v1/metrics/prometheus")
-        self.assertEqual(r.status_code, 200, r.text)
-        self.assertIn("text/plain", r.headers.get("content-type", ""))
+        self.assertEqual(r.status_code, 401, r.text)
 
-    def test_flag_off_rejects_anonymous(self):
+    def test_default_allows_session_with_usage_read(self):
+        os.environ.pop("A30_PROMETHEUS_PUBLIC", None)
+        r = TestClient(app, raise_server_exceptions=False).get("/api/v1/metrics/prometheus", headers=self.auth)
+        self.assertEqual(r.status_code, 200, r.text)
+
+    def test_explicit_public_flag_opens_it(self):
+        with patch.dict(os.environ, {"A30_PROMETHEUS_PUBLIC": "1"}):
+            r = TestClient(app, raise_server_exceptions=False).get("/api/v1/metrics/prometheus")
+            self.assertEqual(r.status_code, 200, r.text)
+            self.assertIn("text/plain", r.headers.get("content-type", ""))
+
+    def test_flag_zero_rejects_anonymous(self):
         with patch.dict(os.environ, {"A30_PROMETHEUS_PUBLIC": "0"}):
             r = TestClient(app, raise_server_exceptions=False).get("/api/v1/metrics/prometheus")
             self.assertEqual(r.status_code, 401, r.text)

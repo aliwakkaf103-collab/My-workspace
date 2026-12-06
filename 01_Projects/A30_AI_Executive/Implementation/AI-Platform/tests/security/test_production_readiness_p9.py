@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -53,7 +54,9 @@ class TestProductionReadinessP9(unittest.TestCase):
         self.assertEqual(ready.status_code, 200)
         self.assertEqual(ready.json()["data"]["status"], "ready")
 
-        prom = self.client.get("/api/v1/metrics/prometheus")
+        self.assertEqual(self.client.get("/api/v1/metrics/prometheus").status_code, 401)  # closed by default
+        with patch.dict(os.environ, {"A30_PROMETHEUS_PUBLIC": "1"}):
+            prom = self.client.get("/api/v1/metrics/prometheus")
         self.assertEqual(prom.status_code, 200)
         self.assertIn("text/plain", prom.headers.get("content-type", ""))
         self.assertIn("a30_platform_counter_total", prom.text)

@@ -4821,7 +4821,7 @@ def get_runtime_metrics(request: Request, ctx: TenantContext = Depends(require_p
 
 @app.get("/api/v1/metrics/prometheus", summary="Prometheus text exposition metrics", tags=["Observability"])
 def get_prometheus_metrics(request: Request):
-    # Public by default (Render scrapes it); A30_PROMETHEUS_PUBLIC=0 requires a session with usage:read.
+    # Closed by default (session with usage:read); A30_PROMETHEUS_PUBLIC=1 opens it for an internal scraper.
     enforce_prometheus_access(request)
     return PlainTextResponse(metrics.to_prometheus_text(), media_type="text/plain; version=0.0.4")
 

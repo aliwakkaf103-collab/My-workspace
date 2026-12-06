@@ -168,7 +168,7 @@ Source of truth: the code itself. `scripts/check_env_drift.py` compares code rea
 | --- | --- | --- |
 | `POSTHOG_PROJECT_TOKEN` | (empty) | PostHog project token; empty disables analytics capture. |
 | `POSTHOG_HOST` | `https://us.i.posthog.com` | PostHog ingestion host. |
-| `A30_PROMETHEUS_PUBLIC` | `1` | Metrics endpoint is public by default (Render scrapes it); `0` requires a session with `usage:read`. |
+| `A30_PROMETHEUS_PUBLIC` | `0` | Metrics endpoint is closed by default (since 2026-12-06); it requires a session with `usage:read`. `1` opens it for an internal scraper. |
 
 ## Support contact
 

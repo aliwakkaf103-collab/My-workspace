@@ -99,7 +99,7 @@ with no matching key.
 | `A30_MAINTENANCE_MODE` | When on, all non-health requests get 503 `MAINTENANCE_MODE`. | `apps/api/app/main.py:278` |
 | `READYZ_DB_CACHE_SECONDS` | How long a successful database check is cached for the readiness endpoint. | `apps/api/app/main.py:466` |
 | `TRUST_CLIENT_IP_HEADER` | Name of the header to trust for the client IP (for example when behind a proxy). Unset means do not trust any header. | `apps/api/app/client_ip.py:31` |
-| `A30_PROMETHEUS_PUBLIC` | Whether the Prometheus metrics endpoint is public. | `apps/api/app/deps.py:108` |
+| `A30_PROMETHEUS_PUBLIC` | Whether the Prometheus metrics endpoint is public. Default `0`: closed, needs a session with `usage:read`. | `apps/api/app/deps.py:108` |
 | `RENDER_GIT_COMMIT` | Commit the deployment was built from; shown shortened in the admin status response. Set by Render. | `apps/api/app/main.py:1725` |
 | `PORT` | Port the API listens on. Set by Render. | `apps/api/render_entrypoint.py:90` |
 | `A30_LOCKDOWN` | When on, only listed emails may sign in. | `apps/api/app/lockdown.py:20` |

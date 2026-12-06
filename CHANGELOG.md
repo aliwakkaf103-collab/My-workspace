@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- A30 code: `/api/v1/metrics/prometheus` is now closed by default (needs a session with `usage:read`; `A30_PROMETHEUS_PUBLIC=1` opens it). Tests, env docs and deployment guide updated in the same change (audit item 2).
 - A30 code: `APP_ENV` now defaults to `production`; demo accounts only for explicit `development` or `test` (audit item 1). Docs, decision record and test updated in the same change.
 - A30: added `AUDIT_BACKLOG_2026-12-06.md`, an outside assessment's 20 claims checked against the code (confirmed, partly, refuted, unverifiable), linked from `AI_STATE.md`. No fixes made yet.
 - A30: moved `IMPLEMENTATION_MIGRATION.md` (one-time migration record) to `03_Archive/A30_AI_Executive/`; repointed its three references; replaced the stale "destination is private" line in `ROADMAP.md` with the current public status.

@@ -102,14 +102,14 @@ def get_current_context(
 
 
 def prometheus_public() -> bool:
-    """N2: /api/v1/metrics/prometheus is public by default so existing Render health/metrics
-    checks keep working; set A30_PROMETHEUS_PUBLIC=0 to require a session with usage:read.
+    """N2: /api/v1/metrics/prometheus requires a session with usage:read by default (closed since
+    2026-12-06); set A30_PROMETHEUS_PUBLIC=1 only for an internal scraper with no public route to it.
     Read at request time so a deploy-time env change takes effect without code changes."""
-    return os.getenv("A30_PROMETHEUS_PUBLIC", "1").strip().lower() not in {"0", "false", "off", "no"}
+    return os.getenv("A30_PROMETHEUS_PUBLIC", "0").strip().lower() in {"1", "true", "on", "yes"}
 
 
 def enforce_prometheus_access(request: Request) -> None:
-    """Gate for the Prometheus exposition route when A30_PROMETHEUS_PUBLIC=0.
+    """Gate for the Prometheus exposition route unless A30_PROMETHEUS_PUBLIC=1.
 
     Reuses get_current_context so token revocation, membership status and the owner
     allowlist behave exactly as on every other authenticated route."""

@@ -161,7 +161,7 @@ Built-in per-route limits for `ROUTE_LIMIT_<NAME>_PER_MINUTE`:
 | `A30_LOCKDOWN_ALLOWED_EMAILS` | `""` (no allowed emails) | Not set anywhere in the repo | `lockdown.py:27` (`allowed_emails()`) |
 | `A30_REQUIRE_REGISTRATION_CODE` | unset — required in `production`/`staging`, off in development | Not set anywhere in the repo | `main.py:898` (`registration_code_required()`) |
 | `A30_WEB_URL` | `https://ai-platform-0f4e.onrender.com` | Not set anywhere in the repo | `main.py:905` (`_web_url()`) |
-| `A30_PROMETHEUS_PUBLIC` | `1` (public) | Not set anywhere in the repo | `deps.py:108` (`prometheus_public()`) |
+| `A30_PROMETHEUS_PUBLIC` | `0` (closed; changed 2026-12-06) | Not set anywhere in the repo | `deps.py:108` (`prometheus_public()`) |
 | `TRUST_CLIENT_IP_HEADER` | unset — `CF-Connecting-IP` in `staging`/`production`, otherwise no trusted header | Not set anywhere in the repo | `client_ip.py:31` (`_header_name()`) |
 | `SUPPORT_EMAIL` | none (`None`) | Not set anywhere in the repo | `support_api.py:29` (`register_support_contact()`) |
 | `SUPPORT_WHATSAPP` | none (`None`) | Not set anywhere in the repo | `support_api.py:30` (`register_support_contact()`) |

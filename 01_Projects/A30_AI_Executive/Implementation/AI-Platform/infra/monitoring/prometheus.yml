@@ -6,6 +6,8 @@ rule_files:
   - /etc/prometheus/alert_rules.yml
 
 scrape_configs:
+  # The endpoint is closed by default (A30_PROMETHEUS_PUBLIC=0). Set it to 1 on the api service only if this
+  # scraper reaches api:8000 on an internal network that has no public route to it.
   - job_name: "a30_api"
     metrics_path: /api/v1/metrics/prometheus
     static_configs:

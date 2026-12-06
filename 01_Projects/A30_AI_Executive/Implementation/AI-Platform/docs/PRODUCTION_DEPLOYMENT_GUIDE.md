@@ -22,7 +22,7 @@
    - `GET https://<domain>/api/v1/livez` -> `200 {"data":{"status":"alive"}}` (alias `/api/v1/health/live`)
    - `GET https://<domain>/api/v1/readyz` -> `200 {"data":{"status":"ready","db":"ok","worker_heartbeat_age_seconds":<seconds>,"llm_key_present":true,"degraded":[]}}` (alias `/api/v1/health/ready`); returns `503` when the database is not ready.
 5. Verify Prometheus & Grafana:
-   - Scrape target `/api/v1/metrics/prometheus` on `api:8000`
+   - Scrape target `/api/v1/metrics/prometheus` on `api:8000` (closed by default since 2026-12-06; set `A30_PROMETHEUS_PUBLIC=1` only on an internal network)
    - Import `infra/monitoring/grafana/dashboards/a30_platform_overview.json`
 6. Execute backup & restore drill:
    ```bash
