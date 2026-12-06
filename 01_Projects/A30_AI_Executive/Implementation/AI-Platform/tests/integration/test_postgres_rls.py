@@ -25,6 +25,14 @@ class TestPostgresRLSIsolation(unittest.TestCase):
         patcher = patch.dict(os.environ, {"A30_LOCKDOWN": "false", "A30_REQUIRE_REGISTRATION_CODE": "false"})
         patcher.start()
         self.addCleanup(patcher.stop)
+        # APP_ENV=production refuses the dev embedding provider; the CI copy has no embedding key (and must not
+        # call a paid or quota-limited API), so route the embedding factory to the deterministic test provider.
+        from providers.embeddings import DeterministicDevEmbeddingProvider
+
+        for mod in ("app.memory_api", "app.memory_versions", "app.conversations_api", "app.documents_reindex"):
+            p = patch(f"{mod}.get_embedding_provider", lambda: DeterministicDevEmbeddingProvider())
+            p.start()
+            self.addCleanup(p.stop)
 
     def test_ai_app_user_and_force_rls_block_cross_tenant_reads_and_writes(self) -> None:
         import psycopg
