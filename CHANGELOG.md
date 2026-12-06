@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- A30 API: main.py split, slice 6. The notifications group (`GET /api/v1/notifications`, `POST .../read-all`, `POST .../{id}/read`) moved from main.py into `apps/api/app/notifications_api.py` (`register_notifications`), handlers unchanged; main.py 5,546 -> 5,480 lines.
 - A30 API: main.py split, slice 5. The approvals group (`GET /api/v1/approvals`, `POST /api/v1/approvals/{id}/decision`) moved from main.py into `apps/api/app/approvals_api.py` (`register_approvals`), handlers unchanged; the shared timestamp-cursor helpers moved from main.py into `app/helpers.py` (same names) so the extracted module and main.py both import them.
 - A30 API: main.py split, slice 4. The devices group (`GET /api/v1/devices`, `POST /api/v1/devices/enroll`) moved from main.py into `apps/api/app/devices_api.py` (`register_devices`), handlers unchanged; main.py 5,780 -> 5,738 lines.
 - A30 API: main.py split, slice 3. The budgets group (`GET` and `PUT /api/v1/budgets`) moved from main.py into `apps/api/app/budgets_api.py` (`register_budgets`), handlers unchanged; the RBAC integrity test now scans the extracted *_api.py modules as well as main.py (routes moved); main.py 5,819 -> 5,780 lines.

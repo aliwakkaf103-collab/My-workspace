@@ -130,6 +130,7 @@ from app.session_hint_mw import register_session_hint
 from app.session_state_api import register_session_state
 from app.support_api import register_support_contact
 from app.member_roles_api import register_member_roles
+from app.notifications_api import register_notifications
 from app.approvals_api import register_approvals
 from app.devices_api import register_devices
 from app.budgets_api import register_budgets
@@ -4340,74 +4341,6 @@ def revoke_integration(request: Request, integration_id: str, ctx: TenantContext
     return ok_response(request, {"id": integration_id, "status": "revoked"})
 
 
-@app.get("/api/v1/notifications", summary="List notifications", tags=["Notifications"])
-def list_notifications(
-    request: Request,
-    cursor: str | None = None,
-    limit: int = Query(default=50, ge=1, le=100),
-    unread_only: bool = False,
-    ctx: TenantContext = Depends(require_perm("notification:read")),
-):
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        sql = "SELECT * FROM notifications WHERE tenant_id = ? AND user_id = ?"
-        params: list[Any] = [ctx.tenant_id, ctx.user_id]
-        if unread_only:
-            sql += " AND read_at IS NULL"
-        if cursor:
-            # Same composite "<created_at>|<id>" cursor as the other list
-            # endpoints; legacy bare-ts cursors still work.
-            c_ts, _, c_id = _decode_ts_cursor(cursor).partition("|")
-            if c_id:
-                sql += " AND (created_at < ? OR (created_at = ? AND id < ?))"
-                params.extend([c_ts, c_ts, c_id])
-            else:
-                sql += " AND created_at < ?"
-                params.append(c_ts)
-        sql += " ORDER BY created_at DESC, id DESC LIMIT ?"
-        params.append(limit + 1)
-        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
-        annotate_silenced(conn, ctx.tenant_id, ctx.user_id, rows)
-        last = rows[limit - 1] if len(rows) > limit else None
-        next_cursor = _encode_ts_cursor(last["created_at"], last["id"]) if last else None
-        for row in rows:
-            for key, value in row.items():
-                if isinstance(value, datetime):
-                    row[key] = iso_utc(value)
-                elif isinstance(value, (dict, list)):
-                    row[key] = json.dumps(value)
-    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
-
-
-@app.post("/api/v1/notifications/read-all", summary="Mark all of the caller's notifications read", tags=["Notifications"])
-def mark_all_notifications_read(request: Request, ctx: TenantContext = Depends(require_perm("notification:write"))):
-    now = utc_now()
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        cur = conn.execute(
-            "UPDATE notifications SET read_at = ? WHERE tenant_id = ? AND user_id = ? AND read_at IS NULL",
-            (now, ctx.tenant_id, ctx.user_id),
-        )
-        updated = cur.rowcount
-    return ok_response(request, {"updated": updated, "read_at": now})
-
-
-@app.post("/api/v1/notifications/{notification_id}/read", summary="Mark notification read", tags=["Notifications"])
-def mark_notification_read(request: Request, notification_id: str, ctx: TenantContext = Depends(require_perm("notification:write"))):
-    notification_id = require_uuid(notification_id, "notification_id")
-    now = utc_now()
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        row = conn.execute(
-            "SELECT id, read_at FROM notifications WHERE id = ? AND tenant_id = ? AND user_id = ?",
-            (notification_id, ctx.tenant_id, ctx.user_id),
-        ).fetchone()
-        if not row:
-            raise ApiError(404, "NOT_FOUND", "Notification not found")
-        if row["read_at"]:
-            # Already read: keep the original timestamp so repeat calls are idempotent.
-            return ok_response(request, {"id": notification_id, "read_at": iso_utc(row["read_at"])})
-        conn.execute("UPDATE notifications SET read_at = ? WHERE id = ? AND tenant_id = ?", (now, notification_id, ctx.tenant_id))
-    return ok_response(request, {"id": notification_id, "read_at": now})
-
-
 # ============================================================
 # Audit Events (Restricted Roles)
 # ============================================================
@@ -5538,6 +5471,7 @@ def execute_soc_response(
         )
     return ok_response(request, {"id": response_id, "status": "executed", "executed_at": now})
 
+register_notifications(app)
 register_approvals(app)
 register_devices(app)
 register_budgets(app)
