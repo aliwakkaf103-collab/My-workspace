@@ -47,7 +47,14 @@ def local_heartbeat_age_seconds() -> int | None:
 
 def wait_for_work(delay: float) -> None:
     """Sleep up to `delay` seconds, but return early on poke() or stop."""
-    _wake.wait(timeout=delay)
+    # Beat in memory every 30 s while idle (no DB touch, Neon can still suspend) so /readyz and the
+    # dashboard do not report a stopped executor during the long idle sleep.
+    deadline = time.monotonic() + delay
+    while not _stop.is_set():
+        beat()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or _wake.wait(timeout=min(30.0, remaining)):
+            break
     _wake.clear()
 
 

@@ -34,6 +34,12 @@ class EmbeddedWorkerTests(unittest.TestCase):
         ew.wait_for_work(30)
         self.assertLess(time.monotonic() - t0, 5)
 
+    def test_idle_wait_beats_heartbeat(self) -> None:
+        ew.LOCAL_HEARTBEAT["at"] = None
+        threading.Timer(0.2, ew.poke).start()
+        ew.wait_for_work(30)
+        self.assertIsNotNone(ew.LOCAL_HEARTBEAT["at"])
+
     def test_loop_runs_beats_and_stops(self) -> None:
         import worker.main as wm
 
