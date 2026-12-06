@@ -199,3 +199,10 @@ Test run status: not verified — the tests were read, not run (see below).
   file's own comment, not verified here.
 - Live behaviour (queueing a real command, approval flow end-to-end):
   not tested.
+
+## Quick buttons (2026-12-07)
+
+`DeviceCommandsPanel` shows one-tap buttons above the form, defined in `screens/quickPhoneActions.ts`:
+flashlight on/off, ring 5 s, vibrate, notify, clipboard (uses the text box), open WhatsApp
+(`device.open_app` with `com.whatsapp`) and open the A30 site (`device.open_url`). Each posts to
+`/devices/{id}/commands` and refreshes the list after 12 s and 24 s. Tests: `deviceCommandsPanel.test.tsx`.

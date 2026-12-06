@@ -7,6 +7,7 @@ import { formatDateTime } from "../i18n/formatTime";
 import { useI18n } from "../i18n/I18nContext";
 import { TranslationKey } from "../i18n/translations";
 import { buildPayload, payloadFieldsFor } from "./deviceCommandPayload";
+import { QUICK_ACTIONS } from "./quickPhoneActions";
 
 // Phone control ops 13/14: queue allowlisted commands to an enrolled device and
 // decide approvals. Anything touching messages/calls/payments stays in
@@ -196,6 +197,28 @@ export function DeviceCommandsPanel({ refreshKey, soon = false }: { refreshKey?:
   }, [refreshKey]);
 
   const selected = allowlist.find((a) => a.kind === kind);
+  const [quickText, setQuickText] = useState("");
+
+  const sendQuick = async (action: (typeof QUICK_ACTIONS)[number]) => {
+    if (!deviceId) return;
+    setError(null);
+    setNotice(null);
+    const payload = action.payload(quickText);
+    if (!payload) {
+      setError(t("quickNeedText"));
+      return;
+    }
+    try {
+      const r = await apiFetch<Row>(`/devices/${deviceId}/commands`, { method: "POST", body: JSON.stringify({ kind: action.kind, payload }) });
+      setNotice(r.status === "pending_approval" ? t("deviceCommandAwaitingApproval") : t("quickSent").replace("{label}", t(action.label)));
+      await reloadCommands(deviceId);
+      // The phone polls about every 10 s: refresh twice so the done/failed result shows without a manual click.
+      window.setTimeout(() => void reloadCommands(deviceId), 12000);
+      window.setTimeout(() => void reloadCommands(deviceId), 24000);
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  };
 
   return (
     <Card
@@ -207,6 +230,15 @@ export function DeviceCommandsPanel({ refreshKey, soon = false }: { refreshKey?:
       {readForbidden && <p className="muted-text" role="status">{t("deviceCommandNoPermission")}</p>}
       {!readForbidden && (
         <>
+          <div role="group" aria-label={t("quickTitle")} style={{ marginBottom: 12 }}>
+            <strong>{t("quickTitle")}</strong>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
+              {QUICK_ACTIONS.map((a) => (
+                <Button key={a.id} type="button" variant="secondary" disabled={soon || !deviceId} onClick={() => void sendQuick(a)}>{t(a.label)}</Button>
+              ))}
+            </div>
+            <input className="input" disabled={soon} style={{ width: "100%" }} aria-label={t("quickTextPlaceholder")} placeholder={t("quickTextPlaceholder")} maxLength={300} dir="auto" value={quickText} onChange={(e) => setQuickText(e.target.value)} />
+          </div>
           <form
             onSubmit={guardedSubmit("device-cmd:queue", async (e) => {
               e.preventDefault();

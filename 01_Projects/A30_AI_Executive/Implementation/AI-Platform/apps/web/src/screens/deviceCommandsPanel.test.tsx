@@ -104,3 +104,27 @@ describe("payload per executed kind", () => {
     for (const fs of Object.values(PAYLOAD_FIELDS)) for (const f of fs) { expect(TRANSLATIONS.ar[f.label]).toBeTruthy(); expect(TRANSLATIONS.en[f.label]).toBeTruthy(); }
   });
 });
+
+import { QUICK_ACTIONS, WHATSAPP_PACKAGE } from "./quickPhoneActions";
+
+describe("quick phone actions", () => {
+  it("every button has labels in both languages and a payload the API accepts", () => {
+    for (const a of QUICK_ACTIONS) {
+      expect(TRANSLATIONS.ar[a.label]).toBeTruthy();
+      expect(TRANSLATIONS.en[a.label]).toBeTruthy();
+      const p = a.payload("hello");
+      expect(p).not.toBeNull();
+      const values: Record<string, string> = {};
+      for (const [k, v] of Object.entries(p as Record<string, unknown>)) values[k] = String(v);
+      if (a.kind !== "device.notify") expect(buildPayload(a.kind, values).ok).toBe(true);
+    }
+  });
+  it("covers torch on/off, ring, vibrate, notify, clipboard, WhatsApp and open URL", () => {
+    expect(QUICK_ACTIONS.map((a) => a.id)).toEqual(["torch-on", "torch-off", "ring", "vibrate", "notify", "clipboard", "whatsapp", "site"]);
+    expect(QUICK_ACTIONS.find((a) => a.id === "whatsapp")?.payload("")).toEqual({ package: WHATSAPP_PACKAGE });
+  });
+  it("clipboard needs text, notify falls back to a default", () => {
+    expect(QUICK_ACTIONS.find((a) => a.id === "clipboard")?.payload("  ")).toBeNull();
+    expect(QUICK_ACTIONS.find((a) => a.id === "notify")?.payload("")).toEqual({ text: "A30", title: "A30" });
+  });
+});
