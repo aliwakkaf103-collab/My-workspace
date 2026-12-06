@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import Depends, Query, Request
 
 from app.db import db_session
+from app.control_api import is_emergency_stopped
 from app.deps import ApiError, TenantContext, require_perm
 from app.envelope import ok_response
 from app.helpers import (
@@ -86,6 +87,8 @@ def _decide_approval(
             raise ApiError(404, "NOT_FOUND", "Approval request not found")
         if req["status"] != "pending":
             raise ApiError(409, "CONFLICT", f"Approval already {req['status']}")
+        if body.decision == "approved" and is_emergency_stopped(conn, ctx.tenant_id):
+            raise ApiError(423, "EMERGENCY_STOP_ACTIVE", "Cannot approve dispatch while emergency stop is active")
 
         now = utc_now()
         task = None

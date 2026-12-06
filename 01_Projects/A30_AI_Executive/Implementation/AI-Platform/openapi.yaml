@@ -2116,6 +2116,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/control/automation:
+    get:
+      tags:
+      - Control
+      summary: Automation control state for this tenant
+      operationId: get_automation_control_api_v1_control_automation_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /api/v1/control/emergency-resume:
+    post:
+      tags:
+      - Control
+      summary: Resume automation after an emergency stop (owner only)
+      operationId: emergency_resume_api_v1_control_emergency_resume_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmergencyResumeRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+  /api/v1/control/emergency-stop:
+    post:
+      tags:
+      - Control
+      summary: Emergency-stop all tenant automation (owner only)
+      operationId: emergency_stop_api_v1_control_emergency_stop_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmergencyStopRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
   /api/v1/conversations:
     get:
       tags:
@@ -10478,6 +10530,26 @@ components:
         device_id:
           title: Device Id
           type: string
+    EmergencyResumeRequest:
+      title: EmergencyResumeRequest
+      required:
+      - confirmation
+      type: object
+      properties:
+        confirmation:
+          title: Confirmation
+          maxLength: 40
+          minLength: 1
+          type: string
+    EmergencyStopRequest:
+      title: EmergencyStopRequest
+      type: object
+      properties:
+        reason:
+          title: Reason
+          maxLength: 500
+          type: string
+          default: Owner activated emergency stop
     InviteCreateRequest:
       title: InviteCreateRequest
       type: object

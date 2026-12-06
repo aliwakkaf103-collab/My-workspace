@@ -1,7 +1,7 @@
 # A30 API endpoints (generated)
 
 Generated from the running FastAPI app by `scripts/gen_api_reference.py`. Do not edit by hand.
-Operations: **209**. The Auth column says whether the operation declares authentication in the OpenAPI document.
+Operations: **212**. The Auth column says whether the operation declares authentication in the OpenAPI document.
 
 ## Account
 
@@ -105,6 +105,14 @@ Operations: **209**. The Auth column says whether the operation declares authent
 | PATCH | `/api/v1/contacts/{contact_id}` | Update a contact | yes |
 | DELETE | `/api/v1/contacts/{contact_id}` | Delete a contact | yes |
 | PUT | `/api/v1/contacts/{contact_id}/tags` | Replace a contact's tags | yes |
+
+## Control
+
+| Method | Path | Summary | Auth |
+|---|---|---|---|
+| GET | `/api/v1/control/automation` | Automation control state for this tenant | yes |
+| POST | `/api/v1/control/emergency-resume` | Resume automation after an emergency stop (owner only) | yes |
+| POST | `/api/v1/control/emergency-stop` | Emergency-stop all tenant automation (owner only) | yes |
 
 ## Conversations
 
