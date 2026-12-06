@@ -222,7 +222,7 @@ class TestAllowlistAndApproval(ApiCase):
         items = {i["kind"]: i for i in r.json()["data"]["items"]}
         self.assertIn("device.ping", items)
         for name, item in items.items():
-            if name.startswith(("messages.", "calls.", "payments.")):
+            if name.startswith(("messages.", "calls.", "payments.", "device.ui_")):
                 self.assertTrue(item["requires_approval"], name)
                 self.assertEqual(item["risk"], "sensitive", name)
             else:
@@ -293,7 +293,7 @@ class ImplementedFlagTest(unittest.TestCase):
 
         from app.device_command_policy import COMMAND_ALLOWLIST
 
-        self.assertEqual(len(COMMAND_ALLOWLIST), 17)
+        self.assertEqual(len(COMMAND_ALLOWLIST), 22)
         yes = {k for k, meta in COMMAND_ALLOWLIST.items() if meta.get("implemented") == "yes"}
         no = {k for k, meta in COMMAND_ALLOWLIST.items() if meta.get("implemented") == "no"}
         self.assertEqual(yes | no, set(COMMAND_ALLOWLIST))

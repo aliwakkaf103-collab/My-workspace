@@ -52,9 +52,14 @@ COMMAND_ALLOWLIST: dict[str, dict[str, str]] = {
     "device.clipboard_set": {"risk": "low", "description": "Put up to 300 characters of text on the phone clipboard.", "implemented": "yes"},
     "device.open_url": {"risk": "low", "description": "Open an https link in the phone browser.", "implemented": "yes"},
     "device.ring": {"risk": "low", "description": "Find my phone: ring at full alarm volume for up to 20 seconds.", "implemented": "yes"},
+    "device.ui_read": {"risk": "sensitive", "description": "Read the visible text of the foreground screen (accessibility service, owner confirm).", "implemented": "no"},
+    "device.ui_tap": {"risk": "sensitive", "description": "Tap the on-screen item with the given text (accessibility service, owner confirm).", "implemented": "no"},
+    "device.ui_type": {"risk": "sensitive", "description": "Type text into the focused field (accessibility service, owner confirm).", "implemented": "no"},
+    "device.ui_key": {"risk": "sensitive", "description": "Press Back, Home or Recents (accessibility service, owner confirm).", "implemented": "no"},
+    "device.ui_scroll": {"risk": "sensitive", "description": "Scroll the foreground list up or down (accessibility service, owner confirm).", "implemented": "no"},
 }
 
-APPROVAL_PREFIXES = ("messages.", "calls.", "payments.")
+APPROVAL_PREFIXES = ("messages.", "calls.", "payments.", "device.ui_")
 
 DEFAULT_TIMEOUT_SECONDS = 120
 MAX_TIMEOUT_SECONDS = 3600
@@ -67,6 +72,10 @@ MAX_VIBRATE_MS = 2000
 MAX_CLIPBOARD_CHARS = 300
 MAX_URL_CHARS = 2000
 MAX_RING_SECONDS = 20
+MAX_UI_TAP_CHARS = 100
+MAX_UI_TYPE_CHARS = 500
+UI_KEYS = ("back", "home", "recents")
+UI_DIRECTIONS = ("up", "down")
 DEFAULT_RING_SECONDS = 20
 
 
@@ -121,6 +130,25 @@ def validate_command_payload(kind: str, payload: dict[str, Any]) -> str | None:
         seconds = payload.get("seconds", DEFAULT_RING_SECONDS)
         if not _is_plain_int(seconds) or not 1 <= seconds <= MAX_RING_SECONDS:
             return f"payload.seconds must be an integer from 1 to {MAX_RING_SECONDS}"
+    elif kind == "device.ui_read":
+        if payload:
+            return "payload must be empty"
+    elif kind == "device.ui_tap":
+        text = payload.get("text")
+        if not isinstance(text, str) or not text.strip() or len(text) > MAX_UI_TAP_CHARS:
+            return f"payload.text is required (max {MAX_UI_TAP_CHARS} characters)"
+    elif kind == "device.ui_type":
+        text, pkg = payload.get("text"), payload.get("package")
+        if not isinstance(text, str) or not text.strip() or len(text) > MAX_UI_TYPE_CHARS:
+            return f"payload.text is required (max {MAX_UI_TYPE_CHARS} characters)"
+        if not isinstance(pkg, str) or len(pkg) > 150 or not _PACKAGE_RE.match(pkg):
+            return "payload.package must name the app being typed into"
+    elif kind == "device.ui_key":
+        if payload.get("key") not in UI_KEYS:
+            return "payload.key must be back, home or recents"
+    elif kind == "device.ui_scroll":
+        if payload.get("direction") not in UI_DIRECTIONS:
+            return "payload.direction must be up or down"
     return None
 
 
