@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M3 prep: docs/EMAIL_SETUP_M3.md lists the domain and DNS records needed (docs only).
 - M9 Telegram channel: link-code, webhook (secret header), unlink, chat through the web path (migration 0046_telegram_channel, additive). Built and unit-gated, NOT live-probed.
 - M8 monitoring: per-tenant site monitors API (migration 0045_monitors, additive), SSRF-guarded targets, cap 10/tenant; fetch_status IPv4-first fallback. Not yet live-probed.
 - M4: live chat/tts + chat/transcribe round trip passed on the mirror (Arabic text recovered exactly), so the TTS Listen button is active again (flag off). Hold-to-talk and autoplay were already built. Not tested on a real phone. Worker enabled on the Railway mirror.
