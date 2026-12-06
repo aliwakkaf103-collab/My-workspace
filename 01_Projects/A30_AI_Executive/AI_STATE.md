@@ -1,5 +1,7 @@
 # A30 current state, verified facts only
 
+External assessment checked against the code (2026-12-06): [AUDIT_BACKLOG_2026-12-06.md](AUDIT_BACKLOG_2026-12-06.md).
+
 ## UPDATE 2026-12-05 ~03:30 (+03). This block supersedes everything below where they conflict.
 
 Deployed: main `aab4f7b0` on web and API (readyz ready). Rollback point `6100afc2`. Later commits on main (`17a215fe`, `df51dc02`) are docs, smoke scripts and tests only. Deploys are triggered through the Render API; push does not reliably deploy.
