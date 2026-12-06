@@ -16,6 +16,7 @@ from app.deps import ApiError, require_perm
 from app.envelope import ok_response
 from app.helpers import json_param, record_audit_event, require_uuid, utc_now
 from app.skill_foundry_api import is_builtin_manifest, skill_quota_guard
+from app.skill_signing import canonical_hash, verify_version
 from app.skill_versions import snapshot_skill
 from contracts import SkillCreateRequest, SkillExecuteRequest, SkillUpdateRequest
 from domain import TenantContext
@@ -251,6 +252,14 @@ def _execute_skill(
         manifest = row["manifest"] if isinstance(row["manifest"], dict) else json.loads(row["manifest"] or "{}")
         if is_builtin_manifest(manifest):
             raise ApiError(409, "CONFLICT", "Built-in templates run from the template gallery")
+        latest = conn.execute(
+            "SELECT manifest_hash, signature, key_id FROM skill_versions WHERE skill_id = ? AND tenant_id = ? ORDER BY version_no DESC LIMIT 1",
+            (skill_id, ctx.tenant_id),
+        ).fetchone()
+        if latest and row["approval_status"] == "published" and latest["signature"]:
+            state = verify_version(canonical_hash(manifest, row["description"] or ""), latest["manifest_hash"], latest["signature"], latest["key_id"])
+            if state in {"hash_mismatch", "invalid"}:
+                raise ApiError(409, "CONFLICT", f"Published skill failed signature check ({state})")
         skill_quota_guard(conn, ctx.tenant_id)
 
     runner = SkillSandboxRunner()

@@ -16,6 +16,7 @@ from app.db import db_session, utc_now
 from app.deps import ApiError, TenantContext, require_perm
 from app.envelope import ok_response
 from app.helpers import record_audit_event, require_uuid
+from app.skill_signing import canonical_hash, sign_hash, verify_version
 from providers.tool_gateway import ProductionToolGateway
 from worker.skill_foundry import coded_errors, diff_manifests, draft_skill, dry_run_plan
 from worker.skill_sandbox import _free_adapter_ready, validate_skill_manifest
@@ -69,9 +70,12 @@ def snapshot_skill(conn: Any, *, tenant_id: str, user_id: str, row: Any, note: s
     """Append the skill's current content as the next version. Called inside the caller's transaction."""
     cur = conn.execute("SELECT COALESCE(MAX(version_no), 0) AS n FROM skill_versions WHERE skill_id = ? AND tenant_id = ?", (row["id"], tenant_id)).fetchone()
     n = int(cur["n"]) + 1
+    manifest = manifest_dict(row["manifest"])
+    digest = canonical_hash(json.loads(json.dumps(manifest, ensure_ascii=False)), row["description"] or "")
+    signature, key_id = sign_hash(digest)
     conn.execute(
-        "INSERT INTO skill_versions (id, tenant_id, skill_id, version_no, manifest, description, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (str(uuid4()), tenant_id, row["id"], n, json.dumps(manifest_dict(row["manifest"]), ensure_ascii=False), row["description"] or "", note[:200], user_id, utc_now()),
+        "INSERT INTO skill_versions (id, tenant_id, skill_id, version_no, manifest, description, note, created_by, created_at, manifest_hash, signature, key_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (str(uuid4()), tenant_id, row["id"], n, json.dumps(manifest, ensure_ascii=False), row["description"] or "", note[:200], user_id, utc_now(), digest, signature, key_id),
     )
     return n
 
@@ -119,7 +123,7 @@ def history(request: Request, skill_id: str, ctx: TenantContext = Depends(requir
         rows = [
             dict(r)
             for r in conn.execute(
-                "SELECT version_no, note, created_by, created_at FROM skill_versions WHERE skill_id = ? AND tenant_id = ? ORDER BY version_no DESC LIMIT 100",
+                "SELECT version_no, note, created_by, created_at, manifest_hash, (signature IS NOT NULL) AS signed FROM skill_versions WHERE skill_id = ? AND tenant_id = ? ORDER BY version_no DESC LIMIT 100",
                 (skill_id, ctx.tenant_id),
             ).fetchall()
         ]
@@ -177,8 +181,12 @@ def rollback(request: Request, skill_id: str, body: SkillRollbackBody, ctx: Tena
             raise ApiError(409, "CONFLICT", "No earlier version to roll back to")
         if target < 1 or target > cur:
             raise ApiError(404, "NOT_FOUND", f"Version {target} not found")
-        v = conn.execute("SELECT manifest, description FROM skill_versions WHERE skill_id = ? AND tenant_id = ? AND version_no = ?", (skill_id, ctx.tenant_id, target)).fetchone()
+        v = conn.execute("SELECT manifest, description, manifest_hash, signature, key_id FROM skill_versions WHERE skill_id = ? AND tenant_id = ? AND version_no = ?", (skill_id, ctx.tenant_id, target)).fetchone()
         manifest = manifest_dict(v["manifest"])
+        state = verify_version(canonical_hash(manifest, v["description"] or ""), v["manifest_hash"], v["signature"], v["key_id"])
+        if state in {"hash_mismatch", "invalid"}:
+            # The stored version no longer matches what was signed: never restore it.
+            raise ApiError(409, "CONFLICT", f"Version {target} failed integrity check ({state})")
         errs = validate_skill_manifest(manifest)
         if errs:
             # Validation rules tighten over time: never re-publish content that would no longer pass.

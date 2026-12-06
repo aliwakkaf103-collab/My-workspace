@@ -220,6 +220,7 @@ variables in `packages/providers/` (see "Providers" below).
 | `A30_MONITORS_INTERVAL_SECONDS` | `900` (15 min) | Not set anywhere in the repo | `worker/main.py:950` |
 | `TELEGRAM_BOT_TOKEN` | unset (channel sends nothing) | Secret, Railway variables only | `app/telegram_channel.py` |
 | `TELEGRAM_WEBHOOK_SECRET` | unset (webhook rejects every call) | Secret, Railway variables only | `app/telegram_channel.py` |
+| `A30_SKILL_SIGNING_KEY` | unset (versions stored with hash, unsigned) | Secret, Railway variables only. Base64 of a 32-byte Ed25519 seed | `app/skill_signing.py` |
 | `WORKER_IDLE_MAX_SECONDS` | `60` | Not set anywhere in the repo | `worker/main.py:970` |
 | `WORKER_IDLE_MIN_SECONDS` | `5` | Not set anywhere in the repo | `worker/main.py:971` |
 | `SKILL_EXEC_ADAPTER` | `""` (disabled; the only accepted value is `gateway_mediated`) | Not set anywhere in the repo | `worker/skill_sandbox.py:59` (constant `ADAPTER_ENV`), read at `:76` (`selected_free_adapter()`) |

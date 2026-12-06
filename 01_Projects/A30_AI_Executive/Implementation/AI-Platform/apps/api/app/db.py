@@ -552,6 +552,9 @@ CREATE TABLE IF NOT EXISTS skill_versions (
     note TEXT NOT NULL DEFAULT '',
     created_by TEXT NOT NULL REFERENCES users(id),
     created_at TEXT NOT NULL,
+    manifest_hash TEXT,
+    signature TEXT,
+    key_id TEXT,
     UNIQUE (skill_id, version_no)
 );
 
