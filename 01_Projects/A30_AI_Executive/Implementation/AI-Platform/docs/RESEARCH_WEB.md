@@ -8,4 +8,4 @@ The research agent can search the web and read pages. Off by default.
 - Result carries `sources[]` = `{n, url, title, fetched_at, excerpt<=500}`. The synthesis prompt asks for `[n]` citations and for conflicts to be named. That part is prompt-level, not deterministic.
 - Quota exhausted or provider off: the task still answers from tenant knowledge and records `web_search_note`.
 - Keys never appear in errors or logs (`safe_error`).
-- Status: built and unit-tested with stubs. Live search NOT probed until a key is set.
+- Status: deployed 2026-12-06 with Tavily free tier set on the mirror. `GET /api/v1/tools` lists both tools live (low risk). A live search and fetch are NOT probed: the mirror runs with the worker off (`A30_WORKER_DISABLED=true`), so no research task executes there.
