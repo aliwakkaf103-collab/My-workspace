@@ -30,9 +30,9 @@ as out of scope" (`V1_ACCEPTANCE.md`).
 | 6 | Database safety: the weekly encrypted Neon dump to the owner's cloud drive is running — the drive holds at least 2 dumps, 7 days apart, and the newest decrypts and lists with `pg_restore`. | in progress — no current count recorded in the source; the check has not yet passed. |
 | 7 | Restore proven once: restore the newest dump into a throwaway Neon branch and count tables and rows against live — counts match, then the branch is deleted. | built — restore proven 2026-12-03. |
 | 8 | Neon free cap safe: compute use stays under 100 CU-h for December and the endpoint suspends when idle — Neon project `compute_time_seconds` under 360000 on 2026-12-31, and endpoint state shows idle at least once. | in progress — due 2026-12-31. |
-| 9 | One free CI route for tests and APK builds is chosen by the owner and runs green once on current main (GitHub Actions is failing today; Render deploys do not depend on it). | in progress — route still to be chosen; one green run pending. |
+| 9 | One free CI route for tests and APK builds is chosen by the owner and runs green once on current main. | in progress — GitHub Actions works again (rc1 APK run 47319994660, 2026-12-04); the owner still chooses the route and one green run on current main is pending. |
 | 10 | Voice: one single text-to-speech call succeeds live (not a burst) once the Google quota recovers — HTTP 200 with audio on the live API. | built, not live-tested — Google quota 429 at time of writing. |
-| 11 | Waves 5 to 8 (48 ops, reinstated by the owner on 2026-12-03): every op built, gated and live-probed — `docs/MATRIX` shows 48 of 48 PASS on the live build. Nothing is shown to the owner until tested and ready. | in progress — waves 5 to 8 are built and gated on main; the collective live-probe pass is still pending, so no reinstated op is counted live yet. |
+| 11 | Waves 5 to 8 (48 ops, reinstated by the owner on 2026-12-03): every op built, gated and live-probed — `MATRIX_wave34.md` shows 48 of 48 PASS on the live build. Nothing is shown to the owner until tested and ready. | in progress — built and gated on main; the v0.1-rc1 probe pack passed 75 of 75 on prod 2026-12-04, but the collective 48/48 live count is still open (see `FINISH_LINE.md` item 11 for the remaining list). |
 
 ## 2. Acceptance checks — source `docs/V1_ACCEPTANCE.md`
 
