@@ -46,7 +46,6 @@ from app.lockdown import allowed_emails, email_allowed, lockdown_enabled
 from app.tiers import set_access_tier
 from app.memory_pins import check_can_pin, is_pinned, parse_expiry
 from app.helpers import (
-    json_param,
     dump_model,
     is_past,
     _decode_ts_cursor,
@@ -115,9 +114,6 @@ from contracts import (
     PasswordResetConfirmRequest,
     RegisterRequest,
     SessionCreateRequest,
-    SkillCreateRequest,
-    SkillExecuteRequest,
-    SkillUpdateRequest,
     ContactCreateRequest,
     ContactUpdateRequest,
     GmailSendRequest,
@@ -131,6 +127,7 @@ from app.session_state_api import register_session_state
 from app.support_api import register_support_contact
 from app.member_roles_api import register_member_roles
 from app.conversations_api import register_conversations
+from app.skills_api import register_skills
 from app.agents_api import register_agents
 from app.tasks_api import register_tasks
 from app.memory_api import register_memory
@@ -156,7 +153,7 @@ from app.rate_limit import (
     password_reset_request_limiter,
 )
 from app.usage_purpose import flush_usage, purpose_of, start_buffer, tracked_generate
-from app.skill_foundry_api import is_builtin_manifest, register as register_skill_foundry, skill_quota_guard
+from app.skill_foundry_api import register as register_skill_foundry
 from app.services.budget import check_budget_before_execution, get_or_create_budget, get_spend_summary
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from app.services.knowledge import hybrid_knowledge_search, recall_memories
@@ -190,7 +187,7 @@ from app.services.google_signin import (
 )
 from providers.oauth import OAUTH_PROVIDERS, generate_pkce_pair, get_oauth_adapter
 from worker.soc_agent import AssetAuthorizationError, correlate_incident, ingest_security_event
-from app.skill_versions import register as register_skill_versions, snapshot_skill
+from app.skill_versions import register as register_skill_versions
 from app.notification_prefs import register_notification_prefs
 from app.quiet_hours import annotate_silenced, register_quiet_hours
 from app.backup_status import register_backup_status
@@ -215,8 +212,6 @@ from app.memory_import import register_memory_import
 from app.audit_export import register_audit_export
 from app.documents_tags import register_document_tags
 from app.wave8_routes import register_wave8
-from worker.skill_foundry import coded_errors
-from worker.skill_sandbox import SkillSandboxRunner, SkillSandboxUnavailableError, SkillSandboxViolation, validate_skill_manifest
 from providers.tool_gateway import ProductionToolGateway
 from worker.agents import AGENT_CATALOG
 from app.services.agent_presets import PresetCloneRequest, list_presets, preset_default_name, preset_definition_fields
@@ -1937,67 +1932,6 @@ def admin_gmail_send(request: Request, body: GmailSendRequest, ctx: TenantContex
 # ============================================================
 # Conversations & Messages
 # ============================================================
-@app.get("/api/v1/skills", summary="List skills", tags=["Skills"])
-def list_skills(request: Request, limit: int = Query(default=100, ge=1, le=200), ctx: TenantContext = Depends(require_perm("skill:read"))):
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        rows = [dict(r) for r in conn.execute("SELECT * FROM skills WHERE tenant_id = ? AND category <> 'template' ORDER BY created_at DESC LIMIT ?", (ctx.tenant_id, limit)).fetchall()]
-    return ok_response(request, {"items": rows, "next_cursor": None})
-
-
-@app.post("/api/v1/skills", status_code=201, summary="Propose skill", tags=["Skills"])
-def create_skill(request: Request, body: SkillCreateRequest, ctx: TenantContext = Depends(require_perm("skill:write"))):
-    # PATCH validates manifests, but create accepted any dict: a malformed or
-    # over-privileged manifest (forbidden permissions, unregistered tools,
-    # host-fs access) entered the pipeline and was only caught at test time,
-    # leaving a bad draft that looks ready to test. Validate non-empty
-    # manifests up front; an empty manifest is a valid stub draft.
-    if body.manifest:
-        errs = validate_skill_manifest(body.manifest)
-        if errs:
-            raise ApiError(400, "VALIDATION_ERROR", "; ".join(errs), {"errors": coded_errors(errs)})
-    skill_id = str(uuid4())
-    now = utc_now()
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        if conn.execute("SELECT 1 FROM skills WHERE tenant_id = ? AND name = ? AND version = ?", (ctx.tenant_id, body.name, body.version)).fetchone():
-            raise ApiError(409, "CONFLICT", "Skill name and version already exist")
-        conn.execute(
-            """
-            INSERT INTO skills (id, tenant_id, name, version, description, manifest, checksum, risk_level, approval_status, created_by, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)
-            """,
-            (skill_id, ctx.tenant_id, body.name, body.version, body.description, json.dumps(body.manifest), body.checksum, body.risk_level, ctx.user_id, now, now),
-        )
-    return ok_response(request, {"id": skill_id, "name": body.name, "version": body.version, "approval_status": "draft"}, status_code=201)
-
-
-@app.post("/api/v1/skills/{skill_id}/activate", summary="Approve and activate skill", tags=["Skills"])
-def activate_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:approve"))):
-    skill_id = require_uuid(skill_id, "skill_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
-        if not row:
-            raise ApiError(404, "NOT_FOUND", "Skill not found")
-        if row["approval_status"] not in ("draft", "tested", "approved"):
-            raise ApiError(409, "CONFLICT", f"Cannot activate a skill that is {row['approval_status']}")
-        now = utc_now()
-        conn.execute(
-            "UPDATE skills SET approval_status = 'approved', approved_by = ?, approved_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-            (ctx.user_id, now, now, skill_id, ctx.tenant_id),
-        )
-        record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action="skill.activated",
-            resource_type="skill",
-            resource_id=skill_id,
-            outcome="success",
-            correlation_id=ctx.correlation_id,
-            trace_id=ctx.trace_id,
-        )
-    return ok_response(request, {"id": skill_id, "approval_status": "approved", "approved_at": now})
-
 
 @app.get("/api/v1/integrations", summary="List integrations", tags=["Integrations"])
 def list_integrations(request: Request, ctx: TenantContext = Depends(require_perm("integration:read"))):
@@ -2148,239 +2082,6 @@ def search_knowledge(
 @app.get("/api/v1/tools", summary="List registered tools and JSON schemas", tags=["Tools"])
 def list_registered_tools(request: Request, ctx: TenantContext = Depends(require_perm("agent:read"))):
     return ok_response(request, {"items": ProductionToolGateway().list_tools()})
-
-
-# ============================================================
-# P7: Skill Builder, Sandbox Lifecycle & Official OAuth Integrations
-# ============================================================
-@app.get("/api/v1/skills/{skill_id}", summary="Get skill details and manifest", tags=["Skills"])
-def get_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:read"))):
-    skill_id = require_uuid(skill_id, "skill_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
-    if not row:
-        raise ApiError(404, "NOT_FOUND", "Skill not found")
-    return ok_response(request, dict(row))
-
-
-@app.patch("/api/v1/skills/{skill_id}", summary="Update skill manifest or disable skill", tags=["Skills"])
-def update_skill(
-    request: Request,
-    skill_id: str,
-    body: SkillUpdateRequest,
-    ctx: TenantContext = Depends(require_perm("skill:write")),
-):
-    skill_id = require_uuid(skill_id, "skill_id")
-    if body.manifest is not None:
-        errs = validate_skill_manifest(body.manifest)
-        if errs:
-            raise ApiError(400, "VALIDATION_ERROR", "; ".join(errs), {"errors": coded_errors(errs)})
-
-    now = utc_now()
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
-        if not row:
-            raise ApiError(404, "NOT_FOUND", "Skill not found")
-        desc = body.description if body.description is not None else row["description"]
-        manifest_val = json.dumps(body.manifest, ensure_ascii=False) if body.manifest is not None else json_param(row["manifest"])
-        status = body.approval_status if body.approval_status is not None else row["approval_status"]
-        if body.manifest is not None and status in ("tested", "approved", "published"):
-            # An edited manifest was never tested or approved: send it back through review.
-            status = "draft"
-        conn.execute(
-            "UPDATE skills SET description = ?, manifest = ?, changelog = ?, approval_status = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-            (desc, manifest_val, body.changelog, status, now, skill_id, ctx.tenant_id),
-        )
-        record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action="skill.updated",
-            resource_type="skill",
-            resource_id=skill_id,
-            outcome="success",
-        )
-    return ok_response(request, {"id": skill_id, "approval_status": status, "updated_at": now})
-
-
-@app.delete("/api/v1/skills/{skill_id}", summary="Disable/delete skill", tags=["Skills"])
-def delete_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:write"))):
-    skill_id = require_uuid(skill_id, "skill_id")
-    now = utc_now()
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        row = conn.execute("SELECT id FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
-        if not row:
-            raise ApiError(404, "NOT_FOUND", "Skill not found")
-        conn.execute("UPDATE skills SET approval_status = 'disabled', updated_at = ? WHERE id = ? AND tenant_id = ?", (now, skill_id, ctx.tenant_id))
-        record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action="skill.disabled",
-            resource_type="skill",
-            resource_id=skill_id,
-            outcome="success",
-            correlation_id=ctx.correlation_id,
-            trace_id=ctx.trace_id,
-        )
-    return ok_response(request, {"id": skill_id, "approval_status": "disabled"})
-
-
-@app.get("/api/v1/skills/{skill_id}/versions", summary="List versions for skill name", tags=["Skills"])
-def list_skill_versions(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:read"))):
-    skill_id = require_uuid(skill_id, "skill_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        row = conn.execute("SELECT name FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
-        if not row:
-            raise ApiError(404, "NOT_FOUND", "Skill not found")
-        rows = [
-            dict(r)
-            for r in conn.execute(
-                "SELECT id, name, version, approval_status, created_at, updated_at FROM skills WHERE tenant_id = ? AND name = ? ORDER BY created_at DESC",
-                (ctx.tenant_id, row["name"]),
-            ).fetchall()
-        ]
-    return ok_response(request, {"items": rows})
-
-
-@app.post("/api/v1/skills/{skill_id}/test", summary="Run static security check and sandbox test on skill", tags=["Skills"])
-def test_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:write"))):
-    skill_id = require_uuid(skill_id, "skill_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
-        if not row:
-            raise ApiError(404, "NOT_FOUND", "Skill not found")
-        if row["approval_status"] == "disabled":
-            # Testing would rewrite the status to tested/rejected and silently re-enable a disabled skill.
-            raise ApiError(409, "CONFLICT", "Cannot test a disabled skill")
-        manifest = row["manifest"] if isinstance(row["manifest"], dict) else json.loads(row["manifest"] or "{}")
-        runner = SkillSandboxRunner()
-        report = runner.run_static_security_checks(manifest)
-        new_status = "tested" if report["passed"] else "rejected"
-        conn.execute(
-            "UPDATE skills SET approval_status = ?, last_test_report = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-            (new_status, json.dumps(report, ensure_ascii=False), utc_now(), skill_id, ctx.tenant_id),
-        )
-    if not report["passed"]:
-        raise ApiError(400, "VALIDATION_ERROR", "; ".join(report["errors"]), {"errors": coded_errors(report["errors"])})
-    return ok_response(request, {"id": skill_id, "approval_status": new_status, "report": report})
-
-
-@app.post("/api/v1/skills/{skill_id}/publish", summary="Publish tested/approved skill", tags=["Skills"])
-def publish_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:approve"))):
-    skill_id = require_uuid(skill_id, "skill_id")
-    now = utc_now()
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
-        if not row:
-            raise ApiError(404, "NOT_FOUND", "Skill not found")
-        if row["approval_status"] not in {"tested", "approved"}:
-            raise ApiError(409, "CONFLICT", "Skill must pass sandbox testing before publishing")
-        version_no = snapshot_skill(conn, tenant_id=ctx.tenant_id, user_id=ctx.user_id, row=row, note="publish")
-        conn.execute(
-            "UPDATE skills SET approval_status = 'published', approved_by = ?, approved_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-            (ctx.user_id, now, now, skill_id, ctx.tenant_id),
-        )
-        record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action="skill.published",
-            resource_type="skill",
-            resource_id=skill_id,
-            outcome="success",
-            metadata={"version_no": version_no},
-        )
-    return ok_response(request, {"id": skill_id, "approval_status": "published", "approved_at": now, "version_no": version_no})
-
-
-@app.post("/api/v1/skills/{skill_id}/execute", summary="Execute published skill inside isolated sandbox", tags=["Skills"])
-def execute_skill(
-    request: Request,
-    skill_id: str,
-    body: SkillExecuteRequest,
-    ctx: TenantContext = Depends(require_perm("skill:read")),
-):
-    skill_id = require_uuid(skill_id, "skill_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        row = conn.execute("SELECT * FROM skills WHERE id = ? AND tenant_id = ?", (skill_id, ctx.tenant_id)).fetchone()
-        if not row:
-            raise ApiError(404, "NOT_FOUND", "Skill not found")
-        if row["approval_status"] not in {"published", "approved"}:
-            raise ApiError(403, "POLICY_DENIED", "Only published/approved skills can be executed")
-        manifest = row["manifest"] if isinstance(row["manifest"], dict) else json.loads(row["manifest"] or "{}")
-        if is_builtin_manifest(manifest):
-            raise ApiError(409, "CONFLICT", "Built-in templates run from the template gallery")
-        skill_quota_guard(conn, ctx.tenant_id)
-
-    runner = SkillSandboxRunner()
-    try:
-        # approval_valid deliberately not taken from the request body: a client
-        # asserting its own approval bypasses the side-effect tool gate. Direct
-        # skill execution has no approval linkage yet, so it always runs
-        # unapproved (side-effect tools return requires_approval).
-        res = runner.execute_skill(
-            tenant_id=ctx.tenant_id,
-            manifest=manifest,
-            inputs=body.inputs,
-        )
-    except SkillSandboxUnavailableError as exc:
-        raise ApiError(503, "SERVICE_UNAVAILABLE", str(exc))
-    except SkillSandboxViolation as exc:
-        raise ApiError(403, "POLICY_DENIED", str(exc))
-
-    run_id = str(uuid4())
-    now = utc_now()
-    run_status = "completed" if res.ok else "failed"
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        conn.execute(
-            """
-            INSERT INTO skill_runs (id, tenant_id, skill_id, version, triggered_by, status, input_json, output_json, error_detail, duration_ms, sandbox_runtime, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                run_id,
-                ctx.tenant_id,
-                skill_id,
-                row["version"],
-                ctx.user_id,
-                run_status,
-                json.dumps(body.inputs, ensure_ascii=False),
-                json.dumps(res.output, ensure_ascii=False),
-                res.error,
-                res.duration_ms,
-                res.sandbox_runtime,
-                now,
-            ),
-        )
-        record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action="skill.executed",
-            resource_type="skill_run",
-            resource_id=run_id,
-            outcome="success" if res.ok else "failed",
-        )
-    return ok_response(request, {"run_id": run_id, "status": run_status, "output": res.output, "error": res.error, "duration_ms": res.duration_ms})
-
-
-@app.get("/api/v1/skills/{skill_id}/runs", summary="List skill execution history", tags=["Skills"])
-def list_skill_runs(request: Request, skill_id: str, ctx: TenantContext = Depends(require_perm("skill:read"))):
-    skill_id = require_uuid(skill_id, "skill_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        rows = [
-            dict(r)
-            for r in conn.execute(
-                "SELECT * FROM skill_runs WHERE tenant_id = ? AND skill_id = ? ORDER BY created_at DESC LIMIT 50",
-                (ctx.tenant_id, skill_id),
-            ).fetchall()
-        ]
-    return ok_response(request, {"items": rows})
 
 
 register_skill_versions(app)
@@ -2944,6 +2645,7 @@ def execute_soc_response(
     return ok_response(request, {"id": response_id, "status": "executed", "executed_at": now})
 
 register_conversations(app)
+register_skills(app)
 register_agents(app)
 register_tasks(app)
 register_memory(app)

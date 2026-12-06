@@ -96,9 +96,9 @@ def _parse_llm(content: str) -> tuple[int, list[str]] | None:
 
 
 def _get_router() -> Any:
-    from app import main as _main  # lazy: main imports this module
+    from app import conversations_api as _conv  # lazy: main imports this module via conversations_api
 
-    return _main._get_chat_router()
+    return _conv._get_chat_router()
 
 
 def llm_review(goal: str, result: str) -> tuple[int, list[str]] | None:

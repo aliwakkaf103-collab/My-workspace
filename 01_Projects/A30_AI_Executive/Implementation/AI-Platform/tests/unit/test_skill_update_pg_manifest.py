@@ -7,7 +7,7 @@ from pathlib import Path
 
 from app.helpers import json_param
 
-MAIN = (Path(__file__).resolve().parents[2] / "apps" / "api" / "app" / "main.py").read_text(encoding="utf-8")
+MAIN = (Path(__file__).resolve().parents[2] / "apps" / "api" / "app" / "skills_api.py").read_text(encoding="utf-8")
 
 
 class JsonParamTests(unittest.TestCase):
