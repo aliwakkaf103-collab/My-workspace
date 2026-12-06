@@ -11,11 +11,15 @@ the existing approve/reject/delete endpoints.
 
 from __future__ import annotations
 
+import json
 import os
 import re
+from uuid import uuid4
 from typing import Any
 
 from providers.embeddings import cosine_similarity
+
+from app.helpers import enqueue_outbox_event, parse_json_field, record_audit_event, utc_now
 
 _DECISION_PROMOTE = "promote"
 _DECISION_REVIEW = "review"
@@ -114,3 +118,97 @@ def decide_candidate(
         return {"decision": _DECISION_REVIEW, "reason": "low-confidence", "conflict_with_id": None}
 
     return {"decision": _DECISION_PROMOTE, "reason": "clear-fact", "conflict_with_id": None}
+
+
+def _coerce_embedding(raw: Any) -> list[float]:
+    if isinstance(raw, str):
+        parsed = parse_json_field(raw, default=[])
+        return list(parsed) if isinstance(parsed, list) else []
+    return list(raw) if raw else []
+
+
+def _load_active_memory_items(conn: Any, tenant_id: str) -> list[dict[str, Any]]:
+    # Bounded: this runs on every candidate and carries embeddings. Curation
+    # compares against the most recently updated active memories only.
+    try:
+        limit = max(1, min(5000, int(os.getenv("MEMORY_CURATION_ACTIVE_LIMIT", "500"))))
+    except ValueError:
+        limit = 500
+    rows = conn.execute(
+        "SELECT id, subject, category, content, embedding FROM memory_items "
+        "WHERE tenant_id = ? AND status = 'active' ORDER BY updated_at DESC LIMIT ?",
+        (tenant_id, limit),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def _apply_auto_curation(conn: Any, tenant_id: str, item_id: str, *, actor_id: str, correlation_id: str | None = None, trace_id: str | None = None) -> dict[str, Any]:
+    """Run automatic curation on one stored candidate. Never raises: curation failure leaves the item queued for manual review."""
+    try:
+        if not auto_curate_enabled():
+            return {"decision": "review", "reason": "disabled", "conflict_with_id": None}
+        item = conn.execute(
+            "SELECT * FROM memory_items WHERE id = ? AND tenant_id = ? AND status = 'candidate'",
+            (item_id, tenant_id),
+        ).fetchone()
+        if not item:
+            return {"decision": "review", "reason": "not-a-candidate", "conflict_with_id": None}
+        item = dict(item)
+        outcome = decide_candidate(
+            subject=str(item["subject"]),
+            content=str(item["content"]),
+            confidence=float(item["confidence"] or 0.0),
+            sensitivity=str(item["sensitivity"] or "internal"),
+            embedding=_coerce_embedding(item["embedding"]),
+            active_items=_load_active_memory_items(conn, tenant_id),
+            coerce_embedding=_coerce_embedding,
+        )
+        if outcome["decision"] == "review":
+            review_prov = parse_json_field(item.get("provenance"), default={})
+            if not isinstance(review_prov, dict):
+                review_prov = {}
+            review_prov["auto_curated"] = True
+            review_prov["auto_curation"] = {"decision": "review", "reason": outcome["reason"], "at": utc_now()}
+            conn.execute(
+                "UPDATE memory_items SET conflict_with_id = ?, provenance = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+                (outcome.get("conflict_with_id") or item.get("conflict_with_id"), json.dumps(review_prov, ensure_ascii=False), utc_now(), item_id, tenant_id),
+            )
+            return outcome
+
+        new_status = "active" if outcome["decision"] == "promote" else "rejected"
+        now = utc_now()
+        provenance = parse_json_field(item.get("provenance"), default={})
+        if not isinstance(provenance, dict):
+            provenance = {}
+        provenance["auto_curated"] = True
+        provenance["auto_curation"] = {"decision": outcome["decision"], "reason": outcome["reason"], "at": now}
+        conn.execute(
+            "UPDATE memory_items SET status = ?, provenance = ?, reviewed_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (new_status, json.dumps(provenance, ensure_ascii=False), now, now, item_id, tenant_id),
+        )
+        enqueue_outbox_event(
+            conn,
+            tenant_id=tenant_id,
+            source="ai.memory",
+            event_type="memory.auto_curated.v1",
+            aggregate_type="memory_item",
+            aggregate_id=item_id,
+            correlation_id=correlation_id or str(uuid4()),
+            data={"memory_item_id": item_id, "subject": item["subject"], "decision": outcome["decision"], "reason": outcome["reason"]},
+        )
+        record_audit_event(
+            conn,
+            tenant_id=tenant_id,
+            actor_type="system",
+            actor_id=None,
+            action=f"memory.auto_{outcome['decision']}",
+            resource_type="memory_item",
+            resource_id=item_id,
+            outcome="success",
+            correlation_id=correlation_id,
+            trace_id=trace_id,
+            metadata={"actor": "memory-auto-curation", "reason": outcome["reason"]},
+        )
+        return outcome
+    except Exception:
+        return {"decision": "review", "reason": "curation-error", "conflict_with_id": None}

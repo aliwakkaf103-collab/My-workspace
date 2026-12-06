@@ -130,6 +130,7 @@ from app.session_hint_mw import register_session_hint
 from app.session_state_api import register_session_state
 from app.support_api import register_support_contact
 from app.member_roles_api import register_member_roles
+from app.memory_api import register_memory
 from app.documents_api import register_documents
 from app.projects_api import register_projects
 from app.chat_api import _CHAT_IMAGE_MAX_PER_MESSAGE, register_chat_media
@@ -156,7 +157,7 @@ from app.skill_foundry_api import is_builtin_manifest, register as register_skil
 from app.services.budget import check_budget_before_execution, get_or_create_budget, get_spend_summary
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from app.services.knowledge import hybrid_knowledge_search, recall_memories
-from app.services.memory_curation import auto_curate_enabled, decide_candidate
+from app.services.memory_curation import _apply_auto_curation, _coerce_embedding, _load_active_memory_items, auto_curate_enabled, decide_candidate
 from app.services.memory_export import export_memory
 from app.services.transactional_mail import (
     deliver_login_code,
@@ -3077,100 +3078,6 @@ def _parse_extraction_json(text: str) -> list[dict[str, str]]:
     return out
 
 
-def _coerce_embedding(raw: Any) -> list[float]:
-    if isinstance(raw, str):
-        parsed = parse_json_field(raw, default=[])
-        return list(parsed) if isinstance(parsed, list) else []
-    return list(raw) if raw else []
-
-
-def _load_active_memory_items(conn: Any, tenant_id: str) -> list[dict[str, Any]]:
-    # Bounded: this runs on every candidate and carries embeddings. Curation
-    # compares against the most recently updated active memories only.
-    try:
-        limit = max(1, min(5000, int(os.getenv("MEMORY_CURATION_ACTIVE_LIMIT", "500"))))
-    except ValueError:
-        limit = 500
-    rows = conn.execute(
-        "SELECT id, subject, category, content, embedding FROM memory_items "
-        "WHERE tenant_id = ? AND status = 'active' ORDER BY updated_at DESC LIMIT ?",
-        (tenant_id, limit),
-    ).fetchall()
-    return [dict(r) for r in rows]
-
-
-def _apply_auto_curation(conn: Any, tenant_id: str, item_id: str, *, actor_id: str, correlation_id: str | None = None, trace_id: str | None = None) -> dict[str, Any]:
-    """Run automatic curation on one stored candidate. Never raises: curation failure leaves the item queued for manual review."""
-    try:
-        if not auto_curate_enabled():
-            return {"decision": "review", "reason": "disabled", "conflict_with_id": None}
-        item = conn.execute(
-            "SELECT * FROM memory_items WHERE id = ? AND tenant_id = ? AND status = 'candidate'",
-            (item_id, tenant_id),
-        ).fetchone()
-        if not item:
-            return {"decision": "review", "reason": "not-a-candidate", "conflict_with_id": None}
-        item = dict(item)
-        outcome = decide_candidate(
-            subject=str(item["subject"]),
-            content=str(item["content"]),
-            confidence=float(item["confidence"] or 0.0),
-            sensitivity=str(item["sensitivity"] or "internal"),
-            embedding=_coerce_embedding(item["embedding"]),
-            active_items=_load_active_memory_items(conn, tenant_id),
-            coerce_embedding=_coerce_embedding,
-        )
-        if outcome["decision"] == "review":
-            review_prov = parse_json_field(item.get("provenance"), default={})
-            if not isinstance(review_prov, dict):
-                review_prov = {}
-            review_prov["auto_curated"] = True
-            review_prov["auto_curation"] = {"decision": "review", "reason": outcome["reason"], "at": utc_now()}
-            conn.execute(
-                "UPDATE memory_items SET conflict_with_id = ?, provenance = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-                (outcome.get("conflict_with_id") or item.get("conflict_with_id"), json.dumps(review_prov, ensure_ascii=False), utc_now(), item_id, tenant_id),
-            )
-            return outcome
-
-        new_status = "active" if outcome["decision"] == "promote" else "rejected"
-        now = utc_now()
-        provenance = parse_json_field(item.get("provenance"), default={})
-        if not isinstance(provenance, dict):
-            provenance = {}
-        provenance["auto_curated"] = True
-        provenance["auto_curation"] = {"decision": outcome["decision"], "reason": outcome["reason"], "at": now}
-        conn.execute(
-            "UPDATE memory_items SET status = ?, provenance = ?, reviewed_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-            (new_status, json.dumps(provenance, ensure_ascii=False), now, now, item_id, tenant_id),
-        )
-        enqueue_outbox_event(
-            conn,
-            tenant_id=tenant_id,
-            source="ai.memory",
-            event_type="memory.auto_curated.v1",
-            aggregate_type="memory_item",
-            aggregate_id=item_id,
-            correlation_id=correlation_id or str(uuid4()),
-            data={"memory_item_id": item_id, "subject": item["subject"], "decision": outcome["decision"], "reason": outcome["reason"]},
-        )
-        record_audit_event(
-            conn,
-            tenant_id=tenant_id,
-            actor_type="system",
-            actor_id=None,
-            action=f"memory.auto_{outcome['decision']}",
-            resource_type="memory_item",
-            resource_id=item_id,
-            outcome="success",
-            correlation_id=correlation_id,
-            trace_id=trace_id,
-            metadata={"actor": "memory-auto-curation", "reason": outcome["reason"]},
-        )
-        return outcome
-    except Exception:
-        return {"decision": "review", "reason": "curation-error", "conflict_with_id": None}
-
-
 def _extract_memory_candidates(
     conn: Any,
     tenant_id: str,
@@ -3477,291 +3384,6 @@ def post_message(
 # ============================================================
 # Memory
 # ============================================================
-@app.get("/api/v1/memory/search", summary="Search memory items", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
-def search_memory(
-    request: Request,
-    subject: str | None = Query(default=None, max_length=200),
-    query: str | None = Query(default=None, max_length=500),
-    types: str | None = Query(default=None, max_length=200),
-    limit: int = Query(default=25, ge=1, le=100),
-    cursor: str | None = Query(default=None, max_length=12, pattern=r"^[0-9]{1,6}$"),
-    ctx: TenantContext = Depends(require_perm("memory:read")),
-):
-    offset = int(cursor) if cursor else 0
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        sql = "SELECT * FROM memory_items WHERE tenant_id = ? AND status IN ('active', 'candidate')"
-        params: list[Any] = [ctx.tenant_id]
-        if subject:
-            sql += " AND subject = ?"
-            params.append(subject)
-        if types:
-            type_list = [t.strip() for t in types.split(",") if t.strip()]
-            if type_list:
-                placeholders = ",".join("?" for _ in type_list)
-                sql += f" AND memory_type IN ({placeholders})"
-                params.extend(type_list)
-        if query:
-            # PostgreSQL LIKE is case-sensitive (SQLite's is not) and % / _ in
-            # user input acted as wildcards: lower both sides and escape.
-            sql += " AND LOWER(content) LIKE LOWER(?) ESCAPE '\\'"
-            params.append(f"%{_escape_like(query)}%")
-        # id breaks ties so pages never repeat or skip rows. One extra row tells us whether another page exists.
-        sql += " ORDER BY confidence DESC, created_at DESC, id LIMIT ? OFFSET ?"
-        params.extend([limit + 1, offset])
-        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
-    next_cursor = str(offset + limit) if len(rows) > limit else None
-    return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
-
-
-@app.get("/api/v1/memory/export", summary="Export my memory as JSON", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
-def export_memory_items(
-    request: Request,
-    ctx: TenantContext = Depends(require_perm("memory:read")),
-):
-    # E03 service; confidential/restricted items stay withheld (counted in withheld_sensitive).
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        payload = export_memory(conn, tenant_id=ctx.tenant_id)
-    return ok_response(request, payload)
-
-
-@app.post("/api/v1/memory/items", status_code=201, summary="Create memory item", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
-def create_memory_item(
-    request: Request,
-    body: MemoryItemCreateRequest,
-    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=200),
-    ctx: TenantContext = Depends(require_perm("memory:write")),
-):
-    if contains_secret(body.content):
-        raise ApiError(400, "VALIDATION_ERROR", "Secrets, passwords, or API keys cannot be stored in memory")
-
-    req_hash = hash_payload(dump_model(body))
-    if idempotency_key:
-        # B132-followup: same replay semantics as POST /projects. Checked in its own
-        # short read before the embedding call so a replay stays cheap; the record is
-        # saved inside the create transaction below.
-        with db_session(tenant_id=ctx.tenant_id) as conn:
-            existing_idem = get_idempotency_record(conn, tenant_id=ctx.tenant_id, idempotency_key=idempotency_key)
-            if existing_idem:
-                if existing_idem["request_hash"] != req_hash:
-                    raise ApiError(409, "CONFLICT", "Idempotency-Key reused with different payload")
-                cached = existing_idem["response_body"]
-                return ok_response(
-                    request,
-                    cached if isinstance(cached, dict) else json.loads(cached),
-                    status_code=existing_idem["response_status"],
-                )
-
-    item_id = str(uuid4())
-    now = utc_now()
-    provenance = {"extracted_at": now, "actor_id": ctx.user_id, "policy_version": "v2.0"}
-    emb = get_embedding_provider().embed_text(f"{body.subject}: {body.content}")
-    conflict_id = None
-    project_id = body.project_id
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        if project_id:
-            # Client-supplied id: it must be one of this tenant's projects, never another tenant's.
-            project_id = require_uuid(project_id, "project_id")
-            if not conn.execute("SELECT 1 FROM projects WHERE id = ? AND tenant_id = ?", (project_id, ctx.tenant_id)).fetchone():
-                raise ApiError(404, "NOT_FOUND", "Project not found")
-        existing_active = conn.execute(
-            """
-            SELECT id, content FROM memory_items
-            WHERE tenant_id = ? AND subject = ? AND category = ? AND status = 'active'
-            ORDER BY updated_at DESC LIMIT 1
-            """,
-            (ctx.tenant_id, body.subject, body.category),
-        ).fetchone()
-        if existing_active and existing_active["content"] == body.content:
-            # The identical fact is already live: storing it again would be pure noise.
-            return ok_response(
-                request,
-                {"id": str(existing_active["id"]), "status": "active", "duplicate": True, "conflict_with_id": None},
-                status_code=200,
-            )
-        if existing_active and existing_active["content"] != body.content:
-            conflict_id = str(existing_active["id"])
-
-        conn.execute(
-            """
-            INSERT INTO memory_items
-                (id, tenant_id, project_id, owner_user_id, subject, memory_type, category, status, content, sensitivity, confidence, source, provenance, embedding, embedding_model, conflict_with_id, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'candidate', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                item_id,
-                ctx.tenant_id,
-                project_id,
-                ctx.user_id,
-                body.subject,
-                body.memory_type,
-                body.category,
-                body.content,
-                body.sensitivity,
-                body.confidence,
-                body.source,
-                json.dumps(provenance, ensure_ascii=False),
-                json.dumps(emb.vector),
-                emb.model,
-                conflict_id,
-                now,
-                now,
-            ),
-        )
-        enqueue_outbox_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            source="ai.memory",
-            event_type="memory.candidate_created.v1",
-            aggregate_type="memory_item",
-            aggregate_id=item_id,
-            correlation_id=ctx.correlation_id,
-            data={"memory_item_id": item_id, "subject": body.subject, "category": body.category, "conflict_with_id": conflict_id},
-        )
-        curation = _apply_auto_curation(
-            conn, ctx.tenant_id, item_id, actor_id=ctx.user_id, correlation_id=ctx.correlation_id, trace_id=ctx.trace_id
-        )
-        final_status = {"promote": "active", "reject": "rejected"}.get(curation["decision"], "candidate")
-        result = {
-            "id": item_id,
-            "status": final_status,
-            "auto_curation": curation,
-            "conflict_with_id": curation.get("conflict_with_id") or conflict_id,
-            "created_at": now,
-        }
-        if idempotency_key:
-            save_idempotency_record(
-                conn,
-                tenant_id=ctx.tenant_id,
-                idempotency_key=idempotency_key,
-                method="POST",
-                path="/api/v1/memory/items",
-                request_hash=req_hash,
-                response_status=201,
-                response_body=result,
-            )
-    return ok_response(request, result, status_code=201)
-
-
-@app.post("/api/v1/memory/auto-curate", summary="Auto-curate pending memory candidates", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
-def auto_curate_memory(request: Request, ctx: TenantContext = Depends(require_perm("memory:approve"))):
-    """Sweep every queued candidate through automatic curation: clear facts go
-    active, duplicates/noise are rejected, and only genuine conflicts or
-    sensitive/low-confidence items stay in the review queue."""
-    batch_cap = 50
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        rows = conn.execute(
-            # Oldest-touched first: the review path bumps updated_at, so kept items
-            # rotate to the back and a capped batch cannot starve the tail.
-            "SELECT id FROM memory_items WHERE tenant_id = ? AND status = 'candidate' ORDER BY updated_at ASC LIMIT ?",
-            (ctx.tenant_id, batch_cap + 1),
-        ).fetchall()
-        has_more = len(rows) > batch_cap
-        rows = rows[:batch_cap]
-        summary = {"promoted": 0, "rejected": 0, "kept": 0}
-        details: list[dict[str, Any]] = []
-        for row in rows:
-            outcome = _apply_auto_curation(
-                conn, ctx.tenant_id, str(row["id"]), actor_id=ctx.user_id, correlation_id=ctx.correlation_id, trace_id=ctx.trace_id
-            )
-            key = {"promote": "promoted", "reject": "rejected"}.get(outcome["decision"], "kept")
-            summary[key] += 1
-            details.append({"id": str(row["id"]), **outcome})
-    return ok_response(request, {"processed": len(rows), **summary, "items": details, "has_more": has_more})
-
-
-@app.post("/api/v1/memory/items/{item_id}/approve", summary="Approve or reject memory item", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
-def approve_memory_item(
-    request: Request,
-    item_id: str,
-    body: MemoryApproveRequest,
-    ctx: TenantContext = Depends(require_perm("memory:approve")),
-):
-    item_id = require_uuid(item_id, "item_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        item = conn.execute("SELECT * FROM memory_items WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (item_id, ctx.tenant_id)).fetchone()
-        if not item:
-            raise ApiError(404, "NOT_FOUND", "Memory item not found")
-
-        if body.supersedes_id:
-            if body.supersedes_id == item_id:
-                raise ApiError(400, "VALIDATION_ERROR", "A memory item cannot supersede itself")
-            supersedes_id = require_uuid(body.supersedes_id, "supersedes_id")
-            target = conn.execute(
-                "SELECT id FROM memory_items WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (supersedes_id, ctx.tenant_id)
-            ).fetchone()
-            if not target:
-                raise ApiError(404, "NOT_FOUND", "Superseded memory item not found")
-
-        now = utc_now()
-        conn.execute(
-            """
-            UPDATE memory_items
-            SET status = ?, supersedes_id = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ?
-            WHERE id = ? AND tenant_id = ?
-            """,
-            (body.decision, body.supersedes_id, ctx.user_id, now, now, item_id, ctx.tenant_id),
-        )
-        if body.supersedes_id:
-            conn.execute(
-                "UPDATE memory_items SET status = 'superseded', updated_at = ? WHERE id = ? AND tenant_id = ?",
-                (now, body.supersedes_id, ctx.tenant_id),
-            )
-        record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action=f"memory.{body.decision}",
-            resource_type="memory_item",
-            resource_id=item_id,
-            outcome="success",
-            correlation_id=ctx.correlation_id,
-            trace_id=ctx.trace_id,
-        )
-    return ok_response(request, {"id": item_id, "status": body.decision, "reviewed_at": now})
-
-
-@app.delete("/api/v1/memory/items/{item_id}", summary="Delete memory item", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
-def delete_memory_item(request: Request, item_id: str, ctx: TenantContext = Depends(require_perm("memory:delete"))):
-    item_id = require_uuid(item_id, "item_id")
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        item = conn.execute("SELECT id FROM memory_items WHERE id = ? AND tenant_id = ? AND status != 'deleted'", (item_id, ctx.tenant_id)).fetchone()
-        if not item:
-            raise ApiError(404, "NOT_FOUND", "Memory item not found")
-        now = utc_now()
-        # Deleting an item removes every revision of it (P09 history keeps superseded text otherwise).
-        from app.memory_versions import chain_ids
-
-        for rid in chain_ids(conn, ctx.tenant_id, item_id):
-            conn.execute("UPDATE memory_items SET status = 'deleted', content = '', embedding = NULL, updated_at = ? WHERE id = ? AND tenant_id = ?", (now, rid, ctx.tenant_id))
-        record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action="memory.deleted",
-            resource_type="memory_item",
-            resource_id=item_id,
-            outcome="success",
-            correlation_id=ctx.correlation_id,
-            trace_id=ctx.trace_id,
-        )
-    return ok_response(request, {"id": item_id, "status": "deleted"})
-
-
-# ============================================================
-# Approvals
-# ============================================================
-# ============================================================
-# Devices, Documents, Skills, Integrations, Usage, Notifications
-# ============================================================
-from app.device_pairing import router as device_pairing_router  # noqa: E402  (op 12)
-from app.device_command_policy import router as device_command_policy_router  # noqa: E402  (ops 13/14)
-
-app.router.routes.extend(device_pairing_router.routes)  # same routes on any FastAPI version
-app.router.routes.extend(device_command_policy_router.routes)
-
-
 @app.get("/api/v1/skills", summary="List skills", tags=["Skills"])
 def list_skills(request: Request, limit: int = Query(default=100, ge=1, le=200), ctx: TenantContext = Depends(require_perm("skill:read"))):
     with db_session(tenant_id=ctx.tenant_id) as conn:
@@ -4020,63 +3642,14 @@ def plan_from_prompt(
     return ok_response(request, {"intent": parsed.to_dict(), "plan": plan.to_dict(), "task": created_task})
 
 
-@app.patch("/api/v1/memory/items/{item_id}", summary="Update or merge memory item", tags=["Memory"], dependencies=[Depends(require_chat_user_scope("memory_own"))])
-def update_memory_item(
-    request: Request,
-    item_id: str,
-    body: MemoryItemUpdateRequest,
-    ctx: TenantContext = Depends(require_perm("memory:write")),
-):
-    item_id = require_uuid(item_id, "item_id")
-    if body.content and contains_secret(body.content):
-        raise ApiError(400, "VALIDATION_ERROR", "Secrets, passwords, or API keys cannot be stored in memory")
+# ============================================================
+# Devices, Documents, Skills, Integrations, Usage, Notifications
+# ============================================================
+from app.device_pairing import router as device_pairing_router  # noqa: E402  (op 12)
+from app.device_command_policy import router as device_command_policy_router  # noqa: E402  (ops 13/14)
 
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        item = conn.execute(
-            "SELECT * FROM memory_items WHERE id = ? AND tenant_id = ? AND status != 'deleted'",
-            (item_id, ctx.tenant_id),
-        ).fetchone()
-        if not item:
-            raise ApiError(404, "NOT_FOUND", "Memory item not found")
-        if item["owner_user_id"] and str(item["owner_user_id"]) != ctx.user_id and ctx.role.value not in {"owner", "admin"}:
-            raise ApiError(403, "POLICY_DENIED", "Cannot modify another user's private memory")
-
-        new_content = body.content if body.content is not None else item["content"]
-        new_cat = body.category if body.category is not None else item["category"]
-        new_conf = body.confidence if body.confidence is not None else float(item["confidence"])
-        emb = get_embedding_provider().embed_text(f"{item['subject']}: {new_content}")
-        now = utc_now()
-        conflict_id = None if body.resolve_conflict else item["conflict_with_id"]
-        new_pinned = is_pinned(item["pinned"]) if body.pinned is None else body.pinned
-        if body.pinned and not is_pinned(item["pinned"]):
-            check_can_pin(conn, ctx.tenant_id, item)  # P10: active only, capped per tenant
-        new_expiry = item["expires_at"]
-        if body.clear_expiry:
-            new_expiry = None
-        elif body.expires_at is not None:
-            new_expiry = parse_expiry(body.expires_at)  # P13: ISO, future
-
-        conn.execute(
-            """
-            UPDATE memory_items
-            SET content = ?, category = ?, confidence = ?, embedding = ?, embedding_model = ?, conflict_with_id = ?, pinned = ?, expires_at = ?, updated_at = ?
-            WHERE id = ? AND tenant_id = ?
-            """,
-            (new_content, new_cat, new_conf, json.dumps(emb.vector), emb.model, conflict_id, bool(new_pinned) if conn.dialect == "postgresql" else int(bool(new_pinned)), new_expiry, now, item_id, ctx.tenant_id),
-        )
-        record_audit_event(
-            conn,
-            tenant_id=ctx.tenant_id,
-            actor_type="user",
-            actor_id=ctx.user_id,
-            action="memory.updated",
-            resource_type="memory_item",
-            resource_id=item_id,
-            outcome="success",
-            correlation_id=ctx.correlation_id,
-            trace_id=ctx.trace_id,
-        )
-    return ok_response(request, {"id": item_id, "category": new_cat, "confidence": new_conf, "pinned": bool(new_pinned), "expires_at": iso_ts(new_expiry) or None, "updated_at": now})
+app.router.routes.extend(device_pairing_router.routes)  # same routes on any FastAPI version
+app.router.routes.extend(device_command_policy_router.routes)
 
 
 @app.get("/api/v1/knowledge/search", summary="Hybrid semantic and keyword search across documents and memory", tags=["Knowledge"])
@@ -4909,6 +4482,7 @@ def execute_soc_response(
         )
     return ok_response(request, {"id": response_id, "status": "executed", "executed_at": now})
 
+register_memory(app)
 register_documents(app)
 register_projects(app)
 register_chat_media(app)
