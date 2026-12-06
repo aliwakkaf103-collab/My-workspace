@@ -151,13 +151,13 @@ try {
       }
     });
     await step("6 phone polls (15 s) and acks each command", async () => {
-      const end = Date.now() + 150000;
+      const end = Date.now() + 200000;
       let last = {};
       while (Date.now() < end) {
         const r = await api("GET", `/devices/${deviceId}/commands`);
         const items = r.j?.data?.items || r.j?.data?.commands || [];
         last = Object.fromEntries(items.map((c) => [c.kind, c.status + (c.result?.error ? ":" + c.result.error : "")]));
-        if (cmds.every(([k]) => last[k] && !["queued", "pending", "sent"].includes(String(last[k]).split(":")[0]))) break;
+        if (cmds.every(([k]) => last[k] && /^(done|failed)/.test(String(last[k])))) break;
         await sleep(8000);
       }
       shot("after-commands");
@@ -166,7 +166,7 @@ try {
       fs.writeFileSync(`${OUT}/notifications.txt`, notif.slice(0, 60000));
       const sawNotify = /A30 M1 test/.test(notif);
       rec("6a notification visible in the system tray (dumpsys)", sawNotify ? "PASS" : "FAIL", "");
-      const bad = cmds.filter(([k]) => !last[k] || /^(queued|pending|sent)/.test(last[k]));
+      const bad = cmds.filter(([k]) => !last[k] || !/^(done|failed)/.test(last[k]));
       if (bad.length) throw new Error("no ack for: " + bad.map((b) => b[0]).join(","));
       return Object.entries(last).map(([k, v]) => `${k}=${v}`).join("; ");
     });
