@@ -11,7 +11,7 @@ Single list of open work, newest first by priority. Owner column: Lead = merging
 ## P1
 | # | Item | Owner | Done when |
 |---|---|---|---|
-| 3 | Waves 6 to 8 (35 ops) unassigned (`ops_plan.md`) | Lead | Each op: gated + live-probed + matrix row |
+| 3 | Waves 6 to 8 (35 ops) unassigned (`../../../../../03_Archive/A30_AI_Executive/docs-history/ops_plan.md`) | Lead | Each op: gated + live-probed + matrix row |
 | 4 | Ops built but not live-counted: S14, S15 (not wired), S16, S17, P25 retry, P26 owner, S13 owner, owner POST /admin/invites, op 10 retry | Lead + the owner (owner elevation needed) | Probed live or explicitly accepted as unit-only by the owner |
 | 5 | S21: Retry-After + per-route limits shipped on main (route_limits.py + middleware, unit-tested). Open: how to count S21 - unit-only by design, or a cheap low-limit live probe | Lead | Counting decision recorded in ../../AI_STATE.md |
 | 6 | W14 rendered-UI check: DONE 2026-12-04 on b814d162 (wrong-password login renders Arabic text in AR and "Invalid credentials" in EN, headless Chrome). Only the one login code was rendered; other codes are in the served table only | Lead | Closed for the login code |
@@ -27,7 +27,7 @@ Single list of open work, newest first by priority. Owner column: Lead = merging
 ## Needs the owner
 - Review `AR_REVIEW.md` (594 Arabic strings). Questions: "$" vs "دولار", chart bar direction in Arabic, Levantine wording.
 - ADR-0002 decision: backfill of existing users' tiers (nothing changes until decided).
-- RLS on the 7 flagged tables: RESOLVED 2026-12-04, no approval needed. contacts hardened (migration 0036, live); the 4 pre-auth tables (email_login_codes, invite_codes, mail_deliveries, password_reset_tokens) stay without RLS by design - runtime connects as ai_app_user so no GUC policy fits; they store hashes only and are app-layer controlled (accepted risk, rls-audit-7-tables.md v2); users/tenants deferred pending ADR-0002.
+- RLS on the 7 flagged tables: RESOLVED 2026-12-04, no approval needed. contacts hardened (migration 0036, live); the 4 pre-auth tables (email_login_codes, invite_codes, mail_deliveries, password_reset_tokens) stay without RLS by design - runtime connects as ai_app_user so no GUC policy fits; they store hashes only and are app-layer controlled (accepted risk, `../../../../../03_Archive/A30_AI_Executive/docs-history/rls-audit-7-tables.md` v2); users/tenants deferred pending ADR-0002.
 - Approve what to do with the stray zips (below).
 - Neon free cap check on 2026-12-31 (compute under 360000 s). Render's old DB is deleted about 2027-01-07.
 

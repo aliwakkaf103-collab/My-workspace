@@ -49,4 +49,4 @@ Skip this step if you do not want a throwaway account on prod: record S16/S17 as
 If ids are hard to find, skip and record "not run".
 
 ## Send back
-One line per op: S13, S16, S17, P25, P26, P27, S30, S08 with PASS / FAIL / partial / not run, plus anything that looked wrong. B2 records it in docs/PROBE_wave5_8_2026-12-04.md Part 3.
+One line per op: S13, S16, S17, P25, P26, P27, S30, S08 with PASS / FAIL / partial / not run, plus anything that looked wrong. B2 records it in `../../../../../03_Archive/A30_AI_Executive/docs-history/PROBE_wave5_8_2026-12-04.md` Part 3.

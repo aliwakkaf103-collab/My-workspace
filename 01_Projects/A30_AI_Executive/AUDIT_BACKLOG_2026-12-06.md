@@ -24,7 +24,7 @@ Verdicts: **Confirmed**, **Partly** (true with a limit), **Refuted**, **Unverifi
 | 14 | Shizuku provider is exported | `apps/android/app/src/main/AndroidManifest.xml:53-60` is `exported=true`. It is protected by `INTERACT_ACROSS_USERS_FULL`, which is how Shizuku is meant to be declared | Review against Shizuku docs; no change if it matches | 0 |
 | 15 | WebView allows third-party cookies and autoplay | `apps/android/.../WebHost.kt:112,118` | Turn both off if the app does not need them; test voice input afterwards | 0 |
 | 16 | Most tests are SQLite and mocks | 581 unit test files, 12 integration files, no e2e folder; `tests/conftest.py` resets global rate limiters between tests. Postgres CI exists (`a30-postgres-tests.yml`) | Grow Postgres tests for new SQL (already the standing rule) | 0 |
-| 17 | Unsigned release APK, no Android signing | `docs/ops_plan.md:118` lists signing as owner-deferred | Owner creates a signing key; never in the repo | 0 |
+| 17 | Unsigned release APK, no Android signing | `../../03_Archive/A30_AI_Executive/docs-history/ops_plan.md:118` lists signing as owner-deferred | Owner creates a signing key; never in the repo | 0 |
 
 ## Partly
 
@@ -42,7 +42,7 @@ Verdicts: **Confirmed**, **Partly** (true with a limit), **Refuted**, **Unverifi
 ## Unverifiable from the repo
 
 - Neon "public connections with empty allowlist": a console setting, not in the repo. The owner or a browser check of the Neon project is needed.
-- Branch protection: the repo says it was unavailable on the old private plan (`docs/ops_plan.md:118` marks it owner-deferred). The repo is public now, so the old reason may no longer hold. Check GitHub settings. Changing it is a change to the owner's account and needs his yes.
+- Branch protection: the repo says it was unavailable on the old private plan (`../../03_Archive/A30_AI_Executive/docs-history/ops_plan.md:118` marks it owner-deferred). The repo is public now, so the old reason may no longer hold. Check GitHub settings. Changing it is a change to the owner's account and needs his yes.
 - `readyz` version field: `apps/api/app/readiness.py` has no version or commit field; the handler body was not read.
 - Android `TokenStore` encryption: not re-read in this pass.
 

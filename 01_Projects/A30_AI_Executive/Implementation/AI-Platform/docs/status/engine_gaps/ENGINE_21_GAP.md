@@ -43,7 +43,7 @@ Nothing below schedules, reminds, or manages a calendar.
     normalized to id, summary, start, end, location. Read-only; never
     raises, returns `[]` on any failure.
   - Covered by `tests/unit/test_calendar_readonly_spike.py`.
-  - See `docs/CALENDAR_READONLY_SPIKE.md`, whose status line (2026-12-05)
+  - See `../../../../../../../03_Archive/A30_AI_Executive/docs-history/CALENDAR_READONLY_SPIKE.md`, whose status line (2026-12-05)
     still reads: "spike only — the probe module exists but is not wired
     into chat, sync, or any UI. Nothing in this doc is built yet."
 - **The spike is not wired into anything.** Zero matches for "calendar"
@@ -123,7 +123,7 @@ it at this HEAD.
 - `docs/status/ENGINE_21_SCHEDULING_GAP.md` (batch-10 gap page, base
   39aaf91; its findings re-verified here at current main — no new
   engine-21 code appeared between the two bases).
-- `docs/CALENDAR_READONLY_SPIKE.md` (spike findings, status, and open
+- `../../../../../../../03_Archive/A30_AI_Executive/docs-history/CALENDAR_READONLY_SPIKE.md` (spike findings, status, and open
   items; re-checked, still accurate at this HEAD).
 - `apps/api/app/services/calendar_readonly.py` (107 lines; functions at
   lines 26 and 67; defaults `hours_ahead=24`, `max_results=10`).

@@ -20,7 +20,7 @@ Exit codes (docstring): 0 no gap, 1 at least one gap (`return 1 if report.gaps e
 
 ## Who calls it
 
-No workflow or other script. Named in `docs/RUNBOOK_QUICKSTART.md`, `docs/ops_plan.md`, `docs/PG_SWEEP_WAVE15_2026-12-05.md` and `docs/dev/REPO_MAP.md`.
+No workflow or other script. Named in `docs/RUNBOOK_QUICKSTART.md`, `../../../../../../../03_Archive/A30_AI_Executive/docs-history/ops_plan.md`, `../../../../../../../03_Archive/A30_AI_Executive/docs-history/PG_SWEEP_WAVE15_2026-12-05.md` and `docs/dev/REPO_MAP.md`.
 
 ## Tests
 

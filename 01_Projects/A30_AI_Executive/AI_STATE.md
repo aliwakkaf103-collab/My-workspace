@@ -58,7 +58,7 @@ Numbers below were re-checked by the lead at 2026-12-03 ~23:10 +03 against the d
 
 ## Wave 5 and later
 
-- Waves 5 to 8 (48 ops: W5 13, W6 13, W7 12, W8 10) were REINSTATED by the owner on 2026-12-03 ("nothing is cancelled"). Plan: Implementation/AI-Platform/docs/ops_plan.md.
+- Waves 5 to 8 (48 ops: W5 13, W6 13, W7 12, W8 10) were REINSTATED by the owner on 2026-12-03 ("nothing is cancelled"). Plan: `../../03_Archive/A30_AI_Executive/docs-history/ops_plan.md` (archived 2026-12-06 after the waves completed).
 - Wave 5: 13 ops built on 7 builder branches, merged into main on 2026-12-03 evening (conflicts in main.py, openapi.yaml, KnowledgeAndGovernanceScreens.tsx, translations.ts resolved keeping both sides; Alembic head 0033_memory_pin on 0032_invite_tier). Pushed and deployed (0ec72f61, then 4cc4b379). Live-probed on prod 2026-12-03 ~22:55: S04 password change, S05 list sessions, S06 revoke session, S07 logout-all, P10 pin and P13 expiry (API only), P15 clone/disable/enable: PASS (7 of 13). NOT live-tested: P27 health fields (owner UI probe pending), W17 offline indicator, W18 service-worker update (needs two deploys to observe), W22 draft autosave, S08 (no route; needs an owner-only role-change route), W21 (existed before), and that an expired memory stays out of a chat prompt (needs a model task, off in prod).
 - Waves 6 to 8 (35 ops): not assigned.
 

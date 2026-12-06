@@ -32,7 +32,7 @@ Stdout; the optional JSON file.
 
 ## Called by
 
-- Manual. Results recorded in `docs/PROBE_wave5_8_2026-12-04.md`.
+- Manual. Results recorded in `../../../../../../../03_Archive/A30_AI_Executive/docs-history/PROBE_wave5_8_2026-12-04.md`.
 - No unit test imports this script.
 
 ## Notes

@@ -80,7 +80,7 @@ Source: `README.md` ("Applying migrations manually (Alembic)") and `docs/RUNBOOK
 
 ### 6. How production applies it
 
-In production the API entrypoint runs `alembic -c migrations/alembic.ini upgrade head` at startup with the owner database role, before starting the API and worker, which then connect as the restricted `ai_app_user` role. Source: `apps/api/render_entrypoint.py`; `docs/RLS_EMAIL_LOGIN_CODES_FINDING.md`. Local Docker Compose does the same on container start (`infra/containers/docker-compose.yml` and `docker-compose.prod.yml`). You do not need to run migrations by hand on the live database; a new migration file merged to `main` is picked up on the next deploy.
+In production the API entrypoint runs `alembic -c migrations/alembic.ini upgrade head` at startup with the owner database role, before starting the API and worker, which then connect as the restricted `ai_app_user` role. Source: `apps/api/render_entrypoint.py`; `../../../../../../03_Archive/A30_AI_Executive/docs-history/RLS_EMAIL_LOGIN_CODES_FINDING.md`. Local Docker Compose does the same on container start (`infra/containers/docker-compose.yml` and `docker-compose.prod.yml`). You do not need to run migrations by hand on the live database; a new migration file merged to `main` is picked up on the next deploy.
 
 ## Common mistakes
 

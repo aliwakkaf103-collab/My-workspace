@@ -1,6 +1,6 @@
 """G07 spike: read-only Google Calendar fetch over the existing OAuth vault.
 
-See docs/CALENDAR_READONLY_SPIKE.md. Read-only by design: this module never
+See 03_Archive/A30_AI_Executive/docs-history/CALENDAR_READONLY_SPIKE.md (repo root). Read-only by design: this module never
 writes to Google. Every public function degrades to an empty result with a
 logged reason instead of raising, so callers (chat grounding, dashboards) can
 treat "no calendar" and "calendar failed" the same way.

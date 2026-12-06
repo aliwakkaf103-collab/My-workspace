@@ -54,4 +54,4 @@ Method: local Postgres 16 (pgserver), full migration chain 0001-0039 applied (55
 
 The sweep found 11 test files with SQLite-only fixtures (non-UUID ids in uuid columns, RLS tenant context missing, `randomblob`/`datetime('now')`, int-for-boolean, `%` literal in LIKE, native PG types in assertions) and one real app bug: the dev embedding provider defaulted to 64 dims, which fails against `vector(1536)` on PG (500 on POST /memory/items without embedding keys). All fixed on branch b7/pg-verify (commits 2a22bc64 tests, 2a4a7f62 provider); SQLite and PG both green after the fixes.
 
-Live-probe column source: `docs/PROBE_wave5_8_2026-12-04.md` Parts 1-3b (lead's live run, qa28 member, prod API). "unit-only by design" ops count as built only by the ops-counting rule the lead sets; per the landed+live-probed rule they are landed but NOT live-probed.
+Live-probe column source: `PROBE_wave5_8_2026-12-04.md` Parts 1-3b (lead's live run, qa28 member, prod API). "unit-only by design" ops count as built only by the ops-counting rule the lead sets; per the landed+live-probed rule they are landed but NOT live-probed.

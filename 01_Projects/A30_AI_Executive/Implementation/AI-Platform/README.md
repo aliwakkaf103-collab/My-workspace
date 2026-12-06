@@ -87,6 +87,6 @@ The web package uses Playwright Test for deterministic end-to-end checks. The ro
 ## Known limits (2026-12-04)
 
 - The command palette is desktop-only (Ctrl/Cmd+K); there is no touch entry point.
-- Old Android WebViews (Chrome 83) measure every `vh` unit as 0px, so layouts must not use vh/dvh. See `docs/AR_RTL_AUDIT_2026-12-04.md`.
+- Old Android WebViews (Chrome 83) measure every `vh` unit as 0px, so layouts must not use vh/dvh. See `../../../../03_Archive/A30_AI_Executive/docs-history/AR_RTL_AUDIT_2026-12-04.md`.
 - Render does not auto-deploy on push; see `docs/RUNBOOK_QUICKSTART.md`.
 - The soft-keyboard case and the chat image lightbox are not covered by the emulator smoke (the emulator did not open its keyboard; the lightbox needs a model-triggering message).

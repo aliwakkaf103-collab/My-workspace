@@ -30,7 +30,7 @@ Stdout only.
 
 ## Called by
 
-- Manual. `docs/AR_RTL_AUDIT_2026-12-04.md` records a run.
+- Manual. `../../../../../../../03_Archive/A30_AI_Executive/docs-history/AR_RTL_AUDIT_2026-12-04.md` records a run.
 - No unit test imports this script (it runs at import time).
 
 ## Notes

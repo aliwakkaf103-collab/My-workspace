@@ -1,6 +1,6 @@
 # M09 Handoff: a second chat channel, Telegram first
 
-Source: `docs/POST_V1_PLAN.md` M9 (4 to 7 days). Code status: nothing exists yet. A search of `apps`, `packages` and `docs` finds Telegram only in the plan and in `docs/WAVE9_CANDIDATES.md`. This is a new build.
+Source: `docs/POST_V1_PLAN.md` M9 (4 to 7 days). Code status: nothing exists yet. A search of `apps`, `packages` and `docs` finds Telegram only in the plan and in `../../../../../../../../03_Archive/A30_AI_Executive/docs-history/WAVE9_CANDIDATES.md`. This is a new build.
 
 ## Scope
 

@@ -31,7 +31,7 @@ probe plus fragments that belong to other engines:
   windows, or deadline awareness as engine 21 defines them.
 - **Calendar access is a read-only spike only.**
   `apps/api/app/services/calendar_readonly.py` (107 lines) implements the
-  G07 spike from `docs/CALENDAR_READONLY_SPIKE.md`:
+  G07 spike from `../../../../../../03_Archive/A30_AI_Executive/docs-history/CALENDAR_READONLY_SPIKE.md`:
   - `calendar_connection_token` (line 26) — access token of a live Google
     connection whose scopes include `calendar.readonly`, reusing the Gmail
     token-refresh path (`_refresh_gmail_token`).
@@ -57,7 +57,7 @@ probe plus fragments that belong to other engines:
   `A30_CALENDAR_SCOPE=on` env flag proposed earlier was not found in
   `oauth.py`, `main.py`, or `calendar_readonly.py` at this base; do not
   rely on it. Source for the flag check: this page's own verification;
-  see also `docs/CALENDAR_READONLY_SPIKE.md`.
+  see also `../../../../../../03_Archive/A30_AI_Executive/docs-history/CALENDAR_READONLY_SPIKE.md`.
 - **Time zones: no user-facing handling.** The only `timezone` matches in
   `apps/api/app/main.py` are stdlib `datetime.timezone` uses for token
   expiry (for example lines 605, 817-818, 1243-1248). There is no
@@ -132,7 +132,7 @@ Explicitly NOT in the first slice (each needs its own owner decision):
 - `01_Projects/A30_AI_Executive/MASTER_PLAN_FULL_VERSION.md`
   section 9 (engines with no code: 10, 13, 21, 23, 24).
 - `docs/status/ENGINES_STATUS.md`, engine 21 row ("None").
-- `docs/CALENDAR_READONLY_SPIKE.md` (spike findings, status, and open
+- `../../../../../../03_Archive/A30_AI_Executive/docs-history/CALENDAR_READONLY_SPIKE.md` (spike findings, status, and open
   items; re-checked, still accurate at this base).
 - `apps/api/app/services/calendar_readonly.py` (107 lines; functions at
   lines 26 and 67; defaults `hours_ahead=24`, `max_results=10`).

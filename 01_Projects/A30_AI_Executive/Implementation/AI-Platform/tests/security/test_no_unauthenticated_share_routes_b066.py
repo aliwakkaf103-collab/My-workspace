@@ -1,6 +1,6 @@
 """B066: no unauthenticated share/public URL surface.
 
-There is no share-link feature today (docs/B066-share-link-expiry-review.md). This guard
+There is no share-link feature today (03_Archive/A30_AI_Executive/docs-history/B066-share-link-expiry-review.md, repo root). This guard
 fails if a route whose path contains "share" or "public" ever appears without auth
 dependencies, so a future share-link cannot ship anonymous by accident.
 """

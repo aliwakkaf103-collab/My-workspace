@@ -20,7 +20,7 @@ Running a skill does not.
   set: the runner raises "A real isolated execution adapter must be implemented before
   production enablement" (`apps/worker/worker/skill_sandbox.py:265-266`, in
   `SkillSandboxRunner.execute_skill`). A gVisor preflight is not treated as isolation of
-  host-executed tool calls. Source: `docs/P9.2_PRODUCTION_BLOCKERS_AND_PATCHES.md:18`.
+  host-executed tool calls. Source: ``../../../../../../03_Archive/A30_AI_Executive/docs-history/P9.2_PRODUCTION_BLOCKERS_AND_PATCHES.md`:18`.
 - The project status page states it plainly:
   "Skill execution, monitors and any unattended model work are switched off
   in production" (`docs/PROJECT_STATUS.md:7`).

@@ -132,7 +132,7 @@ class TestProductionReadinessP9(unittest.TestCase):
         self.assertTrue((ROOT_DIR / "infra" / "scripts" / "verify_gvisor.sh").exists())
         self.assertTrue((ROOT_DIR / "docs" / "DISASTER_RECOVERY.md").exists())
         self.assertTrue((ROOT_DIR / "docs" / "PRODUCTION_DEPLOYMENT_GUIDE.md").exists())
-        self.assertTrue((ROOT_DIR / "docs" / "P9_VALIDATION_REPORT.md").exists())
+        self.assertTrue((ROOT_DIR.parents[3] / "03_Archive" / "A30_AI_Executive" / "docs-history" / "P9_VALIDATION_REPORT.md").exists())
 
     def test_04_membership_rls_migration_downgrade_never_disables_isolation(self) -> None:
         migration = (ROOT_DIR / "migrations" / "versions" / "0009_tenant_membership_rls.py").read_text(encoding="utf-8")

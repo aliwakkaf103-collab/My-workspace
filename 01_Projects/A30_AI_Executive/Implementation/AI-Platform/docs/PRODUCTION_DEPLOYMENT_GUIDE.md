@@ -1,6 +1,6 @@
 # Production Deployment Guide (A30 AI Executive)
 
-> **Operational Notice:** Do not declare production or 24/7 readiness until all external gates in `docs/P9_VALIDATION_REPORT.md` (gVisor host verification, live PostgreSQL RLS & pgvector, Web/Android builds, and backup/restore drill) pass on the target production host.
+> **Operational Notice:** Do not declare production or 24/7 readiness until all external gates in `../../../../../03_Archive/A30_AI_Executive/docs-history/P9_VALIDATION_REPORT.md` (gVisor host verification, live PostgreSQL RLS & pgvector, Web/Android builds, and backup/restore drill) pass on the target production host.
 
 ## 1. Prerequisites on Target Host
 - Docker Engine + Docker Compose v2

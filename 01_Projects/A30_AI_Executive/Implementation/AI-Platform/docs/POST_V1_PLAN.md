@@ -11,7 +11,7 @@
 - Memory classes with pinning, expiry, import and export; knowledge with per-project isolation.
 - Budget caps, actual-usage accounting, budget warnings, audit events, SOC tables (migration 0007), Trivy + pip-audit + gitleaks in CI.
 - Voice: TTS endpoint built (one live call pending quota recovery, finish-line item 10).
-- Gmail sign-in codes; a calendar read-only spike (`docs/CALENDAR_READONLY_SPIKE.md`).
+- Gmail sign-in codes; a calendar read-only spike (`../../../../../03_Archive/A30_AI_Executive/docs-history/CALENDAR_READONLY_SPIKE.md`).
 
 ## The milestones
 

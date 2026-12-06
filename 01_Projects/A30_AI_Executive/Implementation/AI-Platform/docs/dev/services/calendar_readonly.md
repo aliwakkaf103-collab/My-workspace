@@ -1,7 +1,7 @@
 # calendar_readonly — read-only Google Calendar fetch (G07 spike)
 
 Source: `apps/api/app/services/calendar_readonly.py` (base `35575ad`).
-Related spike doc: `docs/CALENDAR_READONLY_SPIKE.md`.
+Related spike doc: `../../../../../../../03_Archive/A30_AI_Executive/docs-history/CALENDAR_READONLY_SPIKE.md`.
 
 ## What it does
 
@@ -41,7 +41,7 @@ logged reason instead of raising, so callers can treat "no calendar" and
 None in production code at base `35575ad`: the module is a spike, not
 wired into chat, sync, or any UI (see Review notes). Its only known
 consumer is its unit test. The intended future caller, per
-`docs/CALENDAR_READONLY_SPIKE.md`, is chat grounding for "my day" answers
+`../../../../../../../03_Archive/A30_AI_Executive/docs-history/CALENDAR_READONLY_SPIKE.md`, is chat grounding for "my day" answers
 via `list_upcoming_events` — not built yet.
 
 ## What it reads and writes

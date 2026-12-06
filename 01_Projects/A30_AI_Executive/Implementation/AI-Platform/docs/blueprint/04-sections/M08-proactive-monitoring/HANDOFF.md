@@ -27,7 +27,7 @@ Gaps this section closes (proposed):
 
 ## Out of scope
 
-- Monitoring any source the owner has not explicitly added (no scanning of inboxes, calendars or third-party accounts). The calendar spike is read-only research (`docs/CALENDAR_READONLY_SPIKE.md`).
+- Monitoring any source the owner has not explicitly added (no scanning of inboxes, calendars or third-party accounts). The calendar spike is read-only research (`../../../../../../../../03_Archive/A30_AI_Executive/docs-history/CALENDAR_READONLY_SPIKE.md`).
 - Email, SMS, WhatsApp or Telegram delivery of alerts (M3, M9). In-app only.
 - Auto-remediation. Monitors read and notify; they never change a task or any row other than inserting notifications (`monitors.py` module docstring).
 - Self-hosting Grafana, Wazuh or a SIEM (M10).

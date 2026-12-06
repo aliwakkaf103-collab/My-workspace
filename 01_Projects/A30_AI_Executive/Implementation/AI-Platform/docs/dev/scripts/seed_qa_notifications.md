@@ -14,7 +14,7 @@ Exits with a message when no user matches the email or the user has no tenant me
 
 ## Who calls it
 
-Nobody automatically. Mentioned in `docs/PG_SWEEP_WAVE15_2026-12-05.md`, `docs/status/engine_gaps/ENGINE_10_GAP.md` and `docs/dev/REPO_MAP.md`.
+Nobody automatically. Mentioned in `../../../../../../../03_Archive/A30_AI_Executive/docs-history/PG_SWEEP_WAVE15_2026-12-05.md`, `docs/status/engine_gaps/ENGINE_10_GAP.md` and `docs/dev/REPO_MAP.md`.
 
 ## Tests
 

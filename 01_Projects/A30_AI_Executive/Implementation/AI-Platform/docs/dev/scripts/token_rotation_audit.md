@@ -22,7 +22,7 @@ Needs the database that `app.db.get_connection()` points at (`DATABASE_URL`). Re
 
 ## Who calls it
 
-Nobody. Named in `docs/PG_SWEEP_WAVE15_2026-12-05.md`. Tests: `tests/unit/test_token_rotation_audit_i07.py` (cases not read).
+Nobody. Named in `../../../../../../../03_Archive/A30_AI_Executive/docs-history/PG_SWEEP_WAVE15_2026-12-05.md`. Tests: `tests/unit/test_token_rotation_audit_i07.py` (cases not read).
 
 ## Not verified
 

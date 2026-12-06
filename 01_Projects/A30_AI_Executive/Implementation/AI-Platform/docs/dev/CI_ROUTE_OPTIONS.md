@@ -7,7 +7,7 @@ Decision doc for the lead: how checks should route as the wave plan adds jobs. T
 - Render's `autoDeployTrigger=checksPass` treats any always-on failing check as a deploy blocker. That is why the newer workflows (isolated tests, Postgres integration) are `workflow_dispatch` only until they prove stable.
 - Free Actions minutes: the uptime monitor's own history shows a 6-hourly ping was cut to daily for quota. Any new always-on job spends the same budget.
 - The PR gate (a30-source-validation) already routes by change via its preflight detector (a30_code, android). Routing by path is an established pattern in this repo.
-- Android smoke has a known deploy-skew flake (FLAKY_TEST_AUDIT_B087.md): it must not become a merge gate until it waits on the deployed commit id.
+- Android smoke has a known deploy-skew flake (`../../../../../../03_Archive/A30_AI_Executive/docs-history/FLAKY_TEST_AUDIT_B087.md`): it must not become a merge gate until it waits on the deployed commit id.
 
 ## Option A: keep the current routing (status quo)
 
@@ -19,7 +19,7 @@ Add `pull_request` to a30-postgres-tests.yml with paths limited to `apps/api/**`
 
 ## Option C: nightly catch-all
 
-One scheduled workflow (cron, off-peak UTC) that runs isolated tests, the Postgres suite, and the full Playwright set from GATE_E2E_SUBSET_B088.md, with failure notifications but no merge gating. Catches what path-scoped PR triggers miss (dependency drift, cross-area interaction). Costs a fixed daily block of minutes; pair with the B089 trims to stay in budget.
+One scheduled workflow (cron, off-peak UTC) that runs isolated tests, the Postgres suite, and the full Playwright set from `../../../../../../03_Archive/A30_AI_Executive/docs-history/GATE_E2E_SUBSET_B088.md`, with failure notifications but no merge gating. Catches what path-scoped PR triggers miss (dependency drift, cross-area interaction). Costs a fixed daily block of minutes; pair with the B089 trims to stay in budget.
 
 ## Option D: split the PR gate by lane
 

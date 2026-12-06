@@ -1,7 +1,7 @@
 """Contacts RLS (per-user), mirroring 0027_contact_tags. Additive only.
 
 Every one of the 10 contacts access sites runs in a user-context session and is
-already filtered by user_id in SQL (audit: docs/rls-audit-7-tables.md), so the
+already filtered by user_id in SQL (audit: 03_Archive/A30_AI_Executive/docs-history/rls-audit-7-tables.md, repo root), so the
 user_isolation policy changes no runtime behavior. The other six unaudited-RLS
 tables are intentionally NOT in this migration; their fixes are listed in the audit.
 

@@ -6,7 +6,7 @@ requires editing this list, which is the review gate.
 
 Helper-level writes that every request performs (device-token last_used heartbeat,
 usage metering) live in dependencies/helpers, not in handler bodies, and are
-documented in docs/B064-state-changing-get-review.md.
+documented in 03_Archive/A30_AI_Executive/docs-history/B064-state-changing-get-review.md (repo root).
 """
 from __future__ import annotations
 
