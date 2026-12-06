@@ -9,3 +9,7 @@ Status: read-only report, unit-gated. The worker does NOT yet use registry defin
 ## Supervised handoff decision (slice 2)
 
 `worker.agents.supervise_handoff` returns allowed/denied with reason (ok, unauthorized, loop, max_hops) and `escalate=true` on denial. Pure function, no model call. NOT wired into the worker loop: that needs a design decision (who gets the escalation notice, what the task does after a denial). Unit-tested only.
+
+## Worker handoff gate (slice 3)
+
+Flag `A30_SUPERVISED_HANDOFF=true` (off by default). A plan step with `handoff_to` is checked by `supervise_handoff` before the task runs. A denial marks the task `blocked` with `handoff_denied` in its error detail (the unblock sweep skips it, so no retry), writes an `agent.handoff_denied` audit event, an in-app notification, and a Telegram message to the owner's linked chat. Unit-tested only; planner does not emit `handoff_to` yet, so nothing triggers it in prod. NOT live-probed.

@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M7 slice 3: worker handoff gate behind `A30_SUPERVISED_HANDOFF` (off): denial blocks the task with reason, no retry, audit + in-app + Telegram notice. Unit-gated, NOT deployed, NOT live-probed.
 - M7 slice 2: `supervise_handoff` decision function (allowed, reason, escalate). Not wired into the worker loop. Unit-gated, NOT live-probed.
 - M6 rest: optional separation-of-duties gate (`A30_REQUIRE_SEPARATE_APPROVER`) refuses publishing a skill by its creator; off by default (single-user tenant). No migration. Unit-gated, NOT live-probed.
 - M12 slice 1: load/ZAP target guard now refuses the Railway and Pages production hosts; new manual workflow a30-zap-local.yml scans a local app in the runner. No staging service built.

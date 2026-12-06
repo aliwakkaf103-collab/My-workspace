@@ -23,6 +23,7 @@ from app.observability import log_event, metrics
 from app.services.budget import BudgetExceededError, check_budget_before_execution, record_actual_usage
 from app.services.planner import build_execution_plan, replan_on_failure
 from worker import web_research
+from worker import handoff_gate
 from worker.agents import resolve_agent_for_task, synthesize_with_agent
 from providers.router import ModelRouter
 from providers.tool_gateway import ProductionToolGateway
@@ -244,7 +245,7 @@ def process_pending_tasks(
 
             with db_session(tenant_id=tenant_id) as conn:
                 # 1. Unblock tasks whose dependencies are all completed
-                blocked_tasks = conn.execute("SELECT id, tenant_id FROM tasks WHERE tenant_id = ? AND status = 'blocked' AND NOT EXISTS (SELECT 1 FROM tasks gp WHERE gp.id = tasks.parent_task_id AND gp.status = 'pending_approval')", (tenant_id,)).fetchall()
+                blocked_tasks = conn.execute("SELECT id, tenant_id FROM tasks WHERE tenant_id = ? AND status = 'blocked' AND COALESCE(CAST(error_detail AS TEXT), '') NOT LIKE '%handoff_denied%' AND NOT EXISTS (SELECT 1 FROM tasks gp WHERE gp.id = tasks.parent_task_id AND gp.status = 'pending_approval')", (tenant_id,)).fetchall()
                 for bt in blocked_tasks:
                     incomplete = conn.execute(
                         """
@@ -383,6 +384,22 @@ def process_pending_tasks(
                             steps = [web_research.web_step(str(task["title"]))] + steps
                         web_sources: list[dict[str, Any]] = []
                         web_note: str | None = None
+
+                        if handoff_gate.enabled():
+                            _owner_agent = resolve_agent_for_task(task["task_type"]).agent_key
+                            _denied = None
+                            for _st in steps:
+                                _denied = handoff_gate.check_step(task_type_agent=_owner_agent, step=_st, visited={_owner_agent})
+                                if _denied:
+                                    break
+                            if _denied:
+                                from app.telegram_channel import send_telegram_message
+                                if not handoff_gate.block_task(conn, tenant_id=tenant_id, task=task, worker_id=w_id, decision=_denied, now=utc_now(), notify=_insert_task_notification, telegram=send_telegram_message):
+                                    _completion_discarded(conn, tenant_id=tenant_id, task_id=task_id, worker_id=w_id, reason="handoff_denied")
+                                else:
+                                    record_audit_event(conn, tenant_id=tenant_id, actor_type="agent", actor_id=None, action="agent.handoff_denied", resource_type="task", resource_id=task_id, outcome="denied", correlation_id=str(task["operation_id"]), metadata={"why": _denied["reason"], "from": _denied["from_agent"], "to": _denied["to_agent"]})
+                                processed += 1
+                                continue
 
                         for step in steps:
                             abort_reason = _is_cancelled_or_timed_out(conn, task_id, tenant_id, task.get("deadline_at"))
