@@ -128,3 +128,12 @@ describe("quick phone actions", () => {
     expect(QUICK_ACTIONS.find((a) => a.id === "notify")?.payload("")).toEqual({ text: "A30", title: "A30" });
   });
 });
+
+describe("plain-language box strings", () => {
+  it("has Arabic and English text for every nl key", () => {
+    for (const k of ["nlTitle", "nlHint", "nlPlaceholder", "nlRun", "nlThinking", "nlNoSteps", "nlNeedsConfirm"] as const) {
+      expect(TRANSLATIONS.ar[k]).toBeTruthy();
+      expect(TRANSLATIONS.en[k]).toBeTruthy();
+    }
+  });
+});

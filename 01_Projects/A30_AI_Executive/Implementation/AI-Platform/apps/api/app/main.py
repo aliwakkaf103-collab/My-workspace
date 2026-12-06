@@ -384,6 +384,9 @@ from app.device_command_policy import router as device_command_policy_router  # 
 
 app.router.routes.extend(device_pairing_router.routes)  # same routes on any FastAPI version
 app.router.routes.extend(device_command_policy_router.routes)
+from app.phone_nl import router as phone_nl_router  # noqa: E402  (plain-language phone control)
+
+app.router.routes.extend(phone_nl_router.routes)
 
 register_skill_versions(app)
 register_notification_prefs(app)

@@ -1,7 +1,7 @@
 # A30 API endpoints (generated)
 
 Generated from the running FastAPI app by `scripts/gen_api_reference.py`. Do not edit by hand.
-Operations: **227**. The Auth column says whether the operation declares authentication in the OpenAPI document.
+Operations: **228**. The Auth column says whether the operation declares authentication in the OpenAPI document.
 
 ## Account
 
@@ -164,6 +164,7 @@ Operations: **227**. The Auth column says whether the operation declares authent
 | GET | `/api/v1/devices/pairing-status` | Pairing state per device | yes |
 | GET | `/api/v1/devices/{device_id}/commands` | List commands for a device | yes |
 | POST | `/api/v1/devices/{device_id}/commands` | Queue a command for a paired device | yes |
+| POST | `/api/v1/devices/{device_id}/nl-plan` | Turn a plain-language request into phone commands (owner only) | yes |
 | POST | `/api/v1/devices/{device_id}/pairing-code` | Create one-time device pairing code | yes |
 | POST | `/api/v1/devices/{device_id}/revoke` | Revoke a device and its token | yes |
 

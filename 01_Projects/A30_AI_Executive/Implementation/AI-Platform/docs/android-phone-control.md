@@ -52,3 +52,12 @@ and messages/calls/payments kinds wait in `pending_approval` until approved in t
 ## Signed commands (server side, 2026-12-06)
 
 The server can sign each queued command with Ed25519 (`apps/api/app/device_signing.py`, column `device_commands.signature`, migration 0042). It is off until `A30_DEVICE_SIGNING_KEY` is set. When on, the pairing reply returns `signing_public_key` and polled commands carry `signature` and `signature_alg`. The signed bytes are canonical JSON (sorted keys, no spaces) of `v`, `tenant_id`, `device_id`, `command_id`, `kind`, `payload`, `created_at`. `expires_at` is not signed because approval restarts it. Android side (2026-12-06): `phonecontrol/CommandSignature.kt` (BouncyCastle Ed25519) verifies the signature; `DevicePoller` pins `signing_public_key` from the pairing reply (stored in the encrypted device file) and, once a key is pinned, never runs an unsigned or badly signed command (it posts `failed` with `refused:bad_signature`). A phone paired before the key existed has no pinned key and behaves as before; re-pair after the key is set. Status: server and Android JVM unit tests only (5 new Android tests with vectors signed by the Python module; 64 Android unit tests pass, JDK 17). NOT built into an APK with the new dependency, NOT run on a device, the key is NOT set in production, NOT live-probed.
+
+## Plain-language control (2026-12-07)
+
+`POST /api/v1/devices/{id}/nl-plan` (owner only, `app/phone_nl.py`): the owner types a request, Gemini (free tier
+only, one call, 6 per minute and 150 per day) returns a plan, and the server checks every step against the
+allowlist and payload rules. Safe steps are queued at once. Calls, messages, payments and installer or payment
+apps wait as `pending_approval` for the confirm tap in the Phone Commands card. Kinds the phone cannot run yet
+are rejected, not queued. The plan length is open (25-step safety bound). The plan and each step are written to
+the audit log (`device.nl_plan`). The app declares `QUERY_ALL_PACKAGES` so `device.open_app` can launch any package.

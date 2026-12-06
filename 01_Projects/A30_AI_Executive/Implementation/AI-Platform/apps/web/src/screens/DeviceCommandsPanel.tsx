@@ -198,6 +198,29 @@ export function DeviceCommandsPanel({ refreshKey, soon = false }: { refreshKey?:
 
   const selected = allowlist.find((a) => a.kind === kind);
   const [quickText, setQuickText] = useState("");
+  const [nlText, setNlText] = useState("");
+  const [nlBusy, setNlBusy] = useState(false);
+  const [nlPlan, setNlPlan] = useState<{ say: string; steps: { kind: string; status: string; reason?: string | null }[] } | null>(null);
+
+  const runNl = async () => {
+    const text = nlText.trim();
+    if (!deviceId || !text || nlBusy) return;
+    setError(null);
+    setNotice(null);
+    setNlBusy(true);
+    try {
+      const r = await apiFetch<{ say: string; steps: { kind: string; status: string; reason?: string | null }[] }>(`/devices/${deviceId}/nl-plan`, { method: "POST", body: JSON.stringify({ text }) });
+      setNlPlan(r);
+      setNlText("");
+      await reloadCommands(deviceId);
+      window.setTimeout(() => void reloadCommands(deviceId), 12000);
+      window.setTimeout(() => void reloadCommands(deviceId), 24000);
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setNlBusy(false);
+    }
+  };
 
   const sendQuick = async (action: (typeof QUICK_ACTIONS)[number]) => {
     if (!deviceId) return;
@@ -230,6 +253,25 @@ export function DeviceCommandsPanel({ refreshKey, soon = false }: { refreshKey?:
       {readForbidden && <p className="muted-text" role="status">{t("deviceCommandNoPermission")}</p>}
       {!readForbidden && (
         <>
+          <div role="group" aria-label={t("nlTitle")} style={{ marginBottom: 12 }}>
+            <strong>{t("nlTitle")}</strong>
+            <p className="muted-text" style={{ margin: "4px 0" }}>{t("nlHint")}</p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <input className="input" disabled={soon || nlBusy} style={{ flex: "1 1 260px" }} aria-label={t("nlTitle")} placeholder={t("nlPlaceholder")} maxLength={500} dir="auto" value={nlText} onChange={(e) => setNlText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void runNl(); } }} />
+              <Button type="button" disabled={soon || nlBusy || !deviceId || !nlText.trim()} onClick={() => void runNl()}>{nlBusy ? t("nlThinking") : t("nlRun")}</Button>
+            </div>
+            {nlPlan && (
+              <div role="status" style={{ marginTop: 8 }}>
+                {nlPlan.say && <p dir="auto" style={{ margin: "4px 0" }}>{nlPlan.say}</p>}
+                {nlPlan.steps.length === 0 && <p className="muted-text">{t("nlNoSteps")}</p>}
+                <ul style={{ margin: 0, paddingInlineStart: 20 }}>
+                  {nlPlan.steps.map((st, i) => (
+                    <li key={i} dir="ltr">{st.kind} · {st.status === "pending_approval" ? t("nlNeedsConfirm") : st.status === "queued" ? t("cmdStatusQueued") : `${t("cmdStatusRejected")}${st.reason ? ` (${st.reason})` : ""}`}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
           <div role="group" aria-label={t("quickTitle")} style={{ marginBottom: 12 }}>
             <strong>{t("quickTitle")}</strong>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
