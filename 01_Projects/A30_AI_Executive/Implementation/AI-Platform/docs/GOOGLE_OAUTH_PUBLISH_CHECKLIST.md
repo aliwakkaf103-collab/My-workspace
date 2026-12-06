@@ -21,7 +21,7 @@ the path from Testing to Production.
    OAuth consent screen)
    - [ ] App name, user-support email, developer contact email set.
    - [ ] App logo uploaded (optional but reduces review friction).
-   - [ ] Authorized domains: `onrender.com` entry for the live web origin, or
+   - [ ] Authorized domains: `pages.dev` entry for the live web origin, or
          the custom domain when one exists.
    - [ ] Privacy policy URL reachable publicly (required for sensitive scopes).
    - [ ] Homepage URL set to the live web app.
@@ -50,7 +50,7 @@ the path from Testing to Production.
 - Until publishing completes, the 7-day Testing expiry is mitigated by
   `scripts/gmail_token_maintenance.py` (G01) run daily as a Render cron job.
 - Redirect URIs registered on the client must include both:
-  - `https://a30-ai-platform-api.onrender.com/api/v1/auth/google/callback`
-  - `https://a30-ai-platform-api.onrender.com/api/v1/integrations/google/callback`
+  - `https://a30-ai-executive.pages.dev/api/v1/auth/google/callback`
+  - `https://a30-ai-executive.pages.dev/api/v1/integrations/google/callback`
 - Do not create a second OAuth client for staging on the free tier; one client,
   Testing mode for experiments, Production for the live connection.

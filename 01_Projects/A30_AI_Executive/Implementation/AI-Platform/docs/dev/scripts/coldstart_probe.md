@@ -14,7 +14,7 @@ python scripts/coldstart_probe.py [URL] [--json]
 
 ## Arguments
 
-- `URL` (optional): default `https://a30-ai-platform-api.onrender.com/api/v1/livez` (`:21`).
+- `URL` (optional): default `https://a30-ai-platform-api.onrender.com/api/v1/livez` (`:21`) — that Render default is suspended; pass `https://a30-ai-executive.pages.dev/api/v1/livez` today.
 - `--json`: print indented JSON instead of a dict repr (`:52`).
 
 ## Exit codes

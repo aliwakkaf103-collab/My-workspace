@@ -53,7 +53,7 @@ Generate the token on a trusted machine, for example `python3 -c "import secrets
 
 ```
 python3 scripts/neon_backup.py --key-file KEYFILE --pass-file PASSFILE --out OUTDIR \
-  --report-url https://a30-ai-platform-api.onrender.com/api/v1/ops/backup-report \
+  --report-url https://a30-ai-executive.pages.dev/api/v1/ops/backup-report \
   --report-token-file ~/secrets/a30-backup-report-token
 ```
 

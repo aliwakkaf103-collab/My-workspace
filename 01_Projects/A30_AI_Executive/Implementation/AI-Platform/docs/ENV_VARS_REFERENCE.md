@@ -15,7 +15,7 @@ Source of truth: the code itself. `scripts/check_env_drift.py` compares code rea
 | `RENDER_GIT_COMMIT` | (empty) | Deployed commit SHA, shown in health/version output. Provided by Render. |
 | `REDIS_URL` | `redis://redis:6379/0` | Optional cache/queue backend; empty disables. |
 | `PUBLIC_APP_URL` | (none) | Public web origin used in outbound emails (password reset links). Required together with SMTP settings for email sending. |
-| `A30_WEB_URL` | `https://ai-platform-0f4e.onrender.com` | Web app origin used for links the API builds. |
+| `A30_WEB_URL` | `https://a30-ai-executive.pages.dev` | Web app origin used for links the API builds (the old Render origin is suspended). |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed web origins. `*` is rejected; must be non-empty in production/staging. |
 
 ## Deploy entrypoint (Render boot)
@@ -192,9 +192,9 @@ These are read by scripts and infra tooling, never by the running API or worker.
 | `NEON_API_BASE` | `https://console.neon.tech/api/v2` | Neon console API base URL. |
 | `NEON_CU_LOG` | `neon_cu_daily.csv` | Output CSV for the Neon compute-usage log. |
 | `RENDER_API_KEY` | (empty) | Render API key for deploy/ops scripts. |
-| `A30_API` | `https://a30-ai-platform-api.onrender.com/api/v1` | API base URL for smoke/control scripts. |
-| `API` | `https://a30-ai-platform-api.onrender.com` | API origin for older smoke scripts. |
-| `WEB` | `https://ai-platform-0f4e.onrender.com` | Web origin for smoke scripts. |
+| `A30_API` | `https://a30-ai-executive.pages.dev/api/v1` | API base URL for smoke/control scripts (Pages proxy to the API mirror). |
+| `API` | `https://a30-ai-executive.pages.dev` | API origin for older smoke scripts (through the Pages proxy). |
+| `WEB` | `https://a30-ai-executive.pages.dev` | Web origin for smoke scripts. |
 | `TOKEN` | (empty) | Bearer token for one-off API scripts. |
 | `A30_EMAIL` | (required) | `scripts/phone_control_smoke.py` login email. |
 | `A30_PASSWORD` | (required) | `scripts/phone_control_smoke.py` login password. |

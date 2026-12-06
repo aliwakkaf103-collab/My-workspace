@@ -53,7 +53,7 @@ in localStorage (`storeAuthTokens`, `apps/web/src/api/client.ts:29`, keys
 `a30_access_token`, `a30_refresh_token`, `a30_csrf_token`) and sends the
 access token as `Authorization: Bearer` alongside the cookies. That is the
 fallback for browsers that block third-party cookies on the Render deployment,
-where the web app and the API are sibling `*.onrender.com` sites and the
+where the web app and the API were sibling `*.onrender.com` sites (now same-origin behind the Cloudflare Pages proxy) and the
 cookies are never sent (`client.ts:7-16`).
 
 ## Sign-in methods

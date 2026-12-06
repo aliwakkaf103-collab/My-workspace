@@ -53,7 +53,7 @@ The `release` build type enables minification and resource shrinking, but there 
 A release build also fails outright unless `A30_API_BASE_URL` is set to a production HTTPS API URL (Gradle property or environment variable); the build script throws a `GradleException` otherwise. The PR validation workflow sets it to the live API when it runs `assembleRelease`. Source: `apps/android/app/build.gradle.kts` (top of file); `.github/workflows/a30-source-validation.yml`.
 
 ```bash
-A30_API_BASE_URL=https://a30-ai-platform-api.onrender.com/api/v1/ gradle assembleRelease
+A30_API_BASE_URL=https://a30-ai-executive.pages.dev/api/v1/ gradle assembleRelease
 ```
 
 That produces an unsigned APK (see above) — useful only for checking that release compiles and minifies, not for installing.

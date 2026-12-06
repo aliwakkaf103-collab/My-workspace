@@ -9,7 +9,7 @@ Sends one request per entry in `ROUTES` (`live_probe_unauth.py:23-53`): method, 
 ## Usage
 
 ```
-python3 scripts/live_probe_unauth.py https://a30-ai-platform-api.onrender.com [--json out.json]
+python3 scripts/live_probe_unauth.py https://a30-ai-executive.pages.dev [--json out.json]
 ```
 
 ## Arguments

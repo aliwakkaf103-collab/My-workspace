@@ -35,7 +35,7 @@
 
 The password reset API remains disabled until a transactional mail sender is configured. Set these API-service environment variables in the deployment platform (never commit credentials):
 
-- `PUBLIC_APP_URL=https://ai-platform-0f4e.onrender.com`
+- `PUBLIC_APP_URL=https://a30-ai-executive.pages.dev`
 - `SMTP_HOST` — provider SMTP hostname
 - `SMTP_PORT=587` and `SMTP_STARTTLS=true` (or configure implicit TLS with `SMTP_USE_SSL=true`)
 - `SMTP_USERNAME` and `SMTP_PASSWORD` — provider credentials, when required
@@ -50,7 +50,7 @@ path in §2: static web service `AI-Platform`, API service
 `a30-ai-platform-api` (Docker, free plan, readiness probe
 `/api/v1/readyz`), key-value store `a30-ai-platform-redis`, and database
 `a30-ai-platform-db`. Live URLs: web
-`https://ai-platform-0f4e.onrender.com`, API
-`https://a30-ai-platform-api.onrender.com`. Sections 1–2 above describe the
+`https://a30-ai-executive.pages.dev`, API
+reached through the same Pages origin (proxied to the Railway mirror; the old Render addresses are suspended). Sections 1–2 above describe the
 self-hosted Docker Compose path; for the live deployment, environment
 variables are set in `render.yaml` / the Render dashboard, not in `.env`.

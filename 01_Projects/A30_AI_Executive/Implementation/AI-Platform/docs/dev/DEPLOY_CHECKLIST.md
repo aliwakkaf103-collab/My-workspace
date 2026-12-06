@@ -1,16 +1,19 @@
 # Deploy checklist
 
 How to deploy the live web app and API, and how to check they are live.
-The live deployment is defined in `render.yaml` (read-only): static web
-service `AI-Platform`, API service `a30-ai-platform-api` (Docker, free plan),
-key-value store `a30-ai-platform-redis`, database `a30-ai-platform-db`.
+Status 2026-12-06: Render hosting is suspended for billing. The live web is
+Cloudflare Pages (`https://a30-ai-executive.pages.dev`) proxying `/api` to a
+Railway mirror; see `../MIRROR_HOSTING_RUNBOOK.md`. The `render.yaml` layout
+below (static web service `AI-Platform`, API `a30-ai-platform-api`, key-value
+store `a30-ai-platform-redis`, database `a30-ai-platform-db`) is kept for
+when Render resumes.
 Source: `render.yaml`, lines 2-5 and 36-47; `docs/PRODUCTION_DEPLOYMENT_GUIDE.md`,
 section 4.
 
 Live URLs:
 
-- Web: `https://ai-platform-0f4e.onrender.com`
-- API: `https://a30-ai-platform-api.onrender.com`
+- Web: `https://a30-ai-executive.pages.dev`
+- API: through the Pages proxy (`https://a30-ai-executive.pages.dev/api/v1`); the Railway mirror URL is in the Railway dashboard
 
 Source: `docs/RUNBOOK_QUICKSTART.md`, "Addresses (production, Render free
 plan)"; `render.yaml`, lines 63-67.
@@ -61,14 +64,14 @@ minute. That is normal. Retry once before treating the service as down.
 Source: `docs/RUNBOOK_QUICKSTART.md`, "Addresses"; `docs/OPERATIONS_RUNBOOK.md`,
 section 1.
 
-1. Web: open `https://ai-platform-0f4e.onrender.com` and expect HTTP 200.
+1. Web: open `https://a30-ai-executive.pages.dev` and expect HTTP 200.
    Source: `docs/RUNBOOK_QUICKSTART.md`, "Review notes" (live check
    2026-12-05: web returns 200).
-2. API liveness: `GET https://a30-ai-platform-api.onrender.com/api/v1/livez`
+2. API liveness: `GET https://a30-ai-executive.pages.dev/api/v1/livez`
    — expect 200 `{"data": {"status": "alive"}}`. It answers "process is up"
    only. Source: `docs/PRODUCTION_DEPLOYMENT_GUIDE.md`, section 2 step 4;
    `docs/OPERATIONS_RUNBOOK.md`, section 1.
-3. API readiness: `GET https://a30-ai-platform-api.onrender.com/api/v1/readyz`
+3. API readiness: `GET https://a30-ai-executive.pages.dev/api/v1/readyz`
    — expect 200 with `{"data": {"status": "ready", "db": "ok", ...}}`. It
    checks the database and dependencies, and returns 503 when the database
    is not ready. This is also the path Render probes (`healthCheckPath:

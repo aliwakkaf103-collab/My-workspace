@@ -1,5 +1,7 @@
 # Render dashboard: security response headers (optional, about 2 minutes)
 
+> Status 2026-12-06: Render hosting is suspended for billing; the web now runs on Cloudflare Pages (`a30-ai-executive.pages.dev`). Keep these steps for if Render hosting resumes.
+
 Why: `render.yaml` headers are ignored because the static site is not managed by a Blueprint. Without them nothing stops another site from framing the app (clickjacking). The CSP `<meta>` in the page already covers scripts and connections, but `frame-ancestors` only works as a real header.
 
 Where to click (Render dashboard, https://dashboard.render.com):
