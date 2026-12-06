@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from app.db import DBConnection, db_session
+from policies.taint import apply_taint, load_input
 from app.deps import ApiError, require_perm
 from domain import TenantContext
 from app.envelope import ok_response
@@ -137,7 +138,7 @@ def create_child_task(
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)
             """,
             (child_id, ctx.tenant_id, parent["project_id"], parent_id, ctx.user_id, body.title, body.task_type, body.priority,
-             json.dumps(body.input, ensure_ascii=False), body.budget_max_usd, str(uuid4()), now, now),
+             json.dumps(apply_taint(body.input, load_input(parent["input"])), ensure_ascii=False), body.budget_max_usd, str(uuid4()), now, now),
         )
         reserve_budget(conn, tenant_id=ctx.tenant_id, task_id=child_id, amount_usd=float(body.budget_max_usd))
         enqueue_outbox_event(

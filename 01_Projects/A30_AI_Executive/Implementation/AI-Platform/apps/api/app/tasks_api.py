@@ -34,6 +34,7 @@ from app.services.budget import release_reservations_for_task
 from app.services.plan_subtasks import create_subtasks_from_plan
 from app.services.planner import build_execution_plan
 from contracts import PlanExecuteRequest, TaskCancelRequest, TaskCreateRequest
+from policies.taint import apply_taint, load_input
 from domain import AutonomyLevel, TaskStatus, validate_task_transition
 from domain.intent import parse_intent
 
@@ -72,10 +73,14 @@ def _create_task(
         if not proj:
             raise ApiError(404, "NOT_FOUND", "Project not found")
 
+        dep_inputs: list[dict[str, Any]] = []
         for dep_id in body.dependencies:
-            dep = conn.execute("SELECT id FROM tasks WHERE id = ? AND tenant_id = ?", (dep_id, ctx.tenant_id)).fetchone()
+            dep = conn.execute("SELECT id, input FROM tasks WHERE id = ? AND tenant_id = ?", (dep_id, ctx.tenant_id)).fetchone()
             if not dep:
                 raise ApiError(404, "NOT_FOUND", f"Dependency task {dep_id} not found")
+            dep_inputs.append(load_input(dep["input"]))
+        # Taint spreads from dependencies (their output feeds this task) and never clears.
+        task_input_value = apply_taint(body.input, *dep_inputs)
 
         task_id = str(uuid4())
         operation_id = str(uuid4())
@@ -97,7 +102,7 @@ def _create_task(
                 body.task_type,
                 body.priority,
                 initial_status,
-                json.dumps(body.input, ensure_ascii=False),
+                json.dumps(task_input_value, ensure_ascii=False),
                 body.budget_max_usd,
                 operation_id,
                 body.deadline_at,

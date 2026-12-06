@@ -28,6 +28,7 @@ from providers.tool_gateway import ProductionToolGateway
 from domain import AutonomyLevel, RiskLevel
 from domain.intent import parse_intent
 from policies import authorize_action
+from policies.taint import is_tainted
 from providers import MockModelProvider, ToolGateway
 from worker.queue import RedisTaskQueue, compute_backoff_seconds
 
@@ -273,6 +274,7 @@ def process_pending_tasks(
                             (task_id,),
                         ).fetchone()
 
+                        task_tainted = is_tainted(task_input)
                         decision = authorize_action(
                             scope=str(task["project_id"]),
                             allowed_actions={"research", "general", "analysis", "code", "memory", "schedule", "security_audit", "device_action", "communication"},
@@ -282,6 +284,7 @@ def process_pending_tasks(
                             remaining_budget=float(task["budget_max_usd"]) - float(task["cost_usd"]),
                             estimated_cost=0.01,
                             approval_valid=approved_row is not None,
+                            tainted=task_tainted,
                         )
 
                         now = utc_now()
@@ -327,7 +330,7 @@ def process_pending_tasks(
                                         risk_level.value,
                                         json.dumps(task_input, ensure_ascii=False),
                                         hash_payload(task_input),
-                                        "Autonomy policy requires human approval",
+                                        ("Untrusted-source content: human approval required" if decision.reason == "tainted_requires_approval" else "Autonomy policy requires human approval"),
                                         utc_after(24),
                                         now,
                                     ),
@@ -400,6 +403,7 @@ def process_pending_tasks(
                                         autonomy_level=autonomy,
                                         remaining_budget_usd=float(task["budget_max_usd"]) - float(task["cost_usd"]),
                                         approval_valid=approved_row is not None,
+                                        tainted=task_tainted,
                                     )
                                 else:
                                     tool_res = tool_gateway.execute(tool_name, tool_payload)

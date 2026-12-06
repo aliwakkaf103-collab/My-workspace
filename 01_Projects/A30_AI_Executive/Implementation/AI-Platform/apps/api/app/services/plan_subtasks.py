@@ -14,6 +14,8 @@ import json
 from typing import Any
 from uuid import uuid4
 
+from policies.taint import apply_taint
+
 ROLLUP_TITLE = "تجميع نتائج المهام الفرعية"  # MSA placeholder, owner to confirm
 
 
@@ -57,7 +59,7 @@ def create_subtasks_from_plan(
             (
                 child_id, tenant_id, project_id, parent_task_id, user_id,
                 str(s.get("title") or "step")[:280], task_type, status,
-                json.dumps({**task_input, "step_id": s["step_id"]}, ensure_ascii=False),
+                json.dumps({**apply_taint(task_input), "step_id": s["step_id"]}, ensure_ascii=False),
                 json.dumps(child_plan, ensure_ascii=False),
                 child_budget, str(uuid4()), now, now,
             ),

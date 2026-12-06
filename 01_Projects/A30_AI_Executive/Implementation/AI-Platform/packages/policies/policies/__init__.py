@@ -100,6 +100,7 @@ def authorize_action(
     remaining_budget: float,
     estimated_cost: float,
     approval_valid: bool = False,
+    tainted: bool = False,
 ) -> PolicyDecision:
     if not scope:
         return PolicyDecision("DENY", "missing_scope")
@@ -107,6 +108,9 @@ def authorize_action(
         return PolicyDecision("DENY", "policy_denied")
     if estimated_cost > remaining_budget:
         return PolicyDecision("DENY", "budget_exceeded")
+    if tainted and risk_level != RiskLevel.LOW and not approval_valid:
+        # Untrusted-source content can never auto-approve above read-only, whatever the autonomy level.
+        return PolicyDecision("WAIT_FOR_APPROVAL", "tainted_requires_approval")
     if requires_human_approval(autonomy_level, risk_level) and not approval_valid:
         return PolicyDecision("WAIT_FOR_APPROVAL", "approval_required")
     return PolicyDecision("ALLOW", "within_policy")

@@ -216,6 +216,7 @@ class ProductionToolGateway:
         autonomy_level: AutonomyLevel = AutonomyLevel.L2_INTERNAL,
         remaining_budget_usd: float = 5.0,
         approval_valid: bool = False,
+        tainted: bool = False,
     ) -> ToolExecutionOutcome:
         if tool_name.lower() in self.FORBIDDEN_TOOL_NAMES or tool_name not in self._registry:
             return ToolExecutionOutcome(tool_name=tool_name, ok=False, output={}, error=f"Tool '{tool_name}' is not registered")
@@ -253,6 +254,7 @@ class ProductionToolGateway:
             remaining_budget=remaining_budget_usd,
             estimated_cost=0.001,
             approval_valid=approval_valid,
+            tainted=tainted,
         )
         if decision.decision == "DENY":
             return ToolExecutionOutcome(tool_name=tool_name, ok=False, output={}, error=decision.reason)
