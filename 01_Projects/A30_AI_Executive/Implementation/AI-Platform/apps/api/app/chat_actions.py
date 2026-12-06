@@ -57,6 +57,10 @@ API_OPS: dict[str, tuple[str, str, str, bool]] = {
     "task_templates.list": ("GET", "/task-templates", "no args", False),
     "conversations.list": ("GET", "/conversations", 'query {"limit"}', False),
     "preferences.get": ("GET", "/users/me/preferences", "no args", False),
+    "quiet_hours.get": ("GET", "/notifications/quiet-hours", "no args", False),
+    "quiet_hours.set": ("PUT", "/notifications/quiet-hours", 'body {"enabled": bool,"start": "HH:MM","end": "HH:MM","tz": "Asia/Damascus"}', False),
+    "notification_prefs.get": ("GET", "/notifications/preferences", "no args", False),
+    "preferences.set": ("PUT", "/users/me/preferences", 'body {"key": "pref_lang"|"pref_theme","value": str}', False),
     "agents.catalog": ("GET", "/agents/catalog", "no args", False),
 }
 TOOLS["api"] = ('{"op": one of the ops below, "path": {...}, "query": {...}, "body": {...}}', False)
