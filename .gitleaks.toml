@@ -13,6 +13,7 @@ paths = [
   '''AI-Platform/tests/unit/test_web_research_m5\.py''',
   '''AI-Platform/tests/unit/test_log_redaction_b7\.py''',
   '''AI-Platform/tests/unit/test_embedding_failures\.py''',
+  '''AI-Platform/tests/unit/test_memory_versions_p09\.py''',
   '''AI-Platform/apps/android/app/build/''',
   '''Implementation/Repository_History/PR_7\.patch''',
   '''A30_AI_Executive/AI_HANDOFF\.md''',
