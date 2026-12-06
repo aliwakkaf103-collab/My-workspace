@@ -76,10 +76,16 @@ APP_HINTS = {
     "Play Store": "com.android.vending",
 }
 
+from app.chat_actions import TOOLS_PROMPT  # noqa: E402
+
 _SYSTEM = (
     "You control one Android phone for its owner. Turn the owner's request (Arabic or English) into a plan.\n"
     "Reply with JSON only: {\"mode\": \"phone\"|\"chat\", \"say\": \"<one short sentence to the owner, same language as the request>\", "
     "\"steps\": [{\"kind\": \"...\", \"payload\": {...}}]}.\n"
+    "Task tools (mode \"action\", replace steps with \"calls\": [{\"tool\": \"...\", \"args\": {...}}], same JSON object): "
+    + TOOLS_PROMPT +
+    "Use mode \"ask\" with one short clarifying question in say when the owner's intent for a task is ambiguous or a needed value is missing. "
+    "Recent conversation may be given before the latest message; use it to resolve follow-ups.\n"
     "Use mode \"chat\" with empty steps when the message is ordinary conversation or a question that is not about controlling the phone; "
     "otherwise mode \"phone\".\n"
     "Use as many steps as the request needs, in order, but keep it reasonable. Allowed kinds and payloads:\n"
@@ -176,18 +182,24 @@ def _plan_with_gemini(text: str) -> str:
     raise ApiError(502, "UPSTREAM_ERROR", "The planner is unavailable right now") from last
 
 
-def run_plan(ctx: TenantContext, device_id: str, text: str, source: str) -> tuple[str, str, list[dict[str, Any]]]:
+def run_plan(ctx: TenantContext, device_id: str | None, text: str, source: str, history: str = "") -> tuple[str, str, list[dict[str, Any]]]:
     """Plan with Gemini, validate, queue. Returns (mode, say, step results). Shared by the web route and Telegram."""
-    with db_session(tenant_id=ctx.tenant_id) as conn:
-        dev = _get_device(conn, ctx.tenant_id, device_id)
-        if dev["status"] == "revoked":
-            raise ApiError(409, "CONFLICT", "Device is revoked")
-    raw = _plan_with_gemini(text)
+    if device_id:
+        with db_session(tenant_id=ctx.tenant_id) as conn:
+            dev = _get_device(conn, ctx.tenant_id, device_id)
+            if dev["status"] == "revoked":
+                raise ApiError(409, "CONFLICT", "Device is revoked")
+    raw = _plan_with_gemini((f"Recent conversation:\n{history}\n\nLatest message:\n" if history else "") + text)
     data = parse_plan(raw)
-    mode = "chat" if isinstance(data, dict) and data.get("mode") == "chat" else "phone"
+    mode = data.get("mode") if isinstance(data, dict) and data.get("mode") in ("chat", "action", "ask") else "phone"
     say, steps = build_plan(raw)
+    if mode in ("action", "ask"):
+        calls = [c for c in list((data or {}).get("calls") or []) if isinstance(c, dict)][:5] if mode == "action" else []
+        return mode, say, calls
     if mode == "chat":
         return mode, say, []
+    if not device_id:
+        return "nodevice", say, []
     results: list[dict[str, Any]] = []
     with db_session(tenant_id=ctx.tenant_id) as conn:
         pending = conn.execute(

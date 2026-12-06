@@ -157,6 +157,34 @@ class TestTelegramM9(unittest.TestCase):
                 c.execute("DELETE FROM device_commands WHERE device_id = '3f2b6c1e-0000-4000-8000-000000000001'")
                 c.execute("DELETE FROM devices WHERE id = '3f2b6c1e-0000-4000-8000-000000000001'")
 
+    # 11 stage 2: task tools by chat, cancel needs an explicit yes
+    def test_owner_task_actions_and_confirm(self) -> None:
+        import json as _j
+        from app import phone_nl
+        self._link()
+        with db_session() as c:
+            c.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = 'u1'")
+            c.execute("INSERT INTO projects (id, tenant_id, owner_id, key, name, created_at, updated_at) VALUES ('3f2b6c1e-0000-4000-8000-0000000000aa', 'ta', 'u1', 'k0', 'p0', '2000-01-01T00:00:00Z', '2000-01-01T00:00:00Z')")
+        orig = phone_nl._plan_with_gemini
+        try:
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": "ok", "calls": [{"tool": "task.create", "args": {"title": "buy milk", "priority": 2}}, {"tool": "sys.exec", "args": {}}]})
+            self.assertEqual(tg.process_update(_update(100, 7, "add task buy milk"), "ta", _req(), self.send), "phone")
+            self.assertIn("Task created: buy milk", self.sent[-1][1])
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": "cancel it?", "calls": [{"tool": "task.cancel", "args": {"ref": "buy milk"}}]})
+            tg.process_update(_update(101, 7, "cancel buy milk"), "ta", _req(), self.send)
+            self.assertIn("confirm", self.sent[-1][1])
+            with db_session(tenant_id="ta") as c:
+                self.assertNotEqual(c.execute("SELECT status FROM tasks WHERE title = 'buy milk'").fetchone()["status"], "cancelled")
+            tg.process_update(_update(102, 7, "yes"), "ta", _req(), self.send)
+            self.assertIn("Cancelled", self.sent[-1][1])
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "ask", "say": "which one?", "calls": []})
+            tg.process_update(_update(103, 7, "cancel it"), "ta", _req(), self.send)
+            self.assertEqual(self.sent[-1][1], "which one?")
+        finally:
+            phone_nl._plan_with_gemini = orig
+            with db_session() as c:
+                c.execute("UPDATE users SET access_tier = 'chat_user' WHERE id = 'u1'")
+
     # 5
     def test_unlink_stops_replies_immediately(self) -> None:
         self._link()

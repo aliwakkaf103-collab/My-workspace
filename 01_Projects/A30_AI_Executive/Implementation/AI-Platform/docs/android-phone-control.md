@@ -65,3 +65,7 @@ the audit log (`device.nl_plan`). The app declares `QUERY_ALL_PACKAGES` so `devi
 ## Telegram
 
 Free text from the owner's linked Telegram chat goes through the same planner (`run_plan`, audit source `telegram`). Phone requests queue or wait for the confirm tap exactly as in the web box. Ordinary conversation (planner mode `chat`) falls through to the normal chat reply. Non-owner links never reach the planner. Rate limits are shared with the web route.
+
+### Task tools in the Telegram chat (stage 2)
+
+The planner can also answer with mode `action` (calls from the `apps/api/app/chat_actions.py` allowlist: task.list, task.get, task.create, task.retry, task.cancel, plan.preview) or mode `ask` (one clarifying question). Calls use the same task handlers and audit log (`chat.action`) as the web API. `task.cancel` waits for a plain yes in the chat; any other message drops it. The short conversation memory and the pending confirmation are in-process only and are lost on a restart.

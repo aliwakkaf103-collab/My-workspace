@@ -228,7 +228,7 @@ def _chat(request: Request | None, tenant_id: str, chat_id: str, link: dict[str,
             )
             conn.execute("UPDATE telegram_links SET conversation_id = ? WHERE id = ?", (conv_id, str(link["id"])))
     ctx = TenantContext(tenant_id=tenant_id, user_id=user_id, role=Role(m["role"]), correlation_id=str(uuid4()), trace_id=str(uuid4()), access_tier=str((u and u["access_tier"]) or "chat_user"))
-    phone_reply = _try_phone(ctx, text)
+    phone_reply = _try_phone(ctx, text, request, chat_id)
     if phone_reply is not None:
         send(chat_id, phone_reply)
         return "phone"
@@ -249,9 +249,35 @@ def _step_line(r: dict[str, Any]) -> str:
     return f"- {r.get('kind')}: {mark}"
 
 
-def _try_phone(ctx: TenantContext, text: str) -> str | None:
-    """Owner-only: route free text through the nl-plan pipeline. Returns the reply, or None to use normal chat."""
-    from app import phone_nl
+_HISTORY: "OrderedDict[str, list[tuple[float, str, str]]]" = OrderedDict()
+_PENDING: dict[str, tuple[float, list[dict[str, Any]]]] = {}
+_YES = {"yes", "y", "ok", "confirm", "نعم", "اي", "ايه", "ايوا", "أيوا", "تمام", "موافق", "اكيد", "أكيد", "yep", "sure"}
+_NO = {"no", "n", "cancel", "لا", "لأ", "الغي", "الغاء", "إلغاء", "ماتعمل", "stop"}
+_TTL = 600.0
+
+
+def _hist(chat_id: str) -> str:
+    import time
+
+    now = time.time()
+    rows = [r for r in _HISTORY.get(chat_id, []) if now - r[0] < 900][-6:]
+    return "\n".join(f"{who}: {txt[:300]}" for _t, who, txt in rows)
+
+
+def _remember(chat_id: str, who: str, txt: str) -> None:
+    import time
+
+    _HISTORY.setdefault(chat_id, []).append((time.time(), who, txt))
+    _HISTORY[chat_id] = _HISTORY[chat_id][-12:]
+    while len(_HISTORY) > 20:
+        _HISTORY.popitem(last=False)
+
+
+def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, chat_id: str = "") -> str | None:
+    """Owner-only: route free text through the planner. Returns the reply, or None to use normal chat."""
+    import time
+
+    from app import chat_actions, phone_nl
     from app.lockdown import allowed_emails
 
     with db_session(tenant_id=ctx.tenant_id) as conn:
@@ -261,14 +287,23 @@ def _try_phone(ctx: TenantContext, text: str) -> str | None:
             "SELECT id FROM devices WHERE tenant_id = ? AND user_id = ? AND status = 'active' ORDER BY last_seen_at DESC, created_at DESC LIMIT 1",
             (ctx.tenant_id, ctx.user_id),
         ).fetchone() if owner else None
-    if not owner or not dev:
+    if not owner:
         return None
+    # A waiting confirmation is answered by a plain yes or no, nothing else is read as consent.
+    pend = _PENDING.get(chat_id)
+    word = text.strip().lower().strip(".!؟? ")
+    if pend and time.time() - pend[0] < _TTL and word in (_YES | _NO):
+        _PENDING.pop(chat_id, None)
+        if word in _NO:
+            return "Okay, not doing it."
+        return chat_actions.run_calls(request, ctx, pend[1], "telegram")
+    _PENDING.pop(chat_id, None)
     try:
         phone_nl.check_limits(ctx.user_id)
-        mode, say, results = phone_nl.run_plan(ctx, str(dev["id"]), text[: phone_nl.MAX_TEXT], source="telegram")
+        mode, say, results = phone_nl.run_plan(ctx, str(dev["id"]) if dev else None, text[: phone_nl.MAX_TEXT], source="telegram", history=_hist(chat_id))
     except ApiError as exc:
         if exc.status_code == 429:
-            return "Too many phone requests right now, try again in a minute."
+            return "Too many requests right now, try again in a minute."
         log_event("telegram.phone_failed", error_type=type(exc).__name__)
         return None
     except Exception as exc:  # noqa: BLE001 - fall back to normal chat
@@ -276,6 +311,23 @@ def _try_phone(ctx: TenantContext, text: str) -> str | None:
         return None
     if mode == "chat":
         return None
-    lines = [say] if say else []
-    lines += [_step_line(r) for r in results]
-    return "\n".join(lines) or "Nothing to do."
+    _remember(chat_id, "owner", text)
+    if mode == "ask":
+        reply = say or "Can you say that again with more detail?"
+    elif mode == "action":
+        calls = [c for c in results if str(c.get("tool")) in chat_actions.TOOLS]
+        if not calls:
+            reply = say or "I can't do that one yet."
+        elif chat_actions.needs_confirm(calls):
+            _PENDING[chat_id] = (time.time(), calls)
+            reply = f"{say}\nI will do: {chat_actions.describe(calls)}\nReply yes to confirm or no to drop it."
+        else:
+            reply = chat_actions.run_calls(request, ctx, calls, "telegram")
+    elif mode == "nodevice":
+        reply = "Your phone is not linked to A30 yet, so I can't control it."
+    else:
+        lines = [say] if say else []
+        lines += [_step_line(r) for r in results]
+        reply = "\n".join(lines) or "Nothing to do."
+    _remember(chat_id, "bot", reply)
+    return reply
