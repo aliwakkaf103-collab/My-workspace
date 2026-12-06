@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M10: migration 0049_auditor_role_check widens the tenant_memberships role CHECK so the auditor role can be assigned on Postgres (found by the CI rehearsal). Needs a fresh backup before it is applied to prod.
 - M12 slice 2 and M10 rehearsal: manual workflow a30-staging-copy.yml (Postgres 16 + full API in the runner, locust authed load, SOC rehearsal with separation flag). Results from a real run reported separately.
 - M6 scanner: skill test now fails when the manifest or description holds a credential-looking string. No migration. Unit-gated, NOT live-probed.
 - M11 slice 3: opportunity scoring sheet on the Usage screen (web only, advisory, stores nothing). Unit-gated, NOT live-probed.

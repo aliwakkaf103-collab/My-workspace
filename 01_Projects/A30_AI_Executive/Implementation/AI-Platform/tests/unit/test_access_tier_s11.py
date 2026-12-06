@@ -48,7 +48,7 @@ class TestAccessTier(unittest.TestCase):
             d = re.search(r'^down_revision = "([^"]+)"', t, re.M)
             if d:
                 downs.add(d.group(1))
-        self.assertEqual(revs - downs, {"0048_soc_proposed_by"})  # single head after SOC proposer column
+        self.assertEqual(revs - downs, {"0049_auditor_role_check"})  # single head after auditor role check
 
     def test_migration_promotes_only_allowlisted_owner(self):
         m = _load()

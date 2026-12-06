@@ -12,3 +12,5 @@ Status: unit-gated. NOT done: the one rehearsal on a real authorized asset, the 
 - Migration 0048_soc_proposed_by (additive): `incident_responses.proposed_by` records who proposed a response.
 - Flag `A30_SOC_SEPARATE_AUDITOR=true` (off by default): the proposer of a `soc.*` response cannot approve it (403 POLICY_DENIED). Off because Ali is the only user and the owner role holds all permissions, so the rule cannot be shown live with a second person.
 - Still not built: a rehearsal run and app-layer telemetry.
+
+Postgres finding (rehearsal): `tenant_memberships.role` has a CHECK that did not list `auditor`, so the role could not be assigned. Migration 0049_auditor_role_check widens it (no data change). SQLite tests did not show this.
