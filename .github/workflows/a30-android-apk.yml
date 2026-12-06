@@ -36,6 +36,17 @@ jobs:
         run: gradle testDebugUnitTest --stacktrace
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
+      - name: Build signed release APK
+        env:
+          A30_KEYSTORE_B64: ${{ secrets.A30_KEYSTORE_B64 }}
+          A30_KEYSTORE_PASSWORD: ${{ secrets.A30_KEYSTORE_PASSWORD }}
+          A30_API_BASE_URL: https://a30-ai-executive.pages.dev/api/v1/
+        run: |
+          if [ -z "$A30_KEYSTORE_B64" ]; then echo "no keystore secret; skipping signed release"; exit 0; fi
+          umask 077
+          echo "$A30_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/a30-release.jks"
+          A30_KEYSTORE_PATH="$RUNNER_TEMP/a30-release.jks" gradle assembleRelease --stacktrace
+          rm -f "$RUNNER_TEMP/a30-release.jks"
       - name: Compile instrumented tests
         # Compile-only: keeps the espresso-web login test (WebLoginTest) building
         # on every android push. No emulator/device here, so nothing runs it;
@@ -46,6 +57,12 @@ jobs:
           name: A30-debug-apk
           path: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: A30-release-apk-signed
+          path: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/apps/android/app/build/outputs/apk/release/*.apk
+          retention-days: 14
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

@@ -40,6 +40,18 @@ android {
         buildConfigField("String", "WEB_URL", "\"https://a30-ai-executive.pages.dev/\"")
     }
 
+    val releaseKeystore = System.getenv("A30_KEYSTORE_PATH")
+    signingConfigs {
+        if (!releaseKeystore.isNullOrBlank() && file(releaseKeystore).exists()) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("A30_KEYSTORE_PASSWORD")
+                keyAlias = "a30"
+                keyPassword = System.getenv("A30_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Default is the live API through the Cloudflare Pages proxy
@@ -56,6 +68,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
