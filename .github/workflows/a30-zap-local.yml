@@ -1,0 +1,44 @@
+name: A30 ZAP baseline (local app in the runner)
+
+# Manual only. Boots the API inside the runner on SQLite and scans http://127.0.0.1:8000
+# with the ZAP passive baseline. No production host is touched.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap-local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: 01_Projects/A30_AI_Executive/Implementation/AI-Platform
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: pip install -r requirements.txt -c requirements-constraints.txt
+      - name: Start API (SQLite, development mode)
+        env:
+          DATABASE_URL: sqlite:////tmp/zap_local.db
+          APP_ENV: development
+        run: |
+          cd apps/api && PYTHONPATH=.:../worker:../../packages/domain:../../packages/contracts:../../packages/policies:../../packages/providers nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/api/v1/livez && break; sleep 2; done
+          curl -sf http://127.0.0.1:8000/api/v1/livez || (cat /tmp/api.log; exit 1)
+      - name: ZAP baseline scan
+        run: |
+          mkdir -p zap-out && chmod 777 zap-out
+          docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:8000 -r report.html -J report.json -I
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: zap-local-report
+          path: 01_Projects/A30_AI_Executive/Implementation/AI-Platform/zap-out/

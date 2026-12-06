@@ -32,3 +32,11 @@ class TestTargetGuard(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRailwayAndPagesHostsRefused(unittest.TestCase):
+    def test_current_production_hosts_are_refused(self):
+        for host in ("my-workspace-production-9596ca2f.up.railway.app", "a30-ai-executive.pages.dev"):
+            with self.assertRaises(ValueError):
+                assert_safe_target(f"https://{host}/")
+        self.assertEqual(assert_safe_target("http://127.0.0.1:8000"), "127.0.0.1")

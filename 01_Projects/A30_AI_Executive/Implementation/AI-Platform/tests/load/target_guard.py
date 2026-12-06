@@ -7,6 +7,8 @@ from urllib.parse import urlparse
 PRODUCTION_HOSTS = frozenset({
     "ai-platform-0f4e.onrender.com",
     "a30-ai-platform-api.onrender.com",
+    "my-workspace-production-9596ca2f.up.railway.app",
+    "a30-ai-executive.pages.dev",
 })
 
 

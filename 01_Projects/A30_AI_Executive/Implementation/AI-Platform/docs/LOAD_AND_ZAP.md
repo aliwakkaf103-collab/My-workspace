@@ -12,3 +12,8 @@ Local proof 2026-12-04 (SQLite, one uvicorn worker): 127 requests, 0 failures, m
 
 ## ZAP baseline (OWASP ZAP, Apache-2.0)
 Actions, "A30 ZAP baseline (staging or local only)" (`.github/workflows/a30-zap-baseline.yml` at the repo root), manual run with a staging URL. Passive scan, report uploaded as an artifact, findings do not fail the run (`-I`). Not yet run: it needs a staging service, which does not exist yet (M12 staging environment is still open).
+
+## M12 slice 1 (added)
+- `tests/load/target_guard.py` now also refuses the Railway mirror and the Cloudflare Pages host (they were missing, only the old Render hosts were listed).
+- New workflow `.github/workflows/a30-zap-local.yml` (manual): boots the API inside the runner on SQLite and runs the ZAP passive baseline against `http://127.0.0.1:8000`, no staging service needed. Report is uploaded as the `zap-local-report` artifact.
+- Staging environment (Neon branch plus a second hosted service): NOT built; it would spend free-tier quota, and the Neon branch limit is unverified.
