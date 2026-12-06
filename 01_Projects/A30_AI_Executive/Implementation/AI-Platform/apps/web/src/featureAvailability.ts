@@ -12,9 +12,9 @@ export const FEATURE_SOON = {
   /** "طباعة هذه الصفحة/Print this page": window.print() is a no-op inside the Android
    *  WebView, so the button does nothing on the phone. */
   printPage: true,
-  /** Device commands (admin): the server side is tested, but the phone side never
-   *  picks up queued commands (known-limits: "جهة الهاتف لم تُختبر"). */
-  deviceCommands: true,
+  /** Device commands (admin): live-probed on a real phone 2026-12-07 (notify, vibrate, clipboard,
+   *  ring, torch acked done; open_url needs the manifest <queries> fix in the next APK). */
+  deviceCommands: false,
   /** Skill run (Skill Foundry gallery): skill execution is switched off in production
    *  on purpose (known-limits: "تنفيذ المهارات مطفأ في الإنتاج"). */
   skillRun: true,

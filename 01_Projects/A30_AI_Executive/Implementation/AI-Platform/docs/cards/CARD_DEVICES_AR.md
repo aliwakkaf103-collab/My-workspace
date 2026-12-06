@@ -33,7 +33,7 @@
 
 ## تنبيه مهم: لوحة الأوامر من الموقع
 
-- اللوحة معطّلة حاليًا ومكتوب عليها "قريبًا": الأزرار مقفلة، وما في أمر بينبعت من الموقع اليوم (المصدر: `apps/web/src/featureAvailability.ts` — `deviceCommands: true`؛ `apps/web/src/screens/KnowledgeAndGovernanceScreens.tsx` — اللوحة بتنعرض مع `soon={FEATURE_SOON.deviceCommands}`).
+- اللوحة شغّالة (اتجرّبت حيًّا على هاتف حقيقي 2026-12-07: إشعار، اهتزاز، حافظة، رنين، كشاف). فتح الرابط بدّو نسخة التطبيق الجديدة (المصدر: `apps/web/src/featureAvailability.ts` — `deviceCommands: false`).
 - وحتى لو تفعلت اللوحة، الكود بيبعت حمولة فاضية (`payload: {}`) مع كل أمر، من دون أي حقول (المصدر: `apps/web/src/screens/DeviceCommandsPanel.tsx` — السطر 215: `body: JSON.stringify({ kind, payload: {} })`).
 - مع الحمولة الفاضية، الخادم بيقبل الرنين بس من أوامر التحكم (المدة الافتراضية 20 ثانية)، وبيرفض open_app وnotify وtorch وvibrate وclipboard_set وopen_url بخطأ تحقق (422) لأن كل واحد منهم بيحتاج حقل بالحمولة (المصدر: `apps/api/app/device_command_policy.py` — `validate_command_payload`؛ `apps/api/app/device_pairing.py` — `queue_command`).
 - ping وsync وlocate بيمرّوا من التحقق كمان لأنهم ما بيحتاجوا حقول بالحمولة، بس هم فحص اتصال وتزامن وتحديد موقع، مش أوامر تحكم بتغيّر شي على الهاتف.

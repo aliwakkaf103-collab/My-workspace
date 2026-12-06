@@ -8,7 +8,7 @@ One constant, `FEATURE_SOON`: flags for features that stay visible in the UI but
 |---|---|---|
 | `ttsListen` | TTS "استمع / Listen" | Google free TTS quota returned 429 on the last recorded attempt. |
 | `printPage` | "Print this page" | `window.print()` does nothing inside the Android WebView. |
-| `deviceCommands` | Device commands panel (admin) | Server side tested, phone side never picked up queued commands. |
+| `deviceCommands` | Device commands panel (admin) | Now `false`: live-probed on a real phone 2026-12-07 (notify, vibrate, clipboard, ring, torch). |
 | `skillRun` | Skill Foundry template gallery | Skill execution is switched off in production on purpose. |
 
 To turn a feature back on, set its flag to `false` when it really works.
