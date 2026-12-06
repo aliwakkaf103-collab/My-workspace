@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Post-deploy smoke pack (T46): hit the LIVE deployment after every Render deploy.
+"""Post-deploy smoke pack (T46): hit the LIVE deployment after every deploy.
 
 Read-only by default. Verifies the artifact actually serving traffic, not the
 push. Run:
 
-    API=https://a30-ai-platform-api.onrender.com \
-    WEB=https://ai-platform-0f4e.onrender.com \
+    API=https://a30-ai-executive.pages.dev \
+    WEB=https://a30-ai-executive.pages.dev \
     TOKEN=<a30_access_token> \
     python scripts/postdeploy_smoke.py
 
@@ -34,17 +34,18 @@ import time
 import urllib.error
 import urllib.request
 
-API = os.environ.get("API", "https://a30-ai-platform-api.onrender.com").rstrip("/")
-WEB = os.environ.get("WEB", "https://ai-platform-0f4e.onrender.com").rstrip("/")
+API = os.environ.get("API", "https://a30-ai-executive.pages.dev").rstrip("/")
+WEB = os.environ.get("WEB", "https://a30-ai-executive.pages.dev").rstrip("/")
 TOKEN = os.environ.get("TOKEN", "")
-TIMEOUT = 60  # Render free cold starts are slow
+TIMEOUT = 60
+UA = "Mozilla/5.0 (compatible; A30-smoke/1.0)"  # Cloudflare Pages answers 403 to the default urllib agent
 
 failures: list[str] = []
 
 
 def request(method: str, url: str, auth: bool = False, payload: dict | None = None, headers: dict | None = None, opener=None) -> tuple[int, str]:
     data = json.dumps(payload).encode() if payload is not None else None
-    req = urllib.request.Request(url, data=data, method=method)
+    req = urllib.request.Request(url, data=data, method=method, headers={"User-Agent": UA})
     if data is not None:
         req.add_header("Content-Type", "application/json")
     if auth and TOKEN:

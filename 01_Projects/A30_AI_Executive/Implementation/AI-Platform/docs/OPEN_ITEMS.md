@@ -49,6 +49,6 @@ Neon migration and restore proof; RLS live probe; owner-session live probes; 404
 | 9 | Standing backlog of 100+ tasks, worked as execution, inspection (batches of 25) and publish (batches of 50 with a rollback point). See `BACKLOG_PROCESS.md` | Lead + fronts | Never idle |
 | 10 | Android hardening (log redaction, cleartext, download cap) is merged and CI-green; run it on a real device with a fresh APK | Lead + owner phone | Device login and one chat message pass |
 | 11 | Memory "Load more" (B041) and immutable asset headers (B042): check on the emulator and in production | Lead | Smoke step or probe recorded |
-| 12 | Smoke write checks: split the document check from the task check; the task check may start a model run, so it stays off in production | Lead | Documents-only flag lands |
+| 12 | Smoke write checks: DONE, the document check (`A30_SMOKE_WRITE_DOCS=1`) and the task check (`A30_SMOKE_WRITE_TASKS=1`) are separate flags in `scripts/postdeploy_smoke.py`, covered by `tests/unit/test_smoke_postdeploy_writes_b7.py`; the task check may start a model run, so it stays off in production | Lead | Closed |
 | 13 | Account self-delete and cold-start patch stay held until the owner decides after the handover | Lead | Real purge tested on a throwaway account first |
 | 14 | Outside AI branches (`muse/<topic>`): CLOSED 2026-12-06. Muse was stopped by the owner's order; its task queue and chat file are archived under `03_Archive/A30_AI_Executive/muse/` | Lead | Closed |

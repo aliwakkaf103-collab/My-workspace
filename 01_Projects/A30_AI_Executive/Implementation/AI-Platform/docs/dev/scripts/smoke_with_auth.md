@@ -14,7 +14,7 @@ Developer page for `scripts/smoke_with_auth.py` (57 lines), read at base commit 
 
 ## Inputs
 
-`A30_SMOKE_EMAIL`, `A30_SMOKE_PASSWORD`, and `API` (default is a Render URL in code, line 23). The environment is passed on to `postdeploy_smoke.py`, so its `WEB`, `A30_SMOKE_WRITE_DOCS` and `A30_SMOKE_WRITE_TASKS` apply too. Use a QA account if you enable the write flags.
+`A30_SMOKE_EMAIL`, `A30_SMOKE_PASSWORD`, and `API` (default is the Pages frontend URL in code, line 24; the login request sends a browser-like `User-Agent`). The environment is passed on to `postdeploy_smoke.py`, so its `WEB`, `A30_SMOKE_WRITE_DOCS` and `A30_SMOKE_WRITE_TASKS` apply too. Use a QA account if you enable the write flags.
 
 ## Who calls it
 

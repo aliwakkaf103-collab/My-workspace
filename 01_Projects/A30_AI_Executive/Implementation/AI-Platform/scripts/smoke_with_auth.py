@@ -20,13 +20,14 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-API = os.environ.get("API", "https://a30-ai-platform-api.onrender.com").rstrip("/")
+UA = "Mozilla/5.0 (compatible; A30-smoke/1.0)"  # Cloudflare Pages answers 403 to the default urllib agent
+API = os.environ.get("API", "https://a30-ai-executive.pages.dev").rstrip("/")
 
 
 def login(api: str, email: str, password: str, *, timeout: int = 60, opener=urllib.request.urlopen) -> str:
     body = json.dumps({"email": email, "password": password}).encode()
     req = urllib.request.Request(
-        f"{api}/api/v1/auth/session", data=body, headers={"Content-Type": "application/json"}, method="POST"
+        f"{api}/api/v1/auth/session", data=body, headers={"Content-Type": "application/json", "User-Agent": UA}, method="POST"
     )
     try:
         with opener(req, timeout=timeout) as r:

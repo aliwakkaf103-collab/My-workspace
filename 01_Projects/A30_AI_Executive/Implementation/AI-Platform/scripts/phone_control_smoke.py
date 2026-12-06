@@ -13,11 +13,11 @@ import sys
 import urllib.error
 import urllib.request
 
-API = os.environ.get("A30_API", "https://a30-ai-platform-api.onrender.com/api/v1").rstrip("/")
+API = os.environ.get("A30_API", "https://a30-ai-executive.pages.dev/api/v1").rstrip("/")
 
 
 def call(method, path, body=None, token=None):
-    headers = {"Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (compatible; A30-smoke/1.0)"}
     if token:
         headers["Authorization"] = "Bearer " + token
     data = json.dumps(body).encode() if body is not None else None

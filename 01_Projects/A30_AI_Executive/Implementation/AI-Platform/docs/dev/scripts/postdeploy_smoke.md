@@ -18,7 +18,7 @@ The last line is `ALL PASS` or `FAILURES: ...` with the API, web and bundle name
 
 ## Inputs
 
-`API`, `WEB` and `TOKEN` from the environment (lines 37 to 39). `API` and `WEB` default to Render URLs in code. Timeout is 60 seconds per request because free-tier cold starts are slow (line 40).
+`API`, `WEB` and `TOKEN` from the environment (lines 37 to 39). `API` and `WEB` default to the Pages frontend `https://a30-ai-executive.pages.dev`, which proxies `/api` to the API mirror. Timeout is 60 seconds per request (line 40). Requests send a browser-like `User-Agent` because Cloudflare Pages answers 403 to the default urllib agent.
 
 ## Who calls it
 
@@ -30,4 +30,4 @@ The last line is `ALL PASS` or `FAILURES: ...` with the API, web and bundle name
 
 ## Not verified
 
-Not run. The default hosts are the suspended Render services (`docs/PROJECT_STATUS.md`), so set `API` and `WEB` for the Railway mirror. The mirror runs the API only, so `WEB` may not apply there.
+Run live read-only on 2026-12-06 against the defaults: ALL PASS (liveness, web index and bundle, four anonymous-denied checks; auth checks skipped, no TOKEN).
