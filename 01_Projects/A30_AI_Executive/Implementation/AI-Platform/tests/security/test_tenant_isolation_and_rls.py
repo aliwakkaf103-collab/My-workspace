@@ -32,6 +32,8 @@ class TestTenantIsolationAndRLS(unittest.TestCase):
     def test_all_tenant_endpoints_pass_tenant_id_to_db_session(self) -> None:
         main_src = (ROOT_DIR / "apps" / "api" / "app" / "main.py").read_text(encoding="utf-8")
         _, tenant_section = main_src.split("# Projects\n", 1)
+        # Integrations group (incl. the sanctioned scan_conn callback) now lives in integrations_api.py.
+        tenant_section += (ROOT_DIR / "apps" / "api" / "app" / "integrations_api.py").read_text(encoding="utf-8")
         # The unauthenticated Google OAuth callback must scan active tenants to
         # find the one owning the state (oauth_states is FORCE-RLS); that single
         # read-only tenants lookup is the only sanctioned unscoped session.
