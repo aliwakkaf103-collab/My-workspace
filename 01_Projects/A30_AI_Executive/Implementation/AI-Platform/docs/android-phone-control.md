@@ -32,9 +32,10 @@ executor still refuses them with `refused:not_supported_on_device` — they are 
 Unknown kinds never reach the device at all: the server rejects them with 400 `COMMAND_NOT_ALLOWED`.
 
 ## Server side
-Closed. `apps/api/app/device_command_policy.py` COMMAND_ALLOWLIST lists 17 kinds: the seven the Android
-executor runs (`device.open_app`, `device.notify`, `device.torch`, `device.vibrate`, `device.clipboard_set`,
-`device.open_url`, `device.ring`, all risk low) plus `device.ping`, `device.sync`, `device.locate` (risk low),
+Closed. `apps/api/app/device_command_policy.py` COMMAND_ALLOWLIST lists 17 kinds, each marked
+`"implemented": "yes"` or `"no"` since 2026-12-06: the seven the Android executor runs (`device.open_app`,
+`device.notify`, `device.torch`, `device.vibrate`, `device.clipboard_set`,
+`device.open_url`, `device.ring`, all risk low, implemented yes) plus `device.ping`, `device.sync`, `device.locate` (risk low),
 `notifications.read` (risk medium), and the approval-gated `messages.read`, `messages.send`, `calls.place`,
 `calls.end`, `payments.initiate`, `payments.status` (risk sensitive). `validate_command_payload` checks the
 payloads of the seven executor kinds (package name, notify text/title limits, torch `on` boolean, vibrate ms,

@@ -284,5 +284,46 @@ class TestAllowlistAndApproval(ApiCase):
         self.assertEqual(self._decide(cmd_id, "approved", hdrs=self.b).status_code, 404)
 
 
+
+class ImplementedFlagTest(unittest.TestCase):
+    """Audit item 6: the server allowlist marks which kinds the phone actually runs."""
+
+    def test_every_entry_has_an_implemented_flag_and_yes_set_matches_the_phone(self) -> None:
+        import re
+
+        from app.device_command_policy import COMMAND_ALLOWLIST
+
+        self.assertEqual(len(COMMAND_ALLOWLIST), 17)
+        yes = {k for k, meta in COMMAND_ALLOWLIST.items() if meta.get("implemented") == "yes"}
+        no = {k for k, meta in COMMAND_ALLOWLIST.items() if meta.get("implemented") == "no"}
+        self.assertEqual(yes | no, set(COMMAND_ALLOWLIST))
+        expected = {
+            "device.open_app", "device.notify", "device.torch", "device.vibrate",
+            "device.clipboard_set", "device.open_url", "device.ring",
+        }
+        self.assertEqual(yes, expected)
+        # Drift pin: the yes-set must equal the Android DeviceKinds.SUPPORTED set.
+        models = (ROOT_DIR / "apps/android/app/src/main/java/com/a30/executive/phonecontrol/Models.kt").read_text()
+        phone = set(re.findall(r'const val \w+ = "(device\.[a-z_]+)"', models))
+        self.assertEqual(phone, expected)  # the parse must find exactly the 7 kinds
+        self.assertEqual(yes, phone)
+
+    def test_allowlist_endpoint_exposes_the_flag(self) -> None:
+        # Same setup as ApiCase: force this file's DB (an earlier suite's engine
+        # may still be bound) and reset limiters other suites may have tripped.
+        os.environ["DATABASE_URL"] = _DB_URL
+        auth_rate_limiter.reset()
+        api_rate_limiter.reset()
+        init_db(_DB_URL)
+        client = TestClient(app, raise_server_exceptions=False)
+        h = _register(client, "polimplflag-x7q")
+        r = client.get("/api/v1/device-commands/allowlist", headers=h)
+        self.assertEqual(r.status_code, 200, r.text)
+        items = {i["kind"]: i for i in r.json()["data"]["items"]}
+        self.assertTrue(items["device.ring"]["implemented"])
+        self.assertFalse(items["messages.send"]["implemented"])
+        self.assertFalse(items["payments.initiate"]["implemented"])
+
+
 if __name__ == "__main__":
     unittest.main()

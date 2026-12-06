@@ -5,6 +5,11 @@ Builds on op 12's queue (app.device_pairing):
   messages, calls or payments ALWAYS requires explicit approval in the web UI; the
   prefix rule is enforced independently of the table so a future allowlist edit
   cannot silently un-gate a sensitive kind.
+- Every entry carries "implemented": "yes" only for the seven kinds the Android
+  SafeCommandExecutor actually runs (apps/android .../phonecontrol/Models.kt
+  DeviceKinds.SUPPORTED). The rest stay allowlisted for forward compatibility -
+  they can be queued (sensitive ones only behind approval) and the phone refuses
+  them cleanly - and are marked "no" so callers can see they are not supported yet.
 - Op 13 timeouts: queued commands the device never picked up and delivered commands
   it never completed become 'expired' once expires_at passes. The sweep is lazy: it
   runs inside poll/list/result/decision calls. pending_approval never expires on the
@@ -30,23 +35,23 @@ router = APIRouter()
 # Op 14 allowlist. "risk" is informational for the UI; the approval gate is the
 # prefix rule in command_requires_approval, not this table.
 COMMAND_ALLOWLIST: dict[str, dict[str, str]] = {
-    "device.ping": {"risk": "low", "description": "Liveness check; device acks immediately."},
-    "device.sync": {"risk": "low", "description": "Device pushes a status/capabilities refresh."},
-    "device.locate": {"risk": "low", "description": "Device reports its current location fix."},
-    "notifications.read": {"risk": "medium", "description": "Device reads active notification bar entries."},
-    "messages.read": {"risk": "sensitive", "description": "Read recent SMS messages on the device."},
-    "messages.send": {"risk": "sensitive", "description": "Send an SMS message from the device."},
-    "calls.place": {"risk": "sensitive", "description": "Place an outgoing phone call."},
-    "calls.end": {"risk": "sensitive", "description": "End the current phone call."},
-    "payments.initiate": {"risk": "sensitive", "description": "Start a payment flow on the device."},
-    "payments.status": {"risk": "sensitive", "description": "Read status of a payment flow on the device."},
-    "device.open_app": {"risk": "low", "description": "Open an installed app by package name."},
-    "device.notify": {"risk": "low", "description": "Show a notification on the phone."},
-    "device.torch": {"risk": "low", "description": "Turn the flashlight on or off."},
-    "device.vibrate": {"risk": "low", "description": "Vibrate the phone for up to 2 seconds."},
-    "device.clipboard_set": {"risk": "low", "description": "Put up to 300 characters of text on the phone clipboard."},
-    "device.open_url": {"risk": "low", "description": "Open an https link in the phone browser."},
-    "device.ring": {"risk": "low", "description": "Find my phone: ring at full alarm volume for up to 20 seconds."},
+    "device.ping": {"risk": "low", "description": "Liveness check; device acks immediately.", "implemented": "no"},
+    "device.sync": {"risk": "low", "description": "Device pushes a status/capabilities refresh.", "implemented": "no"},
+    "device.locate": {"risk": "low", "description": "Device reports its current location fix.", "implemented": "no"},
+    "notifications.read": {"risk": "medium", "description": "Device reads active notification bar entries.", "implemented": "no"},
+    "messages.read": {"risk": "sensitive", "description": "Read recent SMS messages on the device.", "implemented": "no"},
+    "messages.send": {"risk": "sensitive", "description": "Send an SMS message from the device.", "implemented": "no"},
+    "calls.place": {"risk": "sensitive", "description": "Place an outgoing phone call.", "implemented": "no"},
+    "calls.end": {"risk": "sensitive", "description": "End the current phone call.", "implemented": "no"},
+    "payments.initiate": {"risk": "sensitive", "description": "Start a payment flow on the device.", "implemented": "no"},
+    "payments.status": {"risk": "sensitive", "description": "Read status of a payment flow on the device.", "implemented": "no"},
+    "device.open_app": {"risk": "low", "description": "Open an installed app by package name.", "implemented": "yes"},
+    "device.notify": {"risk": "low", "description": "Show a notification on the phone.", "implemented": "yes"},
+    "device.torch": {"risk": "low", "description": "Turn the flashlight on or off.", "implemented": "yes"},
+    "device.vibrate": {"risk": "low", "description": "Vibrate the phone for up to 2 seconds.", "implemented": "yes"},
+    "device.clipboard_set": {"risk": "low", "description": "Put up to 300 characters of text on the phone clipboard.", "implemented": "yes"},
+    "device.open_url": {"risk": "low", "description": "Open an https link in the phone browser.", "implemented": "yes"},
+    "device.ring": {"risk": "low", "description": "Find my phone: ring at full alarm volume for up to 20 seconds.", "implemented": "yes"},
 }
 
 APPROVAL_PREFIXES = ("messages.", "calls.", "payments.")
@@ -141,7 +146,7 @@ class CommandDecisionRequest(BaseModel):
 @router.get("/api/v1/device-commands/allowlist", summary="List allowlisted device command kinds", tags=["Devices"])
 def list_command_allowlist(request: Request, ctx: TenantContext = Depends(require_perm("device:read"))):
     items = [
-        {"kind": name, "risk": meta["risk"], "description": meta["description"], "requires_approval": command_requires_approval(name)}
+        {"kind": name, "risk": meta["risk"], "description": meta["description"], "requires_approval": command_requires_approval(name), "implemented": meta["implemented"] == "yes"}
         for name, meta in sorted(COMMAND_ALLOWLIST.items())
     ]
     return ok_response(request, {"items": items})
