@@ -1,0 +1,20 @@
+title = "A30 gitleaks config"
+
+[extend]
+useDefault = true
+
+# Every default-rule hit in the full history was audited on 2026-12-06 and is a false positive:
+# test fixtures with fake values, Kotlin symbol caches, an archived PR patch with a placeholder key,
+# and Render service ids (resource ids, not credentials) in two retired docs.
+[allowlist]
+description = "Audited false positives"
+paths = [
+  '''AI-Platform/tests/unit/test_secret_pem_m1\.py''',
+  '''AI-Platform/tests/unit/test_web_research_m5\.py''',
+  '''AI-Platform/tests/unit/test_log_redaction_b7\.py''',
+  '''AI-Platform/tests/unit/test_embedding_failures\.py''',
+  '''AI-Platform/apps/android/app/build/''',
+  '''Implementation/Repository_History/PR_7\.patch''',
+  '''A30_AI_Executive/AI_HANDOFF\.md''',
+  '''A30_AI_Executive/IMPLEMENTATION_MIGRATION\.md''',
+]
