@@ -1,4 +1,4 @@
-# Tooling config only. The app is not packaged from this file.
+# Tooling config only (ruff, coverage). The app is not packaged from this file.
 [tool.ruff]
 target-version = "py311"
 line-length = 160
