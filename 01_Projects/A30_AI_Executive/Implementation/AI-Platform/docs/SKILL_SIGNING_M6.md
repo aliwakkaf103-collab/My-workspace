@@ -13,3 +13,7 @@ Slice 2: `POST /skills/{id}/test` report gains `evidence` (manifest_hash of the 
 ## Separation of duties (M6)
 
 Set `A30_REQUIRE_SEPARATE_APPROVER=true` to refuse publishing a skill by the user who created it (403 POLICY_DENIED). Off by default because a single-user tenant could never publish. Unit-tested only; not live-probed.
+
+## Secret scanner (M6)
+
+`POST /skills/{id}/test` now scans the manifest and description with the platform secret patterns. A hit fails the test report (the matched text is never returned, only a count). The report evidence lists the scanner. Manifests have no code artifact, so no code scanner exists; one would be built only when a skill can carry code.

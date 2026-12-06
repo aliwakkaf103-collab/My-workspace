@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- M6 scanner: skill test now fails when the manifest or description holds a credential-looking string. No migration. Unit-gated, NOT live-probed.
 - M11 slice 3: opportunity scoring sheet on the Usage screen (web only, advisory, stores nothing). Unit-gated, NOT live-probed.
 - M10 slice 2: read-only `auditor` role, `incident_responses.proposed_by` (migration 0048, additive), flag `A30_SOC_SEPARATE_AUDITOR` (proposer cannot approve a SOC response). Unit-gated; deploy and live probe pending.
 - M7 slice 3: worker handoff gate behind `A30_SUPERVISED_HANDOFF` (off): denial blocks the task with reason, no retry, audit + in-app + Telegram notice. Unit-gated, NOT deployed, NOT live-probed.

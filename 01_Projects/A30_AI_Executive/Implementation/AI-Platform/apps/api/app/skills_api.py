@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from fastapi import Depends, Query, Request
 
+from app.skill_scan import scan_manifest_for_secrets
 from app.db import db_session
 from app.deps import ApiError, require_perm
 from app.envelope import ok_response
@@ -199,11 +200,15 @@ def _test_skill(request: Request, skill_id: str, ctx: TenantContext = Depends(re
         manifest = row["manifest"] if isinstance(row["manifest"], dict) else json.loads(row["manifest"] or "{}")
         runner = SkillSandboxRunner()
         report = runner.run_static_security_checks(manifest)
+        scan = scan_manifest_for_secrets(manifest, row["description"] or "")
         # M6 evidence: bind the report to the exact content tested; manifest-only skills have no code to scan.
         report["evidence"] = {
             "manifest_hash": canonical_hash(manifest, row["description"] or ""),
-            "scanners": {"applicable": False, "reason": "manifest-only skill, no code artifact"},
+            "scanners": {"applicable": True, "secret_patterns": scan, "code_artifact": "none (manifest-only skill)"},
         }
+        if not scan["passed"]:
+            report["passed"] = False
+            report.setdefault("errors", []).append("Skill contains a credential-looking string; remove it before testing")
         new_status = "tested" if report["passed"] else "rejected"
         conn.execute(
             "UPDATE skills SET approval_status = ?, last_test_report = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
