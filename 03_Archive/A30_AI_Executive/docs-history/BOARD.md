@@ -1,6 +1,6 @@
 # A30 Board — 100 tracks
 
-> **STALE tracker (2026-12-03).** Do not plan from this file. Status lives in `MATRIX_wave34.md` (live results) and `../../../../../03_Archive/A30_AI_Executive/docs-history/ops_plan.md` (the 100-op plan); open work lives in `OPEN_ITEMS.md`. Example of the drift: Lane A (tier chain A01 to A07) shows "queued" but the tier chain shipped (migrations `0022_access_tier`, `0032_invite_tier`; S12/S13 live PASS; S14/S15 not wired; S16/S17 unit-tested only). Kept for history until the owner decides whether to archive it.
+> **ARCHIVED 2026-12-06 by the owner's decision (nothing stale in the live docs).** Historical lane tracker, do not plan from this file. Current status lives in `../../../01_Projects/A30_AI_Executive/Implementation/AI-Platform/docs/MATRIX_wave34.md` (live results) and `../../../01_Projects/A30_AI_Executive/Implementation/AI-Platform/docs/OPEN_ITEMS.md` (open work); the 100-op plan is the sibling `ops_plan.md` in this folder.
 
 
 Rules: free tier only, durable only, no two active tracks touch the same files (lane owns its paths), verify on PG16 before merge, never claim untested success, no secrets in repo.
