@@ -176,8 +176,9 @@ Built-in per-route limits for `ROUTE_LIMIT_<NAME>_PER_MINUTE`:
 | `A30_DIGEST_TO` | `""` (falls back to `A30_MAIL_FROM`) | Not set anywhere in the repo | `services/security_digest.py:107` (`send_weekly_digest()`) |
 | `A30_GMAIL_EXPIRY_WARN_DAYS` | `2` | Not set anywhere in the repo | `services/gmail_token_maintenance.py:36` (`_warn_days()`) |
 | `A30_MONITOR_STUCK_HOURS` | `6` | Not set anywhere in the repo | `services/monitors.py:24` (module level) |
-| `A30_BACKUP_MAX_AGE_DAYS` | `8` | Not set anywhere in the repo | `services/monitors.py:113` (`default_fetch()`) |
-| `A30_MONITOR_URLS` | `""` (comma-separated list; empty means no URLs) | Not set anywhere in the repo | `services/monitors.py:165` (`run_monitors()`) |
+| `A30_BACKUP_MAX_AGE_DAYS` | `8` | Not set anywhere in the repo | `services/monitors.py:136` (module level) |
+| `A30_MONITOR_URLS` | `""` (comma-separated list; empty means no URLs) | Not set anywhere in the repo | `services/monitors.py:188` (`run_monitors()`) |
+| `A30_MONITOR_ALLOW_PRIVATE` | unset | Not set anywhere in the repo | `services/monitors.py` (`default_fetch()`) |
 | `A30_MEMORY_AUTOCURATE` | `true` | Not set anywhere in the repo | `services/memory_curation.py:33` (`auto_curate_enabled()`) |
 | `A30_MEMORY_AUTOCURATE_MIN_CONFIDENCE` | `0.65` | Not set anywhere in the repo | `services/memory_curation.py:38` (`min_confidence()`) |
 | `A30_MEMORY_MIN_CONFIDENCE_<CATEGORY>` | unset — falls back to `A30_MEMORY_AUTOCURATE_MIN_CONFIDENCE` plus a per-category delta (`preference` −0.10, `profile` −0.05, `task` +0.10) | Not set anywhere in the repo | `services/memory_curation.py:51` (`min_confidence_for()`) |

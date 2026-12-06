@@ -138,6 +138,7 @@ def scenario(scratch_postgres: bool) -> int:
         check("stuck: exactly 1 stuck task", s1["stuck"] == 1, str(s1))
         check("stuck: owner notified once", s1["notified"] == 1 and s2["notified"] == 0, f"{s1['notified']},{s2['notified']}")
 
+        os.environ["A30_MONITOR_ALLOW_PRIVATE"] = "1"  # the dry run watches its own loopback server
         srv = HTTPServer(("127.0.0.1", 0), _H)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{srv.server_address[1]}"

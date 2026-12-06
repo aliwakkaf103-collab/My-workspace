@@ -571,3 +571,41 @@ def fetch_text(
             "text": text,
             "truncated": truncated,
         }
+
+
+def fetch_status(url: str, *, resolver=None, opener=None, timeout: float = 5.0) -> int:
+    """Return the HTTP status of one GET without following redirects and without reading the body.
+
+    For health monitors that only need a status code. The URL is validated like fetch_text (public IPs
+    only, allowed ports) and the connection is pinned to the validated IP. A redirect is reported as its
+    3xx status and never followed, so a monitored site cannot bounce the check to an internal address.
+    Raises UnsafeUrlError on a blocked URL or a connection failure.
+    """
+    normalized_url, resolved_ips = assert_public_url(url, resolver=resolver)
+    parsed = urllib.parse.urlsplit(normalized_url)
+    scheme = parsed.scheme
+    host = parsed.hostname or ""
+    port = parsed.port or DEFAULT_PORTS[scheme]
+    path = parsed.path or "/"
+    path_and_query = f"{path}?{parsed.query}" if parsed.query else path
+    host_hdr = host if port == DEFAULT_PORTS[scheme] else f"{host}:{port}"
+    headers = {
+        "User-Agent": "A30-Monitor/1.0",
+        "Host": host_hdr,
+        "Accept": "*/*",
+        "Accept-Encoding": "identity",
+        "Connection": "close",
+    }
+    op = opener if opener is not None else default_opener
+    try:
+        status, _resp_headers, body_iter = op(
+            resolved_ips[0], host, port, scheme, path_and_query, headers, timeout
+        )
+    except UnsafeUrlError:
+        raise
+    except Exception as e:
+        raise UnsafeUrlError("http_error") from e
+    close = getattr(body_iter, "close", None)
+    if callable(close):
+        close()
+    return int(status)

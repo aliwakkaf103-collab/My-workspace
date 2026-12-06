@@ -15,6 +15,7 @@ from app.services.safe_fetch import (  # noqa: E402
     UnsafeUrlError,
     assert_public_url,
     default_opener,
+    fetch_status,
     fetch_text,
 )
 
@@ -677,6 +678,72 @@ class GateAdversarialTest(unittest.TestCase):
                 "http://example.com/",
                 resolver=lambda h, p: ["93.184.216.34", "10.0.0.5"],
             )
+
+
+class FetchStatusTest(unittest.TestCase):
+    PUBLIC = staticmethod(lambda h, p: ["93.184.216.34"])
+
+    def test_returns_status_and_pins_ip(self):
+        seen = []
+
+        def opener(ip, h, p, s, pq, hd, to):
+            seen.append(ip)
+            return 503, {}, iter([b"body"])
+
+        self.assertEqual(fetch_status("http://example.com/x", resolver=self.PUBLIC, opener=opener), 503)
+        self.assertEqual(seen, ["93.184.216.34"])
+
+    def test_redirect_is_reported_not_followed(self):
+        calls = []
+
+        def opener(ip, h, p, s, pq, hd, to):
+            calls.append(ip)
+            return 302, {"Location": "http://169.254.169.254/"}, iter([b""])
+
+        self.assertEqual(fetch_status("http://example.com/", resolver=self.PUBLIC, opener=opener), 302)
+        self.assertEqual(len(calls), 1)
+
+    def test_blocked_targets_never_reach_the_opener(self):
+        def opener(*a):
+            raise AssertionError("opener must not be called")
+
+        for u in ("http://169.254.169.254/", "http://[::ffff:127.0.0.1]/", "http://localhost/", "file:///etc/passwd"):
+            with self.subTest(u=u), self.assertRaises(UnsafeUrlError):
+                fetch_status(u, resolver=self.PUBLIC, opener=opener)
+
+    def test_rebinding_resolver_is_asked_once(self):
+        n = {"c": 0}
+
+        def resolver(h, p):
+            n["c"] += 1
+            return ["93.184.216.34"] if n["c"] == 1 else ["127.0.0.1"]
+
+        got = []
+
+        def opener(ip, h, p, s, pq, hd, to):
+            got.append(ip)
+            return 200, {}, iter([])
+
+        fetch_status("http://rebind.example.com/", resolver=resolver, opener=opener)
+        self.assertEqual((n["c"], got), (1, ["93.184.216.34"]))
+
+
+class MonitorDefaultFetchTest(unittest.TestCase):
+    def test_internal_targets_report_unreachable_without_any_connection(self):
+        from unittest import mock
+
+        from app.services import monitors
+
+        with mock.patch("socket.create_connection", side_effect=AssertionError("no connection allowed")):
+            for u in (
+                "http://169.254.169.254/latest/meta-data/",
+                "http://127.0.0.1:8080/",
+                "http://[::ffff:10.0.0.1]/",
+                "http://localhost/",
+                "ftp://example.com/",
+            ):
+                with self.subTest(u=u):
+                    self.assertEqual(monitors.default_fetch(u), 0)
 
 if __name__ == "__main__":
     unittest.main()

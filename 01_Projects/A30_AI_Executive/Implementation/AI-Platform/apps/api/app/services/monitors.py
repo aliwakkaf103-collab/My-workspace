@@ -96,17 +96,40 @@ def check_stuck_tasks(conn: Any, tenant_id: str, *, now: datetime | None = None)
     return out
 
 
-def default_fetch(url: str) -> int:
-    """Return the HTTP status, or 0 when unreachable. Only http/https."""
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):  # noqa: D401 - a 3xx is reported, never followed
+        return None
+
+
+def _plain_fetch(url: str) -> int:
+    """Local/dry-run path (A30_MONITOR_ALLOW_PRIVATE=1): no address checks, still no redirects."""
     if not url.lower().startswith(("http://", "https://")):
         return 0
     try:
         req = urllib.request.Request(url, method="GET", headers={"User-Agent": "a30-monitor"})
-        with urllib.request.urlopen(req, timeout=SITE_TIMEOUT_SECONDS) as r:  # noqa: S310 - operator-set URLs only  # nosec B310 - scheme checked above (http/https only), operator-set URLs
+        with urllib.request.build_opener(_NoRedirect).open(req, timeout=SITE_TIMEOUT_SECONDS) as r:  # noqa: S310  # nosec B310 - scheme checked above, operator-only flag
             return int(r.status)
     except urllib.error.HTTPError as e:
         return int(e.code)
     except Exception:
+        return 0
+
+
+def default_fetch(url: str) -> int:
+    """Return the HTTP status, or 0 when unreachable or blocked. Only public http/https hosts.
+
+    Goes through services.safe_fetch.fetch_status: private, loopback, link-local and metadata addresses
+    are refused, the connection is pinned to the checked IP (no DNS rebinding) and redirects are not followed.
+    Operators who really need to watch a private host (and the local dry run) set A30_MONITOR_ALLOW_PRIVATE=1,
+    which skips the address check but still never follows redirects.
+    """
+    if os.getenv("A30_MONITOR_ALLOW_PRIVATE") == "1":
+        return _plain_fetch(url)
+    from app.services.safe_fetch import fetch_status
+
+    try:
+        return fetch_status(url, timeout=SITE_TIMEOUT_SECONDS)
+    except Exception:  # UnsafeUrlError (blocked or unreachable) and anything unexpected report as down
         return 0
 
 

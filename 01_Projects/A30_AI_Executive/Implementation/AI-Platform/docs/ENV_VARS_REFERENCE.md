@@ -146,7 +146,8 @@ Source of truth: the code itself. `scripts/check_env_drift.py` compares code rea
 | `A30_GMAIL_EXPIRY_WARN_DAYS` | (empty) | Warn window for Gmail token expiry; empty disables. |
 | `A30_MONITORS_ENABLED` | `false` | Enable the HTTP uptime monitors. |
 | `A30_MONITORS_INTERVAL_SECONDS` | `900` | Interval between monitor checks. |
-| `A30_MONITOR_URLS` | (empty) | Comma-separated URLs to monitor. |
+| `A30_MONITOR_URLS` | (empty) | Comma-separated URLs to monitor. Public hosts only (SSRF guard). |
+| `A30_MONITOR_ALLOW_PRIVATE` | (unset) | `1` lets monitors fetch private or loopback hosts (operator only; the local dry run sets it). Redirects are never followed either way. |
 | `A30_MONITOR_STUCK_HOURS` | `6` | Age after which a stuck monitor run is flagged. |
 | `A30_SUPERVISOR_SCAN_ENABLED` | `false` | Enable the supervisor scan loop. |
 | `A30_SUPERVISOR_SCAN_INTERVAL_SECONDS` | `300` | Interval between supervisor scans. |

@@ -30,7 +30,7 @@ The code exists and works, but the flag that runs it is not set.
     while any are stuck (type `monitor_stuck_tasks`).
   - Site down (`check_sites`, `default_fetch`): each URL in
     `A30_MONITOR_URLS` (comma list, set by the operator, never by users)
-    gets one GET with a 5-second timeout. A failure or a 5xx notifies
+    gets one GET with a 5-second timeout through `services/safe_fetch.py` (public addresses only, connection pinned to the checked IP, redirects reported and never followed; private hosts need `A30_MONITOR_ALLOW_PRIVATE=1`). A failure, a blocked address or a 5xx notifies
     tenant owners, at most once per URL per 6-hour bucket (type
     `monitor_site_down`).
   - Backup (`check_backup`): reads reports posted by
