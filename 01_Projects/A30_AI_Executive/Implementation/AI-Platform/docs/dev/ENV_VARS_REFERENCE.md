@@ -159,6 +159,7 @@ Built-in per-route limits for `ROUTE_LIMIT_<NAME>_PER_MINUTE`:
 | `A30_MAINTENANCE_MODE` | `false` | Not set anywhere in the repo | `main.py:278` (`maintenance_mode_middleware()`); `render_entrypoint.py:74` |
 | `A30_LOCKDOWN` | unset — when unset, lockdown follows `APP_ENV` (on in `production`/`staging`) | Not set anywhere in the repo | `lockdown.py:20` (`lockdown_enabled()`) |
 | `A30_LOCKDOWN_ALLOWED_EMAILS` | `""` (no allowed emails) | Not set anywhere in the repo | `lockdown.py:27` (`allowed_emails()`) |
+| `A30_DEVICE_SIGNING_KEY` | unset (signing off) | Not set anywhere. Base64 32-byte Ed25519 seed; with it set, queued device commands carry an Ed25519 signature and the pairing reply carries the public key | `device_signing.py` |
 | `A30_REQUIRE_REGISTRATION_CODE` | unset — required in `production`/`staging`, off in development | Not set anywhere in the repo | `main.py:898` (`registration_code_required()`) |
 | `A30_WEB_URL` | `https://ai-platform-0f4e.onrender.com` | Not set anywhere in the repo | `main.py:905` (`_web_url()`) |
 | `A30_PROMETHEUS_PUBLIC` | `0` (closed; changed 2026-12-06) | Not set anywhere in the repo | `deps.py:108` (`prometheus_public()`) |

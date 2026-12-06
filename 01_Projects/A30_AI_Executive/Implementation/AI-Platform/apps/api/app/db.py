@@ -364,7 +364,8 @@ CREATE TABLE IF NOT EXISTS device_commands (
     created_by TEXT NOT NULL,
     created_at TEXT NOT NULL,
     delivered_at TEXT,
-    completed_at TEXT
+    completed_at TEXT,
+    signature TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_device_commands_device ON device_commands(tenant_id, device_id, status);
 
@@ -942,6 +943,9 @@ def init_db(db_url: str | None = None) -> None:
             conn.execute("ALTER TABLE conversations ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
         if conv_columns and "deleted_at" not in conv_columns:
             conn.execute("ALTER TABLE conversations ADD COLUMN deleted_at TEXT")
+        cmd_columns = {row["name"] for row in conn.execute("PRAGMA table_info(device_commands)").fetchall()}
+        if cmd_columns and "signature" not in cmd_columns:
+            conn.execute("ALTER TABLE device_commands ADD COLUMN signature TEXT")
         memory_columns = {row["name"] for row in conn.execute("PRAGMA table_info(memory_items)").fetchall()}
         if memory_columns and "pinned" not in memory_columns:
             conn.execute("ALTER TABLE memory_items ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")

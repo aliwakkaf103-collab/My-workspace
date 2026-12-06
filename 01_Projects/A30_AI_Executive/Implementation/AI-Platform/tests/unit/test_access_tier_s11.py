@@ -48,7 +48,7 @@ class TestAccessTier(unittest.TestCase):
             d = re.search(r'^down_revision = "([^"]+)"', t, re.M)
             if d:
                 downs.add(d.group(1))
-        self.assertEqual(revs - downs, {"0041_emergency_stop"})  # single head after emergency stop
+        self.assertEqual(revs - downs, {"0042_device_command_signature"})  # single head after device command signing
 
     def test_migration_promotes_only_allowlisted_owner(self):
         m = _load()

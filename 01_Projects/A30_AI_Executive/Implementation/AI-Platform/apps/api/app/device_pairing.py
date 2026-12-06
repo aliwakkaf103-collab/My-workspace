@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel, Field
 
 from app.db import db_session
+from app.device_signing import SIGNATURE_ALG, public_key_b64, sign_command
 from app.device_command_policy import (
     COMMAND_ALLOWLIST,
     validate_command_payload,
@@ -144,7 +145,12 @@ def pair_device(request: Request, body: PairRequest):
             conn, tenant_id=tenant_id, actor_type="system", actor_id=device_id, action="device.paired", metadata={"actor_kind": "device"},
             resource_type="device", resource_id=device_id, outcome="success",
         )
-    return ok_response(request, {"device_id": device_id, "device_token": token, "scope": TOKEN_SCOPE, "token_type": "device"})
+    reply = {"device_id": device_id, "device_token": token, "scope": TOKEN_SCOPE, "token_type": "device"}
+    pub = public_key_b64()
+    if pub:
+        reply["signing_public_key"] = pub
+        reply["signature_alg"] = SIGNATURE_ALG
+    return ok_response(request, reply)
 
 
 @router.post("/api/v1/devices/{device_id}/revoke", summary="Revoke a device and its token", tags=["Devices"])
@@ -203,9 +209,13 @@ def queue_command(request: Request, device_id: str, body: CommandCreateRequest, 
         ).fetchone()["n"]
         if int(pending) >= MAX_PENDING_COMMANDS:
             raise ApiError(429, "RATE_LIMITED", "Too many queued commands for this device")
+        created_at = utc_now()
+        signature = sign_command(
+            tenant_id=ctx.tenant_id, device_id=device_id, command_id=cmd_id, kind=body.kind, payload=body.payload, created_at=created_at
+        )
         conn.execute(
-            "INSERT INTO device_commands (id, tenant_id, device_id, kind, payload, status, timeout_seconds, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (cmd_id, ctx.tenant_id, device_id, body.kind, json.dumps(body.payload), status, body.timeout_seconds, expires_at, ctx.user_id, utc_now()),
+            "INSERT INTO device_commands (id, tenant_id, device_id, kind, payload, status, timeout_seconds, expires_at, created_by, created_at, signature) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (cmd_id, ctx.tenant_id, device_id, body.kind, json.dumps(body.payload), status, body.timeout_seconds, expires_at, ctx.user_id, created_at, signature),
         )
         record_audit_event(
             conn, tenant_id=ctx.tenant_id, actor_type="user", actor_id=ctx.user_id, action="device.command_queued",
@@ -278,11 +288,13 @@ def device_poll_commands(request: Request, dev: DeviceContext = Depends(get_devi
         # Op 13: sweep timed-out commands first; pending_approval is never selected.
         expire_due_commands(conn, dev.tenant_id)
         rows = conn.execute(
-            "SELECT id, device_id, kind, payload, status, expires_at, created_at FROM device_commands WHERE tenant_id = ? AND device_id = ? AND status = 'queued' ORDER BY created_at ASC LIMIT 20",
+            "SELECT id, device_id, kind, payload, status, expires_at, created_at, signature FROM device_commands WHERE tenant_id = ? AND device_id = ? AND status = 'queued' ORDER BY created_at ASC LIMIT 20",
             (dev.tenant_id, dev.device_id),
         ).fetchall()
         items = [_cmd_row(r) for r in rows]
         for it in items:
+            it["tenant_id"] = dev.tenant_id
+            it["signature_alg"] = SIGNATURE_ALG if it.get("signature") else None
             conn.execute("UPDATE device_commands SET status = 'delivered', delivered_at = ? WHERE id = ? AND status = 'queued'", (now, it["id"]))
             it["status"] = "delivered"
     return ok_response(request, {"items": items})

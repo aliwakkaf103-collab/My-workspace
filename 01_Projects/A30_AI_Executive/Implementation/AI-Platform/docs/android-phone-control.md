@@ -47,3 +47,8 @@ and messages/calls/payments kinds wait in `pending_approval` until approved in t
 
 ## Tests
 `cd apps/android && gradle testDebugUnitTest` (JDK 17, Android SDK 35).
+
+
+## Signed commands (server side, 2026-12-06)
+
+The server can sign each queued command with Ed25519 (`apps/api/app/device_signing.py`, column `device_commands.signature`, migration 0042). It is off until `A30_DEVICE_SIGNING_KEY` is set. When on, the pairing reply returns `signing_public_key` and polled commands carry `signature` and `signature_alg`. The signed bytes are canonical JSON (sorted keys, no spaces) of `v`, `tenant_id`, `device_id`, `command_id`, `kind`, `payload`, `created_at`. `expires_at` is not signed because approval restarts it. Status: server side unit-tested only. The Android app does NOT verify signatures yet, so nothing is enforced on the phone; the key is NOT set in production; NOT live-probed.
