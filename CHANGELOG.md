@@ -3,6 +3,7 @@
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
 ## 2026-12-06
+- A30 API: main.py split, slice 4. The devices group (`GET /api/v1/devices`, `POST /api/v1/devices/enroll`) moved from main.py into `apps/api/app/devices_api.py` (`register_devices`), handlers unchanged; main.py 5,780 -> 5,738 lines.
 - A30 API: main.py split, slice 3. The budgets group (`GET` and `PUT /api/v1/budgets`) moved from main.py into `apps/api/app/budgets_api.py` (`register_budgets`), handlers unchanged; the RBAC integrity test now scans the extracted *_api.py modules as well as main.py (routes moved); main.py 5,819 -> 5,780 lines.
 - A30 API: main.py split, slice 2. The metrics group (`GET /api/v1/metrics`, `GET /api/v1/metrics/prometheus`) moved from main.py into `apps/api/app/metrics_api.py` (`register_metrics`), handlers unchanged including the closed-by-default Prometheus guard; main.py 5,829 -> 5,819 lines.
 - A30 API: main.py split continues (audit item 8). The usage route group (`GET /api/v1/usage`, `GET /api/v1/usage/series`) moved from main.py into `apps/api/app/usage_api.py` (`register_usage`), handlers unchanged; main.py 5,872 -> 5,829 lines. Same deps pattern as the other register_* modules.
