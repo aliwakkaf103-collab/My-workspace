@@ -47,7 +47,7 @@ class LiveTools(unittest.TestCase):
         r = {"open.er-api": {"result": "success", "rates": {"EUR": 0.5}, "time_last_update_utc": "Mon, 07 Dec 2026 00:02:31 +0000"}}
         with mock.patch.object(lt, "_get", _fake(r)):
             out = lt.fx_rate({"from": "usd", "to": "eur", "amount": 10})
-        self.assertIn("10 USD = 5 EUR", out); self.assertIn("updated Mon, 07 Dec 2026", out)
+        self.assertIn("10 USD = 5.00 EUR", out); self.assertIn("updated Mon, 07 Dec 2026", out)
         with self.assertRaises(ValueError):
             lt.fx_rate({"from": "us", "to": "eur"})
 
@@ -250,7 +250,7 @@ class Batch13Live(unittest.TestCase):
     def test_fx_arabic_digits_and_bounds(self):
         r = {"open.er-api": {"result": "success", "rates": {"EUR": 0.5}, "time_last_update_utc": "x"}}
         with mock.patch.object(lt, "_get", _fake(r)):
-            self.assertIn("100 USD = 50 EUR", lt.fx_rate({"from": "USD", "to": "EUR", "amount": "١٠٠"}))
+            self.assertIn("100 USD = 50.00 EUR", lt.fx_rate({"from": "USD", "to": "EUR", "amount": "١٠٠"}))
             for bad in ("-5", "0", "1e99"):
                 with self.assertRaises(ValueError):
                     lt.fx_rate({"from": "USD", "to": "EUR", "amount": bad})

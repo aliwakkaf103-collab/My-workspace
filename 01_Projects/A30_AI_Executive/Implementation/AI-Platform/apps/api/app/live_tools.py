@@ -234,9 +234,24 @@ _CUR = {"دولار": "USD", "dollar": "USD", "dollars": "USD", "يورو": "EUR
         "جنيه": "EGP", "جنيه مصري": "EGP", "ريال": "SAR", "ريال سعودي": "SAR", "دينار": "KWD", "دينار أردني": "JOD", "درهم": "AED", "جنيه استرليني": "GBP", "pound": "GBP"}
 
 
+def _fold(t: str) -> str:
+    return t.translate(str.maketrans("أإآىة", "اايي" + "ه"))
+
+
+_CUR_FOLDED = {_fold(k): v for k, v in _CUR.items()}
+
+
 def cur_code(v: str) -> str:
-    t = re.sub(r"\s+", " ", str(v or "")).strip().lower()
-    return _CUR.get(t, t.upper())
+    t = _fold(re.sub(r"\s+", " ", str(v or "")).strip().lower())
+    if t in _CUR_FOLDED:
+        return _CUR_FOLDED[t]
+    if t.startswith("ال") and t[2:] in _CUR_FOLDED:
+        return _CUR_FOLDED[t[2:]]
+    return t.upper()
+
+
+def _money(v: float) -> str:
+    return f"{v:,.2f}" if abs(v) >= 1 else f"{v:.6g}"
 
 
 def fx_rate(args: dict[str, Any]) -> str:
@@ -255,7 +270,7 @@ def fx_rate(args: dict[str, Any]) -> str:
     if d.get("result") != "success" or rate is None:
         raise ValueError(f"I have no rate for {a} to {b}")
     upd = str(d.get("time_last_update_utc") or "")[:25]
-    return f"{amount:g} {a} = {amount * float(rate):,.4g} {b} (rate {float(rate):.6g}, reference rate updated {upd}; not a bank or market-street quote)"
+    return f"{amount:g} {a} = {_money(amount * float(rate))} {b} (rate {float(rate):.6g}, reference rate updated {upd}; not a bank or market-street quote)"
 
 
 _COINS = {"btc": "bitcoin", "eth": "ethereum", "usdt": "tether", "bnb": "binancecoin", "sol": "solana", "xrp": "ripple", "ada": "cardano", "doge": "dogecoin",

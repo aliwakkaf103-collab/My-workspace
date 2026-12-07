@@ -94,12 +94,37 @@ _TOOL_LINE = re.compile(r"^[a-z]+\.[a-z_]+: ", re.M)
 _REQUIRED = re.compile(r"^(?:[a-z]+\.[a-z_]+: )?(\w+) is required$", re.M)
 
 
+_AR_FALLBACKS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"I searched but found no reliable results for '(.*?)'\. Try different key words\.[^\n]*"), r"بحثت وما لقيت نتائج موثوقة عن '\1'. جرب كلمات تانية."),
+    (re.compile(r"No Wikipedia result for '(.*?)'\.[^\n]*"), r"ما لقيت نتيجة عن '\1'. بدور بويكيبيديا بس، مو بكل الإنترنت."),
+    (re.compile(r"I couldn't reach the live source right now, try again in a minute\."), "ما قدرت أوصل للمصدر هلق، جرب بعد دقيقة."),
+    (re.compile(r"I'm searching too fast, wait a minute and ask again\."), "عم أبحث بسرعة كتير، استنى دقيقة واسألني مرة تانية."),
+    (re.compile(r"I couldn't find a place called '(.*?)'"), r"ما لقيت مكان اسمه '\1'"),
+    (re.compile(r"I have no rate for (\w+) to (\w+)"), r"ما عندي سعر صرف من \1 إلى \2"),
+    (re.compile(r"I couldn't find a price for '(.*?)' in (\w+)"), r"ما لقيت سعر '\1' بـ \2"),
+    (re.compile(r"I couldn't get prayer times for (.*)"), r"ما قدرت أجيب مواقيت الصلاة لـ \1"),
+    (re.compile(r"I have no public holiday data for (\w+)"), r"ما عندي بيانات العطل الرسمية لـ \1"),
+    (re.compile(r"I found no Wikipedia page called '(.*?)', try web\.search"), r"ما لقيت صفحة ويكيبيديا باسم '\1'"),
+    (re.compile(r"use 3-letter currency codes like USD and EUR"), "استعمل رمز العملة من 3 حروف مثل USD و EUR"),
+    (re.compile(r"amount must be a (?:positive )?number"), "المبلغ لازم يكون رقم صحيح"),
+]
+
+
+def localize_reply(reply: str, ar: bool) -> str:
+    """Arabic in, Arabic out: the live-tool fallback sentences are translated when the owner wrote in Arabic."""
+    if not ar or not reply:
+        return reply
+    for pat, repl in _AR_FALLBACKS:
+        reply = pat.sub(repl, reply)
+    return reply
+
+
 def humanize_tool_errors(reply: str, ar: bool = False) -> str:
     """No raw tool names or argument errors in a reply: 'web.search: query is required' becomes one plain sentence."""
     if not reply:
         return reply
     reply = _REQUIRED.sub(lambda m: _t(ar, f"I need a bit more detail ({m.group(1)}). Tell me again with more words.", f"بدي تفصيل أكتر ({m.group(1)}). قلي مرة تانية بكلام أوضح."), reply)
-    return _TOOL_LINE.sub("", reply)
+    return localize_reply(_TOOL_LINE.sub("", reply), ar)
 
 
 def fill_missing_query(calls: list[dict[str, Any]], text: str) -> list[dict[str, Any]]:
@@ -617,7 +642,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         _PENDING.pop(chat_id, None)
         return _t(ar, "Dropped. Nothing will run.", "تمام، انلغى. ما رح ينفذ شي.") if live else _t(ar, "Nothing is waiting for your yes.", "ما في شي ناطر موافقتك.")
     if cmd in ("/search", "/weather", "/fx", "/prayer"):
-        return live_command(cmd, text.split(None, 1)[1] if len(text.split(None, 1)) > 1 else "")
+        return localize_reply(live_command(cmd, text.split(None, 1)[1] if len(text.split(None, 1)) > 1 else "") or "", ar)
     if re.fullmatch(r"/[a-z_]{1,32}", cmd) and cmd not in ("/start", "/link"):
         return _t(ar, "I don't know that command. Send /help.", "ما بعرف هاد الأمر. ابعت /help.")
     pend = _PENDING.get(chat_id)
@@ -630,6 +655,15 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
     if pend and time.time() - pend[0] >= _TTL and word in _YES:
         _PENDING.pop(chat_id, None)
         return _t(ar, "That confirmation expired after 10 minutes, so I did nothing. Ask me again.", "انتهت صلاحية التأكيد بعد ١٠ دقايق، فما نفذت شي. اطلبها مرة تانية.")
+    if not wants_web_search(text):
+        from app import quick_answers
+
+        quick = quick_answers.answer(text)
+        if quick:
+            _remember(chat_id, "owner", text)
+            quick = localize_reply(quick, is_arabic(text))
+            _remember(chat_id, "bot", quick[:600])
+            return quick
     if wants_lookup(text) and not wants_web_search(text):
         from app import live_tools
 
@@ -637,6 +671,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
             found = live_tools.web_search({"query": text[:200]})
         except ValueError as exc:
             found = str(exc)
+        found = localize_reply(found, is_arabic(text))
         _remember(chat_id, "owner", text)
         _remember(chat_id, "bot", found[:600])
         return found
@@ -645,7 +680,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
 
         q = re.sub(_WEB_SEARCH_STRIP, " ", text).strip(" .؟?!") or text
         try:
-            return live_tools.web_search({"query": q[:200]})
+            return localize_reply(live_tools.web_search({"query": q[:200]}), ar)
         except ValueError:
             return _t(ar, "I couldn't search right now. I can't browse the internet beyond a quick Wikipedia lookup, try again in a minute.", "ما قدرت ابحث هلق. ما بقدر أتصفح الإنترنت غير بحث سريع بويكيبيديا، جرب بعد دقيقة.")
     dropped = chat_actions.describe(pend[1]) if pend else ""
