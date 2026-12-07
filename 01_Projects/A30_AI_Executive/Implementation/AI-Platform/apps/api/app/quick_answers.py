@@ -73,10 +73,15 @@ _UNIT_WORDS = {
     "celsius": "c", "fahrenheit": "f", "kelvin": "k", "مئويه": "c", "فهرنهايت": "f",
     "c": "c", "f": "f", "k": "k", "mph": "mph", "km/h": "km/h", "kmh": "km/h",
 }
+def _uw(w: str) -> str | None:
+    w = (w or "").strip()
+    return _UNIT_WORDS.get(w) or (_UNIT_WORDS.get(w[2:]) if w.startswith("ال") else None)
+
+
 _NUM = r"(-?\d+(?:[.,]\d+)?)"
 _CONVERT = [
     re.compile(r"^(?:convert )?" + _NUM + r" ?([a-z/]{1,12}) (?:to|in|into) ([a-z/]{1,12})$"),
-    re.compile(r"^(?:حول|كم يساوي|كم|تحويل) ?" + _NUM + r" ?([^\d\s]{1,12}) (?:الى|ل|إلى|ب|الي) ?([^\d\s]{1,12})$"),
+    re.compile(r"^(?:حول|كم يساوي|كم تساوي|كم|تحويل) ?" + _NUM + r" ?([^\d\s]{1,12}) (?:الى|ل|إلى|ب|الي) ?([^\d\s]{1,12})$"),
 ]
 _PERCENT = [re.compile(r"^" + _NUM + r" ?% ?(?:of|from) " + _NUM + r"$"), re.compile(r"^" + _NUM + r" ?% ?من " + _NUM + r"$")]
 _MATH = re.compile(r"^(?:what(?:'s| is) |كم يساوي |احسب |calc(?:ulate)? )?([\d\s.+\-*/x×÷^()%]{3,60})(?:=\??)?$")
@@ -99,7 +104,9 @@ def _eval(node: ast.AST) -> float:
 _SPECIAL = [
     (re.compile(r"^(?:square root|sqrt)(?: of)? " + _NUM + r"$"), "sqrt"), (re.compile(r"^(?:جذر|الجذر التربيعي(?: ل| لل)?) ?" + _NUM + r"$"), "sqrt"),
     (re.compile(r"^(?:factorial(?: of)?|fact) " + _NUM + r"$"), "fact"), (re.compile(r"^(?:كم يساوي |احسب )?" + _NUM + r" ?(?:مضروب|!)$"), "fact"),
-    (re.compile(r"^" + _NUM + r" (?:to the power(?: of)?|power) " + _NUM + r"$"), "pow"), (re.compile(r"^" + _NUM + r" (?:اس|أس|اس ال) " + _NUM + r"$"), "pow"),
+    (re.compile(r"^(?:what(?:'s| is) |calculate )?" + _NUM + r" (?:to the power(?: of)?|power) " + _NUM + r"$"), "pow"),
+    (re.compile(r"^(?:what(?:'s| is) |calculate )?" + _NUM + r" squared$"), "sq"), (re.compile(r"^(?:what(?:'s| is) |calculate )?" + _NUM + r" cubed$"), "cube"),
+    (re.compile(r"^(?:مربع|تربيع) " + _NUM + r"$"), "sq"), (re.compile(r"^(?:مكعب|تكعيب) " + _NUM + r"$"), "cube"), (re.compile(r"^" + _NUM + r" (?:اس|أس|اس ال) " + _NUM + r"$"), "pow"),
     (re.compile(r"^(?:what(?:'s| is) )?" + _NUM + r" ?(?:percent|per cent) of " + _NUM + r"$"), "pct"), (re.compile(r"^" + _NUM + r" ?بالمئه من " + _NUM + r"$"), "pct"),
 ]
 
@@ -117,6 +124,9 @@ def special_calc(kind: str, nums: tuple[str, ...]) -> str | None:
             return f"{int(a)}! = {math.factorial(int(a))}" if a == int(a) and 0 <= a <= 170 else None
         if kind == "pow":
             return f"{fmt(a)} ^ {fmt(b)} = {fmt(round(a ** b, 8))}" if abs(b) <= 100 and abs(a) <= 1e6 else None
+        if kind in ("sq", "cube"):
+            n = 2 if kind == "sq" else 3
+            return f"{fmt(a)} ^ {n} = {fmt(round(a ** n, 8))}" if abs(a) <= 1e6 else None
         if kind == "pct":
             return f"{fmt(a)}% of {fmt(b)} = {fmt(round(a * b / 100, 6))}"
     except (ValueError, OverflowError):
@@ -312,7 +322,7 @@ def route(text: str) -> tuple[str, dict] | None:
     if m := _TOMORROW.match(t):
         return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
     if m := _UNIT_RE.match(t):
-        f, to = _UNIT_WORDS.get(m.group(3)), _UNIT_WORDS.get(m.group(1))
+        f, to = _uw(m.group(3)), _uw(m.group(1))
         if f and to:
             return "unit.convert", {"value": m.group(2).replace(",", "."), "from": f, "to": to}
     if m := re.match(r"^(?:كيف |شو )?(?:الطقس|الجو|طقس|جو)(?: ب| في)? ?([^\d?؟]{2,30}?) (?:غدا|بكرا|بكره|باكر)$", t) or re.match(r"^(?:what(?:'s| is) the )?weather(?: like)? (?:in |for )?([a-z ]{2,30}?) tomorrow$", t):
@@ -327,7 +337,7 @@ def route(text: str) -> tuple[str, dict] | None:
             if z and (z != cand or "/" in z or z.upper() == "UTC"):
                 return "time.world", {"zones": z}
     if m := _first(_CONVERT, t):
-        f, to = _UNIT_WORDS.get(m.group(2)), _UNIT_WORDS.get(m.group(3))
+        f, to = _uw(m.group(2)), _uw(m.group(3))
         if f and to:
             return "unit.convert", {"value": m.group(1).replace(",", "."), "from": f, "to": to}
     for pat, kind in _SPECIAL:

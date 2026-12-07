@@ -297,6 +297,9 @@ def cur_code(v: str) -> str:
         return _CUR_FOLDED[t]
     if t.startswith("ال") and t[2:] in _CUR_FOLDED:
         return _CUR_FOLDED[t[2:]]
+    bare = " ".join(w[2:] if w.startswith("ال") and len(w) > 3 else w for w in t.split())
+    if bare in _CUR_FOLDED:
+        return _CUR_FOLDED[bare]
     return t.upper()
 
 
