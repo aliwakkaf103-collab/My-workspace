@@ -287,6 +287,74 @@ def _between(a: str, b: str, ar: bool) -> str | None:
     return f"{n} يوم بين {d1} و {d2}." if ar else f"{n} days between {d1} and {d2}."
 
 
+_NAMED_DAYS = {"christmas": (12, 25, "Christmas"), "الميلاد": (12, 25, "عيد الميلاد"), "عيد الميلاد": (12, 25, "عيد الميلاد"), "new year": (1, 1, "New Year"), "new years": (1, 1, "New Year"), "new year's": (1, 1, "New Year"),
+               "راس السنه": (1, 1, "رأس السنة"), "رأس السنه": (1, 1, "رأس السنة"), "السنه الجديده": (1, 1, "رأس السنة")}
+_COUNTDOWN = [re.compile(r"^(?:how many days|how long)(?: are there)? (?:until|till|to|before) (?:the )?(christmas|new year(?:'s|s)?)(?: day| eve)?$"),
+              re.compile(r"^كم (?:يوم )?(?:باقي|بقي|ضل|تبقي) (?:على|علي|ل|الى) (?:ال)?(عيد الميلاد|الميلاد|راس السنه|رأس السنه|السنه الجديده)$")]
+_NEXT_WD = [re.compile(r"^(?:how long|how many days)(?: is it)? (?:until|till|to|before) (?:next )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)$"),
+            re.compile(r"^كم (?:يوم )?(?:باقي|بقي|ضل|تبقي) (?:على|علي|ل|الى) (?:يوم )?(الاثنين|الثلاثاء|الاربعاء|الخميس|الجمعه|السبت|الاحد)$")]
+_AGE = [re.compile(r"^(?:how old am i|what(?:'s| is) my age) if i (?:was )?born in (\d{4})$"), re.compile(r"^how old am i if born in (\d{4})$"), re.compile(r"^كم عمري (?:اذا|لو|اذا انا) (?:ولدت|انا مولود|مولود) (?:في |بسنه |سنه )?(\d{4})$")]
+_BMI = re.compile(r"^bmi (\d{2,3}(?:\.\d)?) ?kg (\d{2,3}) ?cm$")
+_TEMP_AR = re.compile(r"^" + _NUM + r" درجه (مئويه|فهرنهايت) (?:بال|الى|الي|ب)(مئويه|فهرنهايت|مئوي|فهرنهايتي)$")
+_DUR = {"second": 1, "seconds": 1, "ثانيه": 1, "ثواني": 1, "minute": 60, "minutes": 60, "دقيقه": 60, "دقايق": 60, "دقائق": 60, "hour": 3600, "hours": 3600, "ساعه": 3600, "ساعات": 3600,
+        "day": 86400, "days": 86400, "يوم": 86400, "ايام": 86400, "week": 604800, "weeks": 604800, "اسبوع": 604800, "اسابيع": 604800, "year": 31536000, "years": 31536000, "سنه": 31536000, "سنوات": 31536000}
+_DUR_Q = [re.compile(r"^how many (\w+) (?:are )?in (?:a |an |one |1 )?(\w+)$"), re.compile(r"^كم (\S+) (?:في|ب) (?:ال)?(\S+)$")]
+_BIGGER = {"second": "seconds", "minute": "minutes", "hour": "hours", "day": "days", "week": "weeks", "year": "years", "ثانيه": "ثانيه", "دقيقه": "دقيقه", "ساعه": "ساعه", "يوم": "يوم", "اسبوع": "اسبوع", "سنه": "سنه"}
+
+
+def _quick_extra(t: str) -> tuple[str, dict] | None:
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
+    ar = bool(_AR_RX.search(t))
+    today = datetime.now(ZoneInfo("Asia/Damascus")).date()
+    for rx in _COUNTDOWN:
+        if m := rx.match(t):
+            key = m.group(1).replace("'s", "s")
+            mo, dd, label = _NAMED_DAYS.get(key) or _NAMED_DAYS.get(key.rstrip("s")) or (None, None, None)
+            if mo:
+                d = date(today.year, mo, dd)
+                if d < today:
+                    d = date(today.year + 1, mo, dd)
+                n = (d - today).days
+                return "misc.quick", {"kind": "text", "arg": (f"باقي {n} يوم على {label} ({d})." if ar else f"{n} days until {label} ({d}).")}
+    for rx in _NEXT_WD:
+        if m := rx.match(t):
+            names = _DAYNAMES_EN if m.group(1) in _DAYNAMES_EN else _DAYNAMES_AR
+            n = (names.index(m.group(1)) - today.weekday()) % 7
+            if ar:
+                nm = _WD_AR[_DAYNAMES_AR.index(m.group(1))]
+                return "misc.quick", {"kind": "text", "arg": f"اليوم هو {nm}." if n == 0 else f"باقي {n} يوم على {nm}."}
+            return "misc.quick", {"kind": "text", "arg": f"Today is {m.group(1).title()}." if n == 0 else f"{n} day{'s' if n != 1 else ''} until {m.group(1).title()}."}
+    for rx in _AGE:
+        if m := rx.match(t):
+            y = int(m.group(1))
+            if 1900 <= y <= today.year:
+                a = today.year - y
+                return "misc.quick", {"kind": "text", "arg": (f"عمرك {a - 1} أو {a} حسب يوم ميلادك." if ar else f"You are {a - 1} or {a}, depending on your birthday.")}
+    if m := _BMI.match(t):
+        kg, cm = float(m.group(1)), float(m.group(2))
+        if 100 <= cm <= 250 and 20 <= kg <= 400:
+            b = kg / (cm / 100) ** 2
+            cat = "underweight" if b < 18.5 else "normal" if b < 25 else "overweight" if b < 30 else "obese"
+            return "misc.quick", {"kind": "text", "arg": f"BMI {b:.1f} ({cat}, WHO ranges)."}
+    if m := _TEMP_AR.match(t):
+        a = {"مئويه": "c", "مئوي": "c", "فهرنهايت": "f", "فهرنهايتي": "f"}
+        f, to = a[m.group(2)], a[m.group(3)]
+        if f != to:
+            return "unit.convert", {"value": m.group(1), "from": f, "to": to}
+    for rx in _DUR_Q:
+        if m := rx.match(t):
+            small, big = m.group(1), m.group(2)
+            small_k = small if small in _DUR else small.rstrip("s")
+            if small_k in _DUR and big in _DUR and _DUR[small_k] < _DUR[big]:
+                n = _DUR[big] // _DUR[small_k]
+                return "misc.quick", {"kind": "text", "arg": (f"{n:,} {small} in 1 {big}" if not ar else f"{n:,} {small} في {big}")}
+            sk, bk = _uw(small), _uw(big)
+            if sk and bk and sk != bk and not ar:
+                return "unit.convert", {"value": "1", "from": bk, "to": sk}
+    return None
+
+
 def _misc(kind: str, arg: str = "", ar: bool = False) -> str:
     import calendar
     import random
@@ -334,6 +402,8 @@ def route(text: str) -> tuple[str, dict] | None:
         return "date.weekday", {"date": w.get(m.group(1), m.group(1))}
     if _TODAY.match(t):
         return "date.weekday", {"date": "today"}
+    if x := _quick_extra(t):
+        return x
     if _SUN_NOPLACE.match(t):
         return "sun.times", {"place": "damascus"}
     for rx in _BETWEEN:
