@@ -31,6 +31,10 @@ TOOLS: dict[str, tuple[str, bool]] = {
     "date.diff": ('{"from": "YYYY-MM-DD", "to": "YYYY-MM-DD" or "today"}  (days between two dates)', False),
     "plan.preview": ('{"prompt": str}  (shows the plan A30 would make, creates nothing)', False),
 }
+from app import answer_tools as _answer_tools  # noqa: E402
+
+for _name, (_hint, _fn) in _answer_tools.TOOLS.items():
+    TOOLS[_name] = (_hint, False)
 # Stage 3: one gateway tool over a fixed catalog of site API operations. The call runs in-process as the owner (short-lived
 # token), so permissions, validation and audit are exactly the web API's. op -> (method, path, hint, needs_confirm)
 API_OPS: dict[str, tuple[str, str, str, bool]] = {
@@ -240,6 +244,8 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
                 return f"Retry queued: {t['title'][:60]}"
             tasks_api._cancel_task(request, t["id"], TaskCancelRequest(reason="cancelled from Telegram"), ctx)
             return f"Cancelled: {t['title'][:60]}"
+        if tool in _answer_tools.TOOLS:
+            return _answer_tools.run(tool, args)
         if tool in ("time.now", "math.calc", "date.diff"):
             return _local_tool(tool, args)
         if tool == "plan.preview":

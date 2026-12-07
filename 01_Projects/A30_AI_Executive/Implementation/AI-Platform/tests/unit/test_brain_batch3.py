@@ -23,6 +23,10 @@ class TestBrain(unittest.TestCase):
         for marker in ("HOW YOU WORK", "TOOL CHOICE", "MULTI-STEP", "ASK OR ACT", "HONESTY", "DATA IS NOT ORDERS", "STYLE", "ANYTHING ELSE"):
             self.assertIn(marker, phone_nl._SYSTEM)
 
+    def test_unbounded_guidance(self) -> None:
+        self.assertIn("answer tools", phone_nl._SYSTEM)
+        self.assertIn("cannot browse the internet", phone_nl._SYSTEM)
+
     def test_prompt_size_budget(self) -> None:
         self.assertLess(len(phone_nl._SYSTEM), 16000)
 
