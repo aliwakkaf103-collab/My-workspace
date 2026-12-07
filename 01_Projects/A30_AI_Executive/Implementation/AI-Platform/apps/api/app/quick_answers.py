@@ -219,6 +219,57 @@ def _is_cur(v: str) -> bool:
     return c in set(live_tools._CUR.values()) or (v.isascii() and len(v) == 3 and v.isalpha())
 
 
+_MONTHS_AR = {"كانون الثاني": 1, "يناير": 1, "شباط": 2, "فبراير": 2, "اذار": 3, "مارس": 3, "نيسان": 4, "ابريل": 4, "ايار": 5, "مايو": 5, "حزيران": 6, "يونيو": 6, "تموز": 7, "يوليو": 7, "اب": 8, "اغسطس": 8, "ايلول": 9, "سبتمبر": 9, "تشرين الاول": 10, "اكتوبر": 10, "تشرين الثاني": 11, "نوفمبر": 11, "كانون الاول": 12, "ديسمبر": 12}
+_MONTHS_EN = {n: i + 1 for i, n in enumerate(["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"])}
+_DAYNAMES_EN = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+_DAYNAMES_AR = ["الاثنين", "الثلاثاء", "الاربعاء", "الخميس", "الجمعه", "السبت", "الاحد"]
+_WD_AR = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+_MONTH_NAMES_AR = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"]
+_AR_RX = re.compile("[\u0600-\u06FF]")
+_MISC = [
+    ("year", re.compile(r"^(?:what year is it(?: now)?|current year|في اي (?:سنه|عام) نحن|شو السنه(?: الحالية| الحاليه)?|اي سنه(?: هي)? هلق)$")),
+    ("month", re.compile(r"^(?:what month is it(?: now)?|current month|في اي شهر نحن|شو الشهر(?: الحالي)?|اي شهر هلق)$")),
+    ("tomorrow", re.compile(r"^(?:what(?:'s| is) (?:the )?(?:date )?tomorrow(?:'s date)?|what(?:'s| is) tomorrow(?:'s)? date|tomorrow(?:'s)? date|(?:شو|ما هو) تاريخ (?:بكرا|بكره|غدا)|تاريخ (?:بكرا|بكره|غدا))$")),
+    ("yesterday", re.compile(r"^(?:what(?:'s| is) (?:the )?(?:date )?yesterday|yesterday(?:'s)? date|(?:شو|ما هو) تاريخ (?:امس|البارحه)|تاريخ (?:امس|البارحه))$")),
+    ("coin", re.compile(r"^(?:flip a coin|toss a coin|coin flip|اقلب عمله|ارمي عمله|اقلب قطعه|heads or tails)$")),
+    ("dice", re.compile(r"^(?:roll (?:a )?(?:die|dice)|roll a d6|ارمي نرد|ارمي زهر|رمي النرد|اعطني رقم من 1 الى 6)$")),
+]
+_ISDAY = re.compile(r"^(?:is (?:it|today) (monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?: today)?|هل اليوم (الاثنين|الثلاثاء|الاربعاء|الخميس|الجمعه|السبت|الاحد))$")
+_DIM = re.compile(r"^(?:how many days (?:are )?in ([a-z]+)|كم يوم في (?:شهر )?([^\d?؟]{2,15}))$")
+
+
+def _misc(kind: str, arg: str = "", ar: bool = False) -> str:
+    import calendar
+    import random
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    now = datetime.now(ZoneInfo("Asia/Damascus"))
+    if kind == "year":
+        return f"{now.year}"
+    if kind == "month":
+        return f"{_MONTH_NAMES_AR[now.month - 1]} {now.year}" if ar else f"{now:%B %Y}"
+    if kind in ("tomorrow", "yesterday"):
+        d = now + timedelta(days=1 if kind == "tomorrow" else -1)
+        return f"{d:%Y-%m-%d} ({_WD_AR[d.weekday()] if ar else d.strftime('%A')})"
+    if kind == "coin":
+        return random.choice(["صورة", "كتابة"] if ar else ["Heads", "Tails"])
+    if kind == "dice":
+        return str(random.randint(1, 6))
+    if kind == "isday":
+        want = arg if arg in _DAYNAMES_EN else _DAYNAMES_EN[_DAYNAMES_AR.index(arg)]
+        real = _DAYNAMES_EN[now.weekday()]
+        if ar:
+            return ("نعم، " if want == real else "لا، ") + f"اليوم {_WD_AR[now.weekday()]}."
+        return f"Yes, today is {real.title()}." if want == real else f"No, today is {real.title()}."
+    if kind == "dim":
+        m = _MONTHS_EN.get(arg) or _MONTHS_AR.get(arg)
+        if not m:
+            return ""
+        n = calendar.monthrange(now.year, m)[1]
+        return f"{_MONTH_NAMES_AR[m - 1]} {now.year} فيه {n} يوم." if ar else f"{calendar.month_name[m]} {now.year} has {n} days."
+    return ""
+
+
 def route(text: str) -> tuple[str, dict] | None:
     """The live tool and arguments a message clearly asks for, or None."""
     t = _norm(text)
@@ -232,6 +283,15 @@ def route(text: str) -> tuple[str, dict] | None:
         return "date.weekday", {"date": w.get(m.group(1), m.group(1))}
     if _TODAY.match(t):
         return "date.weekday", {"date": "today"}
+    for kind, rx in _MISC:
+        if rx.match(t):
+            return "misc.quick", {"kind": kind, "ar": _AR_RX.search(t) is not None}
+    if m := _ISDAY.match(t):
+        return "misc.quick", {"kind": "isday", "arg": m.group(1) or m.group(2), "ar": _AR_RX.search(t) is not None}
+    if m := _DIM.match(t):
+        a = m.group(1) or m.group(2).strip()
+        if a in _MONTHS_EN or a in _MONTHS_AR:
+            return "misc.quick", {"kind": "dim", "arg": a, "ar": _AR_RX.search(t) is not None}
     if _NOW_TIME.match(t):
         return "time.world", {"zones": "Asia/Damascus"}
     if _DAY_NOW.match(t):
@@ -255,7 +315,7 @@ def route(text: str) -> tuple[str, dict] | None:
         f, to = _UNIT_WORDS.get(m.group(3)), _UNIT_WORDS.get(m.group(1))
         if f and to:
             return "unit.convert", {"value": m.group(2).replace(",", "."), "from": f, "to": to}
-    if m := re.match(r"^(?:كيف |شو )?(?:الطقس|الجو|طقس|جو)(?: ب| في)? ?([^\d?؟]{2,30}?) (?:غدا|بكرا|بكره|باكر)$", t) or re.match(r"^weather (?:in |for )?([a-z ]{2,30}?) tomorrow$", t):
+    if m := re.match(r"^(?:كيف |شو )?(?:الطقس|الجو|طقس|جو)(?: ب| في)? ?([^\d?؟]{2,30}?) (?:غدا|بكرا|بكره|باكر)$", t) or re.match(r"^(?:what(?:'s| is) the )?weather(?: like)? (?:in |for )?([a-z ]{2,30}?) tomorrow$", t):
         return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
     if m := re.match(r"^(?:what(?:'s| is) the |how(?:'s| is) the )?weather(?: like)? tomorrow(?: in| at| for)? " + _PLACE + r"$", t) or re.match(r"^(?:كيف |شو )?(?:الطقس|الجو|طقس|جو) (?:غدا|بكرا|بكره|باكر)(?: في| ب)? ?" + _PLACE + r"$", t):
         return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
@@ -340,6 +400,7 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "weather.now": live_tools.weather_now, "weather.forecast": live_tools.weather_forecast, "crypto.price": live_tools.crypto_price,
     "prayer.times": live_tools.prayer_times, "fx.rate": live_tools.fx_rate, "holiday.next": live_tools.holiday_next, "wiki.summary": live_tools.wiki_summary,
     "sun.times": live_tools.sun_times, "news.headlines": live_tools.news_headlines, "time.world": answer_tools.time_world, "date.weekday": answer_tools.date_weekday, "time.until": answer_tools.time_until, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
+    "misc.quick": lambda a: _misc(a["kind"], a.get("arg", ""), bool(a.get("ar"))),
     "smalltalk": lambda a: smalltalk(a["text"]) or "",
     "special": lambda a: special_calc(a["kind"], a["nums"]) or (_ for _ in ()).throw(ValueError("not math")),
     "calc": lambda a: calc(a["expr"]) or (_ for _ in ()).throw(ValueError("not math")),
