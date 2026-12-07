@@ -118,6 +118,21 @@ _TZ_NAMES = {"damascus": "Asia/Damascus", "syria": "Asia/Damascus", "دمشق": 
              "new york": "America/New_York", "nyc": "America/New_York", "dubai": "Asia/Dubai", "tokyo": "Asia/Tokyo",
              "istanbul": "Europe/Istanbul", "cairo": "Africa/Cairo", "riyadh": "Asia/Riyadh", "paris": "Europe/Paris",
              "berlin": "Europe/Berlin", "los angeles": "America/Los_Angeles", "utc": "UTC", "gmt": "UTC"}
+_TZ_NAMES.update({
+    "chicago": "America/Chicago", "toronto": "America/Toronto", "mexico city": "America/Mexico_City", "sao paulo": "America/Sao_Paulo",
+    "madrid": "Europe/Madrid", "rome": "Europe/Rome", "moscow": "Europe/Moscow", "amsterdam": "Europe/Amsterdam", "stockholm": "Europe/Stockholm",
+    "beirut": "Asia/Beirut", "amman": "Asia/Amman", "baghdad": "Asia/Baghdad", "doha": "Asia/Qatar", "kuwait": "Asia/Kuwait", "jeddah": "Asia/Riyadh",
+    "mecca": "Asia/Riyadh", "tehran": "Asia/Tehran", "karachi": "Asia/Karachi", "delhi": "Asia/Kolkata", "mumbai": "Asia/Kolkata", "dhaka": "Asia/Dhaka",
+    "bangkok": "Asia/Bangkok", "singapore": "Asia/Singapore", "hong kong": "Asia/Hong_Kong", "beijing": "Asia/Shanghai", "shanghai": "Asia/Shanghai",
+    "seoul": "Asia/Seoul", "sydney": "Australia/Sydney", "auckland": "Pacific/Auckland", "lagos": "Africa/Lagos", "casablanca": "Africa/Casablanca",
+    "nairobi": "Africa/Nairobi", "johannesburg": "Africa/Johannesburg", "tunis": "Africa/Tunis", "algiers": "Africa/Algiers",
+    "لندن": "Europe/London", "نيويورك": "America/New_York", "دبي": "Asia/Dubai", "طوكيو": "Asia/Tokyo", "اسطنبول": "Europe/Istanbul",
+    "القاهره": "Africa/Cairo", "الرياض": "Asia/Riyadh", "باريس": "Europe/Paris", "برلين": "Europe/Berlin", "لوس انجلوس": "America/Los_Angeles",
+    "بيروت": "Asia/Beirut", "عمان": "Asia/Amman", "بغداد": "Asia/Baghdad", "الدوحه": "Asia/Qatar", "الكويت": "Asia/Kuwait", "جده": "Asia/Riyadh",
+    "مكه": "Asia/Riyadh", "طهران": "Asia/Tehran", "موسكو": "Europe/Moscow", "روما": "Europe/Rome", "مدريد": "Europe/Madrid", "بكين": "Asia/Shanghai",
+    "سيدني": "Australia/Sydney", "تورنتو": "America/Toronto", "شيكاغو": "America/Chicago", "الرباط": "Africa/Casablanca", "تونس": "Africa/Tunis",
+    "الجزائر": "Africa/Algiers", "سوريا": "Asia/Damascus", "سنغافوره": "Asia/Singapore", "دلهي": "Asia/Kolkata", "كراتشي": "Asia/Karachi",
+})
 
 
 def resolve_tz(name: Any, default: str = "Asia/Damascus") -> str:

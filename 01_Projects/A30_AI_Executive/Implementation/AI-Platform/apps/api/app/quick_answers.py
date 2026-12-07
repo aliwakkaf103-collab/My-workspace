@@ -26,6 +26,8 @@ _WEATHER = [
     re.compile(r"^(?:طقس|جو) " + _PLACE + r"$"),
 ]
 _FORECAST = [re.compile(r"^(?:weather )?forecast(?: for| in)? " + _PLACE + r"$"), re.compile(r"^(?:توقعات الطقس|طقس الاسبوع|حالة الطقس للاسبوع)(?: ب| في)? ?" + _PLACE + r"$")]
+_TIME = [re.compile(r"^(?:what(?:'s| is) the )?(?:current )?time(?: is it)?(?: right now)? (?:in|at) ([a-z ]{2,25})$"), re.compile(r"^what time is it (?:in|at) ([a-z ]{2,25})$"),
+         re.compile(r"^(?:الساعه كم|كم الساعه|شو الوقت|الوقت الان|كم الوقت)(?: الان| هلق)?(?: في| ب)? ?([^\d\s]{2,20}(?: [^\d\s]{2,12})?)$")]
 _FX = [
     re.compile(r"^(?:convert )?([\d,.]+) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?) (?:to|in|into|الى|الي|ب|بال) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?)$"),
     re.compile(r"^(?:كم )?(?:يساوي |سعر )?([\d,.]+) ?([^\d\s]{2,12}(?: [^\d\s]{2,10})?) (?:بال|ب|الى|الي) ?([^\d\s]{2,12}(?: [^\d\s]{2,10})?)$"),
@@ -113,6 +115,13 @@ def route(text: str) -> tuple[str, dict] | None:
     t = _norm(text)
     if not t or len(t) > 90:
         return None
+    if m := _first(_TIME, t):
+        from app import brain
+        raw = m.group(1).strip()
+        for cand in (raw, raw[1:] if raw[:1] in "بل" else ""):
+            z = brain.resolve_tz(cand) if cand else ""
+            if z and (z != cand or "/" in z or z.upper() == "UTC"):
+                return "time.world", {"zones": z}
     if m := _first(_CONVERT, t):
         f, to = _UNIT_WORDS.get(m.group(2)), _UNIT_WORDS.get(m.group(3))
         if f and to:
@@ -141,7 +150,7 @@ def route(text: str) -> tuple[str, dict] | None:
 _TOOLS: dict[str, Callable[[dict], str]] = {
     "weather.now": live_tools.weather_now, "weather.forecast": live_tools.weather_forecast, "crypto.price": live_tools.crypto_price,
     "prayer.times": live_tools.prayer_times, "fx.rate": live_tools.fx_rate, "holiday.next": live_tools.holiday_next, "wiki.summary": live_tools.wiki_summary,
-    "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
+    "time.world": answer_tools.time_world, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
     "calc": lambda a: calc(a["expr"]) or (_ for _ in ()).throw(ValueError("not math")),
 }
 
