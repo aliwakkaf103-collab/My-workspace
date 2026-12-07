@@ -22,14 +22,14 @@ _PLACE = r"([^\d?؟!.،,]{2,40})"
 _WEATHER = [
     re.compile(r"^(?:what(?:'s| is) the )?weather(?: like)?(?: today| now| right now)?(?: in| at| for)? " + _PLACE + r"$"),
     re.compile(r"^(?:how(?:'s| is) the )?weather in " + _PLACE + r"(?: today| now)?$"),
-    re.compile(r"^(?:كيف |شو |ايش |كيف حال )?(?:الطقس|الجو)(?: اليوم| هلق| الان| الآن)?(?: ب| في| بال| عن| عند)? ?" + _PLACE + r"$"),
+    re.compile(r"^(?:بدي اعرف |بدي |كيفك |قلي |خبرني عن |شو اخبار |كيف )?(?:كيف |شو |ايش |كيف حال )?(?:الطقس|الجو)(?: اليوم| هلق| الان| الآن)?(?: ب| في| بال| عن| عند)? ?" + _PLACE + r"$"),
     re.compile(r"^(?:طقس|جو) " + _PLACE + r"$"),
 ]
-_FORECAST = [re.compile(r"^(?:weather )?forecast(?: for| in)? " + _PLACE + r"$"), re.compile(r"^(?:توقعات الطقس|طقس الاسبوع|حالة الطقس للاسبوع)(?: ب| في)? ?" + _PLACE + r"$")]
+_FORECAST = [re.compile(r"^(?:weather|forecast)(?: for)? this week(?: in| at| for)? " + _PLACE + r"$"), re.compile(r"^(?:طقس|الطقس|الجو) الاسبوع(?: القادم| الجاي)?(?: ب| في)? ?" + _PLACE + r"$"),re.compile(r"^(?:weather )?forecast(?: for| in)? " + _PLACE + r"$"), re.compile(r"^(?:توقعات الطقس|طقس الاسبوع|حالة الطقس للاسبوع)(?: ب| في)? ?" + _PLACE + r"$")]
 _TIME = [re.compile(r"^(?:what(?:'s| is) the )?(?:current )?time(?: is it)?(?: right now)? (?:in|at) ([a-z ]{2,25})$"), re.compile(r"^what time is it (?:in|at) ([a-z ]{2,25})$"),
          re.compile(r"^(?:الساعه كم|كم الساعه|شو الوقت|الوقت الان|كم الوقت)(?: الان| هلق)?(?: في| ب)? ?([^\d\s]{2,20}(?: [^\d\s]{2,12})?)$")]
 _FX = [
-    re.compile(r"^(?:convert )?([\d,.]+) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?) (?:to|in|into|الى|الي|ب|بال) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?)$"),
+    re.compile(r"^(?:convert |how much is |what is |how many )?([\d,.]+) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?) (?:to|in|into|الى|الي|ب|بال) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?)$"),
     re.compile(r"^(?:كم )?(?:يساوي |سعر )?([\d,.]+) ?([^\d\s]{2,12}(?: [^\d\s]{2,10})?) (?:بال|ب|الى|الي) ?([^\d\s]{2,12}(?: [^\d\s]{2,10})?)$"),
 ]
 _FX_PAIR = re.compile(r"^(?:price of |rate of )?([a-z]{3}) (?:to|in|into|vs|/) ([a-z]{3})(?: rate| today| now)?$")
@@ -42,14 +42,16 @@ _CITY_COUNTRY = {"دمشق": "Syria", "حلب": "Syria", "حمص": "Syria", "ح�
                  "بيروت": "Lebanon", "beirut": "Lebanon", "عمان": "Jordan", "amman": "Jordan", "القاهره": "Egypt", "cairo": "Egypt", "الرياض": "Saudi Arabia", "riyadh": "Saudi Arabia",
                  "مكه": "Saudi Arabia", "جده": "Saudi Arabia", "dubai": "UAE", "دبي": "UAE", "istanbul": "Turkey", "اسطنبول": "Turkey", "ankara": "Turkey", "انقره": "Turkey",
                  "بغداد": "Iraq", "baghdad": "Iraq", "london": "UK", "لندن": "UK", "berlin": "Germany", "برلين": "Germany", "paris": "France", "باريس": "France"}
-_PRAYER_CITY = [re.compile(r"^(?:prayer|salah|namaz) times?(?: in| for)? ([a-z ]{2,30})$"), re.compile(r"^(?:مواقيت|اوقات|موعد|مواعيد) الصلاه(?: ب| في)? ?([^\d\s]{2,20})$")]
+_PRAYER_CITY = [re.compile(r"^(?:prayer|salah|namaz) times?(?: in| for)? ([a-z ]{2,30})$"), re.compile(r"^(?:مواقيت|اوقات|موعد|مواعيد) الصلاه(?: ب| في)? ?([^\d\s]{2,20})$"),
+                 re.compile(r"^(?:وقت|موعد|متي|متي موعد|متي وقت) (?:صلاه |اذان )(?:الفجر|الظهر|العصر|المغرب|العشاء)(?: ب| في)? ?([^\d\s]{2,20})$"),
+                 re.compile(r"^الصلاه(?: ب| في) ?([^\d\s]{2,20})$")]
 _TEMP = [re.compile(r"^(?:what(?:'s| is) the )?temperature(?: now| today| right now)?(?: in| at| for)? " + _PLACE + r"$"), re.compile(r"^(?:درجه الحراره|الحراره)(?: اليوم| هلق| الان)?(?: ب| في| بال)? ?" + _PLACE + r"$")]
 _SUN = [re.compile(r"^(?:what time is )?(?:the )?(sunrise|sunset)(?: time)?(?: today)?(?: in| at| for)? " + _PLACE + r"$"),
         re.compile(r"^(?:متي |وقت |شو وقت )?(?:ال)?(شروق|غروب|تشرق|تغرب)(?: الشمس)?(?: اليوم)?(?: ب| في)? ?" + _PLACE + r"$")]
 _HOLIDAY = [re.compile(r"^(?:next |upcoming )?(?:public )?holidays?(?: in| for)? ([a-z ]{2,25})$"), re.compile(r"^(?:العطل|عطل|اجازات|العطلات)(?: الرسميه| القادمه)?(?: في| ب)? ?([^\d\s]{2,20})$")]
 _WHO = [
-    re.compile(r"^(?:who (?:is|was|were)|what (?:is|are|was)|tell me about) (?!the time|the date|today|my |the price|price of|latest|news|your |it\b|this\b|that\b|going|the weather|the price|a good|the best|the capital|the biggest|the tallest)([a-z0-9' .-]{3,50})$"),
-    re.compile(r"^(?:من هو|من هي|مين هو|مين هي|ما هو|ما هي|شو هو|شو هي|ما هي|عرفني على|حدثني عن)(?! (?:انا|انت|الوقت|التاريخ|اليوم|افضل|اكبر|اطول|اغني|سعر|اخبار|الطقس|الجو)) ([^\d?؟]{2,40})$"),
+    re.compile(r"^(?:who (?:is|was|were)|what (?:is|are|was)|tell me about) (?!the time|the date|today|my |the (?:president|king|prime|capital|ceo|leader|population|currency|ruler|owner|founder|head)\b|the price|price of|latest|news|your |it\b|this\b|that\b|going|the weather|the price|a good|the best|the capital|the biggest|the tallest)([a-z0-9' .-]{3,50})$"),
+    re.compile(r"^(?:من هو|من هي|مين هو|مين هي|ما هو|ما هي|شو هو|شو هي|ما هي|عرفني على|حدثني عن)(?! (?:انا|انت|الوقت|التاريخ|اليوم|افضل|اكبر|اطول|اغني|سعر|اخبار|الطقس|الجو|رئيس|ملك|عاصمه|عملة|عمله|مؤسس)) ([^\d?؟]{2,40})$"),
 ]
 
 
@@ -103,12 +105,30 @@ def calc(expr: str) -> str | None:
     return f"{expr.strip()} = {answer_tools._fmt(round(v, 8))}"
 
 
+_LEAD = {"حار", "حاره", "بارد", "بارده", "ممطر", "ممطره", "مشمس", "غائم", "رطب", "القادم", "القادمه", "الجاي", "الجايه", "this", "week", "next", "in"}
+
+
+def _known_places() -> set[str]:
+    from app import brain
+
+    return set(_CITY_COUNTRY) | set(brain._TZ_NAMES)
+
+
 def _place(v: str) -> str:
-    return _TAIL.sub("", v.strip()).strip()
+    words = _TAIL.sub("", v.strip()).strip().split()
+    while len(words) > 1 and words[0] in _LEAD:
+        words.pop(0)
+    p = " ".join(words)
+    if p and p[0] == "ب" and re.search(r"[\u0600-\u06FF]", p) and len(p) > 3 and p not in _known_places() and p[1:] in _known_places():
+        p = p[1:]
+    return p
 
 
 def _city(v: str) -> str:
     v = v.strip(" ،,")
+    known = _known_places()
+    if v in known:
+        return v
     return v[1:] if len(v) > 4 and v[0] == "ب" and re.search(r"[\u0600-\u06FF]", v) else v
 
 
@@ -124,6 +144,7 @@ _DT = r"(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})"
 _WEEKDAY = [re.compile(r"^what day(?: of the week)? (?:is|was|will be) (?:it )?" + _DT + r"$"), re.compile(r"^what day is (?:it )?(today|tomorrow|yesterday)$"),
             re.compile(r"^(?:اي|ايش|شو) يوم (?:هو |كان |رح يكون )?(?:تاريخ )?" + _DT + r"$"), re.compile(r"^(?:اي|ايش|شو) يوم (اليوم|بكرا|غدا|امس|البارحه)$"),
             re.compile(r"^(?:ما هو |شو )?يوم " + _DT + r"$")]
+_TODAY = re.compile(r"^(?:today(?:'s|s)? date|what(?:'s| is) (?:the )?(?:date|today's date)(?: today)?|what is today|(?:شو|ما هو|اي) تاريخ اليوم|التاريخ اليوم|تاريخ اليوم)$")
 _UNTIL = [re.compile(r"^(?:how many days|how long)(?: are there)? (?:until|till|to|before) " + _DT + r"$"), re.compile(r"^days (?:until|till|to) " + _DT + r"$"),
           re.compile(r"^كم (?:يوم )?(?:باقي|بقي|يبقي|ضل|تبقي) (?:على|ل|الى|علي) " + _DT + r"$")]
 _SYM = (("$", " usd "), ("€", " eur "), ("£", " gbp "))
@@ -149,6 +170,8 @@ def route(text: str) -> tuple[str, dict] | None:
     if m := _first(_WEEKDAY, t):
         w = {"اليوم": "today", "بكرا": "tomorrow", "غدا": "tomorrow", "امس": "yesterday", "البارحه": "yesterday"}
         return "date.weekday", {"date": w.get(m.group(1), m.group(1))}
+    if _TODAY.match(t):
+        return "date.weekday", {"date": "today"}
     if m := _first(_UNTIL, t):
         d = m.group(1).replace(".", "-").replace("/", "-")
         if re.match(r"\d{1,2}-", d):
@@ -186,11 +209,16 @@ def route(text: str) -> tuple[str, dict] | None:
     if m := _first(_FORECAST, t):
         return "weather.forecast", {"place": _place(m.group(1)), "days": 3}
     if m := _first(_WEATHER, t):
-        return "weather.now", {"place": _place(m.group(1))}
+        pl = _place(m.group(1))
+        if "ب" + pl in _known_places():
+            pl = "ب" + pl
+        return "weather.now", {"place": pl}
     if m := _first(_CRYPTO, t):
         return "crypto.price", {"coin": m.group(1).strip()}
     if m := _first(_PRAYER_CITY, t):
         c = _city(m.group(1))
+        if "ب" + c in _known_places():
+            c = "ب" + c
         country = _CITY_COUNTRY.get(c.lower()) or _CITY_COUNTRY.get(_place(m.group(1)).lower())
         if country:
             return "prayer.times", {"city": c, "country": country}
