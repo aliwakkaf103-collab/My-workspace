@@ -34,8 +34,8 @@ _FX = [
 ]
 _FX_PAIR = re.compile(r"^(?:price of |rate of )?([a-z]{3}) (?:to|in|into|vs|/) ([a-z]{3})(?: rate| today| now)?$")
 _FX_BKAM = re.compile(r"^([\d,.]+)? ?([^\d\s]{2,12}) (?:بكم|بقديش|بقد ايش|كم) ([^\d\s]{2,12})$")
-_CRYPTO = [re.compile(r"^(?:price of |what(?:'s| is) the price of |how much is )?(bitcoin|btc|ethereum|eth|solana|dogecoin|xrp|bnb|litecoin)(?: price| now| today)?$"),
-           re.compile(r"^(?:سعر|كم سعر|بكم) ?(?:ال)?(بيتكوين|بتكوين|ايثيريوم|ايثريوم|سولانا|دوجكوين|ريبل|لايتكوين)$")]
+_CRYPTO = [re.compile(r"^(?:price of |what(?:'s| is) the price of |how much is )?(bitcoin|btc|ethereum|eth|solana|dogecoin|xrp|bnb|litecoin)(?: price| now| today)?(?: in usd)?$"),
+           re.compile(r"^(?:سعر|كم سعر|بكم) ?(?:ال)?(بيتكوين|بتكوين|ايثيريوم|ايثريوم|سولانا|دوجكوين|ريبل|لايتكوين)(?: اليوم| الان| هلق)?$")]
 _PRAYER = [re.compile(r"^(?:prayer|salah|namaz) times?(?: in| for)? ([a-z ]{2,30}),? ([a-z ]{2,30})$"),
            re.compile(r"^(?:مواقيت|اوقات|موعد) الصلاه(?: ب| في)? ?([^\d\s]{2,20})[ ،,]+([^\d\s]{2,20})$")]
 _CITY_COUNTRY = {"دمشق": "Syria", "حلب": "Syria", "حمص": "Syria", "حماه": "Syria", "اللاذقيه": "Syria", "طرطوس": "Syria", "damascus": "Syria", "aleppo": "Syria", "homs": "Syria",
@@ -48,8 +48,8 @@ _SUN = [re.compile(r"^(?:what time is )?(?:the )?(sunrise|sunset)(?: time)?(?: t
         re.compile(r"^(?:متي |وقت |شو وقت )?(?:ال)?(شروق|غروب|تشرق|تغرب)(?: الشمس)?(?: اليوم)?(?: ب| في)? ?" + _PLACE + r"$")]
 _HOLIDAY = [re.compile(r"^(?:next |upcoming )?(?:public )?holidays?(?: in| for)? ([a-z ]{2,25})$"), re.compile(r"^(?:العطل|عطل|اجازات|العطلات)(?: الرسميه| القادمه)?(?: في| ب)? ?([^\d\s]{2,20})$")]
 _WHO = [
-    re.compile(r"^(?:who (?:is|was|were)|what (?:is|are|was)|tell me about) (?!the time|the date|today|my |your |it\b|this\b|that\b|going|the weather|the price|a good|the best|the capital|the biggest|the tallest)([a-z0-9' .-]{3,50})$"),
-    re.compile(r"^(?:من هو|من هي|مين هو|مين هي|ما هو|ما هي|شو هو|شو هي|ما هي|عرفني على|حدثني عن)(?! (?:انا|انت|الوقت|التاريخ|اليوم|افضل|اكبر|اطول|اغني)) ([^\d?؟]{2,40})$"),
+    re.compile(r"^(?:who (?:is|was|were)|what (?:is|are|was)|tell me about) (?!the time|the date|today|my |the price|price of|latest|news|your |it\b|this\b|that\b|going|the weather|the price|a good|the best|the capital|the biggest|the tallest)([a-z0-9' .-]{3,50})$"),
+    re.compile(r"^(?:من هو|من هي|مين هو|مين هي|ما هو|ما هي|شو هو|شو هي|ما هي|عرفني على|حدثني عن)(?! (?:انا|انت|الوقت|التاريخ|اليوم|افضل|اكبر|اطول|اغني|سعر|اخبار|الطقس|الجو)) ([^\d?؟]{2,40})$"),
 ]
 
 
@@ -120,11 +120,36 @@ def _first(pats: list[re.Pattern[str]], t: str) -> re.Match[str] | None:
     return None
 
 
+_SYM = (("$", " usd "), ("€", " eur "), ("£", " gbp "))
+_TOMORROW = re.compile(r"^(?:tomorrow(?: in)?|غدا|بكرا|بكره|باكر)(?: في| ب)? ?(.{2,40})$")
+_RAIN = [re.compile(r"^(?:will it rain|is it going to rain|is it raining)(?: tomorrow)?(?: in| at)? (?:tomorrow )?" + _PLACE + r"$"), re.compile(r"^هل (?:ستمطر|راح تمطر|بتمطر|رح تمطر)(?: غدا| بكرا)?(?: في| ب)? ?(?:غدا |بكرا )?" + _PLACE + r"$")]
+_CUR_PAIR = [re.compile(r"^(?:price of |rate of |سعر |كم سعر |بكم )?(?:ال)?([a-z]{3,10}|[^\d\s]{2,10}) (?:to|in|vs|بال|ب|الى|الي|مقابل) ?(?:ال)?([a-z]{3,10}|[^\d\s]{2,10})$")]
+_UNIT_RE = re.compile(r"^كم ([^\d\s]{1,12}) (?:في|ب) ?" + _NUM + r" ?([^\d\s]{1,12})$")
+
+
+def _is_cur(v: str) -> bool:
+    c = live_tools.cur_code(v)
+    return c in set(live_tools._CUR.values()) or (v.isascii() and len(v) == 3 and v.isalpha())
+
+
 def route(text: str) -> tuple[str, dict] | None:
     """The live tool and arguments a message clearly asks for, or None."""
     t = _norm(text)
     if not t or len(t) > 90:
         return None
+    for sym, word in _SYM:
+        if sym in t:
+            t = re.sub(r"\s+", " ", t.replace(sym, word)).strip()
+    if m := _first(_RAIN, t):
+        return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
+    if m := _TOMORROW.match(t):
+        return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
+    if m := _UNIT_RE.match(t):
+        f, to = _UNIT_WORDS.get(m.group(3)), _UNIT_WORDS.get(m.group(1))
+        if f and to:
+            return "unit.convert", {"value": m.group(2).replace(",", "."), "from": f, "to": to}
+    if m := re.match(r"^(?:what(?:'s| is) the |how(?:'s| is) the )?weather(?: like)? tomorrow(?: in| at| for)? " + _PLACE + r"$", t) or re.match(r"^(?:كيف |شو )?(?:الطقس|الجو|طقس|جو) (?:غدا|بكرا|بكره|باكر)(?: في| ب)? ?" + _PLACE + r"$", t):
+        return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
     if m := _first(_TIME, t):
         from app import brain
         raw = m.group(1).strip()
@@ -136,7 +161,7 @@ def route(text: str) -> tuple[str, dict] | None:
         f, to = _UNIT_WORDS.get(m.group(2)), _UNIT_WORDS.get(m.group(3))
         if f and to:
             return "unit.convert", {"value": m.group(1).replace(",", "."), "from": f, "to": to}
-    if m := _first(_PERCENT, t.replace("٪", "%")):
+    if m := _first(_PERCENT, re.sub(r"^(?:what(?:'s| is) |كم يساوي |ما هو |احسب )", "", t.replace("٪", "%"))):
         return "percent.calc", {"kind": "of", "x": m.group(1), "y": m.group(2)}
     if m := _MATH.match(t):
         return "calc", {"expr": m.group(1)}
@@ -153,6 +178,8 @@ def route(text: str) -> tuple[str, dict] | None:
             return "prayer.times", {"city": c, "country": country}
     if (m := _first(_PRAYER, t)) and m.group(1).strip() not in ("in", "for", "at"):
         return "prayer.times", {"city": _city(m.group(1)), "country": m.group(2).strip(" ،,")}
+    if (m := _first(_CUR_PAIR, t)) and _is_cur(m.group(1)) and _is_cur(m.group(2)) and m.group(1) != m.group(2):
+        return "fx.rate", {"amount": "1", "from": m.group(1), "to": m.group(2)}
     if m := _FX_PAIR.match(t):
         return "fx.rate", {"amount": "1", "from": m.group(1), "to": m.group(2)}
     if m := _FX_BKAM.match(t):
