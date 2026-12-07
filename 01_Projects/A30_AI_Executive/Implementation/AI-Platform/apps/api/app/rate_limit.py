@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.envutil import env_int
 import os
 import time
 from collections import deque
@@ -41,12 +42,12 @@ class SlidingWindowRateLimiter:
 
 
 api_rate_limiter = SlidingWindowRateLimiter(
-    max_requests=int(os.getenv("RATE_LIMIT_PER_MINUTE", "120")),
+    max_requests=env_int("RATE_LIMIT_PER_MINUTE", 120),
     window_seconds=60,
 )
 
 auth_rate_limiter = SlidingWindowRateLimiter(
-    max_requests=int(os.getenv("AUTH_RATE_LIMIT_PER_MINUTE", "20")),
+    max_requests=env_int("AUTH_RATE_LIMIT_PER_MINUTE", 20),
     window_seconds=60,
 )
 
@@ -55,7 +56,7 @@ auth_rate_limiter = SlidingWindowRateLimiter(
 # attempt for the email, before the credential check, so it also caps
 # user-enumeration timing probes.
 login_email_limiter = SlidingWindowRateLimiter(
-    max_requests=int(os.getenv("LOGIN_EMAIL_RATE_LIMIT_PER_MINUTE", "10")),
+    max_requests=env_int("LOGIN_EMAIL_RATE_LIMIT_PER_MINUTE", 10),
     window_seconds=60,
 )
 

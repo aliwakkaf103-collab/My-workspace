@@ -6,6 +6,8 @@ main (circular import).
 """
 from __future__ import annotations
 
+from app.envutil import env_float
+
 import asyncio
 import os
 import time
@@ -66,7 +68,7 @@ async def _health_ready(request: Request):
 
 
 _READYZ_DB_OK_AT = 0.0
-_READYZ_DB_CACHE_SECONDS = float(os.getenv("READYZ_DB_CACHE_SECONDS", "30"))
+_READYZ_DB_CACHE_SECONDS = env_float("READYZ_DB_CACHE_SECONDS", 30)
 
 
 def _readiness_check(request: Request):

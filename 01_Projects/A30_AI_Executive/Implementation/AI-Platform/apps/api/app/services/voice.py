@@ -54,5 +54,7 @@ def record_voice_usage(
             cost_usd=0.0,  # both voice calls ride the Gemini free tier
             is_actual=not call.tokens_estimated,
         )
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - best effort, but a silent gap in usage numbers must leave a trace
+        from app.observability import log_event
+
+        log_event("voice.usage_record_failed", tenant_id=tenant_id, error_type=type(exc).__name__)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.envutil import env_int
 import json
 import os
 from typing import Any
@@ -13,8 +14,8 @@ from providers.embeddings import EmbeddingProvider, cosine_similarity, get_embed
 # does not fit Render Free (512 MB) past roughly 10k chunks. Above this many eligible rows, score only
 # candidates: the nearest vectors (pgvector HNSW) plus rows containing a query term. At or below it the
 # original full scan runs unchanged, so small tenants see identical results.
-FULL_SCAN_MAX_ROWS = int(os.getenv("KNOWLEDGE_FULL_SCAN_MAX", "2000"))
-ANN_CANDIDATES = int(os.getenv("KNOWLEDGE_ANN_CANDIDATES", "200"))
+FULL_SCAN_MAX_ROWS = env_int("KNOWLEDGE_FULL_SCAN_MAX", 2000)
+ANN_CANDIDATES = env_int("KNOWLEDGE_ANN_CANDIDATES", 200)
 EMBEDDING_COLUMN_DIM = 1536
 
 

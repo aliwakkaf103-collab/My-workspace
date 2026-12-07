@@ -392,3 +392,6 @@ def run(tool: str, args: dict[str, Any]) -> str:
 from app.answer_tools_more import TOOLS as _MORE  # noqa: E402
 
 TOOLS.update(_MORE)
+from app.live_tools import TOOLS as _LIVE  # noqa: E402
+
+TOOLS.update(_LIVE)

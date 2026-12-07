@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.envutil import env_int
 import os
 import smtplib
 import ssl
@@ -13,7 +14,7 @@ def _required_config() -> tuple[str, int, str, str, str, bool, bool, str]:
     app_url = os.getenv("PUBLIC_APP_URL", "").strip().rstrip("/")
     username = os.getenv("SMTP_USERNAME", "").strip()
     password = os.getenv("SMTP_PASSWORD", "")
-    port = int(os.getenv("SMTP_PORT", "587"))
+    port = env_int("SMTP_PORT", 587)
     use_ssl = os.getenv("SMTP_USE_SSL", "false").lower() in {"1", "true", "yes"}
     starttls = os.getenv("SMTP_STARTTLS", "true").lower() in {"1", "true", "yes"}
     if not host or not sender or not app_url:

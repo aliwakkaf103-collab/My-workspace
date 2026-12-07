@@ -8,6 +8,8 @@ create/retry request. Off by default. Run only one API replica with it on.
 
 from __future__ import annotations
 
+from app.envutil import env_float
+
 import os
 import threading
 import time
@@ -26,7 +28,7 @@ def enabled() -> bool:
 
 def idle_seconds() -> float:
     try:
-        return max(30.0, float(os.getenv("A30_EMBEDDED_WORKER_IDLE_SECONDS", "1500")))
+        return max(30.0, env_float("A30_EMBEDDED_WORKER_IDLE_SECONDS", 1500))
     except ValueError:
         return 1500.0
 

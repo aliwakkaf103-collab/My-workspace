@@ -20,7 +20,7 @@ def r(tool: str, **a: object) -> str:
 
 class TestAnswerTools(unittest.TestCase):
     def test_registered_everywhere(self) -> None:
-        self.assertEqual(len(at.TOOLS), 52)
+        self.assertEqual(len(at.TOOLS), 56)
         for name in at.TOOLS:
             self.assertIn(name, chat_actions.TOOLS)
             self.assertTrue(chat_actions.valid({"tool": name, "args": {}}))

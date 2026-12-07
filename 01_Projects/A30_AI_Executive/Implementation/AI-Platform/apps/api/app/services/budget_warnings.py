@@ -7,13 +7,14 @@ period: the payload marker makes repeat runs no-ops. No email, no cost.
 """
 from __future__ import annotations
 
+from app.envutil import env_int
 import json
 import os
 from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-DEFAULT_WARN_PCT = int(os.getenv("A30_BUDGET_WARN_PCT", "80"))
+DEFAULT_WARN_PCT = env_int("A30_BUDGET_WARN_PCT", 80, 1, 100)
 
 
 def _month_bounds(now: datetime) -> tuple[str, str]:

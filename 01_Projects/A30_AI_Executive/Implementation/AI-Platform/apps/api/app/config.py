@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.envutil import env_float, env_int
 import os
 from dataclasses import dataclass
 
@@ -17,16 +18,16 @@ INSECURE_SECRET_KEYS = {
 class Settings:
     app_env: str = os.getenv("APP_ENV", "production")
     secret_key: str = os.getenv("APP_SECRET_KEY", "dev-secret-change-in-production")
-    access_token_ttl_seconds: int = int(os.getenv("ACCESS_TOKEN_TTL_SECONDS", "900"))
-    refresh_token_ttl_seconds: int = int(os.getenv("REFRESH_TOKEN_TTL_SECONDS", "2592000"))
+    access_token_ttl_seconds: int = env_int("ACCESS_TOKEN_TTL_SECONDS", 900)
+    refresh_token_ttl_seconds: int = env_int("REFRESH_TOKEN_TTL_SECONDS", 2592000)
     database_url: str = os.getenv("DATABASE_URL", "sqlite:///./ai_platform.db")
     redis_url: str = os.getenv("REDIS_URL", "redis://redis:6379/0")
     cors_allowed_origins: str = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
     cookie_secure: bool = os.getenv("COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
     cookie_samesite: str = os.getenv("COOKIE_SAMESITE", "lax")
     model_provider: str = os.getenv("MODEL_PROVIDER", "auto").lower()
-    worker_poll_interval: float = float(os.getenv("WORKER_POLL_INTERVAL_SECONDS", "2"))
-    heartbeat_stale_seconds: int = int(os.getenv("AGENT_HEARTBEAT_STALE_SECONDS", "90"))
+    worker_poll_interval: float = env_float("WORKER_POLL_INTERVAL_SECONDS", 2)
+    heartbeat_stale_seconds: int = env_int("AGENT_HEARTBEAT_STALE_SECONDS", 90)
 
     @property
     def is_production(self) -> bool:

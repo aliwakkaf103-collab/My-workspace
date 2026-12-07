@@ -316,6 +316,7 @@ class TestTelegramM9(unittest.TestCase):
         self.assertIn("ما بعرف", cmd("/frobnicate شو هاد الأمر الغريب"))
         tg._PENDING["7"] = (__import__("time").time(), [{"tool": "task.delete", "args": {"ref": "x"}}])
         self.assertIn("task.delete ref=x", cmd("/pending"))
+        self.assertIn("min left", cmd("/pending"))
         self.assertIn("Dropped", cmd("/cancel"))
         self.assertNotIn("7", tg._PENDING)
         self.assertIn("already linked", cmd("/start"))
@@ -327,6 +328,46 @@ class TestTelegramM9(unittest.TestCase):
         self.assertIn("/usage", cmd("/help"))
         self.assertIn("/approvals", cmd("/help شو بتعمل"))
         self.assertEqual(tg.process_update(_update(799, 7, "/start"), "ta", _req(), self.send), "ignored") if False else None
+
+    def test_batch10_inbound_hardening(self) -> None:
+        self.assertEqual(tg.clean_inbound("he\u200bllo\u202e wor\x00ld\ufeff"), "hello world")
+        self.assertEqual(tg.clean_inbound("\u200b\u200c  "), "")
+        self.assertEqual(tg.clean_inbound("line1\nline2\ttab"), "line1\nline2\ttab")
+        self._link()
+        n = [900]
+        def go(update):
+            n[0] += 1
+            tg.process_update({**update, "update_id": n[0]}, "ta", _req(), self.send)
+            return self.sent[-1][1] if self.sent else ""
+        before = len(self.sent)
+        tg.process_update({"update_id": 880, "message": {"text": "\u200b\u200c", "chat": {"id": 7, "type": "private"}}}, "ta", _req(), self.send)
+        self.assertEqual(len(self.sent), before)
+        fwd = {"message": {"text": "/cancel", "forward_origin": {"type": "user"}, "chat": {"id": 7, "type": "private"}}}
+        self.assertIn("forwarded message", go(fwd))
+        tg._PENDING["7"] = (__import__("time").time(), [{"tool": "task.delete", "args": {"ref": "x"}}])
+        go({"message": {"text": "yes", "forward_date": 1, "chat": {"id": 7, "type": "private"}}})
+        self.assertIn("7", tg._PENDING)
+        tg._PENDING.pop("7", None)
+        stranger = {"message": {"text": "hi", "forward_origin": {}, "chat": {"id": 999, "type": "private"}}}
+        before = len(self.sent)
+        go(stranger)
+        self.assertEqual(len(self.sent), before)
+        for w in ("yeah", "yup", "اوكي", "nope", "nah", "لاء"):
+            self.assertIn(w, tg._YES | tg._NO)
+
+    def test_batch10_pending_is_bounded(self) -> None:
+        import time as _t
+        tg._PENDING.clear()
+        now = _t.time()
+        tg._PENDING["old"] = (now - tg._TTL - 5, [{"tool": "x"}])
+        tg._remember_pending("a", [{"tool": "task.delete"}])
+        self.assertNotIn("old", tg._PENDING)
+        for i in range(tg._PENDING_MAX + 20):
+            tg._remember_pending(f"c{i}", [{"tool": "task.delete"}])
+        self.assertLessEqual(len(tg._PENDING), tg._PENDING_MAX)
+        self.assertIn(f"c{tg._PENDING_MAX + 19}", tg._PENDING)
+        self.assertNotIn("a", tg._PENDING)
+        tg._PENDING.clear()
 
     def test_batch5_chat_arg_hardening(self) -> None:
         import json as _j

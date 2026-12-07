@@ -116,8 +116,10 @@ def _record(conn: Any, tenant_id: str, conversation_id: str, title: str, total: 
             outcome="success",
             metadata={"title_hash": _title_hash(title), "messages": total},
         )
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - the title is already saved; log that its audit row is missing
+        from app.observability import log_event
+
+        log_event("auto_title.audit_failed", tenant_id=tenant_id, error_type=type(exc).__name__)
 
 
 def maybe_autotitle(

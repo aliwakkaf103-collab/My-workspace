@@ -11,13 +11,14 @@ email_login_codes, password_reset_tokens (no RLS, swept once).
 """
 from __future__ import annotations
 
+from app.envutil import env_int
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from app.db import db_session
 
-MARGIN_DAYS = max(1, int(os.getenv("A30_CREDENTIAL_SWEEP_MARGIN_DAYS", "14")))
+MARGIN_DAYS = env_int("A30_CREDENTIAL_SWEEP_MARGIN_DAYS", 14, 1)
 BATCH_LIMIT = 5000
 TENANT_TABLES = ("refresh_tokens", "oauth_states", "idempotency_records")
 GLOBAL_TABLES = ("email_login_codes", "password_reset_tokens")

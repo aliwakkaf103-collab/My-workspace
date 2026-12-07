@@ -392,8 +392,8 @@ def _revoke_oauth_integration(
             try:
                 adapter = get_oauth_adapter(tc["provider"])
                 adapter.revoke_token(token=decrypt_secret(tok["access_token_enc"]))
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 - disconnect still proceeds locally, but note the provider-side revoke failed
+                log_event("integrations.revoke_failed", tenant_id=ctx.tenant_id, provider=str(tc["provider"]), error_type=type(exc).__name__)
             conn.execute("UPDATE oauth_tokens SET revoked_at = ? WHERE id = ?", (now, tok["id"]))
         conn.execute("UPDATE tool_connections SET status = 'revoked', updated_at = ? WHERE id = ?", (now, integration_id))
         record_audit_event(

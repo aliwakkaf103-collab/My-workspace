@@ -7,6 +7,7 @@ BASE_HEADERS = {
     b"x-frame-options": b"DENY",
     b"referrer-policy": b"strict-origin-when-cross-origin",
     b"strict-transport-security": b"max-age=31536000; includeSubDomains",
+    b"permissions-policy": b"camera=(), geolocation=(), microphone=()",
 }
 API_CSP = b"default-src 'none'; frame-ancestors 'none'"
 DOCS_PREFIXES = ("/api/v1/docs", "/api/v1/redoc")  # Swagger UI loads scripts, so no strict CSP there
@@ -29,6 +30,8 @@ class SecurityHeadersMiddleware:
                 extra = dict(BASE_HEADERS)
                 if not path.startswith(DOCS_PREFIXES):
                     extra[b"content-security-policy"] = API_CSP
+                if path.startswith("/api/") and not path.startswith(DOCS_PREFIXES):
+                    extra[b"cache-control"] = b"no-store"  # API answers are per-owner data: never kept by a shared cache
                 for k, v in extra.items():
                     if k not in present:
                         headers.append((k, v))

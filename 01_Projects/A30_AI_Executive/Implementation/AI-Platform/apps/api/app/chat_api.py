@@ -8,6 +8,8 @@ route enforces the per-message attachment cap).
 
 from __future__ import annotations
 
+from app.envutil import env_int
+
 import os
 import threading
 from contextlib import contextmanager
@@ -57,7 +59,7 @@ def _transcribe_voice(
     return ok_response(request, {"text": call.payload, "model": call.model, "latency_ms": call.latency_ms})
 
 
-_VOICE_SLOTS = threading.BoundedSemaphore(int(os.getenv("VOICE_MAX_CONCURRENT", "4")))
+_VOICE_SLOTS = threading.BoundedSemaphore(env_int("VOICE_MAX_CONCURRENT", 4))
 
 
 @contextmanager

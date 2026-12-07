@@ -963,8 +963,8 @@ def _deliver_password_reset_email(user_id: str, recipient: str, display_name: st
                     (utc_now(), token_digest),
                 )
                 _record_mail_delivery(conn, recipient=recipient, kind="password_reset", channel="none", status="failed", error=str(exc))
-        except Exception:
-            pass
+        except Exception as cleanup_exc:  # noqa: BLE001 - the 503 below still goes out; log that the dead reset token was not invalidated
+            log_event("auth.password_reset_cleanup_failed", error_type=type(cleanup_exc).__name__)
         metrics.inc("password_reset_email_failures_total")
 
 

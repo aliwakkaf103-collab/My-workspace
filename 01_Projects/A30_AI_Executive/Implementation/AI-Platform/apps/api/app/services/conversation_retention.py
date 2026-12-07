@@ -8,6 +8,8 @@ owner-only endpoint so it can be triggered and verified by hand.
 """
 from __future__ import annotations
 
+from app.envutil import env_int
+
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -19,7 +21,7 @@ from app.deps import ApiError, TenantContext
 from app.helpers import parse_json_field
 from app.lockdown import allowed_emails
 
-RETENTION_DAYS = int(os.getenv("A30_CONVERSATION_RETENTION_DAYS", "30"))
+RETENTION_DAYS = env_int("A30_CONVERSATION_RETENTION_DAYS", 30)
 
 
 def _tenant_ids(conn: Any) -> list[str]:

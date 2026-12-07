@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE_DIRS = ("apps", "packages", "scripts")
-READ_RE = re.compile(r"""os\.(?:getenv|environ\.get|environ)\s*[\(\[]\s*["']([A-Z][A-Z0-9_]+)["']""")
+READ_RE = re.compile(r"""(?:os\.(?:getenv|environ\.get|environ)|\benv_(?:int|float))\s*[\(\[]\s*["']([A-Z][A-Z0-9_]+)["']""")
 YAML_KEY_RE = re.compile(r"^\s*-\s*key:\s*([A-Z][A-Z0-9_]+)\s*$", re.MULTILINE)
 PLATFORM_PROVIDED = {"PORT", "RENDER_GIT_COMMIT", "RENDER", "RENDER_EXTERNAL_URL"}
 

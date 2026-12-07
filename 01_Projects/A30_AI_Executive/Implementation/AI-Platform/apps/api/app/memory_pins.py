@@ -5,6 +5,8 @@ Expired items never reach a prompt, even before any retention sweep retires them
 """
 from __future__ import annotations
 
+from app.envutil import env_int
+
 import os
 from datetime import datetime, timezone
 from typing import Any
@@ -17,7 +19,7 @@ DEFAULT_PIN_LIMIT = 10
 
 def pin_limit() -> int:
     try:
-        return max(1, min(50, int(os.getenv("MEMORY_PIN_LIMIT", str(DEFAULT_PIN_LIMIT)))))
+        return max(1, min(50, env_int("MEMORY_PIN_LIMIT", DEFAULT_PIN_LIMIT)))
     except ValueError:
         return DEFAULT_PIN_LIMIT
 

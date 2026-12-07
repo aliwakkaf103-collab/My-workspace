@@ -3,6 +3,20 @@ import { I18nProvider, useI18n } from "../i18n/I18nContext";
 
 type State = { kind: "loading" } | { kind: "open" } | { kind: "frozen" } | { kind: "down" };
 
+/** One status probe that always ends: a hung connection used to leave the page on "checking" forever. */
+export async function fetchStatus(base: string, fetchFn: typeof fetch = fetch, timeoutMs = 10000): Promise<State> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const res = await fetchFn(`${base}/public/status`, { cache: "no-store", signal: ctl.signal });
+    return res.ok ? statusFromPayload(await res.json()) : { kind: "down" };
+  } catch {
+    return { kind: "down" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Pure: what the public status payload means. Anything but a clear boolean is "down". */
 export function statusFromPayload(payload: unknown): State {
   const data = (payload as { data?: { frozen?: unknown } } | null)?.data;
@@ -18,12 +32,7 @@ function StatusInner() {
   const check = useCallback(async () => {
     setState({ kind: "loading" });
     const base = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
-    try {
-      const res = await fetch(`${base}/public/status`, { cache: "no-store" });
-      setState(res.ok ? statusFromPayload(await res.json()) : { kind: "down" });
-    } catch {
-      setState({ kind: "down" });
-    }
+    setState(await fetchStatus(base));
     setCheckedAt(new Date());
   }, []);
 

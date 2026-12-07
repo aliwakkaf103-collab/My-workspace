@@ -198,6 +198,15 @@ def _dedupe(update_id: Any) -> bool:
     return False
 
 
+# Invisible characters can hide text from the owner while the model still reads it: strip them from every inbound message.
+_INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u00ad\u180e]")
+_CONTROL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def clean_inbound(text: str) -> str:
+    return _CONTROL.sub("", _INVISIBLE.sub("", text)).strip()
+
+
 def process_update(update: Any, tenant_slug: str, request: Request | None, send: Sender) -> str:
     """Handle one update. Returns a short outcome label (used by tests and logs, never user text)."""
     if not isinstance(update, dict):
@@ -211,9 +220,11 @@ def process_update(update: Any, tenant_slug: str, request: Request | None, send:
     if chat.get("type") != "private" or chat.get("id") is None:
         return "ignored"
     chat_id = str(chat["id"])
-    text = msg["text"].strip()
+    text = clean_inbound(msg["text"])
     if not text or _dedupe(update.get("update_id")):
         return "ignored"
+    if any(msg.get(k) is not None for k in ("forward_origin", "forward_from", "forward_from_chat", "forward_date")):
+        return _forwarded(msg, tenant_slug, chat_id, send)
     with db_session() as conn:
         tenant = conn.execute("SELECT id FROM tenants WHERE slug = ? AND status = 'active'", (tenant_slug,)).fetchone()
     if not tenant:
@@ -233,6 +244,16 @@ def process_update(update: Any, tenant_slug: str, request: Request | None, send:
         send(chat_id, REFUSAL_TEXT)
         return "refused"
     return _chat(request, tenant_id, chat_id, dict(link), text, send)
+
+
+def _forwarded(msg: dict[str, Any], tenant_slug: str, chat_id: str, send: Sender) -> str:
+    """A forwarded message is someone else's words: never run its text as a command or a yes/no answer."""
+    with db_session() as conn:
+        tenant = conn.execute("SELECT id FROM tenants WHERE slug = ? AND status = 'active'", (tenant_slug,)).fetchone()
+    if not tenant or not _is_linked(str(tenant["id"]), chat_id):
+        return "ignored"
+    send(chat_id, "That is a forwarded message, so I did not act on it. Tell me in your own words what to do with it. / هاي رسالة محوّلة، ما نفذت منها شي. قلي بكلامك شو بدك.")
+    return "forwarded"
 
 
 def _non_text(msg: dict[str, Any], tenant_slug: str, send: Sender) -> str:
@@ -325,6 +346,8 @@ def _chat(request: Request | None, tenant_id: str, chat_id: str, link: dict[str,
     if phone_reply is not None:
         send(chat_id, phone_reply)
         return "phone"
+    if len(text) > MAX_TEXT:
+        send(chat_id, f"Your message is longer than {MAX_TEXT} characters, so I only read the first part. / رسالتك أطول من {MAX_TEXT} حرف، قريت أولها بس.")
     resp = _post_message(request, str(conv_id), MessageCreateRequest(content=text[:MAX_TEXT]), ctx)  # type: ignore[arg-type]
     try:
         data = json.loads(resp.body)["data"]
@@ -372,19 +395,52 @@ def _status_text(ctx: TenantContext, ar: bool) -> str:
     return f"{phone}\n{'tasks' if not ar else 'المهام'}: {tasks}"
 
 
+_WEB_SEARCH = re.compile(
+    r"(شوف|دور|ابحث|بحث|فتش|search|look\s*up|google)\s.{0,25}(google|غوغل|جوجل|قوقل|النت|الانترنت|الإنترنت|internet|web|online)|(google|غوغل|جوجل)\s*(it|عن|لي)\b",
+    re.I,
+)
+
+
+_WEB_SEARCH_STRIP = re.compile(r"(شوف|دور|ابحث|بحث|فتش|رو|ع|على|عن|في|search|look\\s*up|for|on|google|غوغل|جوجل|قوقل|النت|الانترنت|الإنترنت|internet|web|online|it)\\b", re.I)
+
+
+def wants_web_search(text: str) -> bool:
+    """True when the owner asks to search the internet, which chat cannot do (no device fallback either)."""
+    return bool(_WEB_SEARCH.search(text or ""))
+
+
 def _step_line(r: dict[str, Any]) -> str:
-    st = r.get("status")
-    mark = {"queued": "sent to your phone", "pending_approval": "needs your tap in the app", "rejected": "not allowed"}.get(str(st), str(st))
-    why = _REASONS.get(str(r.get("reason") or ""))
-    return f"- {r.get('kind')}: {mark}" + (f" ({why})" if why and st == "rejected" else "")
+    """One plain line per phone step. Raw kinds, codes and error details never reach the owner."""
+    st = str(r.get("status"))
+    if st == "queued":
+        return f"- {r.get('kind')}: sent to your phone"
+    if st == "pending_approval":
+        return f"- {r.get('kind')}: needs your tap in the app"
+    if st == "rejected":
+        why = _REASONS.get(str(r.get("reason") or ""))
+        return "- I couldn't do that one" + (f": {why}" if why else "")
+    return "- done"
 
 
 _HISTORY: "OrderedDict[str, list[tuple[float, str, str]]]" = OrderedDict()
 _PENDING: dict[str, tuple[float, list[dict[str, Any]]]] = {}
 _YES = {"yes", "y", "ok", "confirm", "نعم", "اي", "ايه", "ايوا", "أيوا", "تمام", "موافق", "اكيد", "أكيد", "yep", "sure",
-        "ايوه", "ايوة", "اه", "آه", "yes please", "do it", "نفذ", "نفّذ", "ok do it"}
-_NO = {"no", "n", "cancel", "لا", "لأ", "الغي", "الغاء", "إلغاء", "ماتعمل", "stop", "no thanks", "لا تنفذ", "لا تعمل", "وقف", "خلص", "/cancel"}
+        "ايوه", "ايوة", "اه", "آه", "yeah", "yup", "اوكي", "أوكي", "اوك", "yes please", "do it", "نفذ", "نفّذ", "ok do it"}
+_NO = {"no", "n", "cancel", "لا", "لأ", "الغي", "الغاء", "إلغاء", "ماتعمل", "stop", "no thanks", "لا تنفذ", "لا تعمل", "وقف", "خلص", "/cancel", "nope", "nah", "لاء", "مو لازم", "no don't"}
 _TTL = 600.0
+_PENDING_MAX = 50
+
+
+def _remember_pending(chat_id: str, calls: list[dict[str, Any]]) -> None:
+    """Store a call waiting for the owner's yes. Expired entries and anything past the cap are dropped so the dict cannot grow."""
+    import time
+
+    now = time.time()
+    for k in [k for k, v in _PENDING.items() if now - v[0] >= _TTL]:
+        _PENDING.pop(k, None)
+    while len(_PENDING) >= _PENDING_MAX:
+        _PENDING.pop(min(_PENDING, key=lambda k: _PENDING[k][0]), None)
+    _PENDING[chat_id] = (now, calls)
 
 
 MAX_HISTORY_CHARS = 1500
@@ -458,7 +514,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         waiting = _PENDING.get(chat_id)
         live = bool(waiting) and time.time() - waiting[0] < _TTL
         if cmd == "/pending":
-            return (_t(ar, "Waiting for your yes: ", "ناطر موافقتك: ") + chat_actions.describe(waiting[1])) if live else _t(ar, "Nothing is waiting for your yes.", "ما في شي ناطر موافقتك.")
+            return (_t(ar, "Waiting for your yes: ", "ناطر موافقتك: ") + chat_actions.describe(waiting[1]) + _t(ar, f" ({max(1, int((_TTL - (time.time() - waiting[0])) // 60) + 1)} min left)", f" (باقي {max(1, int((_TTL - (time.time() - waiting[0])) // 60) + 1)} دقيقة)")) if live else _t(ar, "Nothing is waiting for your yes.", "ما في شي ناطر موافقتك.")
         _PENDING.pop(chat_id, None)
         return _t(ar, "Dropped. Nothing will run.", "تمام، انلغى. ما رح ينفذ شي.") if live else _t(ar, "Nothing is waiting for your yes.", "ما في شي ناطر موافقتك.")
     if re.fullmatch(r"/[a-z_]{1,32}", cmd) and cmd not in ("/start", "/link"):
@@ -473,6 +529,14 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
     if pend and time.time() - pend[0] >= _TTL and word in _YES:
         _PENDING.pop(chat_id, None)
         return _t(ar, "That confirmation expired after 10 minutes, so I did nothing. Ask me again.", "انتهت صلاحية التأكيد بعد ١٠ دقايق، فما نفذت شي. اطلبها مرة تانية.")
+    if wants_web_search(text):
+        from app import live_tools
+
+        q = re.sub(_WEB_SEARCH_STRIP, " ", text).strip(" .؟?!") or text
+        try:
+            return live_tools.web_search({"query": q[:200]})
+        except ValueError:
+            return _t(ar, "I couldn't search right now. I can't browse the internet beyond a quick Wikipedia lookup, try again in a minute.", "ما قدرت ابحث هلق. ما بقدر أتصفح الإنترنت غير بحث سريع بويكيبيديا، جرب بعد دقيقة.")
     dropped = chat_actions.describe(pend[1]) if pend else ""
     _PENDING.pop(chat_id, None)
     try:
@@ -501,7 +565,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
             if why:
                 reply += f"\n({why})"
         elif chat_actions.needs_confirm(calls):
-            _PENDING[chat_id] = (time.time(), calls)
+            _remember_pending(chat_id, calls)
             reply = _t(
                 ar,
                 f"{say}\nI will do: {chat_actions.describe(calls)}\nReply yes to confirm or no to drop it.",

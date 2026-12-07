@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { safeGet, safeSet } from "../safeStorage";
 import type { Lang, TranslationKey } from "./translations";
 import { getDictionary, loadDictionary } from "./dictionaries";
 import { apiFetch, hasSessionHint } from "../api/client";
@@ -37,11 +38,11 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
-    const saved = typeof window !== "undefined" ? window.localStorage.getItem("ai_pref_lang") : null;
+    const saved = typeof window !== "undefined" ? safeGet("ai_pref_lang") : null;
     return saved === "en" ? "en" : "ar";
   });
   const [theme, setThemeState] = useState<Theme>(() => {
-    const saved = typeof window !== "undefined" ? window.localStorage.getItem("ai_pref_theme") : null;
+    const saved = typeof window !== "undefined" ? safeGet("ai_pref_theme") : null;
     if (saved === "day" || saved === "light") return "day";
     if (saved === "night" || saved === "dark") return "night";
     // OS preference is only the default until the user picks explicitly.
@@ -92,7 +93,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       if (cancelled || !prefs) return;
       if (prefs.pref_lang === "ar" || prefs.pref_lang === "en") requestLangRef.current(prefs.pref_lang);
       if (prefs.pref_theme === "day" || prefs.pref_theme === "night") {
-        window.localStorage.setItem("ai_pref_theme", prefs.pref_theme);
+        safeSet("ai_pref_theme", prefs.pref_theme);
         setThemeState(prefs.pref_theme);
       }
     }
@@ -110,7 +111,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = dir;
-    window.localStorage.setItem("ai_pref_lang", lang);
+    safeSet("ai_pref_lang", lang);
   }, [lang, dir]);
 
   useEffect(() => {
@@ -128,7 +129,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       pushServerPref("pref_lang", next);
     },
     setTheme: (next: Theme) => {
-      window.localStorage.setItem("ai_pref_theme", next);
+      safeSet("ai_pref_theme", next);
       setThemeState(next);
       pushServerPref("pref_theme", next);
     },

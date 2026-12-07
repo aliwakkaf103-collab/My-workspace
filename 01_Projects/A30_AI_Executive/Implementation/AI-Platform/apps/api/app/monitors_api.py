@@ -6,6 +6,8 @@ A30_MONITORS_MAX_PER_TENANT (default 10) monitors per tenant, interval at least 
 """
 from __future__ import annotations
 
+from app.envutil import env_int
+
 import os
 from typing import Literal
 from uuid import uuid4
@@ -18,12 +20,12 @@ from app.deps import ApiError, TenantContext, require_perm
 from app.envelope import ok_response
 from app.helpers import record_audit_event, require_uuid, utc_now
 
-MIN_INTERVAL = int(os.getenv("A30_MONITORS_MIN_INTERVAL_MINUTES", "15"))
+MIN_INTERVAL = env_int("A30_MONITORS_MIN_INTERVAL_MINUTES", 15)
 
 
 def max_per_tenant() -> int:
     try:
-        return max(1, int(os.getenv("A30_MONITORS_MAX_PER_TENANT", "10")))
+        return max(1, env_int("A30_MONITORS_MAX_PER_TENANT", 10))
     except ValueError:
         return 10
 

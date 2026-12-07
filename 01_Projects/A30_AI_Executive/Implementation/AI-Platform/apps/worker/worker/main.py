@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.envutil import env_float
 import json
 import os
 import sys
@@ -978,9 +979,9 @@ def run_gmail_maintenance_safely() -> dict[str, int] | None:
         return None
 
 
-GMAIL_MAINTENANCE_INTERVAL_SECONDS = float(os.getenv("A30_GMAIL_MAINTENANCE_INTERVAL_SECONDS", "21600"))
+GMAIL_MAINTENANCE_INTERVAL_SECONDS = env_float("A30_GMAIL_MAINTENANCE_INTERVAL_SECONDS", 21600)
 
-RETENTION_SWEEP_INTERVAL_SECONDS = float(os.getenv("A30_RETENTION_SWEEP_INTERVAL_SECONDS", "21600"))
+RETENTION_SWEEP_INTERVAL_SECONDS = env_float("A30_RETENTION_SWEEP_INTERVAL_SECONDS", 21600)
 
 
 def run_retention_sweep_safely() -> dict | None:
@@ -995,7 +996,7 @@ def run_retention_sweep_safely() -> dict | None:
         if isinstance(exc, (KeyboardInterrupt, SystemExit)):
             raise
         log_event("worker.conversation_retention_failed", error_type=type(exc).__name__)
-CREDENTIAL_SWEEP_INTERVAL_SECONDS = float(os.getenv("A30_CREDENTIAL_SWEEP_INTERVAL_SECONDS", "86400"))
+CREDENTIAL_SWEEP_INTERVAL_SECONDS = env_float("A30_CREDENTIAL_SWEEP_INTERVAL_SECONDS", 86400)
 
 
 def run_credential_sweep_safely() -> dict | None:
@@ -1013,7 +1014,7 @@ def run_credential_sweep_safely() -> dict | None:
         return None
 
 
-BUDGET_WARN_INTERVAL_SECONDS = float(os.getenv("A30_BUDGET_WARN_INTERVAL_SECONDS", "3600"))
+BUDGET_WARN_INTERVAL_SECONDS = env_float("A30_BUDGET_WARN_INTERVAL_SECONDS", 3600)
 
 
 def run_budget_warnings_safely() -> dict | None:
@@ -1032,7 +1033,7 @@ def run_budget_warnings_safely() -> dict | None:
 
 
 SUPERVISOR_SCAN_ENABLED = os.getenv("A30_SUPERVISOR_SCAN_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
-SUPERVISOR_SCAN_INTERVAL_SECONDS = float(os.getenv("A30_SUPERVISOR_SCAN_INTERVAL_SECONDS", "300"))
+SUPERVISOR_SCAN_INTERVAL_SECONDS = env_float("A30_SUPERVISOR_SCAN_INTERVAL_SECONDS", 300)
 
 
 def run_supervisor_scan_safely(enabled: bool | None = None) -> int | None:
@@ -1056,7 +1057,7 @@ def run_supervisor_scan_safely(enabled: bool | None = None) -> int | None:
 
 
 MONITORS_ENABLED = os.getenv("A30_MONITORS_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
-MONITORS_INTERVAL_SECONDS = float(os.getenv("A30_MONITORS_INTERVAL_SECONDS", "900"))
+MONITORS_INTERVAL_SECONDS = env_float("A30_MONITORS_INTERVAL_SECONDS", 900)
 
 
 def run_monitors_safely(enabled: bool | None = None) -> dict | None:
@@ -1076,8 +1077,8 @@ def run_monitors_safely(enabled: bool | None = None) -> dict | None:
         return None
 
 
-WORKER_IDLE_MAX_SECONDS = float(os.getenv("WORKER_IDLE_MAX_SECONDS", "60"))
-WORKER_IDLE_MIN_SECONDS = float(os.getenv("WORKER_IDLE_MIN_SECONDS", "5"))
+WORKER_IDLE_MAX_SECONDS = env_float("WORKER_IDLE_MAX_SECONDS", 60)
+WORKER_IDLE_MIN_SECONDS = env_float("WORKER_IDLE_MIN_SECONDS", 5)
 
 
 def next_poll_delay(base: float, current: float, had_work: bool, *, idle_min: float | None = None, idle_max: float | None = None) -> float:

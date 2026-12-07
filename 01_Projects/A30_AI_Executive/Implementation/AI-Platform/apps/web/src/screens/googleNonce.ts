@@ -1,3 +1,4 @@
+import { safeGet, safeRemove, safeSet } from "../safeStorage";
 // Browser half of the Google sign-in login-CSRF binding (PKCE-style, cookie-free).
 // A random nonce stays in this browser's localStorage; only its sha256 goes to the API.
 // The one-time ticket the API hands back can only be redeemed with the nonce.
@@ -16,14 +17,14 @@ export async function sha256Hex(text: string): Promise<string> {
 /** Create and remember a fresh nonce; returns its challenge (hex sha256) for /auth/google/start. */
 export async function beginGoogleNonce(now: number = Date.now()): Promise<string> {
   const nonce = hex(crypto.getRandomValues(new Uint8Array(32)));
-  localStorage.setItem(KEY, JSON.stringify({ nonce, at: now }));
+  safeSet(KEY, JSON.stringify({ nonce, at: now }));
   return sha256Hex(nonce);
 }
 
 /** Read and clear the remembered nonce (single use). Null when missing or older than 10 minutes. */
 export function takeGoogleNonce(now: number = Date.now()): string | null {
-  const raw = localStorage.getItem(KEY);
-  localStorage.removeItem(KEY);
+  const raw = safeGet(KEY);
+  safeRemove(KEY);
   if (!raw) return null;
   try {
     const { nonce, at } = JSON.parse(raw) as { nonce?: string; at?: number };

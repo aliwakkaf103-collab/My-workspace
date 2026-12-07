@@ -13,6 +13,8 @@ window carry payload.quiet like every other creator.
 """
 from __future__ import annotations
 
+from app.envutil import env_float
+
 import json
 import os
 import urllib.error
@@ -21,7 +23,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 from uuid import uuid4
 
-STUCK_HOURS = float(os.getenv("A30_MONITOR_STUCK_HOURS", "6"))
+STUCK_HOURS = env_float("A30_MONITOR_STUCK_HOURS", 6)
 SITE_TIMEOUT_SECONDS = 5.0
 SITE_BUCKET_HOURS = 6
 STUCK_STATUSES = ("pending", "queued", "running", "retrying")
@@ -133,7 +135,7 @@ def default_fetch(url: str) -> int:
         return 0
 
 
-BACKUP_MAX_AGE_DAYS = float(os.getenv("A30_BACKUP_MAX_AGE_DAYS", "8"))
+BACKUP_MAX_AGE_DAYS = env_float("A30_BACKUP_MAX_AGE_DAYS", 8)
 
 
 def check_backup(conn: Any, tenant_id: str, *, now: datetime | None = None) -> dict[str, int]:
