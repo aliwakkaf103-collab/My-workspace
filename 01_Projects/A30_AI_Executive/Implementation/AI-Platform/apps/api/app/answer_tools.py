@@ -387,3 +387,8 @@ def run(tool: str, args: dict[str, Any]) -> str:
         return f"{tool}: {exc}"
     except Exception:  # noqa: BLE001
         return f"{tool}: could not compute that"
+
+
+from app.answer_tools_more import TOOLS as _MORE  # noqa: E402
+
+TOOLS.update(_MORE)
