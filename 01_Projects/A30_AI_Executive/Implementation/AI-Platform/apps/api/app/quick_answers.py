@@ -120,6 +120,12 @@ def _first(pats: list[re.Pattern[str]], t: str) -> re.Match[str] | None:
     return None
 
 
+_DT = r"(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})"
+_WEEKDAY = [re.compile(r"^what day(?: of the week)? (?:is|was|will be) (?:it )?" + _DT + r"$"), re.compile(r"^what day is (?:it )?(today|tomorrow|yesterday)$"),
+            re.compile(r"^(?:اي|ايش|شو) يوم (?:هو |كان |رح يكون )?(?:تاريخ )?" + _DT + r"$"), re.compile(r"^(?:اي|ايش|شو) يوم (اليوم|بكرا|غدا|امس|البارحه)$"),
+            re.compile(r"^(?:ما هو |شو )?يوم " + _DT + r"$")]
+_UNTIL = [re.compile(r"^(?:how many days|how long)(?: are there)? (?:until|till|to|before) " + _DT + r"$"), re.compile(r"^days (?:until|till|to) " + _DT + r"$"),
+          re.compile(r"^كم (?:يوم )?(?:باقي|بقي|يبقي|ضل|تبقي) (?:على|ل|الى|علي) " + _DT + r"$")]
 _SYM = (("$", " usd "), ("€", " eur "), ("£", " gbp "))
 _TOMORROW = re.compile(r"^(?:tomorrow(?: in)?|غدا|بكرا|بكره|باكر)(?: في| ب)? ?(.{2,40})$")
 _RAIN = [re.compile(r"^(?:will it rain|is it going to rain|is it raining)(?: tomorrow)?(?: in| at)? (?:tomorrow )?" + _PLACE + r"$"), re.compile(r"^هل (?:ستمطر|راح تمطر|بتمطر|رح تمطر)(?: غدا| بكرا)?(?: في| ب)? ?(?:غدا |بكرا )?" + _PLACE + r"$")]
@@ -140,6 +146,18 @@ def route(text: str) -> tuple[str, dict] | None:
     for sym, word in _SYM:
         if sym in t:
             t = re.sub(r"\s+", " ", t.replace(sym, word)).strip()
+    if m := _first(_WEEKDAY, t):
+        w = {"اليوم": "today", "بكرا": "tomorrow", "غدا": "tomorrow", "امس": "yesterday", "البارحه": "yesterday"}
+        return "date.weekday", {"date": w.get(m.group(1), m.group(1))}
+    if m := _first(_UNTIL, t):
+        d = m.group(1).replace(".", "-").replace("/", "-")
+        if re.match(r"\d{1,2}-", d):
+            dd, mm, yy = d.split("-")
+            d = f"{yy}-{mm.zfill(2)}-{dd.zfill(2)}"
+        else:
+            yy, mm, dd = d.split("-")
+            d = f"{yy}-{mm.zfill(2)}-{dd.zfill(2)}"
+        return "time.until", {"when": d, "tz": "Asia/Damascus"}
     if m := _first(_RAIN, t):
         return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
     if m := _TOMORROW.match(t):
@@ -204,7 +222,7 @@ def route(text: str) -> tuple[str, dict] | None:
 _TOOLS: dict[str, Callable[[dict], str]] = {
     "weather.now": live_tools.weather_now, "weather.forecast": live_tools.weather_forecast, "crypto.price": live_tools.crypto_price,
     "prayer.times": live_tools.prayer_times, "fx.rate": live_tools.fx_rate, "holiday.next": live_tools.holiday_next, "wiki.summary": live_tools.wiki_summary,
-    "sun.times": live_tools.sun_times, "time.world": answer_tools.time_world, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
+    "sun.times": live_tools.sun_times, "time.world": answer_tools.time_world, "date.weekday": answer_tools.date_weekday, "time.until": answer_tools.time_until, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
     "calc": lambda a: calc(a["expr"]) or (_ for _ in ()).throw(ValueError("not math")),
 }
 
@@ -215,6 +233,28 @@ def answer(text: str) -> str | None:
     if not r:
         return None
     try:
-        return _TOOLS[r[0]](r[1])
+        out = _TOOLS[r[0]](r[1])
     except ValueError:
         return None
+    if out and re.search(r"[\u0600-\u06FF]", text or ""):
+        out = _arabic_date(r[0], out)
+    return out
+
+
+_AR_DAYS = {"Monday": "الاثنين", "Tuesday": "الثلاثاء", "Wednesday": "الأربعاء", "Thursday": "الخميس", "Friday": "الجمعة", "Saturday": "السبت", "Sunday": "الأحد"}
+
+
+def _arabic_date(tool: str, out: str) -> str:
+    """Arabic wording for the date answers (the other tools already localize through localize_reply)."""
+    if tool == "date.weekday":
+        m = re.match(r"(\S+) is a (\w+)$", out)
+        if m and m.group(2) in _AR_DAYS:
+            return f"{m.group(1)} هو يوم {_AR_DAYS[m.group(2)]}"
+    if tool == "time.until":
+        m = re.match(r"in: (\d+) days (\d+) hours (\d+) minutes$", out)
+        if m:
+            return f"باقي {m.group(1)} يوم و{m.group(2)} ساعة و{m.group(3)} دقيقة"
+        m = re.match(r"(\d+) days (\d+) hours (\d+) minutes ago$", out)
+        if m:
+            return f"مضى {m.group(1)} يوم و{m.group(2)} ساعة و{m.group(3)} دقيقة"
+    return out
