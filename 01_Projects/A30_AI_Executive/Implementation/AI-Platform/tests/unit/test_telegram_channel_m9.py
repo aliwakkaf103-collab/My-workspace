@@ -215,6 +215,39 @@ class TestTelegramM9(unittest.TestCase):
             with db_session() as c:
                 c.execute("UPDATE users SET access_tier = 'chat_user' WHERE id = 'u1'")
 
+    def test_batch2_help_status_nontext_history_describe(self) -> None:
+        from app import chat_actions
+        self._link()
+        with db_session() as c:
+            c.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = 'u1'")
+        def _reset() -> None:
+            with db_session() as c2:
+                c2.execute("UPDATE users SET access_tier = 'chat_user' WHERE id = 'u1'")
+        self.addCleanup(_reset)
+        tg.process_update(_update(400, 7, "/help"), "ta", _req(), self.send)
+        self.assertIn("/status", self.sent[-1][1])
+        tg.process_update(_update(401, 7, "/help@personal_A30_AI_executive_bot"), "ta", _req(), self.send)
+        self.assertIn("/status", self.sent[-1][1])
+        tg.process_update(_update(402, 7, "/status"), "ta", _req(), self.send)
+        self.assertIn("tasks", self.sent[-1][1])
+        tg.process_update(_update(403, 7, "/help بالعربي"), "ta", _req(), self.send)
+        self.assertIn("بقدر", self.sent[-1][1])
+        n = len(self.sent)
+        photo = {"update_id": 404, "message": {"message_id": 1, "chat": {"id": 7, "type": "private"}, "from": {"id": 7}, "photo": [{"file_id": "x"}]}}
+        self.assertEqual(tg.process_update(photo, "ta", _req(), self.send), "non_text")
+        self.assertIn("text", self.sent[-1][1])
+        stranger = {"update_id": 405, "message": {"message_id": 1, "chat": {"id": 999, "type": "private"}, "voice": {}}}
+        self.assertEqual(tg.process_update(stranger, "ta", _req(), self.send), "ignored")
+        self.assertEqual(len(self.sent), n + 1)
+        import time as _time
+        tg._HISTORY["histchat"] = [(_time.time(), "you", "x" * 300) for _ in range(6)]
+        self.assertLessEqual(len(tg._hist("histchat")), tg.MAX_HISTORY_CHARS)
+        d = chat_actions.describe([{"tool": "task.delete", "args": {"ref": "pay rent"}}])
+        self.assertEqual(d, "task.delete ref=pay rent")
+        self.assertIn("the phone queue is full", tg._step_line({"kind": "device.flashlight", "status": "rejected", "reason": "queue_full"}))
+        self.assertIn("ايوه", tg._YES)
+        self.assertIn("no thanks", tg._NO)
+
     # 11 stage 2: task tools by chat, cancel needs an explicit yes
     def test_owner_task_actions_and_confirm(self) -> None:
         import json as _j

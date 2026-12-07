@@ -119,7 +119,17 @@ def needs_confirm(calls: list[dict[str, Any]]) -> bool:
 
 
 def describe(calls: list[dict[str, Any]]) -> str:
-    return "; ".join(f"{c.get('tool')} {json.dumps(c.get('args') or {}, ensure_ascii=False)[:120]}" for c in calls)
+    """Plain summary of what will run, for the confirm prompt: 'task.delete ref=pay rent', not raw JSON."""
+    out = []
+    for c in calls:
+        args = c.get("args") if isinstance(c.get("args"), dict) else {}
+        flat = []
+        for k, v in args.items():
+            if isinstance(v, dict):
+                v = ", ".join(f"{kk}={vv}" for kk, vv in v.items())
+            flat.append(f"{k}={str(v)[:60]}")
+        out.append(f"{c.get('tool')} " + " ".join(flat)[:140])
+    return "; ".join(x.strip() for x in out)
 
 
 def _body(resp: Any) -> dict[str, Any]:

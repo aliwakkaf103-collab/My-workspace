@@ -176,6 +176,8 @@ def process_update(update: Any, tenant_slug: str, request: Request | None, send:
     if not isinstance(update, dict):
         return "ignored"
     msg = update.get("message")
+    if isinstance(msg, dict) and not isinstance(msg.get("text"), str) and (msg.get("chat") or {}).get("type") == "private" and (msg.get("chat") or {}).get("id") is not None:
+        return _non_text(msg, tenant_slug, send)
     if not isinstance(msg, dict) or not isinstance(msg.get("text"), str):
         return "ignored"
     chat = msg.get("chat") or {}
@@ -201,6 +203,21 @@ def process_update(update: Any, tenant_slug: str, request: Request | None, send:
         send(chat_id, REFUSAL_TEXT)
         return "refused"
     return _chat(request, tenant_id, chat_id, dict(link), text, send)
+
+
+def _non_text(msg: dict[str, Any], tenant_slug: str, send: Sender) -> str:
+    """Photos, voice and files are not read yet: a linked chat gets one honest line, strangers get nothing."""
+    chat_id = str(msg["chat"]["id"])
+    with db_session() as conn:
+        tenant = conn.execute("SELECT id FROM tenants WHERE slug = ? AND status = 'active'", (tenant_slug,)).fetchone()
+    if not tenant:
+        return "ignored"
+    with db_session(tenant_id=str(tenant["id"])) as conn:
+        link = conn.execute("SELECT id FROM telegram_links WHERE tenant_id = ? AND chat_id = ? AND revoked_at IS NULL", (str(tenant["id"]), chat_id)).fetchone()
+    if not link:
+        return "ignored"
+    send(chat_id, "I only read text messages for now. Write it as text and I will do it. / أقرأ النصوص بس حالياً، اكتبها نص وبنفذها.")
+    return "non_text"
 
 
 def _redeem(tenant_id: str, chat_id: str, raw_code: str, send: Sender) -> str:
@@ -271,17 +288,58 @@ def _chat(request: Request | None, tenant_id: str, chat_id: str, link: dict[str,
     return "replied" if reply else "no_reply"
 
 
+_REASONS = {
+    "queue_full": "the phone queue is full, wait a minute",
+    "unknown_kind": "I don't know that action",
+    "invalid_payload": "the details were not valid",
+    "not_supported_on_phone_yet": "the phone can't do that yet",
+    "payload_too_large": "too much text",
+}
+
+
+HELP_EN = (
+    "I can: control your phone (flashlight, ring, vibrate, open apps and links, read or tap the screen after your tap), "
+    "manage tasks and to-dos, contacts, memory, monitors and approvals, check usage and status, do math and dates. "
+    "Just write it in plain words. Commands: /help, /status, /cancel."
+)
+HELP_AR = (
+    "بقدر: أتحكم بموبايلك (الفلاش، الرنين، الاهتزاز، فتح التطبيقات والروابط، قراءة الشاشة والضغط بعد موافقتك)، "
+    "وأدير المهام والتذكيرات والجهات والذاكرة والمراقبات والموافقات، وأعطيك الاستهلاك والحالة، وأحسب وأحسب التواريخ. "
+    "اكتب بكلامك العادي. الأوامر: /help و /status و /cancel."
+)
+
+
+def _status_text(ctx: TenantContext, ar: bool) -> str:
+    """Answer /status straight from the database: no model call, so it costs no free-tier quota."""
+    with db_session(tenant_id=ctx.tenant_id) as conn:
+        dev = conn.execute(
+            "SELECT last_seen_at FROM devices WHERE tenant_id = ? AND user_id = ? AND status = 'active' ORDER BY last_seen_at DESC LIMIT 1",
+            (ctx.tenant_id, ctx.user_id),
+        ).fetchone()
+        rows = conn.execute("SELECT status, COUNT(*) AS n FROM tasks WHERE tenant_id = ? GROUP BY status", (ctx.tenant_id,)).fetchall()
+    counts = {str(r["status"]): int(r["n"]) for r in rows}
+    seen = str(dev["last_seen_at"])[:16].replace("T", " ") if dev and dev["last_seen_at"] else None
+    phone = (f"phone last seen {seen} UTC" if seen else "phone: not paired") if not ar else (f"آخر ظهور للموبايل {seen} UTC" if seen else "الموبايل: مو مربوط")
+    tasks = ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or ("no tasks" if not ar else "ما في مهام")
+    return f"{phone}\n{'tasks' if not ar else 'المهام'}: {tasks}"
+
+
 def _step_line(r: dict[str, Any]) -> str:
     st = r.get("status")
     mark = {"queued": "sent to your phone", "pending_approval": "needs your tap in the app", "rejected": "not allowed"}.get(str(st), str(st))
-    return f"- {r.get('kind')}: {mark}"
+    why = _REASONS.get(str(r.get("reason") or ""))
+    return f"- {r.get('kind')}: {mark}" + (f" ({why})" if why and st == "rejected" else "")
 
 
 _HISTORY: "OrderedDict[str, list[tuple[float, str, str]]]" = OrderedDict()
 _PENDING: dict[str, tuple[float, list[dict[str, Any]]]] = {}
-_YES = {"yes", "y", "ok", "confirm", "نعم", "اي", "ايه", "ايوا", "أيوا", "تمام", "موافق", "اكيد", "أكيد", "yep", "sure"}
-_NO = {"no", "n", "cancel", "لا", "لأ", "الغي", "الغاء", "إلغاء", "ماتعمل", "stop"}
+_YES = {"yes", "y", "ok", "confirm", "نعم", "اي", "ايه", "ايوا", "أيوا", "تمام", "موافق", "اكيد", "أكيد", "yep", "sure",
+        "ايوه", "ايوة", "اه", "آه", "yes please", "do it", "نفذ", "نفّذ", "ok do it"}
+_NO = {"no", "n", "cancel", "لا", "لأ", "الغي", "الغاء", "إلغاء", "ماتعمل", "stop", "no thanks", "لا تنفذ", "لا تعمل", "وقف", "خلص", "/cancel"}
 _TTL = 600.0
+
+
+MAX_HISTORY_CHARS = 1500
 
 
 def _hist(chat_id: str) -> str:
@@ -289,7 +347,16 @@ def _hist(chat_id: str) -> str:
 
     now = time.time()
     rows = [r for r in _HISTORY.get(chat_id, []) if now - r[0] < 900][-6:]
-    return "\n".join(f"{who}: {txt[:300]}" for _t, who, txt in rows)
+    lines = [f"{who}: {txt[:300]}" for _t, who, txt in rows]
+    # Keep the newest lines that fit, so the planner prompt stays small on the free tier.
+    kept: list[str] = []
+    total = 0
+    for line in reversed(lines):
+        if total + len(line) > MAX_HISTORY_CHARS:
+            break
+        kept.append(line)
+        total += len(line) + 1
+    return "\n".join(reversed(kept))
 
 
 def _remember(chat_id: str, who: str, txt: str) -> None:
@@ -319,6 +386,11 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         return None
     # A waiting confirmation is answered by a plain yes or no, nothing else is read as consent.
     ar = is_arabic(text)
+    cmd = text.split()[0].split("@")[0].lower() if text.split() else ""
+    if cmd == "/help":
+        return HELP_AR if ar else HELP_EN
+    if cmd == "/status":
+        return _status_text(ctx, ar)
     pend = _PENDING.get(chat_id)
     word = text.strip().lower().strip(".!؟? ")
     if pend and time.time() - pend[0] < _TTL and word in (_YES | _NO):
