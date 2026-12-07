@@ -14,6 +14,8 @@ from app.deps import ApiError
 from app.helpers import record_audit_event
 from domain import AutonomyLevel, TenantContext
 
+TASK_STATUSES = ("pending", "queued", "running", "completed", "failed", "cancelled", "blocked")
+
 # name -> (args help, needs_confirm)
 TOOLS: dict[str, tuple[str, bool]] = {
     "task.list": ('{"status": optional one of pending|running|completed|failed|cancelled|blocked, "limit": 1-15}', False),
@@ -138,6 +140,9 @@ def _resolve(ctx: TenantContext, ref: Any) -> tuple[dict[str, Any] | None, str |
         ).fetchall()]
     if not rows:
         return None, f"I found no task matching '{ref[:60]}'."
+    exact = [r for r in rows if r["title"].strip().lower() == ref.lower() or r["id"] == ref]
+    if len(exact) == 1:
+        return exact[0], None
     if len(rows) > 1:
         return None, "More than one task matches, which one? " + " | ".join(f"{r['id'][:8]} {r['title'][:40]} ({r['status']})" for r in rows[:5])
     return rows[0], None
@@ -158,27 +163,42 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
             return _api(ctx, args)
         if tool == "task.list":
             status = args.get("status")
+            if status and str(status) not in TASK_STATUSES:
+                return "task.list: status must be one of " + ", ".join(TASK_STATUSES)
             limit = max(1, min(15, int(args.get("limit") or 8)))
             with db_session(tenant_id=ctx.tenant_id) as conn:
-                q, p = "SELECT id, title, status, priority FROM tasks WHERE tenant_id = ?", [ctx.tenant_id]
+                q, p = "FROM tasks WHERE tenant_id = ?", [ctx.tenant_id]
                 if status:
                     q += " AND status = ?"
                     p.append(str(status)[:30])
-                rows = conn.execute(q + " ORDER BY created_at DESC LIMIT ?", p + [limit]).fetchall()
-            return "\n".join(f"- {r['id'][:8]} {r['title'][:60]} [{r['status']}]" for r in rows) or "No tasks."
+                total = conn.execute("SELECT COUNT(*) AS n " + q, p).fetchone()["n"]
+                rows = conn.execute("SELECT id, title, status, priority " + q + " ORDER BY created_at DESC LIMIT ?", p + [limit]).fetchall()
+            if not rows:
+                return "No tasks."
+            lines = [f"- {r['id'][:8]} {r['title'][:60]} [{r['status']}, P{r['priority']}]" for r in rows]
+            if total > len(rows):
+                lines.append(f"(showing {len(rows)} of {total}, ask for more or filter by status)")
+            return "\n".join(lines)
         if tool == "task.get":
             t, err = _resolve(ctx, args.get("ref"))
             if err:
                 return err
             with db_session(tenant_id=ctx.tenant_id) as conn:
-                r = conn.execute("SELECT title, status, priority, created_at, result FROM tasks WHERE id = ?", (t["id"],)).fetchone()
-            return f"{r['title']}\nstatus: {r['status']}, priority {r['priority']}, created {str(r['created_at'])[:16]}\n{str(r['result'] or '')[:600]}"
+                r = conn.execute("SELECT title, status, priority, created_at, result, input FROM tasks WHERE id = ?", (t["id"],)).fetchone()
+            try:
+                inp = json.loads(r["input"]) if isinstance(r["input"], str) else dict(r["input"] or {})
+            except ValueError:
+                inp = {}
+            note = f"\nnotes: {str(inp['notes'])[:300]}" if inp.get("notes") else ""
+            return f"{r['title']}\nstatus: {r['status']}, priority {r['priority']}, created {str(r['created_at'])[:16]}{note}\n{str(r['result'] or '')[:600]}"
         if tool == "task.create":
             with db_session(tenant_id=ctx.tenant_id) as conn:
                 proj = conn.execute("SELECT id FROM projects WHERE tenant_id = ? ORDER BY created_at LIMIT 1", (ctx.tenant_id,)).fetchone()
             if not proj:
                 return "Your account has no project yet."
-            body = TaskCreateRequest(project_id=str(proj["id"]), title=str(args.get("title") or "")[:300], priority=int(args.get("priority") or 3),
+            if not str(args.get("title") or "").strip():
+                return "What should the task be called?"
+            body = TaskCreateRequest(project_id=str(proj["id"]), title=str(args.get("title") or "").strip()[:300], priority=max(1, min(5, int(args.get("priority") or 3))),
                                      task_type="general" if args.get("run") is True else "todo",
                                      input={"source": "telegram", "notes": str(args.get("notes") or "")[:2000]})
             d = _body(tasks_api._create_task(request, body, None, ctx))
@@ -190,7 +210,9 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
             if tool == "task.complete":
                 tasks_api._complete_task(request, t["id"], ctx)
                 return f"Marked done: {t['title'][:60]}"
-            body = TaskUpdateRequest(title=args.get("title") or None, priority=int(args["priority"]) if args.get("priority") else None, notes=args.get("notes") or None)
+            if not (args.get("title") or args.get("priority") or args.get("notes")):
+                return "What should I change on it: the title, the priority or the notes?"
+            body = TaskUpdateRequest(title=args.get("title") or None, priority=max(1, min(5, int(args["priority"]))) if args.get("priority") else None, notes=args.get("notes") or None)
             tasks_api._update_task(request, t["id"], body, ctx)
             return f"Updated: {t['title'][:60]}"
         if tool == "task.delete":
@@ -287,6 +309,27 @@ def run_calls(request: Any, ctx: TenantContext, calls: list[dict[str, Any]], sou
     return "\n".join(out)
 
 
+_LABEL_KEYS = ("name", "title", "subject", "email", "key", "kind", "action", "target", "filename", "model", "id")
+_EXTRA_KEYS = ("status", "priority", "role", "created_at", "last_seen_at", "interval_minutes", "enabled")
+
+
+def format_result(items: Any, limit: int = 1200, max_rows: int = 12) -> str:
+    """Short readable text for an API result: one line per list item, not raw JSON cut mid-way."""
+    if isinstance(items, list) and items and all(isinstance(x, dict) for x in items):
+        lines = []
+        for x in items[:max_rows]:
+            label = next((str(x[k]) for k in _LABEL_KEYS if x.get(k) not in (None, "")), "item")
+            extra = ", ".join(f"{k} {str(x[k])[:19]}" for k in _EXTRA_KEYS if x.get(k) not in (None, "") and k != next((kk for kk in _LABEL_KEYS if x.get(kk) not in (None, "")), ""))
+            lines.append(f"- {label[:60]}" + (f" ({extra})" if extra else ""))
+        if len(items) > max_rows:
+            lines.append(f"(+{len(items) - max_rows} more)")
+        return "\n".join(lines)[:limit]
+    if isinstance(items, list) and not items:
+        return "nothing found"
+    text = json.dumps(items, ensure_ascii=False, default=str)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 def _api(ctx: TenantContext, args: dict[str, Any]) -> str:
     """Run one catalog operation against this same app as the owner. Anything not in API_OPS is refused."""
     import re
@@ -324,5 +367,4 @@ def _api(ctx: TenantContext, args: dict[str, Any]) -> str:
         return f"{args.get('op')}: {r.status_code} {str(err.get('message') or '')[:160]}"
     data = j.get("data") if isinstance(j, dict) else None
     items = data.get("items") if isinstance(data, dict) and isinstance(data.get("items"), list) else data
-    text = json.dumps(items, ensure_ascii=False, default=str)
-    return f"{args.get('op')} ok: {text[:1200]}"
+    return f"{args.get('op')} ok: {format_result(items)}"

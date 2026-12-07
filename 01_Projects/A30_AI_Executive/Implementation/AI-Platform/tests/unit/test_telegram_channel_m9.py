@@ -146,7 +146,7 @@ class TestTelegramM9(unittest.TestCase):
         try:
             phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "phone", "say": "ok", "steps": [{"kind": "device.vibrate", "payload": {"ms": 300}}, {"kind": "messages.send", "payload": {"to": "1", "text": "x"}}]})
             self.assertEqual(tg.process_update(_update(90, 7, "vibrate"), "ta", _req(), self.send), "phone")
-            self.assertIn("device.vibrate: queued", self.sent[-1][1])
+            self.assertIn("device.vibrate: sent to your phone", self.sent[-1][1])
             with db_session(tenant_id="ta") as c:
                 n = c.execute("SELECT COUNT(*) AS n FROM device_commands WHERE device_id = '3f2b6c1e-0000-4000-8000-000000000001'").fetchone()["n"]
             self.assertEqual(n, 1)
@@ -159,6 +159,61 @@ class TestTelegramM9(unittest.TestCase):
                 c.execute("UPDATE users SET access_tier = 'chat_user' WHERE id = 'u1'")
                 c.execute("DELETE FROM device_commands WHERE device_id = '3f2b6c1e-0000-4000-8000-000000000001'")
                 c.execute("DELETE FROM devices WHERE id = '3f2b6c1e-0000-4000-8000-000000000001'")
+
+    # batch 2 upgrades: list detail, blank title, exact-title resolve, expired and dropped confirmations, Arabic replies
+    def test_batch2_chat_upgrades(self) -> None:
+        import json as _j
+        import time as _time
+        from app import phone_nl
+        self._link()
+        with db_session() as c:
+            c.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = 'u1'")
+            c.execute("INSERT INTO projects (id, tenant_id, owner_id, key, name, created_at, updated_at) VALUES ('3f2b6c1e-0000-4000-8000-0000000000ab', 'ta', 'u1', 'k1', 'p1', '2000-01-01T00:00:00Z', '2000-01-01T00:00:00Z')")
+        orig = phone_nl._plan_with_gemini
+        def plan(calls, say=""):
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": say, "calls": calls})
+        def say_(n, text):
+            phone_nl._minute_limiter = phone_nl.SlidingWindowRateLimiter(max_requests=6, window_seconds=60)
+            tg.process_update(_update(300 + n, 7, text), "ta", _req(), self.send)
+            return self.sent[-1][1]
+        try:
+            plan([{"tool": "task.create", "args": {"title": "   "}}])
+            self.assertIn("What should the task be called", say_(1, "add task"))
+            plan([{"tool": "task.create", "args": {"title": "pay rent", "priority": 9}}])
+            self.assertIn("Task created: pay rent", say_(2, "add pay rent"))
+            plan([{"tool": "task.create", "args": {"title": "pay rent now"}}])
+            say_(3, "add pay rent now")
+            with db_session(tenant_id="ta") as c:
+                self.assertEqual(c.execute("SELECT priority FROM tasks WHERE title = 'pay rent'").fetchone()["priority"], 5)
+            plan([{"tool": "task.get", "args": {"ref": "pay rent"}}])
+            self.assertIn("pay rent\nstatus", say_(4, "show pay rent"))
+            plan([{"tool": "task.list", "args": {"limit": 1}}])
+            out = say_(5, "list tasks")
+            self.assertIn("P3", out)
+            self.assertIn("showing 1 of 2", out)
+            plan([{"tool": "task.list", "args": {"status": "bogus"}}])
+            self.assertIn("status must be one of", say_(6, "list bogus"))
+            plan([{"tool": "task.update", "args": {"ref": "pay rent"}}])
+            self.assertIn("What should I change", say_(7, "change pay rent"))
+            # a waiting confirmation that is replaced says so; a late yes says it expired
+            plan([{"tool": "task.delete", "args": {"ref": "pay rent now"}}])
+            self.assertIn("confirm", say_(8, "delete pay rent now"))
+            plan([{"tool": "task.list", "args": {}}])
+            self.assertIn("earlier action waiting for your yes was dropped", say_(9, "list tasks again"))
+            plan([{"tool": "task.delete", "args": {"ref": "pay rent now"}}])
+            say_(10, "delete pay rent now")
+            tg._PENDING["7"] = (_time.time() - 700, tg._PENDING["7"][1])
+            self.assertIn("expired", say_(11, "yes"))
+            # Arabic in, Arabic out
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": "", "calls": [{"tool": "sys.exec", "args": {}}]})
+            self.assertIn("ما بقدر", say_(12, "نفذ أمر غريب"))
+            plan([{"tool": "task.delete", "args": {"ref": "pay rent now"}}])
+            say_(13, "احذف المهمة")
+            self.assertIn("تمام", say_(14, "لا"))
+        finally:
+            phone_nl._plan_with_gemini = orig
+            with db_session() as c:
+                c.execute("UPDATE users SET access_tier = 'chat_user' WHERE id = 'u1'")
 
     # 11 stage 2: task tools by chat, cancel needs an explicit yes
     def test_owner_task_actions_and_confirm(self) -> None:

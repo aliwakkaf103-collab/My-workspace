@@ -71,12 +71,40 @@ def send_telegram_message(chat_id: str, text: str) -> None:
     token = _bot_token()
     if not token:
         return
-    data = json.dumps({"chat_id": chat_id, "text": text[:MAX_TEXT]}).encode()
-    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data, headers={"Content-Type": "application/json"}, method="POST")
-    try:
-        urllib.request.urlopen(req, timeout=10).read(1024)  # noqa: S310  # nosec B310 - fixed https host
-    except Exception as exc:  # noqa: BLE001
-        log_event("telegram.send_failed", error_type=type(exc).__name__)
+    for part in split_message(text):
+        data = json.dumps({"chat_id": chat_id, "text": part}).encode()
+        req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data, headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            urllib.request.urlopen(req, timeout=10).read(1024)  # noqa: S310  # nosec B310 - fixed https host
+        except Exception as exc:  # noqa: BLE001
+            log_event("telegram.send_failed", error_type=type(exc).__name__)
+            return
+
+
+def split_message(text: str, limit: int = MAX_TEXT, max_parts: int = 5) -> list[str]:
+    """Cut a long reply into Telegram-sized parts at line or word breaks instead of dropping the tail."""
+    text = text or ""
+    parts: list[str] = []
+    while len(text) > limit and len(parts) < max_parts - 1:
+        cut = text.rfind("\n", 0, limit)
+        if cut < limit // 2:
+            cut = text.rfind(" ", 0, limit)
+        if cut < limit // 2:
+            cut = limit
+        parts.append(text[:cut].rstrip())
+        text = text[cut:].lstrip()
+    parts.append(text[:limit])
+    return [p for p in parts if p] or [""]
+
+
+def is_arabic(text: str) -> bool:
+    """True when most letters in the text are Arabic, so replies can match the owner's language."""
+    letters = [c for c in text if c.isalpha()]
+    return bool(letters) and sum("\u0600" <= c <= "\u06ff" for c in letters) * 2 > len(letters)
+
+
+def _t(ar: bool, en: str, ar_text: str) -> str:
+    return ar_text if ar else en
 
 
 def _new_code() -> str:
@@ -245,7 +273,7 @@ def _chat(request: Request | None, tenant_id: str, chat_id: str, link: dict[str,
 
 def _step_line(r: dict[str, Any]) -> str:
     st = r.get("status")
-    mark = {"queued": "queued", "pending_approval": "needs your tap in the app", "rejected": "not allowed"}.get(str(st), str(st))
+    mark = {"queued": "sent to your phone", "pending_approval": "needs your tap in the app", "rejected": "not allowed"}.get(str(st), str(st))
     return f"- {r.get('kind')}: {mark}"
 
 
@@ -290,20 +318,25 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
     if not owner:
         return None
     # A waiting confirmation is answered by a plain yes or no, nothing else is read as consent.
+    ar = is_arabic(text)
     pend = _PENDING.get(chat_id)
     word = text.strip().lower().strip(".!؟? ")
     if pend and time.time() - pend[0] < _TTL and word in (_YES | _NO):
         _PENDING.pop(chat_id, None)
         if word in _NO:
-            return "Okay, not doing it."
+            return _t(ar, "Okay, not doing it.", "تمام، ما رح أعملها.")
         return chat_actions.run_calls(request, ctx, pend[1], "telegram")
+    if pend and time.time() - pend[0] >= _TTL and word in _YES:
+        _PENDING.pop(chat_id, None)
+        return _t(ar, "That confirmation expired after 10 minutes, so I did nothing. Ask me again.", "انتهت صلاحية التأكيد بعد ١٠ دقايق، فما نفذت شي. اطلبها مرة تانية.")
+    dropped = chat_actions.describe(pend[1]) if pend else ""
     _PENDING.pop(chat_id, None)
     try:
         phone_nl.check_limits(ctx.user_id)
         mode, say, results = phone_nl.run_plan(ctx, str(dev["id"]) if dev else None, text[: phone_nl.MAX_TEXT], source="telegram", history=_hist(chat_id))
     except ApiError as exc:
         if exc.status_code == 429:
-            return "Too many requests right now, try again in a minute."
+            return _t(ar, "Too many requests right now, try again in a minute.", "طلبات كتير هلق، جرب بعد دقيقة.")
         log_event("telegram.phone_failed", error_type=type(exc).__name__)
         return None
     except Exception as exc:  # noqa: BLE001 - fall back to normal chat
@@ -313,21 +346,28 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         return None
     _remember(chat_id, "owner", text)
     if mode == "ask":
-        reply = say or "Can you say that again with more detail?"
+        reply = say or _t(ar, "Can you say that again with more detail?", "فيك تعيدها بتفصيل أكتر؟")
     elif mode == "action":
         calls = [c for c in results if chat_actions.valid(c)]
         if not calls:
-            reply = say or "I can't do that one yet."
+            reply = say or _t(ar, "I can't do that one yet.", "هاي ما بقدر أعملها لسا.")
         elif chat_actions.needs_confirm(calls):
             _PENDING[chat_id] = (time.time(), calls)
-            reply = f"{say}\nI will do: {chat_actions.describe(calls)}\nReply yes to confirm or no to drop it."
+            reply = _t(
+                ar,
+                f"{say}\nI will do: {chat_actions.describe(calls)}\nReply yes to confirm or no to drop it.",
+                f"{say}\nرح أنفذ: {chat_actions.describe(calls)}\nجاوب نعم للتأكيد أو لا للإلغاء.",
+            )
         else:
             reply = chat_actions.run_calls(request, ctx, calls, "telegram")
     elif mode == "nodevice":
-        reply = "Your phone is not linked to A30 yet, so I can't control it."
+        reply = _t(ar, "Your phone is not linked to A30 yet, so I can't control it.", "موبايلك مو مربوط مع A30 لسا، فما بقدر أتحكم فيه.")
     else:
         lines = [say] if say else []
         lines += [_step_line(r) for r in results]
-        reply = "\n".join(lines) or "Nothing to do."
+        reply = "\n".join(lines) or _t(ar, "Nothing to do.", "ما في شي لأعمله.")
+    if dropped:
+        note = _t(ar, f"(The earlier action waiting for your yes was dropped: {dropped[:120]})", f"(الأمر السابق اللي كان ناطر موافقتك انلغى: {dropped[:120]})")
+        reply = f"{note}\n{reply}"
     _remember(chat_id, "bot", reply)
     return reply
