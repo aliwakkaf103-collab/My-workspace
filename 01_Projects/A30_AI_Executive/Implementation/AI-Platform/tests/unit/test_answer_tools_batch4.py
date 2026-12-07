@@ -20,7 +20,7 @@ def r(tool: str, **a: object) -> str:
 
 class TestAnswerTools(unittest.TestCase):
     def test_registered_everywhere(self) -> None:
-        self.assertEqual(len(at.TOOLS), 25)
+        self.assertEqual(len(at.TOOLS), 27)
         for name in at.TOOLS:
             self.assertIn(name, chat_actions.TOOLS)
             self.assertTrue(chat_actions.valid({"tool": name, "args": {}}))
@@ -145,6 +145,18 @@ class TestAnswerTools(unittest.TestCase):
         self.assertIn("December 2026", out)
         self.assertIn(" 7  8", out)
         self.assertIn("month 1-12", r("calendar.month", year=2026, month=13))
+
+    def test_date_next_weekday(self) -> None:
+        self.assertEqual(r("date.next_weekday", weekday="friday", **{"from": "2026-12-07"}), "next friday after 2026-12-07 is 2026-12-11 (in 4 days)")
+        self.assertIn("is 2026-12-14 (in 7 days)", r("date.next_weekday", weekday="Mon", **{"from": "2026-12-07"}))
+        self.assertIn("weekday must be", r("date.next_weekday", weekday="funday"))
+
+    def test_time_world(self) -> None:
+        out = r("time.world", zones="UTC, Asia/Tokyo")
+        self.assertEqual(len(out.splitlines()), 2)
+        self.assertTrue(out.startswith("UTC: "))
+        self.assertEqual(len(r("time.world").splitlines()), 5)
+        self.assertIn("unknown time zone", r("time.world", zones="Nowhere/Land"))
 
     def test_roman_convert(self) -> None:
         self.assertEqual(r("roman.convert", value="1994"), "1994 = MCMXCIV")

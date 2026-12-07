@@ -325,6 +325,30 @@ def number_factors(a: dict[str, Any]) -> str:
     return f"{n} is prime" if len(f) == 1 else f"{n} = " + " x ".join(str(x) for x in f)
 
 
+_WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+def date_next_weekday(a: dict[str, Any]) -> str:
+    name = str(a.get("weekday") or "").strip().lower()
+    cand = [i for i, w in enumerate(_WEEKDAYS) if w == name or w[:3] == name[:3] and len(name) >= 3]
+    if not cand:
+        raise ValueError("weekday must be monday to sunday")
+    d = _date(a.get("from"), "from")
+    ahead = (cand[0] - d.weekday()) % 7 or 7
+    r = d + timedelta(days=ahead)
+    return f"next {_WEEKDAYS[cand[0]]} after {d} is {r} (in {ahead} days)"
+
+
+def time_world(a: dict[str, Any]) -> str:
+    zones = a.get("zones")
+    if isinstance(zones, str):
+        zones = [z.strip() for z in zones.split(",") if z.strip()]
+    if not isinstance(zones, list) or not zones:
+        zones = [DEFAULT_TZ, "UTC", "Europe/London", "America/New_York", "Asia/Tokyo"]
+    now = datetime.now(ZoneInfo("UTC"))
+    return "\n".join(f"{_tz(z).key}: {now.astimezone(_tz(z)):%a %Y-%m-%d %H:%M}" for z in zones[:8])
+
+
 TOOLS: dict[str, tuple[str, Callable[[dict[str, Any]], str]]] = {
     "unit.convert": ('{"value": num, "from": unit, "to": unit}  (length mm cm m km in ft yd mi, mass g kg lb oz t, volume ml l gal cup floz, speed m/s km/h mph kn, data b kb mb gb tb, temp c f k)', unit_convert),
     "tz.convert": ('{"time": "YYYY-MM-DD HH:MM", "from": IANA zone, "to": IANA zone}', tz_convert),
@@ -349,6 +373,8 @@ TOOLS: dict[str, tuple[str, Callable[[dict[str, Any]], str]]] = {
     "text.dedupe": ('{"text": multi-line str}  (remove repeated lines)', text_dedupe),
     "time.until": ('{"when": "YYYY-MM-DD HH:MM" or date, "tz": optional}  (countdown or time since)', time_until),
     "calendar.month": ('{"year": n, "month": 1-12, "week_starts": optional sat}  (month grid)', calendar_month),
+    "date.next_weekday": ('{"weekday": monday..sunday, "from": date or today}  (date of the next such weekday)', date_next_weekday),
+    "time.world": ('{"zones": optional list of IANA zones}  (current time in several cities)', time_world),
     "roman.convert": ('{"value": number 1-3999 or roman numeral}', roman_convert),
     "number.factors": ('{"n": int 2..1e12}  (prime check and factors)', number_factors),
 }
