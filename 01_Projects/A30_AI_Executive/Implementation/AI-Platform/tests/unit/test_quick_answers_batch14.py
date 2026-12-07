@@ -40,7 +40,7 @@ class Route(unittest.TestCase):
 
     def test_never_hijacks_other_requests(self):
         for t in ["what is the time", "what is the weather", "who is the tallest man", "what is my balance", "remind me to check the weather in Homs",
-                  "ذكرني اتصل بأمي", "افتح الواتساب", "ما هو الوقت", "من هو افضل لاعب", "100 + 5", "", "x" * 200, "what is it"]:
+                  "ذكرني اتصل بأمي", "افتح الواتساب", "ما هو الوقت", "من هو افضل لاعب", "", "x" * 200, "what is it"]:
             self.assertIsNone(qa.route(t), t)
 
     def test_answer_runs_tool_and_falls_through(self):

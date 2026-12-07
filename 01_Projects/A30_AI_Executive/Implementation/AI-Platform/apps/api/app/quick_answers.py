@@ -5,7 +5,10 @@ from __future__ import annotations
 import re
 from typing import Callable
 
-from app import live_tools
+import ast
+import operator
+
+from app import answer_tools, live_tools
 
 _D = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 _AR_NORM = str.maketrans("أإآىة", "اايي" + "ه")
@@ -41,6 +44,53 @@ _WHO = [
 _TAIL = re.compile(r"\s+(?:today|now|right now|اليوم|هلق|الان|الآن)$")
 
 
+_UNIT_WORDS = {
+    "kilometers": "km", "kilometres": "km", "kilometer": "km", "kilometre": "km", "km": "km", "كم": "km", "كيلومتر": "km",
+    "miles": "mi", "mile": "mi", "mi": "mi", "ميل": "mi", "ميلا": "mi",
+    "meters": "m", "metres": "m", "meter": "m", "metre": "m", "m": "m", "متر": "m", "امتار": "m",
+    "centimeters": "cm", "centimeter": "cm", "cm": "cm", "سم": "cm", "سنتيمتر": "cm",
+    "feet": "ft", "foot": "ft", "ft": "ft", "قدم": "ft", "inches": "in", "inch": "in", "انش": "in", "بوصه": "in",
+    "kg": "kg", "kilos": "kg", "kilo": "kg", "kilograms": "kg", "كيلو": "kg", "كغ": "kg", "كيلوغرام": "kg", "كجم": "kg",
+    "pounds": "lb", "pound": "lb", "lbs": "lb", "lb": "lb", "باوند": "lb", "رطل": "lb",
+    "grams": "g", "gram": "g", "غرام": "g", "جرام": "g", "ounces": "oz", "ounce": "oz", "oz": "oz",
+    "liters": "l", "litres": "l", "liter": "l", "litre": "l", "لتر": "l", "gallons": "gal", "gallon": "gal", "غالون": "gal",
+    "celsius": "c", "fahrenheit": "f", "kelvin": "k", "مئويه": "c", "فهرنهايت": "f",
+    "c": "c", "f": "f", "k": "k", "mph": "mph", "km/h": "km/h", "kmh": "km/h",
+}
+_NUM = r"(-?\d+(?:[.,]\d+)?)"
+_CONVERT = [
+    re.compile(r"^(?:convert )?" + _NUM + r" ?([a-z/]{1,12}) (?:to|in|into) ([a-z/]{1,12})$"),
+    re.compile(r"^(?:حول|كم يساوي|كم|تحويل) ?" + _NUM + r" ?([^\d\s]{1,12}) (?:الى|ل|إلى|ب|الي) ?([^\d\s]{1,12})$"),
+]
+_PERCENT = [re.compile(r"^" + _NUM + r" ?% ?(?:of|from) " + _NUM + r"$"), re.compile(r"^" + _NUM + r" ?% ?من " + _NUM + r"$")]
+_MATH = re.compile(r"^(?:what(?:'s| is) |كم يساوي |احسب |calc(?:ulate)? )?([\d\s.+\-*/x×÷^()%]{3,60})(?:=\??)?$")
+_OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}
+
+
+def _eval(node: ast.AST) -> float:
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return float(node.value)
+    if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
+        a, b = _eval(node.left), _eval(node.right)
+        if isinstance(node.op, ast.Pow) and (abs(b) > 100 or abs(a) > 1e6):
+            raise ValueError("too large")
+        return _OPS[type(node.op)](a, b)
+    if isinstance(node, ast.UnaryOp) and type(node.op) in _OPS:
+        return _OPS[type(node.op)](_eval(node.operand))
+    raise ValueError("unsupported")
+
+
+def calc(expr: str) -> str | None:
+    e = expr.replace("x", "*").replace("×", "*").replace("÷", "/").replace("^", "**").replace(" ", "")
+    if not re.search(r"\d[+\-*/]+\(?-?\d", e) or "%" in e:
+        return None
+    try:
+        v = _eval(ast.parse(e, mode="eval").body)
+    except (ValueError, SyntaxError, ZeroDivisionError, OverflowError, RecursionError):
+        return None
+    return f"{expr.strip()} = {answer_tools._fmt(round(v, 8))}"
+
+
 def _place(v: str) -> str:
     return _TAIL.sub("", v.strip()).strip()
 
@@ -63,6 +113,14 @@ def route(text: str) -> tuple[str, dict] | None:
     t = _norm(text)
     if not t or len(t) > 90:
         return None
+    if m := _first(_CONVERT, t):
+        f, to = _UNIT_WORDS.get(m.group(2)), _UNIT_WORDS.get(m.group(3))
+        if f and to:
+            return "unit.convert", {"value": m.group(1).replace(",", "."), "from": f, "to": to}
+    if m := _first(_PERCENT, t.replace("٪", "%")):
+        return "percent.calc", {"kind": "of", "x": m.group(1), "y": m.group(2)}
+    if m := _MATH.match(t):
+        return "calc", {"expr": m.group(1)}
     if m := _first(_FORECAST, t):
         return "weather.forecast", {"place": _place(m.group(1)), "days": 3}
     if m := _first(_WEATHER, t):
@@ -83,6 +141,8 @@ def route(text: str) -> tuple[str, dict] | None:
 _TOOLS: dict[str, Callable[[dict], str]] = {
     "weather.now": live_tools.weather_now, "weather.forecast": live_tools.weather_forecast, "crypto.price": live_tools.crypto_price,
     "prayer.times": live_tools.prayer_times, "fx.rate": live_tools.fx_rate, "holiday.next": live_tools.holiday_next, "wiki.summary": live_tools.wiki_summary,
+    "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
+    "calc": lambda a: calc(a["expr"]) or (_ for _ in ()).throw(ValueError("not math")),
 }
 
 
