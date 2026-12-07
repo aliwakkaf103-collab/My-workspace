@@ -56,7 +56,7 @@ _WHO = [
 
 
 _NEWS = [re.compile(r"^(?:latest |top |today's |the )?news(?: today)?(?: about| on| in| for| from)? ?([a-z0-9' .-]{0,40})$"), re.compile(r"^(?:what(?:'s| is) (?:the )?)?(?:latest|new) (?:news )?(?:about|on|in|from) ([a-z0-9' .-]{2,40})$"),
-         re.compile(r"^(?:اخر |آخر |احدث |شو |ايش )?(?:ال)?اخبار(?: اليوم| الان| هلق)?(?: عن| في| ب| حول)? ?([^\d?؟]{0,40})$")]
+         re.compile(r"^(?:اخر |آخر |احدث |شو |ايش )?(?:ال)?اخبار(?=\s|$)(?: اليوم| الان| هلق)?(?: عن| في| ب| حول)? ?([^\d?؟]{0,40})$")]
 _TAIL = re.compile(r"\s+(?:today|now|right now|اليوم|هلق|الان|الآن)$")
 
 
@@ -174,6 +174,8 @@ _DT = r"(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})"
 _WEEKDAY = [re.compile(r"^what day(?: of the week)? (?:is|was|will be) (?:it )?" + _DT + r"$"), re.compile(r"^what day is (?:it )?(today|tomorrow|yesterday)$"),
             re.compile(r"^(?:اي|ايش|شو) يوم (?:هو |كان |رح يكون )?(?:تاريخ )?" + _DT + r"$"), re.compile(r"^(?:اي|ايش|شو) يوم (اليوم|بكرا|غدا|امس|البارحه)$"),
             re.compile(r"^(?:ما هو |شو )?يوم " + _DT + r"$")]
+_NOW_TIME = re.compile(r"^(?:what(?:'s| is) the time(?: now| right now)?|what time is it(?: now| right now)?|current time|time now|(?:كم|قديش|شو) (?:ال)?(?:ساعه|وقت)(?: الان| هلق| الحين)?|الساعه كم(?: الان| هلق)?|كم الوقت(?: الان| هلق)?)$")
+_DAY_NOW = re.compile(r"^(?:what day is it|what day is today|which day is it|شو اليوم|ايش اليوم|اي يوم اليوم|اي يوم هو اليوم|شو يوم اليوم|ما هو اليوم)$")
 _TODAY = re.compile(r"^(?:today(?:'s|s)? date|what(?:'s| is) (?:the )?(?:date|today's date)(?: today)?|what is today|(?:شو|ما هو|اي) تاريخ اليوم|التاريخ اليوم|تاريخ اليوم)$")
 _UNTIL = [re.compile(r"^(?:how many days|how long)(?: are there)? (?:until|till|to|before) " + _DT + r"$"), re.compile(r"^days (?:until|till|to) " + _DT + r"$"),
           re.compile(r"^كم (?:يوم )?(?:باقي|بقي|يبقي|ضل|تبقي) (?:على|ل|الى|علي) " + _DT + r"$")]
@@ -189,13 +191,14 @@ _SMALL = {
     "morning": (("صباح الخير", "صباح النور", "good morning", "morning"), None),
     "evening": (("مساء الخير", "مساء النور", "good evening", "good afternoon"), None),
     "hi": (("مرحبا", "مرحبتين", "اهلا", "اهلين", "هلا", "هلا والله", "هاي", "هلو", "hi", "hello", "hey", "hi there", "hello there"), None),
+    "howru": (("كيف حالك", "كيفك", "شو اخبارك", "شلونك", "كيف الحال", "how are you", "how are you doing", "how r u", "whats up", "what's up", "sup"), None),
     "thanks": (("شكرا", "شكرا لك", "شكرا الك", "شكرا كتير", "شكرا جزيلا", "يعطيك العافيه", "يسلمو", "تسلم", "thanks", "thank you", "thanks a lot", "thx", "ty"), None),
     "bye": (("مع السلامه", "الى اللقاء", "باي", "bye", "goodbye", "good night", "تصبح على خير"), None),
 }
 _SMALL_TEXT = {
     "morning": ("صباح النور، كيف فيني ساعدك؟", "Good morning, how can I help?"), "evening": ("مساء النور، كيف فيني ساعدك؟", "Good evening, how can I help?"),
     "hi": ("أهلا فيك، كيف فيني ساعدك؟", "Hi, how can I help?"), "thanks": ("على الرحب والسعة.", "You're welcome."),
-    "bye": ("مع السلامة.", "Goodbye."),
+    "bye": ("مع السلامة.", "Goodbye."), "howru": ("الحمد لله، تمام. كيف فيني ساعدك؟", "Doing well, thanks. How can I help?"),
 }
 
 
@@ -229,6 +232,10 @@ def route(text: str) -> tuple[str, dict] | None:
         return "date.weekday", {"date": w.get(m.group(1), m.group(1))}
     if _TODAY.match(t):
         return "date.weekday", {"date": "today"}
+    if _NOW_TIME.match(t):
+        return "time.world", {"zones": "Asia/Damascus"}
+    if _DAY_NOW.match(t):
+        return "date.weekday", {"date": "today"}
     if m := _first(_UNTIL, t):
         d = m.group(1).replace(".", "-").replace("/", "-")
         if re.match(r"\d{1,2}-", d):
@@ -248,6 +255,8 @@ def route(text: str) -> tuple[str, dict] | None:
         f, to = _UNIT_WORDS.get(m.group(3)), _UNIT_WORDS.get(m.group(1))
         if f and to:
             return "unit.convert", {"value": m.group(2).replace(",", "."), "from": f, "to": to}
+    if m := re.match(r"^(?:كيف |شو )?(?:الطقس|الجو|طقس|جو)(?: ب| في)? ?([^\d?؟]{2,30}?) (?:غدا|بكرا|بكره|باكر)$", t) or re.match(r"^weather (?:in |for )?([a-z ]{2,30}?) tomorrow$", t):
+        return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
     if m := re.match(r"^(?:what(?:'s| is) the |how(?:'s| is) the )?weather(?: like)? tomorrow(?: in| at| for)? " + _PLACE + r"$", t) or re.match(r"^(?:كيف |شو )?(?:الطقس|الجو|طقس|جو) (?:غدا|بكرا|بكره|باكر)(?: في| ب)? ?" + _PLACE + r"$", t):
         return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
     if m := _first(_TIME, t):

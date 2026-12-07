@@ -35,4 +35,3 @@ def test_until_answer_languages():
 
 def test_bad_dates_fall_through():
     assert q.answer("what day is 2026-13-45") is None
-    assert q.route("what day is it") is None

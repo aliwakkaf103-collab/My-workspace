@@ -152,7 +152,7 @@ class TestTelegramM9(unittest.TestCase):
             self.assertEqual(n, 1)
             phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "chat", "say": "", "steps": []})
             with mock.patch("app.conversations_api._generate_chat_reply", return_value=("chat reply", [])):
-                self.assertEqual(tg.process_update(_update(91, 7, "how are you"), "ta", _req(), self.send), "replied")
+                self.assertEqual(tg.process_update(_update(91, 7, "how was your weekend"), "ta", _req(), self.send), "replied")
         finally:
             phone_nl._plan_with_gemini = orig
             with db_session() as c:

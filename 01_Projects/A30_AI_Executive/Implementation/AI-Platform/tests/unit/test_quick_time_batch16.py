@@ -25,4 +25,3 @@ def test_time_route_en_ar():
 def test_time_answer_and_fallthrough():
     assert q.answer("what time is it in Tokyo").startswith("Asia/Tokyo: ")
     assert q.route("what time is it in narnia") is None
-    assert q.route("what is the time") is None

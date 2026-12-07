@@ -39,7 +39,7 @@ class Route(unittest.TestCase):
         self.assertEqual(qa.route("what is photosynthesis")[0], "wiki.summary")
 
     def test_never_hijacks_other_requests(self):
-        for t in ["what is the time", "what is the weather", "who is the tallest man", "what is my balance", "remind me to check the weather in Homs",
+        for t in ["what is the weather", "who is the tallest man", "what is my balance", "remind me to check the weather in Homs",
                   "ذكرني اتصل بأمي", "افتح الواتساب", "ما هو الوقت", "من هو افضل لاعب", "", "x" * 200, "what is it"]:
             self.assertIsNone(qa.route(t), t)
 
