@@ -248,12 +248,53 @@ _ISDAY = re.compile(r"^(?:is (?:it|today) (monday|tuesday|wednesday|thursday|fri
 _DIM = re.compile(r"^(?:how many days (?:are )?in ([a-z]+)|كم يوم في (?:شهر )?([^\d?؟]{2,15}))$")
 
 
+_DATE_TOK = r"(\d{4}-\d{2}-\d{2}|\d{1,2} [^\d\s]{3,12}|[a-z]{3,9} \d{1,2})"
+_BETWEEN = [re.compile(r"^(?:how many days (?:are there )?between|days between) " + _DATE_TOK + r" (?:and|to) " + _DATE_TOK + r"$"),
+            re.compile(r"^كم يوم بين " + _DATE_TOK + r" (?:و|الى|الي) ?" + _DATE_TOK + r"$")]
+_AVG = re.compile(r"^(?:(?:the )?average of|(?:the )?mean of|متوسط|معدل) ?([\d., ]{3,60})$")
+_SPLIT = [re.compile(r"^split " + _NUM + r" (?:between|among|by) (\d{1,3})(?: people)?$"), re.compile(r"^(?:قسم|قسمه) " + _NUM + r" (?:على|علي|ع|بين) (\d{1,3})$")]
+_TIP = [re.compile(r"^(?:what(?:'s| is) )?(?:a )?" + _NUM + r" ?% tip (?:on|of) " + _NUM + r"$"), re.compile(r"^tip " + _NUM + r" ?% (?:of|on) " + _NUM + r"$"), re.compile(r"^(?:بقشيش|اكراميه) " + _NUM + r" ?% (?:من|على|علي) " + _NUM + r"$")]
+_SUN_NOPLACE = re.compile(r"^(?:when is |what time is |what(?:'s| is) )?(?:the )?(sunset|sunrise)(?: time)?(?: today)?$|^(?:متي |وقت |شو وقت )?(?:ال)?(غروب|شروق|تغرب|تشرق)(?: الشمس)?(?: اليوم)?$")
+
+
+def _pdate(tok: str):
+    from datetime import date, datetime
+    yr = datetime.now().year
+    tok = tok.strip()
+    if re.match(r"\d{4}-", tok):
+        return date.fromisoformat(tok)
+    m = re.match(r"(\d{1,2}) (\S+)$", tok) or re.match(r"([a-z]+) (\d{1,2})$", tok)
+    if not m:
+        return None
+    a, b = m.groups()
+    day, mon = (int(a), b) if a.isdigit() else (int(b), a)
+    mi = _MONTHS_EN.get(mon) or _MONTHS_AR.get(_fold_ar(mon)) or next((v for k, v in _MONTHS_EN.items() if k.startswith(mon) and len(mon) >= 3), None)
+    return date(yr, mi, day) if mi else None
+
+
+def _fold_ar(w: str) -> str:
+    return w.translate(str.maketrans("أإآىة", "اايي" + "ه"))
+
+
+def _between(a: str, b: str, ar: bool) -> str | None:
+    try:
+        d1, d2 = _pdate(a), _pdate(b)
+    except ValueError:
+        return None
+    if not d1 or not d2:
+        return None
+    n = abs((d2 - d1).days)
+    return f"{n} يوم بين {d1} و {d2}." if ar else f"{n} days between {d1} and {d2}."
+
+
 def _misc(kind: str, arg: str = "", ar: bool = False) -> str:
     import calendar
     import random
     from datetime import datetime, timedelta
     from zoneinfo import ZoneInfo
     now = datetime.now(ZoneInfo("Asia/Damascus"))
+    if kind == "text":
+        return arg
     if kind == "year":
         return f"{now.year}"
     if kind == "month":
@@ -293,6 +334,32 @@ def route(text: str) -> tuple[str, dict] | None:
         return "date.weekday", {"date": w.get(m.group(1), m.group(1))}
     if _TODAY.match(t):
         return "date.weekday", {"date": "today"}
+    if _SUN_NOPLACE.match(t):
+        return "sun.times", {"place": "damascus"}
+    for rx in _BETWEEN:
+        if m := rx.match(t):
+            r = _between(m.group(1), m.group(2), bool(_AR_RX.search(t)))
+            if r:
+                return "misc.quick", {"kind": "text", "arg": r}
+    if m := _AVG.match(t):
+        nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", m.group(1))]
+        if len(nums) >= 2:
+            ar = bool(_AR_RX.search(t))
+            return "misc.quick", {"kind": "text", "arg": (f"المتوسط = {answer_tools._fmt(round(sum(nums) / len(nums), 6))}" if ar else f"Average = {answer_tools._fmt(round(sum(nums) / len(nums), 6))}")}
+    for rx in _SPLIT:
+        if m := rx.match(t):
+            tot, n = float(m.group(1).replace(",", ".")), int(m.group(2))
+            if n >= 1:
+                ar = bool(_AR_RX.search(t))
+                v = answer_tools._fmt(round(tot / n, 2))
+                return "misc.quick", {"kind": "text", "arg": (f"لكل واحد: {v}" if ar else f"{v} each")}
+    for rx in _TIP:
+        if m := rx.match(t):
+            pct, amt = float(m.group(1).replace(",", ".")), float(m.group(2).replace(",", "."))
+            tip = round(amt * pct / 100, 2)
+            f = answer_tools._fmt
+            ar = bool(_AR_RX.search(t))
+            return "misc.quick", {"kind": "text", "arg": (f"البقشيش {f(tip)}، المجموع {f(round(amt + tip, 2))}" if ar else f"Tip {f(tip)}, total {f(round(amt + tip, 2))}")}
     for kind, rx in _MISC:
         if rx.match(t):
             return "misc.quick", {"kind": kind, "ar": _AR_RX.search(t) is not None}
