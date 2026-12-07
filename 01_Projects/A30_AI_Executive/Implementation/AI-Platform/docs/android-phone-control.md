@@ -91,3 +91,7 @@ Allowlisted and validated, always approval-required (prefix `device.ui_`), imple
 | `device.ui_key` | `{"key": "back"|"home"|"recents"}` |
 | `device.ui_scroll` | `{"direction": "up"|"down"}` |
 
+
+## Chat catalog (program batch 1)
+
+The chat gateway now covers 59 site operations (usage and forecast, task timeline/tree/comments, devices, dead letters, audit chain check, service status, whoami, conversation search and messages and more) plus three local tools: `time.now` (exact date, time, weekday), `math.calc` (arithmetic only, no code execution) and `date.diff`. A unit test checks every catalog operation against `openapi.yaml`.

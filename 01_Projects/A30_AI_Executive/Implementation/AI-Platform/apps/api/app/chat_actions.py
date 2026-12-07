@@ -24,6 +24,9 @@ TOOLS: dict[str, tuple[str, bool]] = {
     "task.complete": ('{"ref": task id prefix or part of the title}  (mark a not-yet-started task as done)', False),
     "task.delete": ('{"ref": task id prefix or part of the title}  (removes a task that is not running; asks the owner to confirm)', True),
     "task.cancel": ('{"ref": task id prefix or part of the title}', True),
+    "time.now": ('{"tz": optional IANA zone, default Asia/Damascus}  (current date, time and weekday; use this instead of guessing)', False),
+    "math.calc": ('{"expr": str}  (exact arithmetic: + - * / // % ** and parentheses; use this for any calculation)', False),
+    "date.diff": ('{"from": "YYYY-MM-DD", "to": "YYYY-MM-DD" or "today"}  (days between two dates)', False),
     "plan.preview": ('{"prompt": str}  (shows the plan A30 would make, creates nothing)', False),
 }
 # Stage 3: one gateway tool over a fixed catalog of site API operations. The call runs in-process as the owner (short-lived
@@ -65,6 +68,29 @@ API_OPS: dict[str, tuple[str, str, str, bool]] = {
     "notification_prefs.get": ("GET", "/notifications/preferences", "no args", False),
     "preferences.set": ("PUT", "/users/me/preferences", 'body {"key": "pref_lang"|"pref_theme","value": str}', False),
     "agents.catalog": ("GET", "/agents/catalog", "no args", False),
+    "usage.get": ("GET", "/usage", "no args (model and request usage)", False),
+    "usage.forecast": ("GET", "/usage/forecast", "no args (projected usage)", False),
+    "usage.outlook": ("GET", "/usage/outlook", "no args (free-tier headroom)", False),
+    "conversations.search": ("GET", "/conversations/search", 'query {"q"}', False),
+    "conversations.messages": ("GET", "/conversations/{conversation_id}/messages", 'path {"conversation_id"}', False),
+    "contacts.tags": ("GET", "/contacts/tags", "no args", False),
+    "documents.get": ("GET", "/documents/{document_id}", 'path {"document_id"}', False),
+    "projects.get": ("GET", "/projects/{project_id}", 'path {"project_id"}', False),
+    "tasks.timeline": ("GET", "/tasks/{task_id}/timeline", 'path {"task_id" full id from task.list}', False),
+    "tasks.tree": ("GET", "/tasks/{task_id}/tree", 'path {"task_id"}', False),
+    "tasks.comments": ("GET", "/tasks/{task_id}/comments", 'path {"task_id"}', False),
+    "tasks.comment": ("POST", "/tasks/{task_id}/comments", 'path {"task_id"} body {"body": str}', False),
+    "tools.list": ("GET", "/tools", "no args (tools agents can use)", False),
+    "devices.list": ("GET", "/devices", "no args (paired phones)", False),
+    "dead_letter.tasks": ("GET", "/dead-letter/tasks", "no args (tasks that failed for good)", False),
+    "notifications.read_all": ("POST", "/notifications/read-all", "no args", False),
+    "notifications.read": ("POST", "/notifications/{notification_id}/read", 'path {"notification_id"}', False),
+    "skill_runs.list": ("GET", "/skill-runs", "no args", False),
+    "skill_quota.get": ("GET", "/skill-quota", "no args", False),
+    "soc.incidents": ("GET", "/soc/incidents", "no args", False),
+    "audit.verify": ("GET", "/audit/verify", "no args (checks the audit chain is intact)", False),
+    "public.status": ("GET", "/public/status", "no args (service status)", False),
+    "me.get": ("GET", "/me", "no args (who I am)", False),
 }
 TOOLS["api"] = ('{"op": one of the ops below, "path": {...}, "query": {...}, "body": {...}}', False)
 TOOLS_PROMPT = " ".join(f"{k} {v[0]};" for k, v in TOOLS.items()) + " api ops: " + "; ".join(f"{k} = {v[2]}" for k, v in API_OPS.items()) + ". "
@@ -182,6 +208,8 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
                 return f"Retry queued: {t['title'][:60]}"
             tasks_api._cancel_task(request, t["id"], TaskCancelRequest(reason="cancelled from Telegram"), ctx)
             return f"Cancelled: {t['title'][:60]}"
+        if tool in ("time.now", "math.calc", "date.diff"):
+            return _local_tool(tool, args)
         if tool == "plan.preview":
             parsed = parse_intent(str(args.get("prompt") or "")[:1000])
             plan = build_execution_plan(parsed, scope="telegram", autonomy_level=AutonomyLevel.L1_SUGGEST, remaining_budget=0.0)
@@ -191,6 +219,63 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
     except Exception as exc:  # noqa: BLE001
         return f"{tool}: failed ({type(exc).__name__})"
     return f"{tool}: not allowed"
+
+
+def _safe_eval(expr: str) -> Any:
+    import ast
+    import operator as op
+
+    ops = {ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul, ast.Div: op.truediv, ast.FloorDiv: op.floordiv, ast.Mod: op.mod, ast.Pow: op.pow}
+
+    def ev(n: ast.AST, depth: int = 0) -> Any:
+        if depth > 30:
+            raise ValueError("too deep")
+        if isinstance(n, ast.Expression):
+            return ev(n.body, depth + 1)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+            return n.value
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.UAdd, ast.USub)):
+            v = ev(n.operand, depth + 1)
+            return v if isinstance(n.op, ast.UAdd) else -v
+        if isinstance(n, ast.BinOp) and type(n.op) in ops:
+            left, right = ev(n.left, depth + 1), ev(n.right, depth + 1)
+            if isinstance(n.op, ast.Pow) and (abs(right) > 100 or abs(left) > 1e9):
+                raise ValueError("exponent too large")
+            return ops[type(n.op)](left, right)
+        raise ValueError("unsupported")
+
+    return ev(ast.parse(expr.strip(), mode="eval"))
+
+
+def _local_tool(tool: str, args: dict[str, Any]) -> str:
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
+
+    if tool == "time.now":
+        try:
+            tz = ZoneInfo(str(args.get("tz") or "Asia/Damascus"))
+        except Exception:  # noqa: BLE001
+            return "time.now: unknown time zone"
+        now = datetime.now(tz)
+        return f"{now:%A %Y-%m-%d %H:%M} ({tz.key})"
+    if tool == "math.calc":
+        expr = str(args.get("expr") or "")
+        if not expr or len(expr) > 200:
+            return "math.calc: give me an expression up to 200 characters"
+        try:
+            v = _safe_eval(expr)
+        except ZeroDivisionError:
+            return "math.calc: division by zero"
+        except Exception:  # noqa: BLE001
+            return "math.calc: I can only do plain arithmetic"
+        return f"{expr.strip()} = {round(v, 10) if isinstance(v, float) else v}"
+    try:
+        a = date.fromisoformat(str(args.get("from")))
+        raw = str(args.get("to") or "today")
+        b = datetime.now(ZoneInfo("Asia/Damascus")).date() if raw == "today" else date.fromisoformat(raw)
+    except ValueError:
+        return "date.diff: use YYYY-MM-DD dates"
+    return f"{(b - a).days} days from {a} to {b}"
 
 
 def run_calls(request: Any, ctx: TenantContext, calls: list[dict[str, Any]], source: str) -> str:
