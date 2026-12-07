@@ -199,7 +199,7 @@ class OpenAILLMProvider:
                 headers={"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"},
                 json=body,
             ) as resp:
-                resp.raise_for_status()
+                _raise_for_stream_status(resp)
                 for line in resp.iter_lines():
                     if not line or not line.startswith("data: "):
                         continue
@@ -296,7 +296,7 @@ class GeminiLLMProvider:
                 headers={"x-goog-api-key": self._api_key, "Content-Type": "application/json"},
                 json={"contents": contents},
             ) as resp:
-                resp.raise_for_status()
+                _raise_for_stream_status(resp)
                 for line in resp.iter_lines():
                     if not line or not line.startswith("data: "):
                         continue
@@ -338,6 +338,21 @@ class MockLLMProvider:
 
     def stream(self, *, messages: list[LLMMessage], model: str = "mock-v1", timeout_seconds: float = 30.0) -> Iterator[str]:
         yield self.generate(messages=messages, model=model).content
+
+
+def _raise_for_stream_status(resp: "httpx.Response") -> None:
+    """Streaming calls skipped the retry and quota handling of _post_with_retry, so a provider 429 escaped as a raw
+    HTTPStatusError (the top error in the weekly digest). Map it the same way: 429 is quota exhaustion with Retry-After,
+    other errors are a short RuntimeError with no provider text."""
+    if resp.status_code < 400:
+        return
+    if resp.status_code == 429:
+        try:
+            wait: float | None = float(resp.headers.get("Retry-After", ""))
+        except (TypeError, ValueError):
+            wait = None
+        raise LLMQuotaExhausted("LLM provider rate limit on stream", retry_after_seconds=wait)
+    raise RuntimeError(f"LLM provider HTTP {resp.status_code} on stream")
 
 
 class LLMQuotaExhausted(RuntimeError):

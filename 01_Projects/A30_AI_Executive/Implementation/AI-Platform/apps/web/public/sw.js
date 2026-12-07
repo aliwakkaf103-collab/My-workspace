@@ -74,7 +74,13 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => caches.match("/index.html").then((cached) => cached || caches.match("/"))),
+        .catch(() =>
+          caches
+            .match("/index.html")
+            .then((cached) => cached || caches.match("/"))
+            // Nothing cached either: a network error the browser shows as offline, not a TypeError from respondWith(undefined).
+            .then((cached) => cached || Response.error()),
+        ),
     );
     return;
   }
@@ -92,7 +98,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
       return cached || network;
     }),
   );

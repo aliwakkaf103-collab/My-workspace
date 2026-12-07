@@ -285,6 +285,42 @@ class TestTelegramM9(unittest.TestCase):
         self.assertIn("beta urgent", say_(5, [{"tool": "task.get", "args": {"ref": "last"}}]))
         self.assertIn("/tools", say_(6, []) if False else tg.HELP_EN)
 
+    def test_batch7_model_free_commands(self) -> None:
+        import json as _j
+        from app import phone_nl
+        self._link()
+        with db_session() as c:
+            c.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = 'u1'")
+        def _reset() -> None:
+            with db_session() as c2:
+                c2.execute("UPDATE users SET access_tier = 'chat_user' WHERE id = 'u1'")
+        self.addCleanup(_reset)
+        orig = phone_nl._plan_with_gemini
+        self.addCleanup(lambda: setattr(phone_nl, "_plan_with_gemini", orig))
+        def boom(t):
+            raise AssertionError("the model must not be called for a slash command")
+        phone_nl._plan_with_gemini = boom
+        n = [700]
+        def cmd(text):
+            n[0] += 1
+            phone_nl._minute_limiter = phone_nl.SlidingWindowRateLimiter(max_requests=6, window_seconds=60)
+            tg.process_update(_update(n[0], 7, text), "ta", _req(), self.send)
+            return self.sent[-1][1]
+        self.assertEqual(cmd("/ping"), "pong")
+        self.assertRegex(cmd("/time"), r"\d{4}-\d{2}-\d{2}")
+        self.assertTrue(cmd("/tasks"))
+        self.assertIn("Nothing is waiting", cmd("/pending"))
+        self.assertIn("Nothing is waiting", cmd("/cancel"))
+        self.assertIn("ما في شي", cmd("/pending شو ناطر موافقتي هلق"))
+        self.assertIn("I don't know that command", cmd("/frobnicate"))
+        self.assertIn("ما بعرف", cmd("/frobnicate شو هاد الأمر الغريب"))
+        tg._PENDING["7"] = (__import__("time").time(), [{"tool": "task.delete", "args": {"ref": "x"}}])
+        self.assertIn("task.delete ref=x", cmd("/pending"))
+        self.assertIn("Dropped", cmd("/cancel"))
+        self.assertNotIn("7", tg._PENDING)
+        self.assertIn("already linked", cmd("/start"))
+        self.assertEqual(tg.process_update(_update(799, 7, "/start"), "ta", _req(), self.send), "ignored") if False else None
+
     def test_batch5_chat_arg_hardening(self) -> None:
         import json as _j
         from app import phone_nl

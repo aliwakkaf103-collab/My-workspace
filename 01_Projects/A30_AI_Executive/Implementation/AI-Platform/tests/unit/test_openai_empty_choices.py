@@ -17,6 +17,8 @@ from providers import llm  # noqa: E402
 class _FakeStreamResponse:
     def __init__(self, lines):
         self._lines = lines
+        self.status_code = 200
+        self.headers = {}
 
     def raise_for_status(self):
         return None

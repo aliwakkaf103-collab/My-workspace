@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import re
 import os
 import secrets
 import urllib.request
@@ -220,6 +221,9 @@ def process_update(update: Any, tenant_slug: str, request: Request | None, send:
     tenant_id = str(tenant["id"])
     if text.split()[0].split("@")[0].lower() in ("/start", "/link"):
         parts = text.split()
+        if len(parts) == 1 and _is_linked(tenant_id, chat_id):
+            send(chat_id, "This chat is already linked to your A30 account. Send /help to see what I can do. / هاد الشات مربوط بحسابك، ابعت /help.")
+            return "already_linked"
         return _redeem(tenant_id, chat_id, parts[1] if len(parts) > 1 else "", send)
     with db_session(tenant_id=tenant_id) as conn:
         link = conn.execute(
@@ -246,6 +250,11 @@ def _non_text(msg: dict[str, Any], tenant_slug: str, send: Sender) -> str:
         return "ignored"
     send(chat_id, "I only read text messages for now. Write it as text and I will do it. / أقرأ النصوص بس حالياً، اكتبها نص وبنفذها.")
     return "non_text"
+
+
+def _is_linked(tenant_id: str, chat_id: str) -> bool:
+    with db_session(tenant_id=tenant_id) as conn:
+        return conn.execute("SELECT 1 FROM telegram_links WHERE tenant_id = ? AND chat_id = ? AND revoked_at IS NULL", (tenant_id, chat_id)).fetchone() is not None
 
 
 def _redeem(tenant_id: str, chat_id: str, raw_code: str, send: Sender) -> str:
@@ -423,6 +432,22 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         return brain.capabilities_text(chat_actions.TOOLS, chat_actions.API_OPS)
     if cmd == "/status":
         return _status_text(ctx, ar)
+    # Slash commands that need no model call: free-tier quota is kept for real requests.
+    if cmd == "/ping":
+        return "pong"
+    if cmd == "/time":
+        return chat_actions.run_call(request, ctx, {"tool": "time.now", "args": {}})
+    if cmd == "/tasks":
+        return chat_actions.run_call(request, ctx, {"tool": "task.list", "args": {"limit": 8}})
+    if cmd in ("/pending", "/cancel", "/stop"):
+        waiting = _PENDING.get(chat_id)
+        live = bool(waiting) and time.time() - waiting[0] < _TTL
+        if cmd == "/pending":
+            return (_t(ar, "Waiting for your yes: ", "ناطر موافقتك: ") + chat_actions.describe(waiting[1])) if live else _t(ar, "Nothing is waiting for your yes.", "ما في شي ناطر موافقتك.")
+        _PENDING.pop(chat_id, None)
+        return _t(ar, "Dropped. Nothing will run.", "تمام، انلغى. ما رح ينفذ شي.") if live else _t(ar, "Nothing is waiting for your yes.", "ما في شي ناطر موافقتك.")
+    if re.fullmatch(r"/[a-z_]{1,32}", cmd) and cmd not in ("/start", "/link"):
+        return _t(ar, "I don't know that command. Send /help.", "ما بعرف هاد الأمر. ابعت /help.")
     pend = _PENDING.get(chat_id)
     word = text.strip().lower().strip(".!؟? ")
     if pend and time.time() - pend[0] < _TTL and word in (_YES | _NO):

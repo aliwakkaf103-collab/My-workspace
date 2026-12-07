@@ -90,10 +90,25 @@ export function ensurePostHogStub(): PostHogQueue | null {
   return queue;
 }
 
-type CapturedEvent = { properties?: Record<string, unknown> } & Record<string, unknown>;
+type CapturedEvent = { event?: string; properties?: Record<string, unknown> } & Record<string, unknown>;
+
+// Browsers word a dropped connection differently. These are offline, ad-blocker or sleeping-phone noise: the app
+// already reports real unreachable-API cases itself (web_error api_failure), so the exception autocapture is dropped.
+const NETWORK_NOISE = /^(failed to fetch|load failed|networkerror when attempting to fetch resource\.?|the network connection was lost\.?|network request failed|the internet connection appears to be offline\.?)$/i;
+
+export function isNetworkNoise(event: CapturedEvent | null): boolean {
+  if (!event || event.event !== "$exception") return false;
+  const props = (event.properties || {}) as Record<string, unknown>;
+  const values: unknown[] = [props.$exception_message];
+  const list = props.$exception_list;
+  if (Array.isArray(list)) for (const item of list) values.push((item as { value?: unknown } | null)?.value);
+  const texts = values.filter((v): v is string => typeof v === "string" && v.trim() !== "");
+  return texts.length > 0 && texts.every((v) => NETWORK_NOISE.test(v.trim()));
+}
 
 /** PostHog before_send: drop query strings, hashes and referrers so tokens or ids in URLs never leave. */
 export function scrubEvent(event: CapturedEvent | null): CapturedEvent | null {
+  if (isNetworkNoise(event)) return null;
   const props = event?.properties;
   if (!props) return event;
   for (const key of ["$current_url", "$referrer", "$initial_referrer", "$initial_current_url"]) {
