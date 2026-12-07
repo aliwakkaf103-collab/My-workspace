@@ -80,7 +80,7 @@ def _num_arg(v: Any, default: float) -> float:
         raise ValueError("that number is not valid") from exc
 
 
-_QUERY_NOISE = re.compile(r"^\s*(?:(?:please|can you|could you|pls)\s+)?(?:(?:search|google|look\s*up|find|شوف|دور|ابحث|بحث|فتش)(?:\s+(?:for|about|on|عن|لي|ع|على|في))*\s+(?:(?:google|the web|the internet|online|غوغل|جوجل|قوقل|النت|الانترنت)\s*)?(?:(?:for|about|عن|لي|ع|على)\s+)?)", re.I)
+_QUERY_NOISE = re.compile(r"^\s*(?:(?:please|can you|could you|pls)\s+)?(?:(?:search|google|look\s*up|find|tell\s+me|شوف|شفلي|شوفلي|دور|ابحث|بحث|فتش|قلي|خبرني|احكيلي)(?:\s+(?:for|about|on|عن|لي|ع|على|في))*\s+(?:(?:google|the web|the internet|online|غوغل|جوجل|قوقل|النت|الانترنت)\s*)?(?:(?:for|about|عن|لي|ع|على)\s+)?)", re.I)
 
 
 def clean_query(q: str) -> str:
@@ -153,19 +153,34 @@ def parse_bing_rss(xml: str, limit: int = 4) -> list[dict[str, str]]:
 
 
 _STOP = set("who what which where when why how is are was the a an of in on for to and or do does did me my about tell please search google find look up from with by at it this that"
-            " مين من هو هي شو ما ماذا هل كم وين أين ليش لماذا كيف في على عن الى إلى و شوف دور ابحث بحث لي".split())
+            " ومين وشو وين مين من هو هي شو ما ماذا هل كم وين أين ليش لماذا كيف في على عن الى إلى و شوف دور ابحث بحث لي".split())
+
+
+_AR_FOLD = str.maketrans("أإآىة", "اايي" + "ه")
+
+
+def _stem(w: str) -> str:
+    """Fold Arabic letter variants and drop the clitic prefixes (و ب ل ف ك + ال): 'واطول' and 'بالعالم' match 'أطول' and 'العالم' in results."""
+    w = w.lower().translate(_AR_FOLD)
+    if re.search(r"[\u0600-\u06FF]", w):
+        for _ in range(2):
+            n = re.sub(r"^(?:ال|[وبلفك](?=ال)|[وفب](?=.{4,}))", "", w)
+            if n == w or len(n) < 3:
+                break
+            w = n
+    return w
 
 
 def _terms(q: str) -> list[str]:
-    return [w for w in re.findall(r"[\w\u0600-\u06FF]{3,}", q.lower()) if w not in _STOP][:8]
+    return [_stem(w) for w in re.findall(r"[\w\u0600-\u06FF]{3,}", q.lower()) if w not in _STOP][:8]
 
 
 def _relevant(rows: list[dict[str, str]], terms: list[str]) -> bool:
     if not terms:
         return bool(rows)
-    texts = [(r["title"] + " " + r["snippet"]).lower() for r in rows]
-    key = max(terms, key=len)
-    if not any(key in t for t in texts):
+    texts = [(r["title"] + " " + r["snippet"]).lower().translate(_AR_FOLD) for r in rows]
+    keys = sorted(terms, key=len, reverse=True)[: 2 if any(re.search(r"[\u0600-\u06FF]", t) for t in terms) else 1]
+    if not any(k in t for k in keys for t in texts):
         return False
     hits = sum(1 for t in texts if any(w in t for w in terms))
     return hits >= min(2, len(rows)) and hits > 0

@@ -56,3 +56,26 @@ class Batch12(unittest.TestCase):
         self.assertIn("Usage", tg.live_command("/fx", "100"))
         self.assertIn("Usage", tg.live_command("/prayer", "Damascus"))
         self.assertIsNone(tg.live_command("/other", "x"))
+
+
+class Batch13Telegram(unittest.TestCase):
+    def test_wants_lookup_superlatives(self):
+        for t in ["واطول رجل بالعالم", "شفلي مين الاجلح ومين الأصلع ومين الانزع", "who is the tallest man in the world", "what is the biggest country?", "مين أغنى واحد بالعالم", "أكبر دولة؟"]:
+            self.assertTrue(tg.wants_lookup(t), t)
+        for t in ["remind me to call the biggest client", "ذكرني اتصل بأمي", "افتح الواتساب", "what time is it", "كم الساعة"]:
+            self.assertFalse(tg.wants_lookup(t), t)
+
+    def test_missing_query_filled_from_message(self):
+        out = tg.fill_missing_query([{"tool": "web.search", "args": {}}, {"tool": "web.search", "args": {"query": "keep"}}, {"tool": "math.calc", "args": {}},
+                                     {"tool": "wiki.summary", "args": {"title": " "}}], "شوف ع غوغل واطول رجل بالعالم")
+        self.assertEqual(out[0]["args"]["query"], "واطول رجل بالعالم")
+        self.assertEqual(out[1]["args"]["query"], "keep"); self.assertEqual(out[2]["args"], {})
+        self.assertEqual(out[3]["args"]["title"], "واطول رجل بالعالم")
+
+    def test_validation_errors_never_reach_the_owner_raw(self):
+        r = tg.humanize_tool_errors("web.search: query is required")
+        self.assertNotIn("web.search", r); self.assertNotIn("is required", r)
+        self.assertIn("بدي تفصيل", tg.humanize_tool_errors("web.search: query is required", True))
+        self.assertEqual(tg.humanize_tool_errors("task.get: no task matches"), "no task matches")
+        self.assertEqual(tg.humanize_tool_errors("Paris: capital"), "Paris: capital")
+        self.assertEqual(tg.humanize_tool_errors(""), "")

@@ -265,3 +265,18 @@ class Batch13Live(unittest.TestCase):
         for raw, want in [("search google for messi vs ronaldo", "messi vs ronaldo"), ("شوف ع غوغل سعر الدولار", "سعر الدولار"),
                           ("please look up the tallest man", "the tallest man"), ("ابحث عن دمشق", "دمشق"), ("messi", "messi"), ("search", "search")]:
             self.assertEqual(lt.clean_query(raw), want, raw)
+
+
+class Batch13Query(unittest.TestCase):
+    def test_conversational_lead_ins(self):
+        self.assertEqual(lt.clean_query("شفلي مين الاجلح"), "مين الاجلح")
+        self.assertEqual(lt.clean_query("tell me the tallest man"), "the tallest man")
+
+
+class Batch13Arabic(unittest.TestCase):
+    def test_stems_and_relevance(self):
+        self.assertEqual(lt._terms("واطول رجل بالعالم"), ["اطول", "رجل", "عالم"])
+        rows = [{"title": "قائمة أطول الناس", "snippet": "اطول رجل في العالم"}, {"title": "أطول رجل", "snippet": ""}]
+        self.assertTrue(lt._relevant(rows, lt._terms("واطول رجل بالعالم")))
+        self.assertFalse(lt._relevant([{"title": "Wordle", "snippet": "play"}] * 2, lt._terms("who is the baldest man")))
+        self.assertEqual(lt._terms("مين الاجلح ومين الأصلع"), ["اجلح", "اصلع"])

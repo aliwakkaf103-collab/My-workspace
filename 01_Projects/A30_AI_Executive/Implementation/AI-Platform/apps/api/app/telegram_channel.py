@@ -77,6 +77,46 @@ def send_telegram_message(chat_id: str, text: str) -> None:
             return
 
 
+_AR_NORM = str.maketrans("أإآى", "اايي")
+_SUPER = re.compile(
+    r"(?:\b(?:tallest|shortest|richest|poorest|biggest|largest|smallest|oldest|youngest|fastest|slowest|strongest|baldest|ugliest|most famous|highest|deepest|longest|heaviest)\b"
+    r"|(?:^|\s)و?(?:ال)?(?:اطول|اقصر|اغني|افقر|اكبر|اصغر|اقدم|اسرع|ابطا|اصلع|اجلح|انزع|اقوي|اجمل|اقبح|اشهر|اعلي|اعمق|اثقل)(?:\s|$))", re.I)
+_QWORD = re.compile(r"(^|\s)(?:مين|من|شو|ما|ماهو|ماهي|وين|اين|كم|هل|who|what|which|where|how)(?:\s|$)|(?:في|ب)العالم|\bin the world\b|\bever\b|\?|؟", re.I)
+
+
+def wants_lookup(text: str) -> bool:
+    """A superlative or record question (tallest man, richest country, who is the baldest): answer it with a web search, not chitchat."""
+    t = (text or "").translate(_AR_NORM)
+    return bool(_SUPER.search(t) and _QWORD.search(t))
+
+
+_TOOL_LINE = re.compile(r"^[a-z]+\.[a-z_]+: ", re.M)
+_REQUIRED = re.compile(r"^(?:[a-z]+\.[a-z_]+: )?(\w+) is required$", re.M)
+
+
+def humanize_tool_errors(reply: str, ar: bool = False) -> str:
+    """No raw tool names or argument errors in a reply: 'web.search: query is required' becomes one plain sentence."""
+    if not reply:
+        return reply
+    reply = _REQUIRED.sub(lambda m: _t(ar, f"I need a bit more detail ({m.group(1)}). Tell me again with more words.", f"بدي تفصيل أكتر ({m.group(1)}). قلي مرة تانية بكلام أوضح."), reply)
+    return _TOOL_LINE.sub("", reply)
+
+
+def fill_missing_query(calls: list[dict[str, Any]], text: str) -> list[dict[str, Any]]:
+    """A web.search or wiki.summary call that came without its query/title gets the owner's own message instead of failing."""
+    from app import live_tools
+
+    out = []
+    for c in calls:
+        tool, args = c.get("tool"), dict(c.get("args") or {})
+        if tool == "web.search" and not str(args.get("query") or "").strip():
+            args["query"] = live_tools.clean_query(text)[:200]
+        elif tool == "wiki.summary" and not str(args.get("title") or "").strip():
+            args["title"] = live_tools.clean_query(text)[:120]
+        out.append({**c, "args": args})
+    return out
+
+
 def live_command(cmd: str, rest: str) -> str | None:
     """Model-free live-data slash commands (/search /weather /fx /prayer): no model quota, one predictable answer."""
     from app import answer_tools
@@ -586,10 +626,20 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         _PENDING.pop(chat_id, None)
         if word in _NO:
             return _t(ar, "Okay, not doing it.", "تمام، ما رح أعملها.")
-        return chat_actions.run_calls(request, ctx, pend[1], "telegram")
+        return humanize_tool_errors(chat_actions.run_calls(request, ctx, pend[1], "telegram"), ar)
     if pend and time.time() - pend[0] >= _TTL and word in _YES:
         _PENDING.pop(chat_id, None)
         return _t(ar, "That confirmation expired after 10 minutes, so I did nothing. Ask me again.", "انتهت صلاحية التأكيد بعد ١٠ دقايق، فما نفذت شي. اطلبها مرة تانية.")
+    if wants_lookup(text) and not wants_web_search(text):
+        from app import live_tools
+
+        try:
+            found = live_tools.web_search({"query": text[:200]})
+        except ValueError as exc:
+            found = str(exc)
+        _remember(chat_id, "owner", text)
+        _remember(chat_id, "bot", found[:600])
+        return found
     if wants_web_search(text):
         from app import live_tools
 
@@ -637,7 +687,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
                 f"{say}\nرح أنفذ: {chat_actions.describe(calls)}\nجاوب نعم للتأكيد أو لا للإلغاء.",
             )
         else:
-            reply = chat_actions.run_calls(request, ctx, calls, "telegram")
+            reply = humanize_tool_errors(chat_actions.run_calls(request, ctx, fill_missing_query(calls, text), "telegram"), ar)
     elif mode == "nodevice":
         reply = _t(ar, "Your phone is not linked to A30 yet, so I can't control it.", "موبايلك مو مربوط مع A30 لسا، فما بقدر أتحكم فيه.")
     else:
