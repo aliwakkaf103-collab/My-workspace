@@ -319,6 +319,13 @@ class TestTelegramM9(unittest.TestCase):
         self.assertIn("Dropped", cmd("/cancel"))
         self.assertNotIn("7", tg._PENDING)
         self.assertIn("already linked", cmd("/start"))
+        for c in ("/usage", "/approvals", "/monitors", "/notifications", "/contacts", "/me"):
+            self.assertTrue(cmd(c), c)
+            self.assertNotIn("don't know", cmd(c))
+        self.assertTrue(cmd("/world"))
+        self.assertNotIn("don't know", cmd("/world"))
+        self.assertIn("/usage", cmd("/help"))
+        self.assertIn("/approvals", cmd("/help شو بتعمل"))
         self.assertEqual(tg.process_update(_update(799, 7, "/start"), "ta", _req(), self.send), "ignored") if False else None
 
     def test_batch5_chat_arg_hardening(self) -> None:

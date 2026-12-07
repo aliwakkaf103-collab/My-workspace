@@ -22,7 +22,7 @@ from app.security import hash_token
 from app.services.crypto_vault import decrypt_secret, encrypt_secret
 from contracts import IntegrationCreateRequest, OAuthCallbackRequest, OAuthConnectRequest
 from domain import TenantContext
-from providers.oauth import OAUTH_PROVIDERS, generate_pkce_pair, get_oauth_adapter
+from providers.oauth import OAUTH_PROVIDERS, OAuthTokenError, generate_pkce_pair, get_oauth_adapter
 
 
 def register_integrations(app) -> None:
@@ -316,13 +316,18 @@ def _finish_oauth_callback(
             raise ApiError(503, "SERVICE_UNAVAILABLE", f"{body.provider} OAuth credentials are not configured on server")
 
         adapter = get_oauth_adapter(body.provider)
-        token_res = adapter.exchange_code(
-            client_id=client_id,
-            client_secret=client_secret,
-            code=body.code,
-            redirect_uri=body.redirect_uri,
-            code_verifier=code_verifier,
-        )
+        try:
+            token_res = adapter.exchange_code(
+                client_id=client_id,
+                client_secret=client_secret,
+                code=body.code,
+                redirect_uri=body.redirect_uri,
+                code_verifier=code_verifier,
+            )
+        except OAuthTokenError as exc:
+            if exc.kind in ("invalid_grant", "rejected"):
+                raise ApiError(400, "VALIDATION_ERROR", f"{body.provider} rejected the authorization code. Start the connection again.")
+            raise ApiError(502, "SERVICE_UNAVAILABLE", f"{body.provider} is not reachable right now. Try again shortly.")
 
         conn.execute("UPDATE oauth_states SET used_at = ? WHERE id = ?", (now, st["id"]))
         conn_id = str(uuid4())

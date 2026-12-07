@@ -147,41 +147,78 @@ class StandardOAuth2Adapter:
         redirect_uri: str,
         code_verifier: str,
     ) -> dict[str, Any]:
-        with httpx.Client(timeout=20.0) as client:
-            resp = client.post(
-                self.config.token_url,
-                data={
-                    "grant_type": "authorization_code",
-                    "client_id": client_id,
-                    "client_secret": client_secret,
-                    "code": code,
-                    "redirect_uri": redirect_uri,
-                    "code_verifier": code_verifier,
-                },
-            )
-            resp.raise_for_status()
-            return resp.json()
+        return _post_token(
+            self.config.token_url,
+            {
+                "grant_type": "authorization_code",
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "code": code,
+                "redirect_uri": redirect_uri,
+                "code_verifier": code_verifier,
+            },
+            20.0,
+        )
 
     def refresh_token(self, *, client_id: str, client_secret: str, refresh_token: str) -> dict[str, Any]:
-        with httpx.Client(timeout=20.0) as client:
-            resp = client.post(
-                self.config.token_url,
-                data={
-                    "grant_type": "refresh_token",
-                    "client_id": client_id,
-                    "client_secret": client_secret,
-                    "refresh_token": refresh_token,
-                },
-            )
-            resp.raise_for_status()
-            return resp.json()
+        return _post_token(
+            self.config.token_url,
+            {
+                "grant_type": "refresh_token",
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "refresh_token": refresh_token,
+            },
+            20.0,
+        )
 
     def revoke_token(self, *, token: str) -> bool:
         if not self.config.revoke_url:
             return False
         with httpx.Client(timeout=15.0) as client:
-            resp = client.post(self.config.revoke_url, data={"token": token})
+            try:
+                resp = client.post(self.config.revoke_url, data={"token": token})
+            except httpx.HTTPError:
+                return False
             return resp.status_code in {200, 204}
+
+
+class OAuthTokenError(RuntimeError):
+    """Token endpoint failure with a short, safe message (never the provider body)."""
+
+    def __init__(self, kind: str, status: int | None = None, error: str = "", response: Any = None) -> None:
+        self.kind = kind  # invalid_grant | rejected | unavailable | bad_response | network
+        self.status = status
+        self.error = error[:60]
+        self.response = response
+        super().__init__(f"oauth token endpoint: {kind}" + (f" ({status})" if status else ""))
+
+
+def _token_json(resp: Any) -> dict[str, Any]:
+    status = int(getattr(resp, "status_code", 200))
+    try:
+        body = resp.json()
+    except ValueError:
+        body = None
+    if status >= 400:
+        err = str(body.get("error", "")) if isinstance(body, dict) else ""
+        if err == "invalid_grant":
+            raise OAuthTokenError("invalid_grant", status, err, resp)
+        if status >= 500 or status == 429:
+            raise OAuthTokenError("unavailable", status, err, resp)
+        raise OAuthTokenError("rejected", status, err, resp)
+    if not isinstance(body, dict) or not body.get("access_token"):
+        raise OAuthTokenError("bad_response", status)
+    return body
+
+
+def _post_token(url: str, data: dict[str, str], timeout: float) -> dict[str, Any]:
+    try:
+        with httpx.Client(timeout=timeout) as client:
+            resp = client.post(url, data=data)
+    except httpx.HTTPError as exc:
+        raise OAuthTokenError("network") from exc
+    return _token_json(resp)
 
 
 def get_oauth_adapter(provider: str) -> StandardOAuth2Adapter:

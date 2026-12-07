@@ -252,6 +252,17 @@ def _non_text(msg: dict[str, Any], tenant_slug: str, send: Sender) -> str:
     return "non_text"
 
 
+# Read-only slash commands that map to one catalog operation: no model call, no free-tier quota.
+_READ_COMMANDS = {
+    "/usage": "usage.get",
+    "/approvals": "approvals.list",
+    "/monitors": "monitors.list",
+    "/notifications": "notifications.list",
+    "/me": "me.get",
+    "/contacts": "contacts.list",
+}
+
+
 def _is_linked(tenant_id: str, chat_id: str) -> bool:
     with db_session(tenant_id=tenant_id) as conn:
         return conn.execute("SELECT 1 FROM telegram_links WHERE tenant_id = ? AND chat_id = ? AND revoked_at IS NULL", (tenant_id, chat_id)).fetchone() is not None
@@ -337,12 +348,12 @@ _REASONS = {
 HELP_EN = (
     "I can: control your phone (flashlight, ring, vibrate, open apps and links, read or tap the screen after your tap), "
     "manage tasks and to-dos, contacts, memory, monitors and approvals, check usage and status, do math and dates. "
-    "Just write it in plain words. Commands: /help, /status, /tools, /cancel."
+    "Just write it in plain words. Commands: /help, /status, /tools, /tasks, /usage, /approvals, /monitors, /notifications, /contacts, /me, /time, /world, /pending, /cancel, /ping."
 )
 HELP_AR = (
     "بقدر: أتحكم بموبايلك (الفلاش، الرنين، الاهتزاز، فتح التطبيقات والروابط، قراءة الشاشة والضغط بعد موافقتك)، "
     "وأدير المهام والتذكيرات والجهات والذاكرة والمراقبات والموافقات، وأعطيك الاستهلاك والحالة، وأحسب وأحسب التواريخ. "
-    "اكتب بكلامك العادي. الأوامر: /help و /status و /tools و /cancel."
+    "اكتب بكلامك العادي. الأوامر: /help و /status و /tools و /tasks و /usage و /approvals و /monitors و /notifications و /contacts و /me و /time و /world و /pending و /cancel و /ping."
 )
 
 
@@ -435,6 +446,10 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
     # Slash commands that need no model call: free-tier quota is kept for real requests.
     if cmd == "/ping":
         return "pong"
+    if cmd in _READ_COMMANDS:
+        return chat_actions.run_call(request, ctx, {"tool": "api", "args": {"op": _READ_COMMANDS[cmd]}})
+    if cmd == "/world":
+        return chat_actions.run_call(request, ctx, {"tool": "time.world", "args": {}})
     if cmd == "/time":
         return chat_actions.run_call(request, ctx, {"tool": "time.now", "args": {}})
     if cmd == "/tasks":
