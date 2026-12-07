@@ -16,6 +16,22 @@ _TIMEOUT = 6.0
 _MAX_BYTES = 200_000
 _CACHE: dict[str, tuple[float, Any]] = {}
 _TTL = 300.0
+_STALE_MAX = 3600.0
+_CALLS: dict[str, list[float]] = {}
+_LIMIT_PER_MIN = 30
+
+
+def _allow_call(url: str) -> bool:
+    """At most 30 upstream calls a minute per host: keeps the free sources from banning the server."""
+    host = url.split("/")[2] if url.count("/") >= 2 else url
+    now = time.time()
+    q = [t for t in _CALLS.get(host, []) if now - t < 60]
+    if len(q) >= _LIMIT_PER_MIN:
+        _CALLS[host] = q
+        return False
+    q.append(now)
+    _CALLS[host] = q
+    return True
 _UNAVAILABLE = "I couldn't reach the live source right now, try again in a minute."
 
 _WMO = {0: "clear sky", 1: "mostly clear", 2: "partly cloudy", 3: "overcast", 45: "fog", 48: "fog", 51: "light drizzle", 53: "drizzle", 55: "heavy drizzle",
@@ -28,6 +44,10 @@ def _get(url: str, params: dict[str, Any], text: bool = False) -> Any:
     hit = _CACHE.get(key)
     if hit and time.time() - hit[0] < _TTL:
         return hit[1]
+    if not _allow_call(url):
+        if hit and time.time() - hit[0] < _STALE_MAX:
+            return hit[1]
+        raise ValueError("I'm searching too fast, wait a minute and ask again.")
     try:
         r = httpx.get(url, params=params, timeout=_TIMEOUT, headers={"User-Agent": _UA_BOT if "wikipedia.org" in url else _UA_BROWSER}, follow_redirects=False)
         r.raise_for_status()
@@ -37,6 +57,8 @@ def _get(url: str, params: dict[str, Any], text: bool = False) -> Any:
     except ValueError:
         raise
     except Exception as exc:  # noqa: BLE001
+        if hit and time.time() - hit[0] < _STALE_MAX:
+            return hit[1]  # an upstream outage serves the last good answer (at most 1 hour old) instead of an error
         raise ValueError(_UNAVAILABLE) from exc
     if len(_CACHE) > 100:
         _CACHE.clear()
@@ -92,10 +114,15 @@ def parse_bing_rss(xml: str, limit: int = 4) -> list[dict[str, str]]:
     except ET.ParseError:
         return []
     out: list[dict[str, str]] = []
+    seen: set[str] = set()
     for it in root.iter("item"):
         link = _clean(it.findtext("link"), 300)
         if urlsplit(link).scheme not in ("http", "https"):
             continue
+        host = urlsplit(link).netloc.lower().removeprefix("www.")
+        if host in seen:
+            continue
+        seen.add(host)
         out.append({"title": _clean(it.findtext("title"), 110), "url": link, "snippet": _clean(it.findtext("description"), 180)})
         if len(out) >= limit:
             break
@@ -165,9 +192,18 @@ def weather_now(args: dict[str, Any]) -> str:
             f"humidity {c.get('relative_humidity_2m')}% (Open-Meteo, observed {str(c.get('time', ''))[:16].replace('T', ' ')} local time)")
 
 
+_CUR = {"دولار": "USD", "dollar": "USD", "dollars": "USD", "يورو": "EUR", "euro": "EUR", "euros": "EUR", "ليرة": "SYP", "ليرة سورية": "SYP", "ليرة تركية": "TRY",
+        "جنيه": "EGP", "جنيه مصري": "EGP", "ريال": "SAR", "ريال سعودي": "SAR", "دينار": "KWD", "دينار أردني": "JOD", "درهم": "AED", "جنيه استرليني": "GBP", "pound": "GBP"}
+
+
+def cur_code(v: str) -> str:
+    t = re.sub(r"\s+", " ", str(v or "")).strip().lower()
+    return _CUR.get(t, t.upper())
+
+
 def fx_rate(args: dict[str, Any]) -> str:
-    a = _need(args, "from", 3).upper()
-    b = _need(args, "to", 3).upper()
+    a = cur_code(_need(args, "from", 20))
+    b = cur_code(_need(args, "to", 20))
     if not (re.fullmatch(r"[A-Z]{3}", a) and re.fullmatch(r"[A-Z]{3}", b)):
         raise ValueError("use 3-letter currency codes like USD and EUR")
     try:
@@ -182,8 +218,13 @@ def fx_rate(args: dict[str, Any]) -> str:
     return f"{amount:g} {a} = {amount * float(rate):,.4g} {b} (rate {float(rate):.6g}, reference rate updated {upd}; not a bank or market-street quote)"
 
 
+_COINS = {"btc": "bitcoin", "eth": "ethereum", "usdt": "tether", "bnb": "binancecoin", "sol": "solana", "xrp": "ripple", "ada": "cardano", "doge": "dogecoin",
+          "ltc": "litecoin", "trx": "tron", "ton": "the-open-network", "بيتكوين": "bitcoin", "بتكوين": "bitcoin", "ايثيريوم": "ethereum", "إيثيريوم": "ethereum"}
+
+
 def crypto_price(args: dict[str, Any]) -> str:
     coin = _need(args, "coin", 40).lower().replace(" ", "-")
+    coin = _COINS.get(coin, coin)
     cur = str(args.get("currency") or "usd").lower()[:5]
     if not re.fullmatch(r"[a-z0-9-]+", coin) or not re.fullmatch(r"[a-z]{3,5}", cur):
         raise ValueError("use a coin id like bitcoin and a currency like usd")
@@ -244,8 +285,18 @@ def prayer_times(args: dict[str, Any]) -> str:
     return f"{city}, {day}: " + ", ".join(f"{k} {str(t[k])[:5]}" for k in _PRAYERS) + " (Aladhan, Muslim World League method, local time; check your mosque for exact times)"
 
 
+_CC = {"syria": "SY", "سوريا": "SY", "germany": "DE", "ألمانيا": "DE", "المانيا": "DE", "turkey": "TR", "تركيا": "TR", "usa": "US", "america": "US", "أمريكا": "US",
+       "uk": "GB", "britain": "GB", "france": "FR", "فرنسا": "FR", "egypt": "EG", "مصر": "EG", "jordan": "JO", "الأردن": "JO", "saudi arabia": "SA", "السعودية": "SA",
+       "sweden": "SE", "السويد": "SE", "canada": "CA", "كندا": "CA"}
+
+
+def country_code(v: str) -> str:
+    t = re.sub(r"\s+", " ", str(v or "")).strip().lower()
+    return _CC.get(t, t.upper())
+
+
 def _holidays(args: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
-    cc = _need(args, "country", 10).upper()
+    cc = country_code(_need(args, "country", 30))
     if not re.fullmatch(r"[A-Z]{2}", cc):
         raise ValueError("use a 2-letter country code like US or DE")
     year = int(args.get("year") or datetime.now(timezone.utc).year)

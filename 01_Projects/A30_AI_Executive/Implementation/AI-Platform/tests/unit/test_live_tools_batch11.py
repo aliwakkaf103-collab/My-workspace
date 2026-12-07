@@ -129,7 +129,7 @@ class LiveTools2(unittest.TestCase):
             self.assertIn("2999-01-01 Far; 2999-02-01 Far2", lt.holiday_next({"country": "us"}))
             self.assertIn("Old", lt.holiday_list({"country": "US", "year": 2026}))
             with self.assertRaises(ValueError):
-                lt.holiday_list({"country": "USA"})
+                lt.holiday_list({"country": "Narnia1"})
             with self.assertRaises(ValueError):
                 lt.holiday_list({"country": "US", "year": 1900})
         with mock.patch.object(lt, "_get", _fake({"nager": []})):
@@ -198,3 +198,44 @@ class WebSearch(unittest.TestCase):
         self.assertEqual(tc.calm_reply("Paris. Go to the tasks screen.", "capital of France?"), "Paris.")
         self.assertEqual(tc.calm_reply(rude, "افتح الواتساب"), rude)
         self.assertEqual(tc.calm_reply("Paris.", "capital?"), "Paris.")
+
+
+class Batch11b(unittest.TestCase):
+    def test_stale_cache_on_outage_and_rate_limit(self):
+        lt._CACHE.clear(); lt._CALLS.clear()
+        class R:
+            content = b"{}"
+            def raise_for_status(self): pass
+            def json(self): return {"a": 1}
+        with mock.patch.object(lt.httpx, "get", lambda *a, **k: R()):
+            lt._get("https://h.example/x", {"q": 1})
+        key = next(iter(lt._CACHE)); old = lt._CACHE[key]
+        lt._CACHE[key] = (old[0] - 1000, old[1])  # expired but under 1 hour
+        with mock.patch.object(lt.httpx, "get", side_effect=RuntimeError("down")):
+            self.assertEqual(lt._get("https://h.example/x", {"q": 1}), {"a": 1})
+        lt._CACHE[key] = (old[0] - 5000, old[1])  # too old
+        with mock.patch.object(lt.httpx, "get", side_effect=RuntimeError("down")):
+            with self.assertRaises(ValueError):
+                lt._get("https://h.example/x", {"q": 1})
+        lt._CALLS["busy.example"] = [lt.time.time()] * lt._LIMIT_PER_MIN
+        with self.assertRaises(ValueError) as c:
+            lt._get("https://busy.example/y", {})
+        self.assertIn("too fast", str(c.exception))
+        lt._CALLS.clear(); lt._CACHE.clear()
+
+    def test_aliases(self):
+        self.assertEqual(lt.cur_code("دولار"), "USD"); self.assertEqual(lt.cur_code(" eur "), "EUR"); self.assertEqual(lt.cur_code("ليرة سورية"), "SYP")
+        self.assertEqual(lt.country_code("سوريا"), "SY"); self.assertEqual(lt.country_code("de"), "DE")
+        seen = []
+        with mock.patch.object(lt, "_get", lambda u, p, text=False: (seen.append(u), {"bitcoin": {"usd": 1.0}})[1]):
+            lt.crypto_price({"coin": "BTC"})
+        self.assertTrue(seen)
+        r = {"open.er-api": {"result": "success", "rates": {"SYP": 13000}, "time_last_update_utc": "x"}}
+        with mock.patch.object(lt, "_get", _fake(r)):
+            self.assertIn("SYP", lt.fx_rate({"from": "دولار", "to": "SYP"}))
+        with mock.patch.object(lt, "_get", _fake({"nager": [{"date": "2999-01-01", "name": "N"}]})):
+            self.assertIn("in SY", lt.holiday_next({"country": "سوريا"}))
+
+    def test_one_result_per_site(self):
+        xml = "<rss><channel>" + "".join(f"<item><title>t{i}</title><link>https://www.a.com/{i}</link><description>d</description></item>" for i in range(3)) + "<item><title>o</title><link>https://b.com/</link></item></channel></rss>"
+        self.assertEqual([r["url"] for r in lt.parse_bing_rss(xml)], ["https://www.a.com/0", "https://b.com/"])
