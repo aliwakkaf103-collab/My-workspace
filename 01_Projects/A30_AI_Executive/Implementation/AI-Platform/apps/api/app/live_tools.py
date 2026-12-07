@@ -49,7 +49,14 @@ def _get(url: str, params: dict[str, Any], text: bool = False) -> Any:
             return hit[1]
         raise ValueError("I'm searching too fast, wait a minute and ask again.")
     try:
-        r = httpx.get(url, params=params, timeout=_TIMEOUT, headers={"User-Agent": _UA_BOT if "wikipedia.org" in url else _UA_BROWSER}, follow_redirects=False)
+        hdrs = {"User-Agent": _UA_BOT if "wikipedia.org" in url else _UA_BROWSER}
+        try:
+            r = httpx.get(url, params=params, timeout=_TIMEOUT, headers=hdrs, follow_redirects=False)
+            if int(getattr(r, "status_code", 200)) >= 500:
+                raise httpx.HTTPStatusError("upstream 5xx", request=r.request, response=r)
+        except (httpx.TimeoutException, httpx.TransportError, httpx.HTTPStatusError):
+            time.sleep(0.4)  # one quick retry for a transient blip
+            r = httpx.get(url, params=params, timeout=_TIMEOUT, headers=hdrs, follow_redirects=False)
         r.raise_for_status()
         if len(r.content) > _MAX_BYTES:
             raise ValueError(_UNAVAILABLE)
@@ -60,8 +67,9 @@ def _get(url: str, params: dict[str, Any], text: bool = False) -> Any:
         if hit and time.time() - hit[0] < _STALE_MAX:
             return hit[1]  # an upstream outage serves the last good answer (at most 1 hour old) instead of an error
         raise ValueError(_UNAVAILABLE) from exc
-    if len(_CACHE) > 100:
-        _CACHE.clear()
+    if len(_CACHE) >= 100:
+        for old in sorted(_CACHE, key=lambda k: _CACHE[k][0])[:20]:
+            _CACHE.pop(old, None)  # drop the 20 oldest, keep the fresh ones
     _CACHE[key] = (time.time(), data)
     return data
 
