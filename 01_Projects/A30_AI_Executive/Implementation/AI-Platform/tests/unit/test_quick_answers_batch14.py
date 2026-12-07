@@ -49,7 +49,7 @@ class Route(unittest.TestCase):
         def boom(a): raise ValueError("nope")
         with mock.patch.dict(qa._TOOLS, {"wiki.summary": boom}):
             self.assertIsNone(qa.answer("who is Nobody Here"))
-        self.assertIsNone(qa.answer("hello there"))
+        self.assertIsNone(qa.answer("hello there friend"))
 
 
 class Wired(unittest.TestCase):

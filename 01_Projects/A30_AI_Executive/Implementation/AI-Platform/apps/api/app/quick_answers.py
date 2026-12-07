@@ -184,6 +184,33 @@ _CUR_PAIR = [re.compile(r"^(?:price of |rate of |سعر |كم سعر |بكم )?(
 _UNIT_RE = re.compile(r"^كم ([^\d\s]{1,12}) (?:في|ب) ?" + _NUM + r" ?([^\d\s]{1,12})$")
 
 
+_SMALL = {
+    "salam": (("السلام عليكم", "سلام عليكم", "السلام عليكم ورحمه الله", "السلام عليكم ورحمه الله وبركاته"), "وعليكم السلام ورحمة الله، كيف فيني ساعدك؟"),
+    "morning": (("صباح الخير", "صباح النور", "good morning", "morning"), None),
+    "evening": (("مساء الخير", "مساء النور", "good evening", "good afternoon"), None),
+    "hi": (("مرحبا", "مرحبتين", "اهلا", "اهلين", "هلا", "هلا والله", "هاي", "هلو", "hi", "hello", "hey", "hi there", "hello there"), None),
+    "thanks": (("شكرا", "شكرا لك", "شكرا الك", "شكرا كتير", "شكرا جزيلا", "يعطيك العافيه", "يسلمو", "تسلم", "thanks", "thank you", "thanks a lot", "thx", "ty"), None),
+    "bye": (("مع السلامه", "الى اللقاء", "باي", "bye", "goodbye", "good night", "تصبح على خير"), None),
+}
+_SMALL_TEXT = {
+    "morning": ("صباح النور، كيف فيني ساعدك؟", "Good morning, how can I help?"), "evening": ("مساء النور، كيف فيني ساعدك؟", "Good evening, how can I help?"),
+    "hi": ("أهلا فيك، كيف فيني ساعدك؟", "Hi, how can I help?"), "thanks": ("على الرحب والسعة.", "You're welcome."),
+    "bye": ("مع السلامة.", "Goodbye."),
+}
+
+
+def smalltalk(text: str) -> str | None:
+    """A short fixed reply to a bare greeting, thanks or goodbye (no model call). Anything longer than the phrase itself is left to the brain."""
+    t = _norm(re.sub("[\u064b-\u0652\u0640]", "", text or ""))
+    ar = bool(re.search(r"[\u0600-\u06FF]", t))
+    for key, (phrases, fixed) in _SMALL.items():
+        if t in {_norm(p) for p in phrases}:
+            if fixed:
+                return fixed
+            return _SMALL_TEXT[key][0 if ar else 1]
+    return None
+
+
 def _is_cur(v: str) -> bool:
     c = live_tools.cur_code(v)
     return c in set(live_tools._CUR.values()) or (v.isascii() and len(v) == 3 and v.isalpha())
@@ -211,6 +238,8 @@ def route(text: str) -> tuple[str, dict] | None:
             yy, mm, dd = d.split("-")
             d = f"{yy}-{mm.zfill(2)}-{dd.zfill(2)}"
         return "time.until", {"when": d, "tz": "Asia/Damascus"}
+    if smalltalk(text):
+        return "smalltalk", {"text": text}
     if m := _first(_RAIN, t):
         return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
     if m := _TOMORROW.match(t):
@@ -302,6 +331,7 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "weather.now": live_tools.weather_now, "weather.forecast": live_tools.weather_forecast, "crypto.price": live_tools.crypto_price,
     "prayer.times": live_tools.prayer_times, "fx.rate": live_tools.fx_rate, "holiday.next": live_tools.holiday_next, "wiki.summary": live_tools.wiki_summary,
     "sun.times": live_tools.sun_times, "news.headlines": live_tools.news_headlines, "time.world": answer_tools.time_world, "date.weekday": answer_tools.date_weekday, "time.until": answer_tools.time_until, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
+    "smalltalk": lambda a: smalltalk(a["text"]) or "",
     "special": lambda a: special_calc(a["kind"], a["nums"]) or (_ for _ in ()).throw(ValueError("not math")),
     "calc": lambda a: calc(a["expr"]) or (_ for _ in ()).throw(ValueError("not math")),
 }
