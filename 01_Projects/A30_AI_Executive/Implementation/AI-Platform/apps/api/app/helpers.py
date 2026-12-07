@@ -94,6 +94,19 @@ def hash_payload(payload: Any) -> str:
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
 
+AUDIT_OUTCOMES = ("success", "denied", "failed")
+_OUTCOME_ALIASES = {"failure": "failed", "fail": "failed", "error": "failed", "ok": "success", "succeeded": "success", "forbidden": "denied", "blocked": "denied"}
+
+
+def normalize_audit_outcome(outcome: Any) -> str:
+    """audit_events.outcome is CHECK (success, denied, failed). Map near-miss spellings, and anything else to failed,
+    so a wrong word can never raise CheckViolation and lose the audit row."""
+    o = str(outcome or "").strip().lower()
+    if o in AUDIT_OUTCOMES:
+        return o
+    return _OUTCOME_ALIASES.get(o, "failed")
+
+
 def record_audit_event(
     conn: DBConnection,
     *,
@@ -109,6 +122,14 @@ def record_audit_event(
     metadata: dict[str, Any] | None = None,
 ) -> str:
     event_id = str(uuid4())
+    outcome = normalize_audit_outcome(outcome)
+    if actor_id is not None:
+        try:
+            actor_id = str(UUID(str(actor_id)))
+        except (ValueError, AttributeError):
+            # audit_events.actor_id is a UUID column: "null", "None" or a name must not reach it (InvalidTextRepresentation).
+            metadata = {**(metadata or {}), "actor_ref": str(actor_id)[:80]}
+            actor_id = None
     if resource_id is not None:
         try:
             resource_id = str(UUID(str(resource_id)))

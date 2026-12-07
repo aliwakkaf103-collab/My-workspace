@@ -72,8 +72,8 @@ class TestBrain(unittest.TestCase):
     def test_outcome_of(self) -> None:
         self.assertEqual(brain.outcome_of(["Task created: x", "time: Monday 4 days"]), "success")
         self.assertEqual(brain.outcome_of(["- abc [failed, P3]"]), "success")
-        self.assertEqual(brain.outcome_of(["contacts.get: 404 not found"]), "failure")
-        self.assertEqual(brain.outcome_of(["sys.exec: not allowed"]), "failure")
+        self.assertEqual(brain.outcome_of(["contacts.get: 404 not found"]), "failed")
+        self.assertEqual(brain.outcome_of(["sys.exec: not allowed"]), "failed")
 
     def test_api_missing_param_message(self) -> None:
         self.assertIn("I need the contact_id", chat_actions._api(None, {"op": "contacts.update", "path": {}}))  # type: ignore[arg-type]

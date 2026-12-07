@@ -174,3 +174,36 @@ class TestTelegramSend(unittest.TestCase):
 
     def test_4xx_not_retried(self) -> None:
         self.assertEqual(self._run([400, "ok"]), (False, 1, []))
+
+
+class TestAuditNormalization(unittest.TestCase):
+    def test_outcome_is_always_an_allowed_value(self) -> None:
+        from app.helpers import normalize_audit_outcome as n
+
+        self.assertEqual([n("success"), n("denied"), n("failed")], ["success", "denied", "failed"])
+        self.assertEqual([n("failure"), n("ERROR"), n("ok"), n("blocked"), n(None), n("weird")], ["failed", "failed", "success", "denied", "failed", "failed"])
+
+    def test_chat_audit_outcome_matches_the_db_check(self) -> None:
+        from app import brain
+
+        self.assertIn(brain.outcome_of(["x: 404 nope"]), ("success", "denied", "failed"))
+
+    def test_record_audit_event_survives_bad_ids_and_outcomes(self) -> None:
+        import json as _j
+        import os
+        import tempfile
+
+        os.environ.setdefault("DATABASE_URL", "sqlite:///" + tempfile.mkdtemp() + "/a.db")
+        from app.db import db_session, init_db
+        from app.helpers import record_audit_event
+
+        init_db()
+        with db_session() as c:
+            c.execute("INSERT INTO tenants (id, slug, name, created_at, updated_at) VALUES ('tau', 'tau', 'tau', '2000-01-01T00:00:00Z', '2000-01-01T00:00:00Z')")
+        with db_session(tenant_id="tau") as c:
+            eid = record_audit_event(c, tenant_id="tau", actor_type="user", actor_id="null", action="t.x", resource_type="t", resource_id="not-a-uuid", outcome="failure")
+            row = c.execute("SELECT actor_id, outcome, metadata FROM audit_events WHERE id = ?", (eid,)).fetchone()
+        self.assertIsNone(row["actor_id"])
+        self.assertEqual(row["outcome"], "failed")
+        md = _j.loads(row["metadata"]) if isinstance(row["metadata"], str) else row["metadata"]
+        self.assertEqual((md["actor_ref"], md["resource_ref"]), ("null", "not-a-uuid"))

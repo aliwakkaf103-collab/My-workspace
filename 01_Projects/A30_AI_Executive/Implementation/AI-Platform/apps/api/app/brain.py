@@ -164,5 +164,5 @@ def outcome_of(results: list[str]) -> str:
 
     for r in results:
         if re.search(r"(^|\n)[\w.]+: (not allowed|not available in chat)", r) or re.search(r"(^|\n)[\w.]+: [45]\d\d( |$)", r):
-            return "failure"
+            return "failed"
     return "success"
