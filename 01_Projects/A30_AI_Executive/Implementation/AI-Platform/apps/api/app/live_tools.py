@@ -221,6 +221,48 @@ def web_search(args: dict[str, Any]) -> str:
     return f"Web results for '{q[:60]}' (Bing, fetched {_utc_now()}; snippets are not verified facts):\n" + "\n".join(lines)
 
 
+def parse_news_rss(xml: str, limit: int = 5) -> list[dict[str, str]]:
+    """Bing News RSS items: title, source site and date. DTDs and entities are refused; the real article link is taken from the click URL."""
+    import xml.etree.ElementTree as ET
+    from urllib.parse import parse_qs, urlsplit
+
+    if "<!DOCTYPE" in xml[:2000].upper() or "<!ENTITY" in xml.upper():
+        return []
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return []
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for it in root.iter("item"):
+        title = _clean(it.findtext("title"), 140)
+        link = _clean(it.findtext("link"), 600)
+        real = (parse_qs(urlsplit(link).query).get("url") or [link])[0]
+        if urlsplit(real).scheme not in ("http", "https") or not title or title.lower() in seen:
+            continue
+        seen.add(title.lower())
+        host = urlsplit(real).netloc.lower().removeprefix("www.")
+        out.append({"title": title, "source": host, "date": _clean(it.findtext("pubDate"), 40)[:16], "url": real})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def news_headlines(args: dict[str, Any]) -> str:
+    """Latest headlines for a topic from Bing News' keyless RSS feed (not in the model's tool list, reached by the quick route and /news)."""
+    topic = clean_query(str(args.get("topic") or args.get("query") or "").strip()[:120]) or "news"
+    ar = bool(re.search(r"[\u0600-\u06FF]", topic))
+    rows = []
+    for q in (topic, ("اخبار " if ar else "") + topic + ("" if ar else " news")):  # Bing News is erratic: a bare word can come back empty
+        rows = parse_news_rss(_get("https://www.bing.com/news/search", {"q": q, "format": "rss", "setlang": "ar" if ar else "en"}, text=True))
+        if rows or topic == "news":
+            break
+    if not rows:
+        return f"I searched but found no reliable results for '{topic[:60]}'. Try different key words. (checked {_utc_now()})"
+    lines = [f"{i}. {r['title']} ({r['source']}{', ' + r['date'] if r['date'] else ''})" for i, r in enumerate(rows, 1)]
+    return f"Latest headlines for '{topic[:60]}' (Bing News, fetched {_utc_now()}; headlines are not verified facts):\n" + "\n".join(lines)
+
+
 def weather_now(args: dict[str, Any]) -> str:
     place = _need(args, "place", 80)
     g = _get("https://geocoding-api.open-meteo.com/v1/search", {"name": place, "count": 1, "language": "ar" if re.search(r"[\u0600-\u06FF]", place) else "en"})

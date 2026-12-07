@@ -143,12 +143,19 @@ def fill_missing_query(calls: list[dict[str, Any]], text: str) -> list[dict[str,
 
 
 def live_command(cmd: str, rest: str) -> str | None:
-    """Model-free live-data slash commands (/search /weather /fx /prayer): no model quota, one predictable answer."""
+    """Model-free live-data slash commands (/search /weather /fx /prayer /news): no model quota, one predictable answer."""
     from app import answer_tools
 
     rest = (rest or "").strip()
     if cmd == "/search":
         return answer_tools.run("web.search", {"query": rest}) if rest else "Usage: /search your question"
+    if cmd == "/news":
+        from app import live_tools
+
+        try:
+            return live_tools.news_headlines({"topic": rest})
+        except ValueError as exc:
+            return str(exc)
     if cmd == "/weather":
         return answer_tools.run("weather.now", {"place": rest}) if rest else "Usage: /weather city"
     if cmd == "/fx":
@@ -641,7 +648,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
             return (_t(ar, "Waiting for your yes: ", "ناطر موافقتك: ") + chat_actions.describe(waiting[1]) + _t(ar, f" ({max(1, int((_TTL - (time.time() - waiting[0])) // 60) + 1)} min left)", f" (باقي {max(1, int((_TTL - (time.time() - waiting[0])) // 60) + 1)} دقيقة)")) if live else _t(ar, "Nothing is waiting for your yes.", "ما في شي ناطر موافقتك.")
         _PENDING.pop(chat_id, None)
         return _t(ar, "Dropped. Nothing will run.", "تمام، انلغى. ما رح ينفذ شي.") if live else _t(ar, "Nothing is waiting for your yes.", "ما في شي ناطر موافقتك.")
-    if cmd in ("/search", "/weather", "/fx", "/prayer"):
+    if cmd in ("/search", "/weather", "/fx", "/prayer", "/news"):
         return localize_reply(live_command(cmd, text.split(None, 1)[1] if len(text.split(None, 1)) > 1 else "") or "", ar)
     if re.fullmatch(r"/[a-z_]{1,32}", cmd) and cmd not in ("/start", "/link"):
         return _t(ar, "I don't know that command. Send /help.", "ما بعرف هاد الأمر. ابعت /help.")

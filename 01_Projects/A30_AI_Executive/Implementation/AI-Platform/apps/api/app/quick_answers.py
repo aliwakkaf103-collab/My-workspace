@@ -55,6 +55,8 @@ _WHO = [
 ]
 
 
+_NEWS = [re.compile(r"^(?:latest |top |today's |the )?news(?: today)?(?: about| on| in| for| from)? ?([a-z0-9' .-]{0,40})$"), re.compile(r"^(?:what(?:'s| is) (?:the )?)?(?:latest|new) (?:news )?(?:about|on|in|from) ([a-z0-9' .-]{2,40})$"),
+         re.compile(r"^(?:اخر |آخر |احدث |شو |ايش )?(?:ال)?اخبار(?: اليوم| الان| هلق)?(?: عن| في| ب| حول)? ?([^\d?؟]{0,40})$")]
 _TAIL = re.compile(r"\s+(?:today|now|right now|اليوم|هلق|الان|الآن)$")
 
 
@@ -206,6 +208,11 @@ def route(text: str) -> tuple[str, dict] | None:
         return "percent.calc", {"kind": "of", "x": m.group(1), "y": m.group(2)}
     if m := _MATH.match(t):
         return "calc", {"expr": m.group(1)}
+    if m := _first(_NEWS, t):
+        topic = _TAIL.sub("", m.group(1).strip()).strip()
+        if topic in ("اليوم", "today"):
+            topic = ""
+        return "news.headlines", {"topic": topic}
     if m := _first(_FORECAST, t):
         return "weather.forecast", {"place": _place(m.group(1)), "days": 3}
     if m := _first(_WEATHER, t):
@@ -250,7 +257,7 @@ def route(text: str) -> tuple[str, dict] | None:
 _TOOLS: dict[str, Callable[[dict], str]] = {
     "weather.now": live_tools.weather_now, "weather.forecast": live_tools.weather_forecast, "crypto.price": live_tools.crypto_price,
     "prayer.times": live_tools.prayer_times, "fx.rate": live_tools.fx_rate, "holiday.next": live_tools.holiday_next, "wiki.summary": live_tools.wiki_summary,
-    "sun.times": live_tools.sun_times, "time.world": answer_tools.time_world, "date.weekday": answer_tools.date_weekday, "time.until": answer_tools.time_until, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
+    "sun.times": live_tools.sun_times, "news.headlines": live_tools.news_headlines, "time.world": answer_tools.time_world, "date.weekday": answer_tools.date_weekday, "time.until": answer_tools.time_until, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
     "calc": lambda a: calc(a["expr"]) or (_ for _ in ()).throw(ValueError("not math")),
 }
 
