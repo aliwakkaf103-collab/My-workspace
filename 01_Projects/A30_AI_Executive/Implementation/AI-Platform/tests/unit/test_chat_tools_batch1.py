@@ -62,7 +62,7 @@ def test_time_now_has_weekday_and_zone_and_rejects_bad_zone():
 def test_date_diff():
     assert ca._local_tool("date.diff", {"from": "2026-01-01", "to": "2026-01-31"}) == "30 days from 2026-01-01 to 2026-01-31"
     assert ca._local_tool("date.diff", {"from": "2026-02-01", "to": "2026-01-01"}).startswith("-31 days")
-    assert "YYYY-MM-DD" in ca._local_tool("date.diff", {"from": "tomorrow"})
+    assert "use a date like" in ca._local_tool("date.diff", {"from": "someday"})
     assert ca._local_tool("date.diff", {"from": "2026-01-01"}).endswith(" days from 2026-01-01 to " + ca._local_tool("time.now", {}).split()[1])
 
 

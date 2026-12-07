@@ -380,13 +380,15 @@ def _local_tool(tool: str, args: dict[str, Any]) -> str:
 
     if tool == "time.now":
         try:
-            tz = ZoneInfo(str(args.get("tz") or "Asia/Damascus"))
+            tz = ZoneInfo(__import__("app.brain", fromlist=["x"]).resolve_tz(args.get("tz")))
         except Exception:  # noqa: BLE001
             return "time.now: unknown time zone"
         now = datetime.now(tz)
         return f"{now:%A %Y-%m-%d %H:%M} ({tz.key})"
     if tool == "math.calc":
-        expr = str(args.get("expr") or "")
+        from app import brain
+
+        expr = brain.normalize_expr(str(args.get("expr") or ""))
         if not expr or len(expr) > 200:
             return "math.calc: give me an expression up to 200 characters"
         try:
@@ -396,12 +398,13 @@ def _local_tool(tool: str, args: dict[str, Any]) -> str:
         except Exception:  # noqa: BLE001
             return "math.calc: I can only do plain arithmetic"
         return f"{expr.strip()} = {round(v, 10) if isinstance(v, float) else v}"
+    from app import brain as _brain
+
     try:
-        a = date.fromisoformat(str(args.get("from")))
-        raw = str(args.get("to") or "today")
-        b = datetime.now(ZoneInfo("Asia/Damascus")).date() if raw == "today" else date.fromisoformat(raw)
-    except ValueError:
-        return "date.diff: use YYYY-MM-DD dates"
+        a = _brain.parse_date(args.get("from"))
+        b = _brain.parse_date(args.get("to"))
+    except ValueError as exc:
+        return f"date.diff: {exc}"
     return f"{(b - a).days} days from {a} to {b}"
 
 

@@ -48,7 +48,7 @@ class TestAnswerTools(unittest.TestCase):
         self.assertIn("= 2027-02-28 (Sunday)", r("date.add", date="2026-12-31", months=2))
         self.assertIn("= 2026-12-21 (Monday)", r("date.add", date="2026-12-07", weeks=2))
         self.assertIn("= 2026-12-06", r("date.add", date="2026-12-07", days=-1))
-        self.assertIn("must be YYYY", r("date.add", date="soon"))
+        self.assertIn("use a date like", r("date.add", date="soon"))
 
     def test_date_weekday(self) -> None:
         self.assertEqual(r("date.weekday", date="2026-12-07"), "2026-12-07 is a Monday")

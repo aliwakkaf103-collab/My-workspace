@@ -31,18 +31,17 @@ def _fmt(x: float) -> str:
 
 
 def _date(v: Any, name: str = "date") -> date:
-    s = str(v or "today").strip().lower()
-    if s == "today":
-        return datetime.now(ZoneInfo(DEFAULT_TZ)).date()
+    from app import brain
+
     try:
-        return date.fromisoformat(s)
+        return brain.parse_date(v, DEFAULT_TZ)
     except ValueError as exc:
-        raise ValueError(f"{name} must be YYYY-MM-DD or today") from exc
+        raise ValueError(f"{name}: {exc}") from exc
 
 
 def _tz(name: Any) -> ZoneInfo:
     try:
-        return ZoneInfo(str(name or DEFAULT_TZ))
+        return ZoneInfo(__import__("app.brain", fromlist=["x"]).resolve_tz(name, DEFAULT_TZ))
     except Exception as exc:  # noqa: BLE001
         raise ValueError(f"unknown time zone {str(name)[:40]}") from exc
 
