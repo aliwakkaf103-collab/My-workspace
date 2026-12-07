@@ -274,7 +274,7 @@ def fx_rate(args: dict[str, Any]) -> str:
 
 
 _COINS = {"btc": "bitcoin", "eth": "ethereum", "usdt": "tether", "bnb": "binancecoin", "sol": "solana", "xrp": "ripple", "ada": "cardano", "doge": "dogecoin",
-          "ltc": "litecoin", "trx": "tron", "ton": "the-open-network", "بيتكوين": "bitcoin", "بتكوين": "bitcoin", "ايثيريوم": "ethereum", "إيثيريوم": "ethereum"}
+          "ltc": "litecoin", "trx": "tron", "ton": "the-open-network", "بيتكوين": "bitcoin", "بتكوين": "bitcoin", "ايثيريوم": "ethereum", "ايثريوم": "ethereum", "سولانا": "solana", "دوجكوين": "dogecoin", "ريبل": "ripple", "لايتكوين": "litecoin", "تيثر": "tether", "إيثيريوم": "ethereum"}
 
 
 def crypto_price(args: dict[str, Any]) -> str:

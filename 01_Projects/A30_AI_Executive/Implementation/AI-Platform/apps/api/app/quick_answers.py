@@ -32,10 +32,20 @@ _FX = [
     re.compile(r"^(?:convert )?([\d,.]+) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?) (?:to|in|into|الى|الي|ب|بال) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?)$"),
     re.compile(r"^(?:كم )?(?:يساوي |سعر )?([\d,.]+) ?([^\d\s]{2,12}(?: [^\d\s]{2,10})?) (?:بال|ب|الى|الي) ?([^\d\s]{2,12}(?: [^\d\s]{2,10})?)$"),
 ]
+_FX_PAIR = re.compile(r"^(?:price of |rate of )?([a-z]{3}) (?:to|in|into|vs|/) ([a-z]{3})(?: rate| today| now)?$")
+_FX_BKAM = re.compile(r"^([\d,.]+)? ?([^\d\s]{2,12}) (?:بكم|بقديش|بقد ايش|كم) ([^\d\s]{2,12})$")
 _CRYPTO = [re.compile(r"^(?:price of |what(?:'s| is) the price of |how much is )?(bitcoin|btc|ethereum|eth|solana|dogecoin|xrp|bnb|litecoin)(?: price| now| today)?$"),
-           re.compile(r"^(?:سعر|كم سعر|بكم) ?(?:ال)?(بيتكوين|بتكوين|ايثيريوم)$")]
+           re.compile(r"^(?:سعر|كم سعر|بكم) ?(?:ال)?(بيتكوين|بتكوين|ايثيريوم|ايثريوم|سولانا|دوجكوين|ريبل|لايتكوين)$")]
 _PRAYER = [re.compile(r"^(?:prayer|salah|namaz) times?(?: in| for)? ([a-z ]{2,30}),? ([a-z ]{2,30})$"),
            re.compile(r"^(?:مواقيت|اوقات|موعد) الصلاه(?: ب| في)? ?([^\d\s]{2,20})[ ،,]+([^\d\s]{2,20})$")]
+_CITY_COUNTRY = {"دمشق": "Syria", "حلب": "Syria", "حمص": "Syria", "حماه": "Syria", "اللاذقيه": "Syria", "طرطوس": "Syria", "damascus": "Syria", "aleppo": "Syria", "homs": "Syria",
+                 "بيروت": "Lebanon", "beirut": "Lebanon", "عمان": "Jordan", "amman": "Jordan", "القاهره": "Egypt", "cairo": "Egypt", "الرياض": "Saudi Arabia", "riyadh": "Saudi Arabia",
+                 "مكه": "Saudi Arabia", "جده": "Saudi Arabia", "dubai": "UAE", "دبي": "UAE", "istanbul": "Turkey", "اسطنبول": "Turkey", "ankara": "Turkey", "انقره": "Turkey",
+                 "بغداد": "Iraq", "baghdad": "Iraq", "london": "UK", "لندن": "UK", "berlin": "Germany", "برلين": "Germany", "paris": "France", "باريس": "France"}
+_PRAYER_CITY = [re.compile(r"^(?:prayer|salah|namaz) times?(?: in| for)? ([a-z ]{2,30})$"), re.compile(r"^(?:مواقيت|اوقات|موعد|مواعيد) الصلاه(?: ب| في)? ?([^\d\s]{2,20})$")]
+_TEMP = [re.compile(r"^(?:what(?:'s| is) the )?temperature(?: now| today| right now)?(?: in| at| for)? " + _PLACE + r"$"), re.compile(r"^(?:درجه الحراره|الحراره)(?: اليوم| هلق| الان)?(?: ب| في| بال)? ?" + _PLACE + r"$")]
+_SUN = [re.compile(r"^(?:what time is )?(?:the )?(sunrise|sunset)(?: time)?(?: today)?(?: in| at| for)? " + _PLACE + r"$"),
+        re.compile(r"^(?:متي |وقت |شو وقت )?(?:ال)?(شروق|غروب|تشرق|تغرب)(?: الشمس)?(?: اليوم)?(?: ب| في)? ?" + _PLACE + r"$")]
 _HOLIDAY = [re.compile(r"^(?:next |upcoming )?(?:public )?holidays?(?: in| for)? ([a-z ]{2,25})$"), re.compile(r"^(?:العطل|عطل|اجازات|العطلات)(?: الرسميه| القادمه)?(?: في| ب)? ?([^\d\s]{2,20})$")]
 _WHO = [
     re.compile(r"^(?:who (?:is|was|were)|what (?:is|are|was)|tell me about) (?!the time|the date|today|my |your |it\b|this\b|that\b|going|the weather|the price|a good|the best|the capital|the biggest|the tallest)([a-z0-9' .-]{3,50})$"),
@@ -136,21 +146,38 @@ def route(text: str) -> tuple[str, dict] | None:
         return "weather.now", {"place": _place(m.group(1))}
     if m := _first(_CRYPTO, t):
         return "crypto.price", {"coin": m.group(1).strip()}
-    if m := _first(_PRAYER, t):
+    if m := _first(_PRAYER_CITY, t):
+        c = _city(m.group(1))
+        country = _CITY_COUNTRY.get(c.lower()) or _CITY_COUNTRY.get(_place(m.group(1)).lower())
+        if country:
+            return "prayer.times", {"city": c, "country": country}
+    if (m := _first(_PRAYER, t)) and m.group(1).strip() not in ("in", "for", "at"):
         return "prayer.times", {"city": _city(m.group(1)), "country": m.group(2).strip(" ،,")}
+    if m := _FX_PAIR.match(t):
+        return "fx.rate", {"amount": "1", "from": m.group(1), "to": m.group(2)}
+    if m := _FX_BKAM.match(t):
+        return "fx.rate", {"amount": m.group(1) or "1", "from": m.group(2), "to": m.group(3)}
     if m := _first(_FX, t):
         return "fx.rate", {"amount": m.group(1), "from": m.group(2), "to": m.group(3)}
+    if m := _first(_TEMP, t):
+        return "weather.now", {"place": _place(m.group(1))}
+    if m := _first(_SUN, t):
+        return "sun.times", {"place": _place(m.group(2))}
     if m := _first(_HOLIDAY, t):
         return "holiday.next", {"country": m.group(1).strip()}
     if m := _first(_WHO, t):
-        return "wiki.summary", {"title": m.group(1).strip().title() if m.group(1).isascii() else m.group(1).strip()}
+        g = m.group(1).strip()
+        orig = re.sub(r"\s+", " ", (text or "").translate(_D)).strip(" ?؟!.،,")
+        if not g.isascii() and len(g) <= len(orig) and _norm(orig[-len(g):]) == g:
+            g = orig[-len(g):]
+        return "wiki.summary", {"title": g.title() if g.isascii() else g}
     return None
 
 
 _TOOLS: dict[str, Callable[[dict], str]] = {
     "weather.now": live_tools.weather_now, "weather.forecast": live_tools.weather_forecast, "crypto.price": live_tools.crypto_price,
     "prayer.times": live_tools.prayer_times, "fx.rate": live_tools.fx_rate, "holiday.next": live_tools.holiday_next, "wiki.summary": live_tools.wiki_summary,
-    "time.world": answer_tools.time_world, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
+    "sun.times": live_tools.sun_times, "time.world": answer_tools.time_world, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
     "calc": lambda a: calc(a["expr"]) or (_ for _ in ()).throw(ValueError("not math")),
 }
 
