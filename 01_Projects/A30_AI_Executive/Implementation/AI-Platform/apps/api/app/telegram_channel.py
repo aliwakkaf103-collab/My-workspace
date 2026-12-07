@@ -389,6 +389,10 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
     cmd = text.split()[0].split("@")[0].lower() if text.split() else ""
     if cmd == "/help":
         return HELP_AR if ar else HELP_EN
+    if cmd == "/tools":
+        from app import brain
+
+        return brain.capabilities_text(chat_actions.TOOLS, chat_actions.API_OPS)
     if cmd == "/status":
         return _status_text(ctx, ar)
     pend = _PENDING.get(chat_id)
@@ -422,7 +426,12 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
     elif mode == "action":
         calls = [c for c in results if chat_actions.valid(c)]
         if not calls:
+            from app import brain
+
+            why = brain.explain_invalid(results, chat_actions.TOOLS, chat_actions.API_OPS)
             reply = say or _t(ar, "I can't do that one yet.", "هاي ما بقدر أعملها لسا.")
+            if why:
+                reply += f"\n({why})"
         elif chat_actions.needs_confirm(calls):
             _PENDING[chat_id] = (time.time(), calls)
             reply = _t(

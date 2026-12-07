@@ -228,6 +228,8 @@ class TestTelegramM9(unittest.TestCase):
         self.assertIn("/status", self.sent[-1][1])
         tg.process_update(_update(401, 7, "/help@personal_A30_AI_executive_bot"), "ta", _req(), self.send)
         self.assertIn("/status", self.sent[-1][1])
+        tg.process_update(_update(406, 7, "/tools"), "ta", _req(), self.send)
+        self.assertIn("A30 operations", self.sent[-1][1])
         tg.process_update(_update(402, 7, "/status"), "ta", _req(), self.send)
         self.assertIn("tasks", self.sent[-1][1])
         tg.process_update(_update(403, 7, "/help بالعربي"), "ta", _req(), self.send)

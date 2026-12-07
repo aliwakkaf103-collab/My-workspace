@@ -311,10 +311,12 @@ def _local_tool(tool: str, args: dict[str, Any]) -> str:
 
 
 def run_calls(request: Any, ctx: TenantContext, calls: list[dict[str, Any]], source: str) -> str:
+    from app import brain
+
     out = [run_call(request, ctx, c) for c in calls]
     with db_session(tenant_id=ctx.tenant_id) as conn:
         record_audit_event(conn, tenant_id=ctx.tenant_id, actor_type="user", actor_id=ctx.user_id, action="chat.action", resource_type="chat",
-                           resource_id=source, outcome="success", correlation_id=ctx.correlation_id, trace_id=ctx.trace_id,
+                           resource_id=source, outcome=brain.outcome_of(out), correlation_id=ctx.correlation_id, trace_id=ctx.trace_id,
                            metadata={"calls": describe(calls)[:1000]})
     return "\n".join(out)
 
@@ -355,6 +357,11 @@ def _api(ctx: TenantContext, args: dict[str, Any]) -> str:
         return f"{str(args.get('op'))[:40]}: not available in chat"
     method, path, _hint, _c = op
     pp = args.get("path") if isinstance(args.get("path"), dict) else {}
+    from app import brain as _b
+
+    miss = _b.missing_path_params(path, pp)
+    if miss:
+        return f"Which one? I need the {miss[0]}. Use the list first to find it."
     for k in re.findall(r"{(\w+)}", path):
         v = str(pp.get(k) or "")
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", v):
