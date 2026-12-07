@@ -96,6 +96,34 @@ def _eval(node: ast.AST) -> float:
     raise ValueError("unsupported")
 
 
+_SPECIAL = [
+    (re.compile(r"^(?:square root|sqrt)(?: of)? " + _NUM + r"$"), "sqrt"), (re.compile(r"^(?:جذر|الجذر التربيعي(?: ل| لل)?) ?" + _NUM + r"$"), "sqrt"),
+    (re.compile(r"^(?:factorial(?: of)?|fact) " + _NUM + r"$"), "fact"), (re.compile(r"^(?:كم يساوي |احسب )?" + _NUM + r" ?(?:مضروب|!)$"), "fact"),
+    (re.compile(r"^" + _NUM + r" (?:to the power(?: of)?|power) " + _NUM + r"$"), "pow"), (re.compile(r"^" + _NUM + r" (?:اس|أس|اس ال) " + _NUM + r"$"), "pow"),
+    (re.compile(r"^(?:what(?:'s| is) )?" + _NUM + r" ?(?:percent|per cent) of " + _NUM + r"$"), "pct"), (re.compile(r"^" + _NUM + r" ?بالمئه من " + _NUM + r"$"), "pct"),
+]
+
+
+def special_calc(kind: str, nums: tuple[str, ...]) -> str | None:
+    import math
+
+    try:
+        a = float(nums[0].replace(",", "."))
+        b = float(nums[1].replace(",", ".")) if len(nums) > 1 else 0.0
+        fmt = answer_tools._fmt
+        if kind == "sqrt":
+            return f"sqrt({fmt(a)}) = {fmt(round(math.sqrt(a), 8))}" if a >= 0 else None
+        if kind == "fact":
+            return f"{int(a)}! = {math.factorial(int(a))}" if a == int(a) and 0 <= a <= 170 else None
+        if kind == "pow":
+            return f"{fmt(a)} ^ {fmt(b)} = {fmt(round(a ** b, 8))}" if abs(b) <= 100 and abs(a) <= 1e6 else None
+        if kind == "pct":
+            return f"{fmt(a)}% of {fmt(b)} = {fmt(round(a * b / 100, 6))}"
+    except (ValueError, OverflowError):
+        return None
+    return None
+
+
 def calc(expr: str) -> str | None:
     e = expr.replace("x", "*").replace("×", "*").replace("÷", "/").replace("^", "**").replace(" ", "")
     if not re.search(r"\d[+\-*/]+\(?-?\d", e) or "%" in e:
@@ -204,6 +232,9 @@ def route(text: str) -> tuple[str, dict] | None:
         f, to = _UNIT_WORDS.get(m.group(2)), _UNIT_WORDS.get(m.group(3))
         if f and to:
             return "unit.convert", {"value": m.group(1).replace(",", "."), "from": f, "to": to}
+    for pat, kind in _SPECIAL:
+        if m := pat.match(t):
+            return "special", {"kind": kind, "nums": m.groups()}
     if m := _first(_PERCENT, re.sub(r"^(?:what(?:'s| is) |كم يساوي |ما هو |احسب )", "", t.replace("٪", "%"))):
         return "percent.calc", {"kind": "of", "x": m.group(1), "y": m.group(2)}
     if m := _MATH.match(t):
@@ -250,7 +281,20 @@ def route(text: str) -> tuple[str, dict] | None:
         orig = re.sub(r"\s+", " ", (text or "").translate(_D)).strip(" ?؟!.،,")
         if not g.isascii() and len(g) <= len(orig) and _norm(orig[-len(g):]) == g:
             g = orig[-len(g):]
-        return "wiki.summary", {"title": g.title() if g.isascii() else g}
+        if g.isascii():
+            orig = re.sub(r"\s+", " ", (text or "")).strip(" ?!.,")
+            tail = orig[-len(g):] if len(g) <= len(orig) else g
+            person = t.startswith(("who ", "tell me about"))
+            g = re.sub(r"^(?:the|a|an) ", "", g.lower())
+            if re.search(r"\b(?:richest|poorest|oldest|youngest|smallest|fastest|slowest|most|best|worst|biggest|largest|strongest|cheapest)\b", g):
+                return None
+            if tail.lower() == g.lower() and tail != tail.lower():
+                g = re.sub(r"^(?:[Tt]he|[Aa]n?) ", "", tail)  # the user's own capitals win
+            elif person:
+                g = g.title()
+            else:
+                g = g[:1].upper() + g[1:]
+        return "wiki.summary", {"title": g}
     return None
 
 
@@ -258,6 +302,7 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "weather.now": live_tools.weather_now, "weather.forecast": live_tools.weather_forecast, "crypto.price": live_tools.crypto_price,
     "prayer.times": live_tools.prayer_times, "fx.rate": live_tools.fx_rate, "holiday.next": live_tools.holiday_next, "wiki.summary": live_tools.wiki_summary,
     "sun.times": live_tools.sun_times, "news.headlines": live_tools.news_headlines, "time.world": answer_tools.time_world, "date.weekday": answer_tools.date_weekday, "time.until": answer_tools.time_until, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
+    "special": lambda a: special_calc(a["kind"], a["nums"]) or (_ for _ in ()).throw(ValueError("not math")),
     "calc": lambda a: calc(a["expr"]) or (_ for _ in ()).throw(ValueError("not math")),
 }
 
