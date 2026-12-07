@@ -66,6 +66,29 @@ def _get(url: str, params: dict[str, Any], text: bool = False) -> Any:
     return data
 
 
+_DIG = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def _num_arg(v: Any, default: float) -> float:
+    """A number the way people type it: Arabic-Indic digits, thousands commas, Arabic decimal mark."""
+    if v in (None, ""):
+        return default
+    t = str(v).translate(_DIG).replace("٫", ".").replace(",", "").replace("،", "").replace(" ", "")
+    try:
+        return float(t)
+    except ValueError as exc:
+        raise ValueError("that number is not valid") from exc
+
+
+_QUERY_NOISE = re.compile(r"^\s*(?:(?:please|can you|could you|pls)\s+)?(?:(?:search|google|look\s*up|find|شوف|دور|ابحث|بحث|فتش)(?:\s+(?:for|about|on|عن|لي|ع|على|في))*\s+(?:(?:google|the web|the internet|online|غوغل|جوجل|قوقل|النت|الانترنت)\s*)?(?:(?:for|about|عن|لي|ع|على)\s+)?)", re.I)
+
+
+def clean_query(q: str) -> str:
+    """Drop the 'search google for' lead-in a model or the owner leaves in, keep the actual question."""
+    out = _QUERY_NOISE.sub("", q).strip(" .؟?!")
+    return out or q.strip()
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
@@ -158,7 +181,7 @@ def _bing(q: str) -> list[dict[str, str]]:
 def web_search(args: dict[str, Any]) -> str:
     """General web search through Bing's keyless RSS feed (retried once with just the key words), Wikipedia as the fallback.
     Results are untrusted text, shown as data."""
-    q = _need(args, "query", 200)
+    q = clean_query(_need(args, "query", 200))
     terms = _terms(q)
     rows = _bing(q)
     if not _relevant(rows, terms) and terms:
@@ -207,9 +230,11 @@ def fx_rate(args: dict[str, Any]) -> str:
     if not (re.fullmatch(r"[A-Z]{3}", a) and re.fullmatch(r"[A-Z]{3}", b)):
         raise ValueError("use 3-letter currency codes like USD and EUR")
     try:
-        amount = float(args.get("amount") or 1)
-    except (TypeError, ValueError) as exc:
+        amount = _num_arg(args.get("amount"), 1.0)
+    except ValueError as exc:
         raise ValueError("amount must be a number") from exc
+    if not 0 < amount < 1e15:
+        raise ValueError("amount must be a positive number")
     d = _get(f"https://open.er-api.com/v6/latest/{a}", {})
     rate = (d.get("rates") or {}).get(b)
     if d.get("result") != "success" or rate is None:
@@ -247,7 +272,7 @@ def _geo(place: str) -> dict[str, Any]:
 def weather_forecast(args: dict[str, Any]) -> str:
     p = _geo(_need(args, "place", 80))
     try:
-        days = max(1, min(7, int(args.get("days") or 3)))
+        days = max(1, min(7, int(_num_arg(args.get("days"), 3))))
     except (TypeError, ValueError) as exc:
         raise ValueError("days must be 1 to 7") from exc
     w = _get("https://api.open-meteo.com/v1/forecast", {"latitude": p["latitude"], "longitude": p["longitude"], "timezone": "auto", "forecast_days": days,
@@ -299,7 +324,7 @@ def _holidays(args: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
     cc = country_code(_need(args, "country", 30))
     if not re.fullmatch(r"[A-Z]{2}", cc):
         raise ValueError("use a 2-letter country code like US or DE")
-    year = int(args.get("year") or datetime.now(timezone.utc).year)
+    year = int(_num_arg(args.get("year"), datetime.now(timezone.utc).year))
     if not 1975 <= year <= 2075:
         raise ValueError("year must be between 1975 and 2075")
     rows = _get(f"https://date.nager.at/api/v3/PublicHolidays/{year}/{cc}", {})

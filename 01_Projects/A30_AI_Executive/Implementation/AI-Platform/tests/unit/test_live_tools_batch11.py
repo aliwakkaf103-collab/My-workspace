@@ -239,3 +239,29 @@ class Batch11b(unittest.TestCase):
     def test_one_result_per_site(self):
         xml = "<rss><channel>" + "".join(f"<item><title>t{i}</title><link>https://www.a.com/{i}</link><description>d</description></item>" for i in range(3)) + "<item><title>o</title><link>https://b.com/</link></item></channel></rss>"
         self.assertEqual([r["url"] for r in lt.parse_bing_rss(xml)], ["https://www.a.com/0", "https://b.com/"])
+
+
+class Batch13Live(unittest.TestCase):
+    def test_num_arg(self):
+        self.assertEqual(lt._num_arg("١٢٣٫٥", 1), 123.5); self.assertEqual(lt._num_arg("1,500", 1), 1500.0); self.assertEqual(lt._num_arg(None, 7), 7)
+        with self.assertRaises(ValueError):
+            lt._num_arg("abc", 1)
+
+    def test_fx_arabic_digits_and_bounds(self):
+        r = {"open.er-api": {"result": "success", "rates": {"EUR": 0.5}, "time_last_update_utc": "x"}}
+        with mock.patch.object(lt, "_get", _fake(r)):
+            self.assertIn("100 USD = 50 EUR", lt.fx_rate({"from": "USD", "to": "EUR", "amount": "١٠٠"}))
+            for bad in ("-5", "0", "1e99"):
+                with self.assertRaises(ValueError):
+                    lt.fx_rate({"from": "USD", "to": "EUR", "amount": bad})
+
+    def test_forecast_days_and_holiday_year_arabic_digits(self):
+        seen = []
+        with mock.patch.object(lt, "_get", lambda u, p, text=False: (seen.append((u, dict(p))), [{"date": "2026-01-01", "name": "N"}])[1]):
+            lt.holiday_list({"country": "US", "year": "٢٠٢٦"})
+        self.assertIn("/2026/US", seen[0][0])
+
+    def test_clean_query(self):
+        for raw, want in [("search google for messi vs ronaldo", "messi vs ronaldo"), ("شوف ع غوغل سعر الدولار", "سعر الدولار"),
+                          ("please look up the tallest man", "the tallest man"), ("ابحث عن دمشق", "دمشق"), ("messi", "messi"), ("search", "search")]:
+            self.assertEqual(lt.clean_query(raw), want, raw)

@@ -412,6 +412,12 @@ def run_calls(request: Any, ctx: TenantContext, calls: list[dict[str, Any]], sou
     from app import brain
 
     out = [run_call(request, ctx, c) for c in calls]
+    try:
+        from app.observability import log_event
+
+        log_event("chat.calls", source=source, tools=[str(c.get("tool"))[:40] for c in calls][:5], outcome=brain.outcome_of(out))
+    except Exception:  # noqa: BLE001 - logging must never break the reply
+        pass
     with db_session(tenant_id=ctx.tenant_id) as conn:
         record_audit_event(conn, tenant_id=ctx.tenant_id, actor_type="user", actor_id=ctx.user_id, action="chat.action", resource_type="chat",
                            resource_id=source, outcome=brain.outcome_of(out), correlation_id=ctx.correlation_id, trace_id=ctx.trace_id,

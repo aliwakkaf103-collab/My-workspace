@@ -146,7 +146,12 @@ TOOL_ALIASES = {
     "todo.list": "task.list", "task.all": "task.list", "task.close": "task.complete", "task.check": "task.complete",
     "math.eval": "math.calc", "math.compute": "math.calc", "datetime.now": "time.now", "time.today": "time.now",
     "date.difference": "date.diff", "date.between": "date.diff", "days.between": "date.diff",
-    "calc": "math.calc", "calculate": "math.calc", "now": "time.now", "date": "time.now", "date.now": "time.now",
+    "web.search": "web.search", "search": "web.search", "web_search": "web.search", "google": "web.search", "google.search": "web.search", "internet.search": "web.search",
+    "search.web": "web.search", "browse": "web.search", "weather": "weather.now", "weather.current": "weather.now", "weather.get": "weather.now", "forecast": "weather.forecast",
+    "weather.week": "weather.forecast", "fx": "fx.rate", "exchange.rate": "fx.rate", "currency.convert": "fx.rate", "currency.rate": "fx.rate", "money.convert": "fx.rate",
+    "crypto": "crypto.price", "bitcoin.price": "crypto.price", "coin.price": "crypto.price", "prayer": "prayer.times", "prayer.time": "prayer.times", "salah.times": "prayer.times",
+    "holidays": "holiday.list", "holiday": "holiday.next", "holidays.next": "holiday.next", "sunrise": "sun.times", "sunset": "sun.times", "wiki": "wiki.summary",
+    "wikipedia": "wiki.summary", "calc": "math.calc", "calculate": "math.calc", "now": "time.now", "date": "time.now", "date.now": "time.now",
 }
 
 
@@ -191,6 +196,37 @@ def _args(v: Any) -> dict[str, Any]:
     return {}
 
 
+# Argument names the model tends to use for the live tools, mapped to the real ones. First hit wins; the real name is never overwritten.
+LIVE_ARG_ALIASES: dict[str, dict[str, tuple[str, ...]]] = {
+    "web.search": {"query": ("q", "text", "search", "term", "keywords", "question", "prompt")},
+    "weather.now": {"place": ("city", "location", "town", "where", "name")},
+    "weather.forecast": {"place": ("city", "location", "town", "where", "name")},
+    "sun.times": {"place": ("city", "location", "town", "where", "name")},
+    "fx.rate": {"from": ("base", "from_currency", "source", "currency", "src"), "to": ("target", "to_currency", "dest", "quote"), "amount": ("value", "sum", "qty", "quantity")},
+    "crypto.price": {"coin": ("symbol", "name", "id", "crypto", "token", "asset"), "currency": ("vs", "vs_currency", "in", "fiat")},
+    "prayer.times": {"city": ("place", "location", "town"), "country": ("nation", "country_name", "land")},
+    "holiday.next": {"country": ("country_code", "code", "nation", "cc")},
+    "holiday.list": {"country": ("country_code", "code", "nation", "cc")},
+    "wiki.summary": {"title": ("topic", "page", "query", "q", "name", "subject")},
+}
+
+
+def normalize_live_args(tool: str, args: dict[str, Any]) -> dict[str, Any]:
+    """Map the model's favourite argument names for a live tool to the real ones, so a near miss still runs."""
+    spec = LIVE_ARG_ALIASES.get(tool)
+    if not spec:
+        return args
+    out = dict(args)
+    for real, alts in spec.items():
+        if out.get(real) not in (None, ""):
+            continue
+        for alt in alts:
+            if out.get(alt) not in (None, ""):
+                out[real] = out.pop(alt)
+                break
+    return out
+
+
 def normalize_calls(raw: Any, tools: dict[str, Any], api_ops: dict[str, Any]) -> list[dict[str, Any]]:
     """Tidy the model's calls: wrap a lone object, parse string args, map tool aliases, accept an api op named as a tool,
     drop non-objects and exact duplicates, cap the count. Unknown tools are kept so the owner is told about them."""
@@ -207,7 +243,7 @@ def normalize_calls(raw: Any, tools: dict[str, Any], api_ops: dict[str, Any]) ->
         args = _args(c.get("args", c.get("arguments")))
         tool = canonical_name(tool, tools, api_ops)
         tool = TOOL_ALIASES.get(tool, tool)
-        args = clip_args(args)
+        args = normalize_live_args(tool, clip_args(args))
         if not tool:
             continue
         if tool == "task.create" and "title" not in args:
