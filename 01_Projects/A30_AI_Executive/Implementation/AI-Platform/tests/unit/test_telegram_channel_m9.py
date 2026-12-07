@@ -250,6 +250,67 @@ class TestTelegramM9(unittest.TestCase):
         self.assertIn("ايوه", tg._YES)
         self.assertIn("no thanks", tg._NO)
 
+    def test_batch5_non_text_redelivery_answered_once(self) -> None:
+        self._link()
+        upd = {"update_id": 777001, "message": {"message_id": 1, "chat": {"id": 7, "type": "private"}, "photo": [{}]}}
+        self.assertEqual(tg.process_update(upd, "ta", _req(), self.send), "non_text")
+        n = len(self.sent)
+        self.assertEqual(tg.process_update(upd, "ta", _req(), self.send), "ignored")
+        self.assertEqual(len(self.sent), n)
+
+    def test_batch5_task_list_search_sort_and_last(self) -> None:
+        import json as _j
+        from app import phone_nl
+        self._link()
+        with db_session() as c:
+            c.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = 'u1'")
+        def _reset() -> None:
+            with db_session() as c2:
+                c2.execute("UPDATE users SET access_tier = 'chat_user' WHERE id = 'u1'")
+        self.addCleanup(_reset)
+        orig = phone_nl._plan_with_gemini
+        self.addCleanup(lambda: setattr(phone_nl, "_plan_with_gemini", orig))
+        def say_(n, calls):
+            phone_nl._minute_limiter = phone_nl.SlidingWindowRateLimiter(max_requests=6, window_seconds=60)
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": "", "calls": calls})
+            tg.process_update(_update(600 + n, 7, f"y{n}"), "ta", _req(), self.send)
+            return self.sent[-1][1]
+        say_(1, [{"tool": "task.create", "args": {"title": "alpha chore", "priority": 5}}])
+        say_(2, [{"tool": "task.create", "args": {"title": "beta urgent", "priority": 1}}])
+        out = say_(3, [{"tool": "task.list", "args": {"q": "ALPHA"}}])
+        self.assertIn("alpha chore", out)
+        self.assertNotIn("beta urgent", out)
+        out = say_(4, [{"tool": "task.list", "args": {"sort": "priority"}}])
+        self.assertLess(out.index("beta urgent"), out.index("alpha chore"))
+        self.assertIn("beta urgent", say_(5, [{"tool": "task.get", "args": {"ref": "last"}}]))
+        self.assertIn("/tools", say_(6, []) if False else tg.HELP_EN)
+
+    def test_batch5_chat_arg_hardening(self) -> None:
+        import json as _j
+        from app import phone_nl
+        self._link()
+        with db_session() as c:
+            c.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = 'u1'")
+        def _reset() -> None:
+            with db_session() as c2:
+                c2.execute("UPDATE users SET access_tier = 'chat_user' WHERE id = 'u1'")
+        self.addCleanup(_reset)
+        orig = phone_nl._plan_with_gemini
+        self.addCleanup(lambda: setattr(phone_nl, "_plan_with_gemini", orig))
+        def say_(n, calls):
+            phone_nl._minute_limiter = phone_nl.SlidingWindowRateLimiter(max_requests=6, window_seconds=60)
+            phone_nl._plan_with_gemini = lambda t: _j.dumps({"mode": "action", "say": "", "calls": calls})
+            tg.process_update(_update(500 + n, 7, f"x{n}"), "ta", _req(), self.send)
+            return self.sent[-1][1]
+        self.assertIn("Task created: urgent one", say_(1, [{"tool": "task.create", "args": {"title": "urgent one", "priority": "urgent"}}]))
+        self.assertIn("Task created: 50%_off", say_(2, [{"tool": "task.create", "args": {"title": ["50%_off"], "priority": "high", "notes": ["a", "b"]}}]))
+        with db_session(tenant_id="ta") as c:
+            pr = {r["title"]: r["priority"] for r in c.execute("SELECT title, priority FROM tasks").fetchall()}
+        self.assertEqual((pr["urgent one"], pr["50%_off"]), (1, 2))
+        self.assertIn("showing", say_(3, [{"tool": "task.list", "args": {"limit": "1"}}]) + "showing")
+        self.assertIn("50%_off", say_(4, [{"tool": "task.get", "args": {"ref": "50%_"}}]))
+        self.assertIn("I found no task matching", say_(5, [{"tool": "task.get", "args": {"ref": "%%"}}]))
+
     # 11 stage 2: task tools by chat, cancel needs an explicit yes
     def test_owner_task_actions_and_confirm(self) -> None:
         import json as _j

@@ -399,6 +399,9 @@ register_task_templates(app)
 register_sessions(app, clear_cookies=_clear_auth_cookies, set_cookies=_set_auth_cookies)
 register_dead_letter(app)
 register_quota_handler(app)
+from app.db_errors import register_db_error_handlers
+
+register_db_error_handlers(app)
 register_task_collab(app)
 register_user_prefs(app)
 register_memory_bulk(app)

@@ -72,13 +72,39 @@ def send_telegram_message(chat_id: str, text: str) -> None:
     if not token:
         return
     for part in split_message(text):
-        data = json.dumps({"chat_id": chat_id, "text": part}).encode()
+        if not _send_part(token, chat_id, part):
+            return
+
+
+def _send_part(token: str, chat_id: str, part: str, sleep=None) -> bool:
+    """Send one part. A 429 waits the time Telegram asks (at most 5 s) and retries once, a 5xx retries once; the status
+    code is logged on failure. Returns False when the part could not be sent."""
+    import time
+    import urllib.error
+
+    sleep = sleep or time.sleep
+    data = json.dumps({"chat_id": chat_id, "text": part}).encode()
+    for attempt in (0, 1):
         req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data, headers={"Content-Type": "application/json"}, method="POST")
         try:
             urllib.request.urlopen(req, timeout=10).read(1024)  # noqa: S310  # nosec B310 - fixed https host
+            return True
+        except urllib.error.HTTPError as exc:
+            wait = 0.0
+            if exc.code == 429:
+                try:
+                    wait = float(json.loads(exc.read(2048)).get("parameters", {}).get("retry_after", 1))
+                except Exception:  # noqa: BLE001
+                    wait = 1.0
+            if attempt == 0 and (exc.code == 429 or exc.code >= 500):
+                sleep(min(5.0, max(0.0, wait)))
+                continue
+            log_event("telegram.send_failed", error_type="HTTPError", status=exc.code)
+            return False
         except Exception as exc:  # noqa: BLE001
             log_event("telegram.send_failed", error_type=type(exc).__name__)
-            return
+            return False
+    return False
 
 
 def split_message(text: str, limit: int = MAX_TEXT, max_parts: int = 5) -> list[str]:
@@ -177,7 +203,7 @@ def process_update(update: Any, tenant_slug: str, request: Request | None, send:
         return "ignored"
     msg = update.get("message")
     if isinstance(msg, dict) and not isinstance(msg.get("text"), str) and (msg.get("chat") or {}).get("type") == "private" and (msg.get("chat") or {}).get("id") is not None:
-        return _non_text(msg, tenant_slug, send)
+        return _non_text({**msg, "update_id": update.get("update_id")}, tenant_slug, send)
     if not isinstance(msg, dict) or not isinstance(msg.get("text"), str):
         return "ignored"
     chat = msg.get("chat") or {}
@@ -208,6 +234,8 @@ def process_update(update: Any, tenant_slug: str, request: Request | None, send:
 def _non_text(msg: dict[str, Any], tenant_slug: str, send: Sender) -> str:
     """Photos, voice and files are not read yet: a linked chat gets one honest line, strangers get nothing."""
     chat_id = str(msg["chat"]["id"])
+    if _dedupe(msg.get("update_id") if "update_id" in msg else None):
+        return "ignored"
     with db_session() as conn:
         tenant = conn.execute("SELECT id FROM tenants WHERE slug = ? AND status = 'active'", (tenant_slug,)).fetchone()
     if not tenant:
@@ -300,12 +328,12 @@ _REASONS = {
 HELP_EN = (
     "I can: control your phone (flashlight, ring, vibrate, open apps and links, read or tap the screen after your tap), "
     "manage tasks and to-dos, contacts, memory, monitors and approvals, check usage and status, do math and dates. "
-    "Just write it in plain words. Commands: /help, /status, /cancel."
+    "Just write it in plain words. Commands: /help, /status, /tools, /cancel."
 )
 HELP_AR = (
     "بقدر: أتحكم بموبايلك (الفلاش، الرنين، الاهتزاز، فتح التطبيقات والروابط، قراءة الشاشة والضغط بعد موافقتك)، "
     "وأدير المهام والتذكيرات والجهات والذاكرة والمراقبات والموافقات، وأعطيك الاستهلاك والحالة، وأحسب وأحسب التواريخ. "
-    "اكتب بكلامك العادي. الأوامر: /help و /status و /cancel."
+    "اكتب بكلامك العادي. الأوامر: /help و /status و /tools و /cancel."
 )
 
 

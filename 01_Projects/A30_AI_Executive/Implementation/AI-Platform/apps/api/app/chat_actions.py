@@ -18,8 +18,8 @@ TASK_STATUSES = ("pending", "queued", "running", "completed", "failed", "cancell
 
 # name -> (args help, needs_confirm)
 TOOLS: dict[str, tuple[str, bool]] = {
-    "task.list": ('{"status": optional one of pending|running|completed|failed|cancelled|blocked, "limit": 1-15}', False),
-    "task.get": ('{"ref": task id prefix or part of the title}', False),
+    "task.list": ('{"status": optional one of pending|running|completed|failed|cancelled|blocked, "q": optional title text to search, "sort": optional "priority", "limit": 1-15}', False),
+    "task.get": ('{"ref": task id prefix or part of the title, or "last" for the newest task}', False),
     "task.create": ('{"title": str, "priority": 1-5 optional, "notes": str optional, "run": true only when A30 itself should work on it; default is a personal to-do the worker never runs}', False),
     "task.retry": ('{"ref": task id prefix or part of the title}', False),
     "task.update": ('{"ref": task id prefix or part of the title, "title": optional new title, "priority": 1-5 optional, "notes": optional}  (only tasks not started yet)', False),
@@ -143,14 +143,75 @@ def _body(resp: Any) -> dict[str, Any]:
         return {}
 
 
+_PRIORITY_WORDS = {"urgent": 1, "critical": 1, "highest": 1, "high": 2, "important": 2, "normal": 3, "medium": 3, "mid": 3, "low": 4, "lowest": 5,
+                   "عاجل": 1, "مهم": 2, "عالية": 2, "عالي": 2, "عادي": 3, "متوسط": 3, "منخفض": 4, "واطي": 4}
+
+
+def parse_priority(v: Any, default: int = 3) -> int:
+    """Priority 1-5 from whatever the model sent: 2, "2", 2.0, "high", "عاجل". Anything else falls back to the default."""
+    if isinstance(v, bool) or v is None:
+        return default
+    if isinstance(v, (int, float)):
+        return max(1, min(5, int(v)))
+    t = str(v).strip().lower().lstrip("p")
+    if t in _PRIORITY_WORDS:
+        return _PRIORITY_WORDS[t]
+    try:
+        return max(1, min(5, int(float(t))))
+    except ValueError:
+        return default
+
+
+def parse_limit(v: Any, default: int, hi: int) -> int:
+    """A row limit from a number or numeric text, kept within 1..hi; anything else uses the default."""
+    try:
+        return max(1, min(hi, int(float(str(v)))))
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def clean_text(v: Any, limit: int) -> str:
+    """Model-supplied text as a plain string: lists are joined, dicts and None become empty."""
+    if isinstance(v, (list, tuple)):
+        v = ", ".join(str(x) for x in v)
+    elif isinstance(v, (dict, bytes)) or v is None:
+        return ""
+    return str(v).strip()[:limit]
+
+
+def like_escape(s: str) -> str:
+    """Escape % and _ so a task title containing them is matched literally by LIKE ... ESCAPE '\\'."""
+    return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def friendly_error(exc: Exception) -> str:
+    """A short plain reason for an unexpected failure inside a chat tool, never raw SQL or values."""
+    name = type(exc).__name__
+    if name in ("UniqueViolation", "IntegrityError"):
+        return "that already exists or conflicts with something"
+    if name == "ValidationError" and hasattr(exc, "errors"):
+        try:
+            first = exc.errors()[0]  # type: ignore[attr-defined]
+            return f"invalid {'.'.join(str(x) for x in first.get('loc', ()))}: {str(first.get('msg'))[:80]}"
+        except Exception:  # noqa: BLE001
+            return "invalid details"
+    if name in ("ValueError", "TypeError"):
+        return "one of the details has the wrong type"
+    return f"failed ({name})"
+
+
 def _resolve(ctx: TenantContext, ref: Any) -> tuple[dict[str, Any] | None, str | None]:
-    ref = str(ref or "").strip()
+    ref = clean_text(ref, 200)
+    if ref.lower() in ("last", "latest", "newest", "the last one", "الاخيرة", "الأخيرة", "آخر مهمة"):
+        with db_session(tenant_id=ctx.tenant_id) as conn:
+            row = conn.execute("SELECT id, title, status FROM tasks WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 1", (ctx.tenant_id,)).fetchone()
+        return (dict(row), None) if row else (None, "You have no tasks yet.")
     if len(ref) < 2:
         return None, "Which task? Give me its title or id."
     with db_session(tenant_id=ctx.tenant_id) as conn:
         rows = [dict(r) for r in conn.execute(
-            "SELECT id, title, status FROM tasks WHERE tenant_id = ? AND (id LIKE ? OR LOWER(title) LIKE ?) ORDER BY created_at DESC LIMIT 6",
-            (ctx.tenant_id, ref.lower() + "%", "%" + ref.lower() + "%"),
+            "SELECT id, title, status FROM tasks WHERE tenant_id = ? AND (id LIKE ? ESCAPE '\\' OR LOWER(title) LIKE ? ESCAPE '\\') ORDER BY created_at DESC LIMIT 6",
+            (ctx.tenant_id, like_escape(ref.lower()) + "%", "%" + like_escape(ref.lower()) + "%"),
         ).fetchall()]
     if not rows:
         return None, f"I found no task matching '{ref[:60]}'."
@@ -179,14 +240,19 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
             status = args.get("status")
             if status and str(status) not in TASK_STATUSES:
                 return "task.list: status must be one of " + ", ".join(TASK_STATUSES)
-            limit = max(1, min(15, int(args.get("limit") or 8)))
+            limit = parse_limit(args.get("limit"), 8, 15)
             with db_session(tenant_id=ctx.tenant_id) as conn:
                 q, p = "FROM tasks WHERE tenant_id = ?", [ctx.tenant_id]
                 if status:
                     q += " AND status = ?"
                     p.append(str(status)[:30])
+                text_q = clean_text(args.get("q"), 80).lower()
+                if text_q:
+                    q += " AND LOWER(title) LIKE ? ESCAPE '\\'"
+                    p.append("%" + like_escape(text_q) + "%")
+                order = "priority ASC, created_at DESC" if str(args.get("sort") or "").lower() == "priority" else "created_at DESC"
                 total = conn.execute("SELECT COUNT(*) AS n " + q, p).fetchone()["n"]
-                rows = conn.execute("SELECT id, title, status, priority " + q + " ORDER BY created_at DESC LIMIT ?", p + [limit]).fetchall()
+                rows = conn.execute("SELECT id, title, status, priority " + q + " ORDER BY " + order + " LIMIT ?", p + [limit]).fetchall()
             if not rows:
                 return "No tasks."
             lines = [f"- {r['id'][:8]} {r['title'][:60]} [{r['status']}, P{r['priority']}]" for r in rows]
@@ -210,11 +276,11 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
                 proj = conn.execute("SELECT id FROM projects WHERE tenant_id = ? ORDER BY created_at LIMIT 1", (ctx.tenant_id,)).fetchone()
             if not proj:
                 return "Your account has no project yet."
-            if not str(args.get("title") or "").strip():
+            if not clean_text(args.get("title"), 300):
                 return "What should the task be called?"
-            body = TaskCreateRequest(project_id=str(proj["id"]), title=str(args.get("title") or "").strip()[:300], priority=max(1, min(5, int(args.get("priority") or 3))),
+            body = TaskCreateRequest(project_id=str(proj["id"]), title=clean_text(args.get("title"), 300), priority=parse_priority(args.get("priority")),
                                      task_type="general" if args.get("run") is True else "todo",
-                                     input={"source": "telegram", "notes": str(args.get("notes") or "")[:2000]})
+                                     input={"source": "telegram", "notes": clean_text(args.get("notes"), 2000)})
             d = _body(tasks_api._create_task(request, body, None, ctx))
             return f"Task created: {body.title} ({str(d.get('id', ''))[:8]}, {d.get('status')})"
         if tool in ("task.update", "task.complete"):
@@ -226,7 +292,7 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
                 return f"Marked done: {t['title'][:60]}"
             if not (args.get("title") or args.get("priority") or args.get("notes")):
                 return "What should I change on it: the title, the priority or the notes?"
-            body = TaskUpdateRequest(title=args.get("title") or None, priority=max(1, min(5, int(args["priority"]))) if args.get("priority") else None, notes=args.get("notes") or None)
+            body = TaskUpdateRequest(title=clean_text(args.get("title"), 300) or None, priority=parse_priority(args.get("priority")) if args.get("priority") else None, notes=clean_text(args.get("notes"), 2000) or None)
             tasks_api._update_task(request, t["id"], body, ctx)
             return f"Updated: {t['title'][:60]}"
         if tool == "task.delete":
@@ -255,7 +321,7 @@ def run_call(request: Any, ctx: TenantContext, call: dict[str, Any]) -> str:
     except ApiError as exc:
         return f"{tool}: {str(exc.message if hasattr(exc, 'message') else exc)[:120]}"
     except Exception as exc:  # noqa: BLE001
-        return f"{tool}: failed ({type(exc).__name__})"
+        return f"{tool}: {friendly_error(exc)}"
     return f"{tool}: not allowed"
 
 
