@@ -354,9 +354,26 @@ def _chat(request: Request | None, tenant_id: str, chat_id: str, link: dict[str,
         reply = str(data.get("reply_content") or "")
     except Exception:  # noqa: BLE001
         reply = ""
+    reply = calm_reply(reply, text)
     if reply:
         send(chat_id, reply)
     return "replied" if reply else "no_reply"
+
+
+_RUDE = re.compile(r"(شاشة المهام|الحكي الفاضي|خلصنا من|tasks screen|stop talking|shut up)", re.I)
+_EXEC_WORDS = re.compile(r"(افتح|ابعت|ارسل|أرسل|اتصل|شغل|طفي|ذكرني|open|send|call|turn (on|off)|remind|text )", re.I)
+
+
+def calm_reply(reply: str, request_text: str) -> str:
+    """Code-level tone guard on free chat replies: a knowledge or small-talk question never gets scolded or sent to the tasks screen.
+    Only genuine execution requests may keep a pointer to the tasks screen."""
+    if not reply or not _RUDE.search(reply) or _EXEC_WORDS.search(request_text or ""):
+        return reply
+    parts = [p for p in re.split(r"(?<=[.!؟?])\s+|\n+", reply) if p.strip() and not _RUDE.search(p)]
+    if parts:
+        return " ".join(parts).strip()
+    ar = is_arabic(request_text or "")
+    return _t(ar, "I don't have a solid answer to that one. Ask me another way and I will try again.", "ما عندي جواب مضبوط عن هاد السؤال. اسألني بطريقة تانية وبجرب مرة تانية.")
 
 
 _REASONS = {
@@ -551,7 +568,11 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         log_event("telegram.phone_failed", error_type=type(exc).__name__)
         return None
     if mode == "chat":
-        return None
+        say = calm_reply(say or "", text).strip()
+        if say:
+            _remember(chat_id, "owner", text)
+            _remember(chat_id, "bot", say)
+        return say or None
     _remember(chat_id, "owner", text)
     if mode == "ask":
         reply = say or _t(ar, "Can you say that again with more detail?", "فيك تعيدها بتفصيل أكتر؟")

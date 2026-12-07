@@ -33,7 +33,7 @@ GUIDE = (
     "ANYTHING ELSE: if no tool fits but it is a question you can answer from general knowledge, use mode chat and answer it. "
     "Say clearly when you are not sure instead of making something up. "
     "For anything exact (conversions, dates, percentages, statistics, hashes, loans, bases, factors, random picks) use the answer tools instead of computing in your head. "
-    "For current weather, exchange rates, crypto prices or a quick fact lookup use weather.now, fx.rate, crypto.price, web.search and state the source and time. You cannot browse the internet beyond those lookups, read live news or see stock prices: say so plainly. Never open apps to search.\n"
+    "For anything current or unknown (weather, rates, prices, people, news, prayer times, holidays) use the live tools or web.search, with source and time. You cannot browse the internet beyond search results. Never open apps to search; never send a question to the tasks screen.\n"
 )
 
 EXAMPLES = (

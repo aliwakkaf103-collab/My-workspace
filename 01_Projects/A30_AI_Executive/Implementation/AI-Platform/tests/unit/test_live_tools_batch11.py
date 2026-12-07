@@ -14,7 +14,7 @@ from app import answer_tools as at
 
 
 def _fake(routes):
-    def get(url, params):
+    def get(url, params, text=False):
         for k, v in routes.items():
             if k in url:
                 if isinstance(v, Exception):
@@ -26,7 +26,7 @@ def _fake(routes):
 
 class LiveTools(unittest.TestCase):
     def test_registered_and_prompt_fits(self):
-        for t in ("web.search", "weather.now", "fx.rate", "crypto.price"):
+        for t in ("web.search", "prayer.times", "weather.now", "fx.rate", "crypto.price"):
             self.assertIn(t, at.TOOLS)
         from app import brain
         self.assertLess(len(brain.GUIDE) + len(brain.capabilities_text(__import__("app.chat_actions", fromlist=["x"]).TOOLS, {})), 16000)
@@ -60,26 +60,26 @@ class LiveTools(unittest.TestCase):
             with self.assertRaises(ValueError):
                 lt.crypto_price({"coin": "nonexistent"})
 
-    def test_search_and_miss(self):
+    def test_search_and_miss_wiki(self):
         def api(p):
             if p.get("list") == "search":
                 return {"query": {"search": [{"title": "Eiffel Tower"}, {"title": "Paris"}]}}
             return {"query": {"pages": {"1": {"extract": "A tower in Paris."}}}}
         with mock.patch.object(lt, "_get", _fake({"wikipedia": api})):
-            out = lt.web_search({"query": "eiffel"})
+            out = lt.wiki_search({"query": "eiffel"})
         self.assertIn("Eiffel Tower: A tower in Paris.", out); self.assertIn("Wikipedia en", out); self.assertIn("Also: Paris", out)
         with mock.patch.object(lt, "_get", _fake({"wikipedia": {"query": {"search": []}}})):
-            self.assertIn("only search Wikipedia", lt.web_search({"query": "qqq"}))
+            self.assertIn("only search Wikipedia", lt.wiki_search({"query": "qqq"}))
 
     def test_arabic_uses_ar_wiki_and_failure_is_clean(self):
         seen = []
         def api(p):
             seen.append(p); return {"query": {"search": []}}
         with mock.patch.object(lt, "_get", lambda u, p: (seen.append(u), api(p))[1]):
-            lt.web_search({"query": "دمشق"})
+            lt.wiki_search({"query": "دمشق"})
         self.assertIn("https://ar.wikipedia.org/w/api.php", seen)
         with mock.patch.object(lt, "_get", _fake({})):
-            self.assertIn("web.search: I couldn't reach", at.run("web.search", {"query": "x"}))
+            self.assertIn("no reliable results", at.run("web.search", {"query": "x"}))
 
     def test_get_failure_is_clean_and_cached(self):
         lt._CACHE.clear()
@@ -99,3 +99,102 @@ class LiveTools(unittest.TestCase):
     def test_telegram_web_search_runs_live_not_device(self):
         from app import telegram_channel as tc
         self.assertTrue(tc.wants_web_search("رو دور ع غوغل عن دمشق"))
+
+
+class LiveTools2(unittest.TestCase):
+    def test_forecast_and_sun(self):
+        geo = {"results": [{"name": "Damascus", "country": "Syria", "latitude": 1, "longitude": 2}]}
+        daily = {"time": ["2026-12-08", "2026-12-09"], "temperature_2m_max": [15, 16], "temperature_2m_min": [5, 6],
+                 "precipitation_probability_max": [10, 80], "weather_code": [0, 63], "sunrise": ["2026-12-08T07:27"], "sunset": ["2026-12-08T17:26"]}
+        with mock.patch.object(lt, "_get", _fake({"geocoding": geo, "forecast": {"daily": daily}})):
+            out = lt.weather_forecast({"place": "Damascus", "days": 2})
+            sun = lt.sun_times({"place": "Damascus"})
+        self.assertIn("2026-12-09: 6 to 16°C, rain, rain chance 80%", out)
+        self.assertIn("sunrise 07:27, sunset 17:26", sun)
+        with self.assertRaises(ValueError):
+            lt.weather_forecast({"place": "x", "days": "many"})
+
+    def test_prayer(self):
+        t = {"data": {"timings": {"Fajr": "05:57 (EET)", "Sunrise": "07:26", "Dhuhr": "12:26", "Asr": "15:09", "Maghrib": "17:27", "Isha": "18:50"}}}
+        with mock.patch.object(lt, "_get", _fake({"aladhan": t})):
+            out = lt.prayer_times({"city": "Damascus", "country": "Syria"})
+        self.assertIn("Fajr 05:57", out); self.assertNotIn("EET", out); self.assertIn("check your mosque", out)
+        with mock.patch.object(lt, "_get", _fake({"aladhan": {"data": {}}})):
+            with self.assertRaises(ValueError):
+                lt.prayer_times({"city": "x", "country": "y"})
+
+    def test_holidays(self):
+        rows = [{"date": "2000-01-01", "name": "Old"}, {"date": "2999-01-01", "name": "Far"}, {"date": "2999-02-01", "name": "Far2"}]
+        with mock.patch.object(lt, "_get", _fake({"nager": rows})):
+            self.assertIn("2999-01-01 Far; 2999-02-01 Far2", lt.holiday_next({"country": "us"}))
+            self.assertIn("Old", lt.holiday_list({"country": "US", "year": 2026}))
+            with self.assertRaises(ValueError):
+                lt.holiday_list({"country": "USA"})
+            with self.assertRaises(ValueError):
+                lt.holiday_list({"country": "US", "year": 1900})
+        with mock.patch.object(lt, "_get", _fake({"nager": []})):
+            with self.assertRaises(ValueError):
+                lt.holiday_next({"country": "ZZ"})
+
+    def test_wiki_summary(self):
+        with mock.patch.object(lt, "_get", _fake({"wikipedia": {"title": "Damascus", "extract": "Capital of Syria."}})):
+            self.assertIn("Damascus: Capital of Syria. (Wikipedia en", lt.wiki_summary({"title": "Damascus"}))
+        with mock.patch.object(lt, "_get", _fake({"wikipedia": {}})):
+            with self.assertRaises(ValueError):
+                lt.wiki_summary({"title": "Nope"})
+        with mock.patch.object(lt, "_get", _fake({"wikipedia": {"extract": "x"}})):
+            lt.wiki_summary({"title": "a/b?c"})
+
+
+RSS = """<?xml version="1.0"?><rss><channel><item><title>Ajaz Anis - Answers</title><link>https://www.answers.com/x</link><description>Record   holder\nfor baldest</description></item>
+<item><title>Bad</title><link>javascript:alert(1)</link><description>x</description></item>
+<item><title>Two</title><link>https://b.example/2</link><description>baldest too</description></item></channel></rss>"""
+
+
+class WebSearch(unittest.TestCase):
+    def test_parse_filters_and_cleans(self):
+        rows = lt.parse_bing_rss(RSS)
+        self.assertEqual([r["url"] for r in rows], ["https://www.answers.com/x", "https://b.example/2"])
+        self.assertEqual(rows[0]["snippet"], "Record holder for baldest")
+
+    def test_parse_refuses_entities_and_garbage(self):
+        self.assertEqual(lt.parse_bing_rss('<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><rss/>'), [])
+        self.assertEqual(lt.parse_bing_rss("not xml"), [])
+
+    def test_web_search_uses_bing_then_falls_back_to_wiki(self):
+        with mock.patch.object(lt, "_get", lambda u, p, text=False: RSS):
+            out = lt.web_search({"query": "baldest"})
+        self.assertIn("1. Ajaz Anis - Answers - Record holder for baldest (https://www.answers.com/x)", out)
+        self.assertIn("Bing", out); self.assertIn("not verified", out)
+        calls = []
+        def get(u, p, text=False):
+            calls.append(u)
+            if "bing" in u:
+                raise ValueError(lt._UNAVAILABLE)
+            if p.get("list") == "search":
+                return {"query": {"search": [{"title": "T"}]}}
+            return {"query": {"pages": {"1": {"extract": "E."}}}}
+        with mock.patch.object(lt, "_get", get):
+            out = lt.web_search({"query": "baldest"})
+        self.assertIn("reliable results", out)  # wiki answer shares no key word with the query
+        self.assertTrue(any("bing" in c for c in calls))
+
+    def test_irrelevant_bing_retries_with_keywords_then_wiki_relevant(self):
+        junk = RSS.replace("Ajaz Anis - Answers", "Wordle").replace("Two", "Bank login").replace("Record   holder\nfor baldest", "play daily")
+        seen = []
+        def get(u, p, text=False):
+            if "bing" in u:
+                seen.append(p["q"]); return junk if len(seen) == 1 else RSS
+            raise AssertionError("wiki not needed")
+        with mock.patch.object(lt, "_get", get):
+            out = lt.web_search({"query": "who is the baldest man"})
+        self.assertEqual(seen, ["who is the baldest man", "baldest man"]); self.assertIn("Ajaz Anis", out)
+
+    def test_calm_reply_guard(self):
+        from app import telegram_channel as tc
+        rude = "يا زلمة رجعت لنفس القصة! خلصنا من الحكي الفاضي وروح ع شاشة المهام شغلك."
+        out = tc.calm_reply(rude, "مين أصلع واحد")
+        self.assertNotIn("شاشة المهام", out); self.assertTrue(out)
+        self.assertEqual(tc.calm_reply("Paris. Go to the tasks screen.", "capital of France?"), "Paris.")
+        self.assertEqual(tc.calm_reply(rude, "افتح الواتساب"), rude)
+        self.assertEqual(tc.calm_reply("Paris.", "capital?"), "Paris.")

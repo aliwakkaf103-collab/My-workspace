@@ -10,6 +10,8 @@ from typing import Any, Callable
 
 import httpx
 
+_UA_BOT = "A30-assistant/1.0 (personal assistant; https://github.com/aliwakkaf103-collab/My-workspace)"
+_UA_BROWSER = "Mozilla/5.0 (compatible; A30-assistant/1.0)"
 _TIMEOUT = 6.0
 _MAX_BYTES = 200_000
 _CACHE: dict[str, tuple[float, Any]] = {}
@@ -21,17 +23,17 @@ _WMO = {0: "clear sky", 1: "mostly clear", 2: "partly cloudy", 3: "overcast", 45
         82: "heavy showers", 95: "thunderstorm", 96: "thunderstorm with hail", 99: "thunderstorm with hail"}
 
 
-def _get(url: str, params: dict[str, Any]) -> Any:
-    key = url + "?" + "&".join(f"{k}={params[k]}" for k in sorted(params))
+def _get(url: str, params: dict[str, Any], text: bool = False) -> Any:
+    key = ("T" if text else "J") + url + "?" + "&".join(f"{k}={params[k]}" for k in sorted(params))
     hit = _CACHE.get(key)
     if hit and time.time() - hit[0] < _TTL:
         return hit[1]
     try:
-        r = httpx.get(url, params=params, timeout=_TIMEOUT, headers={"User-Agent": "A30-assistant/1.0"}, follow_redirects=False)
+        r = httpx.get(url, params=params, timeout=_TIMEOUT, headers={"User-Agent": _UA_BOT if "wikipedia.org" in url else _UA_BROWSER}, follow_redirects=False)
         r.raise_for_status()
         if len(r.content) > _MAX_BYTES:
             raise ValueError(_UNAVAILABLE)
-        data = r.json()
+        data = r.text if text else r.json()
     except ValueError:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -53,7 +55,7 @@ def _need(args: dict[str, Any], k: str, limit: int = 120) -> str:
     return v[:limit]
 
 
-def web_search(args: dict[str, Any]) -> str:
+def wiki_search(args: dict[str, Any]) -> str:
     q = _need(args, "query", 200)
     lang = "ar" if re.search(r"[\u0600-\u06FF]", q) else "en"
     base = f"https://{lang}.wikipedia.org/w/api.php"
@@ -71,9 +73,84 @@ def web_search(args: dict[str, Any]) -> str:
     return f"{out} (source: Wikipedia {lang}, checked {_utc_now()}; not a live news search)" + (f" Also: {others}." if others else "")
 
 
+_CTRL = re.compile(r"[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def _clean(t: Any, n: int) -> str:
+    return re.sub(r"\s+", " ", _CTRL.sub(" ", str(t or ""))).strip()[:n]
+
+
+def parse_bing_rss(xml: str, limit: int = 4) -> list[dict[str, str]]:
+    """Parse a Bing RSS result page into title/url/snippet rows. DTDs and entities are refused (no XML bombs)."""
+    import xml.etree.ElementTree as ET
+    from urllib.parse import urlsplit
+
+    if "<!DOCTYPE" in xml[:2000].upper() or "<!ENTITY" in xml.upper():
+        return []
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return []
+    out: list[dict[str, str]] = []
+    for it in root.iter("item"):
+        link = _clean(it.findtext("link"), 300)
+        if urlsplit(link).scheme not in ("http", "https"):
+            continue
+        out.append({"title": _clean(it.findtext("title"), 110), "url": link, "snippet": _clean(it.findtext("description"), 180)})
+        if len(out) >= limit:
+            break
+    return out
+
+
+_STOP = set("who what which where when why how is are was the a an of in on for to and or do does did me my about tell please search google find look up from with by at it this that"
+            " مين من هو هي شو ما ماذا هل كم وين أين ليش لماذا كيف في على عن الى إلى و شوف دور ابحث بحث لي".split())
+
+
+def _terms(q: str) -> list[str]:
+    return [w for w in re.findall(r"[\w\u0600-\u06FF]{3,}", q.lower()) if w not in _STOP][:8]
+
+
+def _relevant(rows: list[dict[str, str]], terms: list[str]) -> bool:
+    if not terms:
+        return bool(rows)
+    texts = [(r["title"] + " " + r["snippet"]).lower() for r in rows]
+    key = max(terms, key=len)
+    if not any(key in t for t in texts):
+        return False
+    hits = sum(1 for t in texts if any(w in t for w in terms))
+    return hits >= min(2, len(rows)) and hits > 0
+
+
+def _bing(q: str) -> list[dict[str, str]]:
+    try:
+        return parse_bing_rss(_get("https://www.bing.com/search", {"q": q, "format": "rss", "count": 5}, text=True))
+    except ValueError:
+        return []
+
+
+def web_search(args: dict[str, Any]) -> str:
+    """General web search through Bing's keyless RSS feed (retried once with just the key words), Wikipedia as the fallback.
+    Results are untrusted text, shown as data."""
+    q = _need(args, "query", 200)
+    terms = _terms(q)
+    rows = _bing(q)
+    if not _relevant(rows, terms) and terms:
+        rows = _bing(" ".join(terms))
+    if not _relevant(rows, terms):
+        try:
+            wiki = wiki_search(args)
+        except ValueError:
+            wiki = ""
+        if wiki and not wiki.startswith("No Wikipedia result") and (not terms or any(t in wiki.lower() for t in terms)):
+            return wiki
+        return f"I searched but found no reliable results for '{q[:60]}'. Try different key words. (checked {_utc_now()})"
+    lines = [f"{i}. {r['title']} - {r['snippet']} ({r['url']})" if r["snippet"] else f"{i}. {r['title']} ({r['url']})" for i, r in enumerate(rows, 1)]
+    return f"Web results for '{q[:60]}' (Bing, fetched {_utc_now()}; snippets are not verified facts):\n" + "\n".join(lines)
+
+
 def weather_now(args: dict[str, Any]) -> str:
     place = _need(args, "place", 80)
-    g = _get("https://geocoding-api.open-meteo.com/v1/search", {"name": place, "count": 1})
+    g = _get("https://geocoding-api.open-meteo.com/v1/search", {"name": place, "count": 1, "language": "ar" if re.search(r"[\u0600-\u06FF]", place) else "en"})
     res = (g.get("results") or [])
     if not res:
         raise ValueError(f"I couldn't find a place called '{place[:40]}'")
@@ -118,9 +195,103 @@ def crypto_price(args: dict[str, Any]) -> str:
     return f"{coin}: {row[cur]:,} {cur.upper()}" + (f", {ch:+.1f}% in 24h" if isinstance(ch, (int, float)) else "") + f" (CoinGecko, fetched {_utc_now()}, can lag a minute)"
 
 
+def _geo(place: str) -> dict[str, Any]:
+    g = _get("https://geocoding-api.open-meteo.com/v1/search", {"name": place, "count": 1, "language": "ar" if re.search(r"[\u0600-\u06FF]", place) else "en"})
+    res = g.get("results") or []
+    if not res:
+        raise ValueError(f"I couldn't find a place called '{place[:40]}'")
+    return res[0]
+
+
+def weather_forecast(args: dict[str, Any]) -> str:
+    p = _geo(_need(args, "place", 80))
+    try:
+        days = max(1, min(7, int(args.get("days") or 3)))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("days must be 1 to 7") from exc
+    w = _get("https://api.open-meteo.com/v1/forecast", {"latitude": p["latitude"], "longitude": p["longitude"], "timezone": "auto", "forecast_days": days,
+             "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code"})
+    d = w.get("daily") or {}
+    if not d.get("time"):
+        raise ValueError(_UNAVAILABLE)
+    rows = []
+    for i, day in enumerate(d["time"]):
+        desc = _WMO.get(int((d.get("weather_code") or [0] * days)[i] or 0), "mixed")
+        rows.append(f"{day}: {d['temperature_2m_min'][i]} to {d['temperature_2m_max'][i]}°C, {desc}, rain chance {d['precipitation_probability_max'][i]}%")
+    return f"{p.get('name')}, {p.get('country', '')}: " + "; ".join(rows) + f" (Open-Meteo forecast, fetched {_utc_now()}; forecasts change)"
+
+
+def sun_times(args: dict[str, Any]) -> str:
+    p = _geo(_need(args, "place", 80))
+    w = _get("https://api.open-meteo.com/v1/forecast", {"latitude": p["latitude"], "longitude": p["longitude"], "timezone": "auto", "forecast_days": 1, "daily": "sunrise,sunset"})
+    d = w.get("daily") or {}
+    if not d.get("sunrise"):
+        raise ValueError(_UNAVAILABLE)
+    return f"{p.get('name')}: sunrise {d['sunrise'][0][11:16]}, sunset {d['sunset'][0][11:16]} on {d['time'][0]}, local time (Open-Meteo)"
+
+
+_PRAYERS = ("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")
+
+
+def prayer_times(args: dict[str, Any]) -> str:
+    city = _need(args, "city", 60)
+    country = _need(args, "country", 60)
+    day = datetime.now(timezone.utc).strftime("%d-%m-%Y")
+    d = _get(f"https://api.aladhan.com/v1/timingsByCity/{day}", {"city": city, "country": country, "method": 3})
+    t = (d.get("data") or {}).get("timings") or {}
+    if not all(k in t for k in _PRAYERS):
+        raise ValueError(f"I couldn't get prayer times for {city[:30]}, {country[:30]}")
+    return f"{city}, {day}: " + ", ".join(f"{k} {str(t[k])[:5]}" for k in _PRAYERS) + " (Aladhan, Muslim World League method, local time; check your mosque for exact times)"
+
+
+def _holidays(args: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
+    cc = _need(args, "country", 10).upper()
+    if not re.fullmatch(r"[A-Z]{2}", cc):
+        raise ValueError("use a 2-letter country code like US or DE")
+    year = int(args.get("year") or datetime.now(timezone.utc).year)
+    if not 1975 <= year <= 2075:
+        raise ValueError("year must be between 1975 and 2075")
+    rows = _get(f"https://date.nager.at/api/v3/PublicHolidays/{year}/{cc}", {})
+    if not isinstance(rows, list) or not rows:
+        raise ValueError(f"I have no public holiday data for {cc}")
+    return cc, rows
+
+
+def holiday_next(args: dict[str, Any]) -> str:
+    cc, rows = _holidays(args)
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    nxt = [r for r in rows if str(r.get("date")) >= today][:3]
+    if not nxt:
+        return f"No more public holidays listed for {cc} this year (Nager.Date, fetched {_utc_now()})."
+    return f"Next public holidays in {cc}: " + "; ".join(f"{r['date']} {r.get('name')}" for r in nxt) + " (Nager.Date; some regions differ; Islamic dates are not covered for every country)"
+
+
+def holiday_list(args: dict[str, Any]) -> str:
+    cc, rows = _holidays(args)
+    return f"{cc} public holidays: " + "; ".join(f"{r['date']} {r.get('name')}" for r in rows[:25]) + " (Nager.Date)"
+
+
+def wiki_summary(args: dict[str, Any]) -> str:
+    title = _need(args, "title", 120)
+    lang = "ar" if re.search(r"[\u0600-\u06FF]", title) else "en"
+    from urllib.parse import quote
+
+    d = _get(f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{quote(title.replace(' ', '_'), safe='')}", {})
+    text = re.sub(r"\s+", " ", str(d.get("extract") or "")).strip()
+    if not text:
+        raise ValueError(f"I found no Wikipedia page called '{title[:50]}', try web.search")
+    return f"{d.get('title', title)}: {text[:500]} (Wikipedia {lang}, checked {_utc_now()})"
+
+
 TOOLS: dict[str, tuple[str, Callable[[dict[str, Any]], str]]] = {
-    "web.search": ('{"query": str}  (live Wikipedia lookup with source and time; not full web search)', web_search),
-    "weather.now": ('{"place": city name}  (current weather, Open-Meteo)', weather_now),
-    "fx.rate": ('{"from": "USD", "to": "EUR", "amount": optional n}  (current reference exchange rate)', fx_rate),
-    "crypto.price": ('{"coin": "bitcoin", "currency": "usd"}  (current price, CoinGecko)', crypto_price),
+    "web.search": ('{"query": str}', web_search),
+    "weather.now": ('{"place": city name}', weather_now),
+    "fx.rate": ('{"from": "USD", "to": "EUR", "amount": optional n}', fx_rate),
+    "weather.forecast": ('{"place": city, "days": 1-7 optional}', weather_forecast),
+    "sun.times": ('{"place": city}', sun_times),
+    "prayer.times": ('{"city": str, "country": str}', prayer_times),
+    "holiday.next": ('{"country": 2-letter code}', holiday_next),
+    "holiday.list": ('{"country": 2-letter code, "year": optional}  (public holidays)', holiday_list),
+    "wiki.summary": ('{"title": exact page title}', wiki_summary),
+    "crypto.price": ('{"coin": "bitcoin", "currency": "usd"}', crypto_price),
 }
