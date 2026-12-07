@@ -77,6 +77,44 @@ def send_telegram_message(chat_id: str, text: str) -> None:
             return
 
 
+def live_command(cmd: str, rest: str) -> str | None:
+    """Model-free live-data slash commands (/search /weather /fx /prayer): no model quota, one predictable answer."""
+    from app import answer_tools
+
+    rest = (rest or "").strip()
+    if cmd == "/search":
+        return answer_tools.run("web.search", {"query": rest}) if rest else "Usage: /search your question"
+    if cmd == "/weather":
+        return answer_tools.run("weather.now", {"place": rest}) if rest else "Usage: /weather city"
+    if cmd == "/fx":
+        w = rest.replace(",", "").split()
+        try:
+            if len(w) == 3:
+                return answer_tools.run("fx.rate", {"from": w[1], "to": w[2], "amount": float(w[0])})
+            if len(w) == 2:
+                return answer_tools.run("fx.rate", {"from": w[0], "to": w[1]})
+        except ValueError:
+            pass
+        return "Usage: /fx 100 USD EUR"
+    if cmd == "/prayer":
+        w = rest.split(None, 1)
+        return answer_tools.run("prayer.times", {"city": w[0], "country": w[1]}) if len(w) == 2 else "Usage: /prayer city country"
+    return None
+
+
+def send_typing(chat_id: str) -> None:
+    """Best-effort 'typing...' indicator while a slow answer is prepared. Never raises, never blocks longer than 3 s."""
+    token = _bot_token()
+    if not token:
+        return
+    try:
+        req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendChatAction", data=json.dumps({"chat_id": chat_id, "action": "typing"}).encode(),
+                                     headers={"Content-Type": "application/json"}, method="POST")
+        urllib.request.urlopen(req, timeout=3).read(256)  # noqa: S310  # nosec B310 - fixed https host
+    except Exception as exc:  # noqa: BLE001
+        log_event("telegram.typing_failed", error_type=type(exc).__name__)
+
+
 def _send_part(token: str, chat_id: str, part: str, sleep=None) -> bool:
     """Send one part. A 429 waits the time Telegram asks (at most 5 s) and retries once, a 5xx retries once; the status
     code is logged on failure. Returns False when the part could not be sent."""
@@ -84,7 +122,7 @@ def _send_part(token: str, chat_id: str, part: str, sleep=None) -> bool:
     import urllib.error
 
     sleep = sleep or time.sleep
-    data = json.dumps({"chat_id": chat_id, "text": part}).encode()
+    data = json.dumps({"chat_id": chat_id, "text": part, "link_preview_options": {"is_disabled": True}}).encode()
     for attempt in (0, 1):
         req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data, headers={"Content-Type": "application/json"}, method="POST")
         try:
@@ -120,6 +158,8 @@ def split_message(text: str, limit: int = MAX_TEXT, max_parts: int = 5) -> list[
             cut = limit
         parts.append(text[:cut].rstrip())
         text = text[cut:].lstrip()
+    if len(text) > limit:
+        text = text[: limit - 12].rstrip() + " ...(cut)"
     parts.append(text[:limit])
     return [p for p in parts if p] or [""]
 
@@ -342,6 +382,8 @@ def _chat(request: Request | None, tenant_id: str, chat_id: str, link: dict[str,
             )
             conn.execute("UPDATE telegram_links SET conversation_id = ? WHERE id = ?", (conv_id, str(link["id"])))
     ctx = TenantContext(tenant_id=tenant_id, user_id=user_id, role=Role(m["role"]), correlation_id=str(uuid4()), trace_id=str(uuid4()), access_tier=str((u and u["access_tier"]) or "chat_user"))
+    if not text.startswith("/"):
+        send_typing(chat_id)
     phone_reply = _try_phone(ctx, text, request, chat_id)
     if phone_reply is not None:
         send(chat_id, phone_reply)
@@ -388,12 +430,12 @@ _REASONS = {
 HELP_EN = (
     "I can: control your phone (flashlight, ring, vibrate, open apps and links, read or tap the screen after your tap), "
     "manage tasks and to-dos, contacts, memory, monitors and approvals, check usage and status, do math and dates. "
-    "Just write it in plain words. Commands: /help, /status, /tools, /tasks, /usage, /approvals, /monitors, /notifications, /contacts, /me, /time, /world, /pending, /cancel, /ping."
+    "Just write it in plain words. Commands: /help, /status, /tools, /tasks, /usage, /approvals, /monitors, /notifications, /contacts, /me, /time, /world, /pending, /cancel, /ping, /search, /weather, /fx, /prayer."
 )
 HELP_AR = (
     "بقدر: أتحكم بموبايلك (الفلاش، الرنين، الاهتزاز، فتح التطبيقات والروابط، قراءة الشاشة والضغط بعد موافقتك)، "
     "وأدير المهام والتذكيرات والجهات والذاكرة والمراقبات والموافقات، وأعطيك الاستهلاك والحالة، وأحسب وأحسب التواريخ. "
-    "اكتب بكلامك العادي. الأوامر: /help و /status و /tools و /tasks و /usage و /approvals و /monitors و /notifications و /contacts و /me و /time و /world و /pending و /cancel و /ping."
+    "اكتب بكلامك العادي. الأوامر: /help و /status و /tools و /tasks و /usage و /approvals و /monitors و /notifications و /contacts و /me و /time و /world و /pending و /cancel و /ping و /search و /weather و /fx و /prayer."
 )
 
 
@@ -534,6 +576,8 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
             return (_t(ar, "Waiting for your yes: ", "ناطر موافقتك: ") + chat_actions.describe(waiting[1]) + _t(ar, f" ({max(1, int((_TTL - (time.time() - waiting[0])) // 60) + 1)} min left)", f" (باقي {max(1, int((_TTL - (time.time() - waiting[0])) // 60) + 1)} دقيقة)")) if live else _t(ar, "Nothing is waiting for your yes.", "ما في شي ناطر موافقتك.")
         _PENDING.pop(chat_id, None)
         return _t(ar, "Dropped. Nothing will run.", "تمام، انلغى. ما رح ينفذ شي.") if live else _t(ar, "Nothing is waiting for your yes.", "ما في شي ناطر موافقتك.")
+    if cmd in ("/search", "/weather", "/fx", "/prayer"):
+        return live_command(cmd, text.split(None, 1)[1] if len(text.split(None, 1)) > 1 else "")
     if re.fullmatch(r"/[a-z_]{1,32}", cmd) and cmd not in ("/start", "/link"):
         return _t(ar, "I don't know that command. Send /help.", "ما بعرف هاد الأمر. ابعت /help.")
     pend = _PENDING.get(chat_id)

@@ -128,8 +128,14 @@ def _web_fetch_handler(p: dict[str, Any]) -> dict[str, Any]:
     from app.services.safe_fetch import UnsafeUrlError, fetch_text
     from providers.web_text import html_to_text
 
-    max_bytes = int(os.getenv("A30_FETCH_MAX_BYTES", "1000000"))
-    timeout = float(os.getenv("A30_FETCH_TIMEOUT_SECONDS", "10"))
+    try:
+        max_bytes = max(1024, int(os.getenv("A30_FETCH_MAX_BYTES", "1000000")))
+    except ValueError:
+        max_bytes = 1_000_000
+    try:
+        timeout = min(60.0, max(1.0, float(os.getenv("A30_FETCH_TIMEOUT_SECONDS", "10"))))
+    except ValueError:
+        timeout = 10.0
     try:
         got = fetch_text(str(p["url"]), max_bytes=max_bytes, timeout=timeout)
     except UnsafeUrlError as exc:
