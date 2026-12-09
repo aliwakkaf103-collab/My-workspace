@@ -9,6 +9,7 @@ import ast
 import operator
 
 from app import answer_tools, live_tools
+from app import self_knowledge
 from app import answer_tools_b9
 
 _D = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
@@ -412,6 +413,8 @@ def route(text: str) -> tuple[str, dict] | None:
         return "date.weekday", {"date": "today"}
     if x := _quick_extra(t):
         return x
+    if fid := self_knowledge.match(t):
+        return "self.fact", {"fact": fid, "ar": bool(_AR_RX.search(t))}
     if m := _QIBLA_RX.match(t):
         return "qibla.direction", {"city": _QIBLA_CITY.get(m.group(1) or m.group(2), m.group(1) or m.group(2))}
     if m := _ZAKAT_RX.match(t):
@@ -563,6 +566,7 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "weather.now": live_tools.weather_now, "weather.forecast": live_tools.weather_forecast, "crypto.price": live_tools.crypto_price,
     "prayer.times": live_tools.prayer_times, "fx.rate": live_tools.fx_rate, "holiday.next": live_tools.holiday_next, "wiki.summary": live_tools.wiki_summary,
     "sun.times": live_tools.sun_times, "news.headlines": live_tools.news_headlines, "time.world": answer_tools.time_world, "date.weekday": answer_tools.date_weekday, "time.until": answer_tools.time_until, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
+    "self.fact": lambda a: self_knowledge.fact_text(a["fact"], bool(a.get("ar"))),
     "zakat.calc": answer_tools_b9.zakat_calc, "qibla.direction": answer_tools_b9.qibla_direction, "moon.phase": answer_tools_b9.moon_phase,
     "misc.quick": lambda a: _misc(a["kind"], a.get("arg", ""), bool(a.get("ar"))),
     "smalltalk": lambda a: smalltalk(a["text"]) or "",
