@@ -510,11 +510,13 @@ _REASONS = {
 HELP_EN = (
     "I can: control your phone (flashlight, ring, vibrate, open apps and links, read or tap the screen after your tap), "
     "manage tasks and to-dos, contacts, memory, monitors and approvals, check usage and status, do math and dates. "
+    "Ask me anything: if it needs looking up, I search and answer with sources. "
     "Just write it in plain words. Commands: /help, /status, /tools, /tasks, /usage, /approvals, /monitors, /notifications, /contacts, /me, /time, /world, /pending, /cancel, /ping, /search, /weather, /fx, /prayer."
 )
 HELP_AR = (
     "بقدر: أتحكم بموبايلك (الفلاش، الرنين، الاهتزاز، فتح التطبيقات والروابط، قراءة الشاشة والضغط بعد موافقتك)، "
     "وأدير المهام والتذكيرات والجهات والذاكرة والمراقبات والموافقات، وأعطيك الاستهلاك والحالة، وأحسب وأحسب التواريخ. "
+    "اسألني أي شي: إذا بدو بحث، بدور وبجاوبك مع المصادر. "
     "اكتب بكلامك العادي. الأوامر: /help و /status و /tools و /tasks و /usage و /approvals و /monitors و /notifications و /contacts و /me و /time و /world و /pending و /cancel و /ping و /search و /weather و /fx و /prayer."
 )
 
@@ -676,6 +678,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
 
         quick = quick_answers.answer(text)
         if quick:
+            log_event("chat.answer_path", layer="quick", surface="telegram")
             _remember(chat_id, "owner", text)
             quick = localize_reply(quick, is_arabic(text))
             _remember(chat_id, "bot", quick[:600])
@@ -687,7 +690,13 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
             found = live_tools.web_search({"query": text[:200]})
         except ValueError as exc:
             found = str(exc)
-        found = localize_reply(found, is_arabic(text))
+        ans = answer_quality.synthesize_answer(text, found, ar)
+        if ans:
+            found = answer_quality.guard_reply(ans, question=text, grounding_text=found, ar=ar, plain=True)
+            log_event("chat.answer_path", layer="synthesis", surface="telegram")
+        else:
+            found = localize_reply(found, is_arabic(text))
+            log_event("chat.answer_path", layer="live", surface="telegram")
         _remember(chat_id, "owner", text)
         _remember(chat_id, "bot", found[:600])
         return found
@@ -696,9 +705,15 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
 
         q = re.sub(_WEB_SEARCH_STRIP, " ", text).strip(" .؟?!") or text
         try:
-            return localize_reply(live_tools.web_search({"query": q[:200]}), ar)
+            found = live_tools.web_search({"query": q[:200]})
         except ValueError:
             return _t(ar, "I couldn't search right now. I can't browse the internet beyond a quick Wikipedia lookup, try again in a minute.", "ما قدرت ابحث هلق. ما بقدر أتصفح الإنترنت غير بحث سريع بويكيبيديا، جرب بعد دقيقة.")
+        ans = answer_quality.synthesize_answer(text, found, ar)
+        if ans:
+            log_event("chat.answer_path", layer="synthesis", surface="telegram")
+            return answer_quality.guard_reply(ans, question=text, grounding_text=found, ar=ar, plain=True)
+        log_event("chat.answer_path", layer="live", surface="telegram")
+        return localize_reply(found, ar)
     dropped = chat_actions.describe(pend[1]) if pend else ""
     _PENDING.pop(chat_id, None)
     try:
@@ -721,6 +736,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         return None
     if mode == "chat":
         say = calm_reply(say or "", text).strip()
+        log_event("chat.answer_path", layer="model", surface="telegram")
         if say:
             _remember(chat_id, "owner", text)
             _remember(chat_id, "bot", say)

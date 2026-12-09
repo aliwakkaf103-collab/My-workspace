@@ -29,6 +29,9 @@ logger = logging.getLogger(__name__)
 PROMPT_BUDGET = 20000
 QUESTION_MAX = 2000
 REPLY_MAX = 700
+REPLY_MAX_SEARCH = 1200  # synthesized search answers may run longer than chitchat
+MEM_LIMIT = 5
+DOC_LIMIT = 2
 
 # ---------------------------------------------------------------------------
 # Honesty guard: the chat path performs no tool calls, so a reply claiming a
@@ -94,7 +97,7 @@ def owner_label(is_owner: bool, name: str) -> str:
     return name or (OWNER_FALLBACK_LABEL if is_owner else NON_OWNER_FALLBACK_LABEL)
 
 
-def build_grounding(conn: Any, tenant_id: str, query: str, mem_limit: int = 5, doc_limit: int = 2) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def build_grounding(conn: Any, tenant_id: str, query: str, mem_limit: int = MEM_LIMIT, doc_limit: int = DOC_LIMIT) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """(memories, document chunks) relevant to the question. Never raises: a recall
     failure degrades to no grounding instead of breaking the chat."""
     from app.services.knowledge import hybrid_knowledge_search, recall_memories
@@ -103,6 +106,7 @@ def build_grounding(conn: Any, tenant_id: str, query: str, mem_limit: int = 5, d
         memories = recall_memories(conn, tenant_id=tenant_id, query=query, limit=mem_limit)
     except Exception:
         memories = []
+    memories = rank_memories(list(memories or []), query)
     try:
         doc_hits = [
             r
@@ -112,6 +116,58 @@ def build_grounding(conn: Any, tenant_id: str, query: str, mem_limit: int = 5, d
     except Exception:
         doc_hits = []
     return list(memories or []), list(doc_hits or [])
+
+
+_WORD_RE = re.compile(r"[\w\u0600-\u06ff]{3,}")
+
+
+def rank_memories(memories: list[dict[str, Any]], query: str) -> list[dict[str, Any]]:
+    """Deterministic rerank: a memory whose subject shares a word with the question comes first;
+    inside each group, newer (updated_at) wins. Never raises."""
+    qw = {w.lower() for w in _WORD_RE.findall(query or "")}
+
+    def _words(m: dict[str, Any]) -> set[str]:
+        return {w.lower() for w in _WORD_RE.findall(str(m.get("subject") or ""))}
+
+    def _stamp(m: dict[str, Any]) -> str:
+        return str(m.get("updated_at") or m.get("created_at") or "")
+
+    hits = [m for m in memories if qw & _words(m)]
+    rest = [m for m in memories if not (qw & _words(m))]
+    hits.sort(key=_stamp, reverse=True)
+    rest.sort(key=_stamp, reverse=True)
+    return hits + rest
+
+
+def synthesize_answer(question: str, search_text: str, ar: bool, max_chars: int = REPLY_MAX_SEARCH) -> str | None:
+    """Turn raw search results into a short answer in the owner's language, with source names.
+    Runtime model call on the free router; never raises - None on any failure so the caller
+    can fall back to the raw dump."""
+    q = sanitize_question(question, limit=600)
+    s = (search_text or "").strip()
+    if not q or not s:
+        return None
+    try:
+        from app.skill_foundry_api import _get_router, free_only_router
+        from providers.llm import LLMMessage
+
+        router_ = free_only_router(_get_router())
+        lang = "Syrian Arabic" if ar else "English"
+        system = (
+            "Answer the owner's question using ONLY the search results below. "
+            f"One to three short sentences in {lang}, plain text, no markdown. "
+            "End with the source names in parentheses like (Source: example.com). "
+            "If the results do not answer the question, say so honestly in one sentence."
+        )
+        prompt = f"<<<QUESTION\n{q}\nQUESTION>>>\n<<<RESULTS\n{s[:3000]}\nRESULTS>>>"
+        resp, _p, _r = router_.generate_with_fallback(
+            messages=[LLMMessage(role="system", content=system), LLMMessage(role="user", content=prompt)],
+            task_type="search_synthesis", complexity="low", remaining_budget_usd=0.01, json_mode=False, timeout_seconds=25.0,
+        )
+        out = str(getattr(resp, "content", "") or "").strip()
+        return shape_length(out, max_chars) if out else None
+    except Exception:  # noqa: BLE001 - synthesis must never break the chat
+        return None
 
 
 def grounding_blocks(memories: list[dict[str, Any]], doc_hits: list[dict[str, Any]], label: str) -> str:
@@ -244,12 +300,14 @@ def guard_reply(reply: str, *, question: str = "", grounding_text: str = "", ar:
 # ---------------------------------------------------------------------------
 # Question hygiene + failure honesty.
 # ---------------------------------------------------------------------------
-_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+")
+_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060\ufeff]+")
 
 
 def sanitize_question(text: str, limit: int = QUESTION_MAX) -> str:
-    """Strip control characters and cap length before anything reaches a prompt."""
-    return _CTRL_RE.sub(" ", str(text or "")).strip()[:limit]
+    """Strip control and zero-width/bidi characters and cap length before anything reaches a prompt.
+    A truncated question ends with an ellipsis so the model knows the text was cut."""
+    t = _CTRL_RE.sub(" ", str(text or "")).strip()
+    return t[:limit] + "\u2026" if len(t) > limit else t
 
 
 _FAILURE_LINES = {
@@ -257,9 +315,13 @@ _FAILURE_LINES = {
     ("provider", True): "ما قدرت جاوب هلق، جرب بعد دقيقة.",
     ("quota", False): "I've reached my free usage limit for now. Try again later.",
     ("quota", True): "وصلت لحد الاستخدام المجاني هلق. جرب بعد شوي.",
+    ("empty", False): "I don't have a solid answer right now. Ask me again in a moment.",
+    ("empty", True): "ما عندي جواب مضبوط هلق. اسألني مرة تانية بعد شوي.",
+    ("search_empty", False): "I searched and found nothing solid on that.",
+    ("search_empty", True): "بحثت وما لقيت شي مضبوط عن هالموضوع.",
 }
 
 
 def failure_line(kind: str, ar: bool) -> str:
-    """Honest AR/EN line when the model cannot answer at all. kind: provider | quota."""
+    """Honest AR/EN line when the model cannot answer at all. kind: provider | quota | empty | search_empty."""
     return _FAILURE_LINES.get((kind, ar), _FAILURE_LINES[("provider", ar)])

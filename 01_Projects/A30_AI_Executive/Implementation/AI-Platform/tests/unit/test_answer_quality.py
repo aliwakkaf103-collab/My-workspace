@@ -38,7 +38,10 @@ class TestQuestionHygiene(unittest.TestCase):
         self.assertEqual(aq.sanitize_question("hi\x00\x07there\x7f"), "hi there")
 
     def test_capped(self):
-        self.assertEqual(len(aq.sanitize_question("x" * 5000)), aq.QUESTION_MAX)
+        # batch 15: a truncated question ends with an ellipsis so the model knows it was cut
+        out = aq.sanitize_question("x" * 5000)
+        self.assertEqual(len(out), aq.QUESTION_MAX + 1)
+        self.assertTrue(out.endswith("\u2026"))
 
 
 class TestPromptBudget(unittest.TestCase):
