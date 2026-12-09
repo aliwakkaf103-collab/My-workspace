@@ -55,7 +55,7 @@ class _FakeResp:
 
     @property
     def text(self):
-        return json.dumps(self._p, ensure_ascii=False)
+        return getattr(self, "_text", None) or json.dumps(self._p, ensure_ascii=False)
 
     def raise_for_status(self):
         return None
@@ -63,14 +63,43 @@ class _FakeResp:
 
 MOCKS = {
     "coingecko_btc": {"coingecko": {"bitcoin": {"usd": 61234, "usd_24h_change": 1.5}}},
+    "coingecko_eth": {"coingecko": {"ethereum": {"usd": 3050, "usd_24h_change": -0.8}}},
     "erapi_usd_eur": {"er-api": {"result": "success", "rates": {"EUR": 0.92}, "time_last_update_utc": "Wed, 09 Dec 2026 00:00:01 +0000"}},
+    "erapi_eur_usd": {"er-api": {"result": "success", "rates": {"USD": 1.09}, "time_last_update_utc": "Wed, 09 Dec 2026 00:00:01 +0000"}},
+    "openmeteo_current": {
+        "geocoding": {"results": [{"name": "Damascus", "country": "Syria", "latitude": 33.5, "longitude": 36.3}]},
+        "forecast": {"current": {"temperature_2m": 18.5, "weather_code": 1, "wind_speed_10m": 12.0, "relative_humidity_2m": 40, "time": "2026-12-09T02:00"}},
+    },
+    "openmeteo_daily": {
+        "geocoding": {"results": [{"name": "Aleppo", "country": "Syria", "latitude": 36.2, "longitude": 37.1}]},
+        "forecast": {"daily": {"time": ["2026-12-09", "2026-12-10", "2026-12-11"], "weather_code": [1, 61, 3], "temperature_2m_max": [20, 18, 19], "temperature_2m_min": [10, 9, 11], "precipitation_probability_max": [0, 60, 20]}},
+    },
+    "openmeteo_sun": {
+        "geocoding": {"results": [{"name": "Damascus", "country": "Syria", "latitude": 33.5, "longitude": 36.3}]},
+        "forecast": {"daily": {"time": ["2026-12-09"], "sunrise": ["2026-12-09T06:30"], "sunset": ["2026-12-09T16:45"]}},
+    },
+    "aladhan": {"aladhan": {"data": {"timings": {"Fajr": "05:00", "Sunrise": "06:30", "Dhuhr": "12:00", "Asr": "15:00", "Maghrib": "17:30", "Isha": "19:00"}}}},
+    "nager": {"nager.at": [{"date": "2026-12-25", "name": "Christmas Day"}, {"date": "2027-01-01", "name": "New Year's Day"}]},
+    "wikipedia": {"wikipedia.org": {"title": "Albert Einstein", "extract": "German-born theoretical physicist who developed relativity."}},
+    "bing_rss": {"bing.com": "RSSXML"},
 }
 
 
 def _fake_get(payloads):
+    rss = (
+        "<?xml version='1.0'?><rss version='2.0'><channel>"
+        "<item><title>Test headline one</title><link>https://example.com/a1</link><pubDate>Wed, 09 Dec 2026 01:00:00 GMT</pubDate></item>"
+        "<item><title>Test headline two</title><link>https://news.example.org/b2</link><pubDate>Wed, 09 Dec 2026 02:00:00 GMT</pubDate></item>"
+        "</channel></rss>"
+    )
+
     def get(url, params=None, timeout=None, headers=None, follow_redirects=None):
         for marker, payload in payloads.items():
             if marker in url:
+                if payload == "RSSXML":
+                    r = _FakeResp({})
+                    r._text = rss
+                    return r
                 return _FakeResp(payload)
         raise AssertionError(f"unexpected URL in mocked case: {url}")
 
@@ -114,8 +143,9 @@ def run_case(case: dict, qa, lt) -> dict:
                 if tool != expect["route"]:
                     problems.append(f"route {tool!r} != expected {expect['route']!r}")
                 for k, v in (expect.get("args") or {}).items():
-                    if args.get(k) != v:
-                        problems.append(f"arg {k}={args.get(k)!r} != expected {v!r}")
+                    got = args.get(k)
+                    if json.dumps(got, ensure_ascii=False, sort_keys=True) != json.dumps(v, ensure_ascii=False, sort_keys=True) and got != v:
+                        problems.append(f"arg {k}={got!r} != expected {v!r}")
     elif case["tier"] == 2:
         mock = case["mock"]
         lt._CACHE.clear()
@@ -125,11 +155,16 @@ def run_case(case: dict, qa, lt) -> dict:
                 raise lt.httpx.TransportError("simulated outage")
 
             side = boom
+        elif mock == "none":
+            side = None  # network-free tool (calc, units, dates): no patching needed
         else:
             side = _fake_get(MOCKS[mock])
         try:
-            with patch.object(lt.httpx, "get", side_effect=side):
+            if side is None:
                 out = qa.answer(case["input"])
+            else:
+                with patch.object(lt.httpx, "get", side_effect=side):
+                    out = qa.answer(case["input"])
         except Exception as exc:  # noqa: BLE001 - a raised exception is itself a finding
             out = None
             problems.append(f"raised {type(exc).__name__}: {str(exc)[:80]}")

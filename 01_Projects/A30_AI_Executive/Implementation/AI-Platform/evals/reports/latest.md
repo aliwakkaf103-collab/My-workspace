@@ -1,15 +1,15 @@
-# A30 eval report - 2026-12-09 02:18 UTC
+# A30 eval report - 2026-12-09 02:20 UTC
 
-Caseset version 1 (sha256 99d42d8f9fb9385d), 12 cases. Non-blocking run.
+Caseset version 1 (sha256 f3926d3c7933a257), 118 cases. Non-blocking run.
 
-**12/12 passed.**
+**118/118 passed.**
 
 | Scope | Passed | Total |
 |---|---|---|
-| tier 1 | 8 | 8 |
-| tier 2 | 4 | 4 |
-| lang ar | 5 | 5 |
-| lang en | 7 | 7 |
+| tier 1 | 78 | 78 |
+| tier 2 | 40 | 40 |
+| lang ar | 44 | 44 |
+| lang en | 74 | 74 |
 
 Tier 3 (model output): no tier-3 cases in this caseset; model checks run only with a key, never against prod.
-Delta vs previous report (2026-12-09 02:18 UTC): 0 regressions, 0 fixed.
+Delta vs previous report (2026-12-09 02:20 UTC): 0 regressions, 1 fixed.
