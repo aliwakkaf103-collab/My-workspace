@@ -767,9 +767,11 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
             if len(calls) == 1:
                 from app import suggestions
 
-                sug = suggestions.for_answer(str(calls[0].get("tool")), reply or "", ar)
+                last_bot = next((txt for _t, who, txt in reversed(_HISTORY.get(chat_id, [])) if who == "bot"), "")
+                sug = suggestions.for_answer(str(calls[0].get("tool")), reply or "", ar, last_offer=suggestions.last_offer_of(last_bot))
                 if sug:
                     reply = (reply or "") + "\n" + sug
+                    log_event("suggestion.shown", tool=str(calls[0].get("tool")), surface="telegram")
     elif mode == "nodevice":
         reply = _t(ar, "Your phone is not linked to A30 yet, so I can't control it.", "موبايلك مو مربوط مع A30 لسا، فما بقدر أتحكم فيه.")
     else:

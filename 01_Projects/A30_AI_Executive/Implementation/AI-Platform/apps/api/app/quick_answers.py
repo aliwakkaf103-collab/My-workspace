@@ -878,6 +878,9 @@ def answer(text: str) -> str | None:
         sug = suggestions.for_answer(r[0], out, ar=bool(_AR_RX.search(text or "")))
         if sug:
             out = out + "\n" + sug
+            from app.observability import log_event
+
+            log_event("suggestion.shown", tool=r[0], surface="quick")
     return out
 
 

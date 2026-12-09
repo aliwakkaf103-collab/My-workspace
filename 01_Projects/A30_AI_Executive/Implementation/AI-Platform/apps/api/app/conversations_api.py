@@ -501,7 +501,9 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_i
         quick = quick_answers.answer(latest_user_message)
         if quick:
             from app.observability import log_event
+            from app.telegram_channel import localize_reply
 
+            quick = localize_reply(quick, ar)
             log_event("chat.answer_path", layer="quick", surface="web")
             return quick, []
         # Search-then-synthesize: fact questions and explicit search asks try live
