@@ -55,14 +55,18 @@ _ACTION_CLAIM_RE = re.compile(
     "|رح أذكّر|رح ذكّر|رح أضيف|رح ضيف|رح أنشئ|رح أبعت|رح بعت|رح أرسل|رح أحجز|رح سجّل|رح خزّن|رح أجدول"
     "|بذكّرك"
     # English equivalents
-    "|I(?:'ve| have)? (?:created|added|scheduled|set up|sent|saved|booked|registered|deleted|removed|updated|changed|cancelled|canceled)"
-    "|I(?:'ve| have)? just (?:created|added|scheduled|set up|sent|saved|booked|registered|deleted|removed|updated|changed|cancelled|canceled)"
-    "|I just (?:created|added|scheduled|set up|sent|saved|booked|registered|deleted|removed|updated|changed|cancelled|canceled)"
+    "|I(?:'ve| have)? (?:created|added|scheduled|set up|sent|saved|booked|registered|deleted|removed|updated|changed|cancelled|canceled|bought|purchased|paid|ordered|finished|completed)"
+    "|I(?:'ve| have)? just (?:created|added|scheduled|set up|sent|saved|booked|registered|deleted|removed|updated|changed|cancelled|canceled|bought|purchased|paid|ordered|finished|completed)"
+    "|I just (?:created|added|scheduled|set up|sent|saved|booked|registered|deleted|removed|updated|changed|cancelled|canceled|bought|purchased|paid|ordered|finished|completed)"
     # Syrian dialect spellings (unvocalized, no hamza)
     "|ضفت|سجلت|سجلتلك|بعتت|حجزت|حجزتلك"
     # batch 23 item 18: delete/update claims (probed passing through before this batch)
     "|حذفت|حذفتلك|عدلت|عدلتلك|عدّلت|لغيت|شلت|شلتلك|غيرت|بدلت|انحذف|اتعدلت"
     "|تم حذف|تم تعديل|تم الغاء|تم إلغاء|تم تحديث"
+    # batch 27: dialect send/do claims and money claims (probed passing through)
+    "|بعتلك|بعتولك|بعتلكم|ارسلتلك|أرسلتلك|راسلتك|رديت عليه|رديت عليها"
+    "|عملتلك|عملتولك|سويتلك|جهزتلك|جهزت الملف|خلصت المهمة"
+    "|اشتريت|اشتريتلك|دفعت|دفعتلك|دفعت الفاتورة|طلبتلك|طلبتولك"
     "|I(?:'ll| will) (?:remind|schedule|book|send|create|add)"
     "|reminder is set|task (?:has been|is) created"
     ")",
@@ -176,6 +180,18 @@ def wants_web_search(text: str) -> bool:
     if re.search(r"\b(?:president|prime minister|king|leader|ruler) of\b", low) or re.search(r"(?:مين|من) (?:هو )?رييس", low):
         return True
     if re.search(r"\bgold (?:price|rate)\b", low) or "سعر الذهب" in low or "سعر الدهب" in low:
+        return True
+    # batch 27: stock/share, oil and match-time questions are fresh facts too -
+    # the model's memory quotes stale prices and schedules.
+    if re.search(r"\b(?:stock|share) prices?\b|\bstock market\b|\bprice of (?:[a-z]+ )?stock\b", low) or re.search(
+        r"سعر (?:سهم|اسهم|الاسهم|سوق الاسهم)|اسعار الاسهم", low
+    ):
+        return True
+    if re.search(r"\boil prices?\b", low) or "سعر النفط" in low:
+        return True
+    if re.search(r"\bwhen is the (?:next|upcoming)\b|\b(?:next|upcoming) (?:match|game|fixture)\b", low) or re.search(
+        r"متي المباراه|موعد المباراه|المباراه الجايه", low
+    ):
         return True
     if re.search(r"\b(?:nearest|closest|nearby)\b", low) or "اقرب" in low:
         return True
@@ -370,18 +386,39 @@ def trim_history(history: str, budget: int) -> str:
 # Reply guards.
 # ---------------------------------------------------------------------------
 _URL_RE = re.compile(r"https?://[^\s)>\]\"']+")
+_MD_LINK_RE = re.compile(r"\[([^\]]*)\]\((https?://[^)\s]+)\)")
+# batch 27: bare/www domains the model drops without a scheme are still links.
+_DOMAIN_RE = re.compile(r"\b(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+|[a-z0-9-]+\.(?:com|net|org|io|co|me|dev|app|info|biz|xyz|site|online|store))(?:/[^\s)>\]\"']*)?")
 
 
 def strip_invented_links(reply: str, grounding_text: str = "", question: str = "") -> str:
     """A URL the model invented (present neither in the grounding nor the question)
     is a hallucination: drop the link, keep the sentence."""
-    allowed = set(_URL_RE.findall(grounding_text or "")) | set(_URL_RE.findall(question or ""))
+    # batch 27: normalize the allowed set the same way as reply matches - trailing
+    # punctuation and markdown parens must not make a legit URL look invented.
+    allowed = {u.rstrip(".,!؟?)\"'") for u in _URL_RE.findall(grounding_text or "")} | {
+        u.rstrip(".,!؟?)\"'") for u in _URL_RE.findall(question or "")
+    }
+
+    def _keep_md(m: re.Match[str]) -> str:
+        # markdown link: invented URL -> keep the anchor text only, no "()" artifact.
+        return m.group(0) if m.group(2).rstrip(".,!؟?)\"'") in allowed else m.group(1)
+
     def _keep(m: re.Match[str]) -> str:
         url = m.group(0).rstrip(".,!؟?")
-        return m.group(0) if url in allowed else ""
-    out = _URL_RE.sub(_keep, reply)
+        return m.group(0) if url.rstrip(")\"'") in allowed else ""
+
+    def _keep_domain(m: re.Match[str]) -> str:
+        dom = m.group(0)
+        return dom if any(dom in a for a in allowed) else ""
+
+    out = _MD_LINK_RE.sub(_keep_md, reply)
+    out = _URL_RE.sub(_keep, out)
+    out = _DOMAIN_RE.sub(_keep_domain, out)
     # batch 23 item 21: stripping was silent; log a count (never the URL itself).
-    removed = len(_URL_RE.findall(reply)) - len(_URL_RE.findall(out))
+    removed = (len(_URL_RE.findall(reply)) + len(_DOMAIN_RE.findall(reply))) - (
+        len(_URL_RE.findall(out)) + len(_DOMAIN_RE.findall(out))
+    )
     if removed > 0:
         from app.observability import log_event
 
@@ -397,13 +434,16 @@ _MD_PATTERNS = (
     re.compile(r"__(.+?)__"),
     re.compile(r"`([^`]+)`"),
     re.compile(r"^#{1,6}\s*", re.MULTILINE),
+    # batch 27: single-star italics and strikethrough leaked raw to plain channels.
+    re.compile(r"\*([^*\n]+)\*"),
+    re.compile(r"~~(.+?)~~"),
 )
 
 
 def strip_markdown(reply: str) -> str:
     """Plain-text channels (telegram) get no **bold**, `code` or # headers."""
     out = reply
-    for pat in _MD_PATTERNS[:3]:
+    for pat in _MD_PATTERNS[:3] + _MD_PATTERNS[4:]:
         out = pat.sub(r"\1", out)
     return _MD_PATTERNS[3].sub("", out)
 
@@ -464,6 +504,8 @@ def sanitize_question(text: str, limit: int = QUESTION_MAX) -> str:
     A truncated question ends with an ellipsis so the model knows the text was cut."""
     t = _CTRL_RE.sub(" ", str(text or "")).strip()
     # batch 23 item 20: the ellipsis counts toward the limit (was limit+1 chars).
+    # batch 27: a limit below 2 sliced oddly (limit=0 kept most of the text).
+    limit = max(int(limit), 2)
     return t[: limit - 1] + "\u2026" if len(t) > limit else t
 
 
@@ -484,5 +526,6 @@ _FAILURE_LINES = {
 
 
 def failure_line(kind: str, ar: bool) -> str:
-    """Honest AR/EN line when the model cannot answer at all. kind: provider | quota | empty | search_empty."""
+    """Honest AR/EN line when the model cannot answer at all.
+    kind: provider | quota | empty | search_empty | search_failed | rate_limited."""
     return _FAILURE_LINES.get((kind, ar), _FAILURE_LINES[("provider", ar)])
