@@ -122,7 +122,9 @@ API_OPS: dict[str, tuple[str, str, str, bool]] = {
     "me.get": ("GET", "/me", "no args (who I am)", False),
 }
 TOOLS["api"] = ('{"op": one of the ops below, "path": {...}, "query": {...}, "body": {...}}', False)
-TOOLS_PROMPT = " ".join(f"{k} {v[0]};" for k, v in TOOLS.items()) + " api ops: " + "; ".join(f"{k} = {v[2]}" for k, v in API_OPS.items()) + ". "
+from app import brain_catalog as _catalog  # noqa: E402
+
+TOOLS_PROMPT = _catalog.slim_tools_prompt(TOOLS, API_OPS)
 
 
 def valid(call: dict[str, Any]) -> bool:

@@ -9,7 +9,7 @@ for _pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts",
         sys.path.insert(0, _p)
 
 from app import answer_tools as at  # noqa: E402
-from app import chat_actions, phone_nl  # noqa: E402
+from app import answer_quality, chat_actions, phone_nl  # noqa: E402
 
 
 def r(tool, **a):
@@ -27,7 +27,7 @@ class TestBatch9(unittest.TestCase):
             self.assertIn(n, at.TOOLS)
             self.assertIn(n, chat_actions.TOOLS)
             self.assertIn(n, phone_nl._SYSTEM)
-        self.assertLess(len(phone_nl._SYSTEM), 20000)
+        self.assertLess(len(phone_nl._SYSTEM), answer_quality.PROMPT_BUDGET)
 
     def test_hijri(self):
         self.assertIn("1 Ramadan 1445", r("hijri.convert", date="2024-03-11"))

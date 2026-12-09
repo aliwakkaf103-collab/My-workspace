@@ -139,7 +139,11 @@ def parse_plan(raw: str) -> dict[str, Any] | None:
     try:
         data = json.loads(s[start : end + 1])
     except ValueError:
-        return None
+        try:
+            # Models sometimes emit trailing commas; retry once without them.
+            data = json.loads(re.sub(r",(\s*[}\]])", r"\1", s[start : end + 1]))
+        except ValueError:
+            return None
     if not isinstance(data, dict) or not isinstance(data.get("steps", []), list):
         return None
     return data
@@ -237,7 +241,9 @@ def run_plan(ctx: TenantContext, device_id: str | None, text: str, source: str, 
     if mode in ("action", "ask"):
         from app import chat_actions as _ca
 
-        calls = _brain.normalize_calls((data or {}).get("calls"), _ca.TOOLS, _ca.API_OPS) if mode == "action" else []
+        calls, dropped = _brain.normalize_calls_counted((data or {}).get("calls"), _ca.TOOLS, _ca.API_OPS) if mode == "action" else ([], 0)
+        if dropped:
+            say = (say + " " if say else "") + f"(first {_brain.MAX_CALLS} of {len(calls) + dropped})"
         return mode, say, calls
     if mode == "chat":
         # Every guard a model answer passes before anyone reads it: empty reply,

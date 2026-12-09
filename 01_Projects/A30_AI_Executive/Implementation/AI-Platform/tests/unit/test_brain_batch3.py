@@ -13,7 +13,7 @@ for _pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts",
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from app import brain, chat_actions, phone_nl  # noqa: E402
+from app import answer_quality, brain, chat_actions, phone_nl  # noqa: E402
 
 T, O = chat_actions.TOOLS, chat_actions.API_OPS
 
@@ -28,7 +28,7 @@ class TestBrain(unittest.TestCase):
         self.assertIn("cannot browse the internet", phone_nl._SYSTEM)
 
     def test_prompt_size_budget(self) -> None:
-        self.assertLess(len(phone_nl._SYSTEM), 20000)
+        self.assertLess(len(phone_nl._SYSTEM), answer_quality.PROMPT_BUDGET)
 
     def test_now_line(self) -> None:
         t = datetime(2026, 12, 7, 11, 0, tzinfo=ZoneInfo("Asia/Damascus"))
