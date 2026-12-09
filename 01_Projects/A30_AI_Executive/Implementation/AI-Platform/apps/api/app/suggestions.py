@@ -66,6 +66,32 @@ SUGGEST_AFTER: dict[str, tuple[str, str]] = {
     "protein.goal": ("Want your daily water target too?", "بدك هدف المي اليومي كمان؟"),
     "steps.convert": ("Want your pace from that too?", "بدك وتيرتك منها كمان؟"),
     "word.goal": ("Want the reading time for a text too?", "بدك وقت قراءة نص كمان؟"),
+    # batch 28 items 1-25: the b25 everyday tools (wording pending parent review).
+    "battery.charge": ("Want backup time for the night too?", "بدك وقت التشغيل الاحتياطي لليل كمان؟"),
+    "blocks.wall": ("Want the concrete for the foundation too?", "بدك حساب البيتون للأساس كمان؟"),
+    "bpm.delay": ("Want another note value at that tempo?", "بدك قيمة نوتة تانية ع نفس الإيقاع؟"),
+    "concrete.mix": ("Want the block count for a wall too?", "بدك عدد البلوكات لحائط كمان؟"),
+    "cron.next": ("Want a reminder when it next runs?", "بدك تذكير لما يحين موعده الجاي؟"),
+    "date.quarter": ("Want the weekday of a date too?", "بدك تعرف يوم الأسبوع لتاريخ كمان؟"),
+    "dial.code": ("Want the time there right now?", "بدك الوقت هناك هلق؟"),
+    "generator.fuel": ("Want to add up your load in watts?", "بدك تجمع حملك بالواط؟"),
+    "gold.karat": ("Want a currency converted too?", "بدك تحول عملة كمان؟"),
+    "heater.watts": ("Want the cost of running it?", "بدك كلفة تشغيله؟"),
+    "load.calc": ("Want the generator fuel for that load?", "بدك مازوت المولدة لهل حمل؟"),
+    "meat.doneness": ("Want the oven temperature converted too?", "بدك تحول حرارة الفرن كمان؟"),
+    "meeting.overlap": ("Want the time in another city too?", "بدك الوقت بمدينة تانية كمان؟"),
+    "pan.convert": ("Want the baking temperature too?", "بدك حرارة الفرن كمان؟"),
+    "pasta.water": ("Want the rice water ratio too?", "بدك مقياس مي الرز كمان؟"),
+    "pet.food": ("Want it for the other pet too?", "بدك ياه لحيوان تاني كمان؟"),
+    "pregnancy.week": ("Want a countdown to the due date?", "بدك عد تنازلي لموعد الولادة؟"),
+    "print.size": ("Want the pixel density too?", "بدك كثافة البكسل كمان؟"),
+    "probability.dice": ("Want different dice too?", "بدك تجرب نردات تانية؟"),
+    "quit.savings": ("Want the savings in another currency?", "بدك التوفير بعملة تانية؟"),
+    "quran.plan": ("Want a daily reminder for it?", "بدك تذكير يومي للورد؟"),
+    "solar.payback": ("Want to size the panels first?", "بدك تحدد حجم الألواح كمان؟"),
+    "sourdough.feed": ("Want the dough hydration too?", "بدك ترطيب العجينة كمان؟"),
+    "tank.calc": ("Want the volume in other units?", "بدك الحجم بوحدات تانية؟"),
+    "video.size": ("Want a print size from a photo too?", "بدك مقاس طباعة لصورة كمان؟"),
 }
 
 # Capability each offer points at (drift-pinned against the real registries).
@@ -122,6 +148,31 @@ SUGGEST_TARGET: dict[str, str] = {
     "protein.goal": "water.intake",
     "steps.convert": "pace.calc",
     "word.goal": "reading.time",
+    "battery.charge": "battery.backup",
+    "blocks.wall": "concrete.mix",
+    "bpm.delay": "bpm.delay",
+    "concrete.mix": "blocks.wall",
+    "cron.next": "task.create",
+    "date.quarter": "date.weekday",
+    "dial.code": "time.world",
+    "generator.fuel": "load.calc",
+    "gold.karat": "fx.rate",
+    "heater.watts": "electricity.cost",
+    "load.calc": "generator.fuel",
+    "meat.doneness": "oven.temp",
+    "meeting.overlap": "time.world",
+    "pan.convert": "oven.temp",
+    "pasta.water": "rice.water",
+    "pet.food": "pet.food",
+    "pregnancy.week": "time.until",
+    "print.size": "screen.ppi",
+    "probability.dice": "probability.dice",
+    "quit.savings": "fx.rate",
+    "quran.plan": "task.create",
+    "solar.payback": "solar.panels",
+    "sourdough.feed": "dough.hydration",
+    "tank.calc": "unit.convert",
+    "video.size": "print.size",
 }
 
 OFFER_MAX = 120
@@ -137,7 +188,15 @@ _FAILURE_RE = re.compile(
     "ما قدرت|ما عندي|ما لقيت|استعمل رمز|المبلغ لازم|عدد الأيام|"
     "عم أبحث|الرقم غير|ما في عطل|السنة لازم|"
     # batch 24 item 2: the b22 AR failure lines (telegram localizes before for_answer runs).
-    "نوع|وحدة الحرارة|لازم يكون|لازم تكون|استعمل اسم|استعمل ألوان|برّا مجال|النسبة لازم|النتيجة لازم|النوع لازم|المحيط برّا|عدد الأشهر)",
+    "نوع|وحدة الحرارة|لازم يكون|لازم تكون|استعمل اسم|استعمل ألوان|برّا مجال|النسبة لازم|النتيجة لازم|النوع لازم|المحيط برّا|عدد الأشهر|"
+    # batch 28: the b25 tools' EN failure shapes (probed uncovered) and the b26
+    # localized AR lines that slipped the older alternatives. The pattern is
+    # ^-anchored, so alternatives carry their argument prefix.
+    "\S+ must be a number|\S+ must be one of|\S+ must be between|\S+ must be within|"
+    "\S+ must not be in the future|\S+ must be in the future|\S+ must list|"
+    "country not in the table|cron field [^\n]* out of range|"
+    "use 5 fields|bad cron|no run found|use 1-12 dice|"
+    "عدّد الواطات|الدولة مو موجودة|استعمل 5 حقول|حقل كرون|تاريخ آخر دورة|تاريخ البداية|استعمل 1-12 نرد)",
     re.IGNORECASE,
 )
 
