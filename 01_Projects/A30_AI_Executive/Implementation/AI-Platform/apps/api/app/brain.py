@@ -11,6 +11,8 @@ from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.brain_catalog import FAMILY_PURPOSE
+
 MAX_CALLS = 5
 
 GUIDE = (
@@ -37,6 +39,7 @@ GUIDE = (
     "ANYTHING ELSE: if no tool fits but it is a question you can answer from general knowledge, use mode chat and answer it. "
     "Say clearly when you are not sure instead of making something up. "
     "For anything exact (conversions, dates, percentages, statistics, hashes, loans, bases, factors, random picks) use the answer tools instead of computing in your head. "
+    "Everyday life questions have exact tools too - zodiac signs, tips, water intake, protein, caffeine, sizes, dice, tiles: use them instead of estimating. "
     "For anything current or unknown (weather, rates, prices, people, news, prayer times, holidays) use the live tools or web.search, with source and time. You cannot browse the internet beyond search results. Never open apps to search; never send a question to the tasks screen.\n"
 )
 
@@ -49,6 +52,9 @@ EXAMPLES = (
     "\"how much have I used\" -> {\"mode\":\"action\",\"say\":\"\",\"calls\":[{\"tool\":\"api\",\"args\":{\"op\":\"usage.get\"}}]}; "
     "\"change sara's email to sara@x.com\" -> {\"mode\":\"action\",\"say\":\"Finding Sara first.\",\"calls\":[{\"tool\":\"api\",\"args\":{\"op\":\"contacts.search\",\"query\":{\"q\":\"sara\"}}}]}; "
     "\"will it rain in damascus today\" -> {\"mode\":\"action\",\"say\":\"\",\"calls\":[{\"tool\":\"weather.now\",\"args\":{\"place\":\"damascus\"}}]}; "
+    "\"how much is 100 dollars in euro\" -> {\"mode\":\"action\",\"say\":\"\",\"calls\":[{\"tool\":\"fx.rate\",\"args\":{\"from\":\"USD\",\"to\":\"EUR\",\"amount\":100}}]}; "
+    "\"عدّل مهمة تصليح السيارة لبكرا\" -> {\"mode\":\"action\",\"say\":\"بجيبها أول.\",\"calls\":[{\"tool\":\"api\",\"args\":{\"op\":\"tasks.list\",\"query\":{\"q\":\"تصليح السيارة\"}}}]}; "
+    "\"how many days until in 3 weeks\" never; \"what day is it in 3 weeks\" -> {\"mode\":\"action\",\"say\":\"\",\"calls\":[{\"tool\":\"date.diff\",\"args\":{\"from\":\"today\",\"to\":\"in 3 weeks\"}}]}; "
     "\"افتح واتساب لماما رقمها 963991234567\" -> {\"mode\":\"phone\",\"say\":\"فاتح المحادثة، وانت بتبعت.\",\"steps\":[{\"kind\":\"device.open_url\",\"payload\":{\"url\":\"https://wa.me/963991234567\"}}]}; "
     "\"what is the capital of France\" -> {\"mode\":\"chat\",\"say\":\"Paris.\",\"steps\":[]}.\n"
 )
@@ -99,25 +105,49 @@ def normalize_expr(expr: str) -> str:
 
 
 _DAY_WORDS = {"today": 0, "now": 0, "اليوم": 0, "هلق": 0, "tomorrow": 1, "بكرا": 1, "بكره": 1, "غدا": 1, "غداً": 1,
-              "yesterday": -1, "مبارح": -1, "امس": -1, "أمس": -1}
+              "yesterday": -1, "مبارح": -1, "امس": -1, "أمس": -1, "بعد بكرا": 2, "بعد بكره": 2, "اول مبارح": -2, "أول مبارح": -2}
+
+_EN_WEEKDAYS = {"monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6}
+_AR_WEEKDAYS = {"الاثنين": 0, "الاتنين": 0, "التلاته": 1, "التلاتاء": 1, "الثلاثاء": 1, "الاربع": 2, "الاربعاء": 2,
+                "الأربعاء": 2, "الخميس": 3, "الجمعه": 4, "الجمعة": 4, "السبت": 5, "الاحد": 6, "الأحد": 6}
+_AR_REL_UNITS = {"يوم": 1, "ايام": 1, "أيام": 1, "اسبوع": 7, "أسبوع": 7, "اسابيع": 7, "أسابيع": 7}
+_AR_REL_TWO = {"يومين": 2, "اسبوعين": 2, "أسبوعين": 2}
 
 
 def parse_date(v: Any, tz: str = "Asia/Damascus", today: date | None = None) -> date:
-    """A date from ISO, YYYY/MM/DD, DD-MM-YYYY or DD/MM/YYYY (also Arabic digits), or today/tomorrow/yesterday in English or Arabic.
-    Raises ValueError with a short message otherwise."""
+    """A date from ISO, YYYY/MM/DD, DD-MM-YYYY or DD/MM/YYYY (also Arabic digits), today/tomorrow/yesterday in English
+    or Arabic, relative "in N days/weeks" / "بعد N ايام", or a weekday name ("next friday", "الجمعة الجاي", next
+    occurrence, strictly future). Raises ValueError with a short message otherwise."""
     from datetime import timedelta
 
     raw = str(v if v not in (None, "") else "today").translate(_DIGITS).strip().lower()
+    raw = re.sub(r"\s+", " ", raw)
+    base = today or datetime.now(ZoneInfo(tz)).date()
     if raw in _DAY_WORDS:
-        base = today or datetime.now(ZoneInfo(tz)).date()
         return base + timedelta(days=_DAY_WORDS[raw])
+    m = re.fullmatch(r"in (\d{1,3}) (days?|weeks?)", raw)
+    if m:
+        return base + timedelta(days=int(m.group(1)) * (7 if m.group(2).startswith("week") else 1))
+    m = re.fullmatch(r"بعد (\d{1,3}) (\S+)", raw)
+    if m and m.group(2) in _AR_REL_UNITS:
+        return base + timedelta(days=int(m.group(1)) * _AR_REL_UNITS[m.group(2)])
+    if raw.startswith("بعد ") and raw[4:] in _AR_REL_TWO:
+        return base + timedelta(days=_AR_REL_TWO[raw[4:]] * (7 if "اسبوع" in raw or "أسبوع" in raw else 1))
+    m = re.fullmatch(r"(?:next )?(\w+)", raw)
+    if m and m.group(1) in _EN_WEEKDAYS:
+        delta = (_EN_WEEKDAYS[m.group(1)] - base.weekday()) % 7
+        return base + timedelta(days=delta or 7)
+    m = re.fullmatch(r"(?:يوم )?(\S+?)(?: الجاي| الجايه| المقبل)?", raw)
+    if m and m.group(1) in _AR_WEEKDAYS:
+        delta = (_AR_WEEKDAYS[m.group(1)] - base.weekday()) % 7
+        return base + timedelta(days=delta or 7)
     m = re.fullmatch(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", raw)
     if m:
         y, mo, d = m.groups()
     else:
         m = re.fullmatch(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})", raw)
         if not m:
-            raise ValueError("use a date like 2027-01-31, 31/01/2027, today, tomorrow or yesterday")
+            raise ValueError("use a date like 2027-01-31, 31/01/2027, today, tomorrow, in 3 days or a weekday name")
         d, mo, y = m.groups()
     try:
         return date(int(y), int(mo), int(d))
@@ -143,6 +173,8 @@ _TZ_NAMES.update({
     "مكه": "Asia/Riyadh", "طهران": "Asia/Tehran", "موسكو": "Europe/Moscow", "روما": "Europe/Rome", "مدريد": "Europe/Madrid", "بكين": "Asia/Shanghai",
     "سيدني": "Australia/Sydney", "تورنتو": "America/Toronto", "شيكاغو": "America/Chicago", "الرباط": "Africa/Casablanca", "تونس": "Africa/Tunis",
     "الجزائر": "Africa/Algiers", "سوريا": "Asia/Damascus", "سنغافوره": "Asia/Singapore", "دلهي": "Asia/Kolkata", "كراتشي": "Asia/Karachi",
+    "aleppo": "Asia/Damascus", "homs": "Asia/Damascus", "latakia": "Asia/Damascus", "حلب": "Asia/Damascus", "حمص": "Asia/Damascus",
+    "اللاذقيه": "Asia/Damascus", "اللاذقية": "Asia/Damascus", "حماة": "Asia/Damascus", "حماه": "Asia/Damascus",
 })
 
 
@@ -165,7 +197,9 @@ def capabilities_text(tools: dict[str, Any], api_ops: dict[str, Any]) -> str:
     for k in tools:
         if k != "api":
             tf[k.split(".")[0]] = tf.get(k.split(".")[0], 0) + 1
-    families = " Tool families: " + ", ".join(f"{f} ({n})" for f, n in sorted(tf.items())) + "."
+    families = " Tool families: " + ", ".join(
+        f"{f} ({n}) - {FAMILY_PURPOSE.get(f, 'exact tools')}" for f, n in sorted(tf.items())
+    ) + "."
     shortcuts = "Shortcuts (no model call): /tasks /usage /approvals /monitors /notifications /contacts /me /time /world /pending /cancel /ping /status /help."
     return f"{shortcuts} Chat tools: {len(tools) - 1} direct ({', '.join(local)}) and {len(api_ops)} A30 operations: {ops}.{families} Phone control: flashlight, ring, vibrate, notify, clipboard, links, apps, screen read and tap (with your confirm)."
 
@@ -185,6 +219,10 @@ TOOL_ALIASES = {
     "wikipedia": "wiki.summary", "calc": "math.calc", "calculate": "math.calc", "now": "time.now", "date": "time.now", "date.now": "time.now",
     "reminder": "task.create", "reminder.create": "task.create", "todo.done": "task.complete", "tasks.create": "task.create",
     "world.time": "time.world", "days.until": "date.diff", "countdown": "time.until",
+    # batch 18 (item 404): bare names the model reaches for when it knows the tool family but not the full dotted name.
+    "bmi": "bmi.calc", "zakat": "zakat.calc", "vat": "vat.calc", "gpa": "gpa.calc", "loan": "loan.payment",
+    "steps": "steps.convert", "water": "water.intake", "tip": "tip.calc", "zodiac": "zodiac.sign",
+    "dice": "dice.roll", "caffeine": "caffeine.limit", "protein": "protein.goal",
 }
 
 
@@ -204,12 +242,19 @@ def suggest(name: str, choices: Any) -> str | None:
 
 
 def canonical_name(name: str, tools: dict[str, Any], api_ops: dict[str, Any]) -> str:
-    """Fix case, spaces, dashes and underscores in a tool or op name: 'Task_Create' -> 'task.create'."""
+    """Fix case, spaces, dashes and underscores in a tool or op name: 'Task_Create' -> 'task.create'.
+    A near miss with exactly one close real name (cutoff 0.85) is fixed too: 'task.lst' -> 'task.list'.
+    Ambiguous near misses stay untouched so explain_invalid can name the options instead."""
     n = name.strip()
     if n in tools or n in api_ops or n in TOOL_ALIASES:
         return n
     low = re.sub(r"[\s/_-]+", ".", n.lower()).strip(".")
-    return low if (low in tools or low in api_ops or low in TOOL_ALIASES) else n
+    if low in tools or low in api_ops or low in TOOL_ALIASES:
+        return low
+    matches = difflib.get_close_matches(low, sorted(set(tools) | set(api_ops)), n=2, cutoff=0.85)
+    if len(matches) == 1:
+        return matches[0]
+    return n
 
 
 def clip_args(args: dict[str, Any], limit: int = 2000) -> dict[str, Any]:
@@ -244,6 +289,14 @@ LIVE_ARG_ALIASES: dict[str, dict[str, tuple[str, ...]]] = {
     "holiday.next": {"country": ("country_code", "code", "nation", "cc")},
     "holiday.list": {"country": ("country_code", "code", "nation", "cc")},
     "wiki.summary": {"title": ("topic", "page", "query", "q", "name", "subject")},
+    # batch 18 (item 403): the everyday answer tools get the same near-miss tolerance as the live tools.
+    "water.intake": {"weight_kg": ("weight", "kg", "kilos")},
+    "bmi.calc": {"kg": ("weight", "weight_kg", "kilos"), "cm": ("height", "height_cm")},
+    "ideal.weight": {"height_cm": ("height", "cm")},
+    "protein.goal": {"weight_kg": ("weight", "kg"), "activity": ("level", "lifestyle")},
+    "caffeine.limit": {"weight_kg": ("weight", "kg")},
+    "tip.calc": {"bill": ("amount", "total", "price"), "percent": ("pct", "tip"), "people": ("persons", "split")},
+    "budget.split": {"income": ("salary", "amount", "pay")},
 }
 
 
@@ -299,6 +352,28 @@ def _normalize_all(raw: Any, tools: dict[str, Any], api_ops: dict[str, Any]) -> 
     return out
 
 
+def fill_missing_query(calls: list[dict[str, Any]], text: str) -> list[dict[str, Any]]:
+    """A web.search or wiki.summary call that came without its query/title gets the owner's own message instead of failing.
+    Shared by every chat surface (batch 18, item 405): it used to run on Telegram's non-plan path only."""
+    from app import live_tools
+
+    out = []
+    for c in calls:
+        tool, args = c.get("tool"), dict(c.get("args") or {})
+        if tool == "web.search" and not str(args.get("query") or "").strip():
+            args["query"] = live_tools.clean_query(text)[:200]
+        elif tool == "wiki.summary" and not str(args.get("title") or "").strip():
+            args["title"] = live_tools.clean_query(text)[:120]
+        out.append({**c, "args": args})
+    return out
+
+
+def plan_log_fields(mode: str, calls: list[dict[str, Any]], dropped: int, tools: dict[str, Any]) -> dict[str, Any]:
+    """The fields a plan event logs (batch 18, item 414): how many calls, how many were dropped, which are unknown."""
+    unknown = [str(c.get("tool")) for c in calls if str(c.get("tool")) not in tools]
+    return {"n": len(calls), "dropped": dropped, "unknown": ",".join(unknown[:5])}
+
+
 def normalize_calls(raw: Any, tools: dict[str, Any], api_ops: dict[str, Any]) -> list[dict[str, Any]]:
     """The first MAX_CALLS tidied calls."""
     return _normalize_all(raw, tools, api_ops)[:MAX_CALLS]
@@ -316,14 +391,15 @@ def explain_invalid(calls: list[dict[str, Any]], tools: dict[str, Any], api_ops:
     for c in calls:
         t = str(c.get("tool"))
         if t not in tools:
-            s = suggest(t, tools)
-            bad.append(f"{t[:40]}" + (f" (did you mean {s}?)" if s else ""))
+            bad.append(f"{t[:40]}" + (f" (did you mean {s}?)" if (s := suggest(t, tools)) else ""))
         elif t == "api":
             op = str((c.get("args") or {}).get("op"))
             if op not in api_ops:
-                s = suggest(op, api_ops)
-                bad.append(f"api {op[:40]}" + (f" (closest: {s})" if s else ""))
-    return "I can't run: " + "; ".join(bad) if bad else ""
+                bad.append(f"api {op[:40]}" + (f" (closest: {s})" if (s := suggest(op, api_ops)) else ""))
+    bad_out = bad[:3]
+    if len(bad) > 3:
+        bad_out.append(f"and {len(bad) - 3} more")
+    return "I can't run: " + "; ".join(bad_out) if bad_out else ""
 
 
 def missing_path_params(path: str, given: dict[str, Any]) -> list[str]:
@@ -338,5 +414,7 @@ def outcome_of(results: list[str]) -> str:
 
     for r in results:
         if re.search(r"(^|\n)[\w.]+: (not allowed|not available in chat|refused|denied|forbidden)", r) or re.search(r"(^|\n)[\w.]+: [45]\d\d( |$)", r):
+            return "failed"
+        if re.search(r"(^|\n)[\w.]+: .*(ما قدرت|ما صار|فشل|مو متاح|ممنوع|مرفوض|ما في)", r):
             return "failed"
     return "success"

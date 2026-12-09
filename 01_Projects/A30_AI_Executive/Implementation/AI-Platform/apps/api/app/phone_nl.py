@@ -242,6 +242,8 @@ def run_plan(ctx: TenantContext, device_id: str | None, text: str, source: str, 
         from app import chat_actions as _ca
 
         calls, dropped = _brain.normalize_calls_counted((data or {}).get("calls"), _ca.TOOLS, _ca.API_OPS) if mode == "action" else ([], 0)
+        calls = _brain.fill_missing_query(calls, text)
+        _log("phone.plan.calls", **_brain.plan_log_fields(mode, calls, dropped, _ca.TOOLS))
         if dropped:
             say = (say + " " if say else "") + f"(first {_brain.MAX_CALLS} of {len(calls) + dropped})"
         return mode, say, calls
