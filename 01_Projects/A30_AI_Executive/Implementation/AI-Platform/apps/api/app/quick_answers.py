@@ -215,6 +215,17 @@ _UNTIL = [re.compile(r"^(?:how many days|how long)(?: are there)? (?:until|till|
           re.compile(r"^كم (?:يوم )?(?:باقي|بقي|يبقي|ضل|تبقي) (?:على|ل|الى|علي) " + _DT + r"$")]
 _SYM = (("$", " usd "), ("€", " eur "), ("£", " gbp "))
 _TOMORROW = re.compile(r"^(?:tomorrow(?: in)?|غدا|بكرا|بكره|باكر)(?: في| ب)? ?(.{2,40})$")
+# batch 27: tomorrow-word questions with NO place were falling through to
+# weather.now with the time word itself mangled into the place ('طقس بكرا' ->
+# place 'كرا', 'weather tomorrow' -> place 'tomorrow'). Match them first.
+_WEATHER_TOMORROW_BARE = re.compile(r"^(?:what(?:'s| is) the |how(?:'s| is) the )?weather(?: like)? tomorrow[?؟!.]*$")
+_WEATHER_TOMORROW_BARE_AR = re.compile(r"^(?:كيف |شو )?(?:الطقس|الجو|طقس|جو) (?:غدا|بكرا|بكره|باكر)[?؟!.]*$")
+_WEATHER_TOMORROW_FIRST_AR = re.compile(r"^(?:غدا|بكرا|بكره|باكر) (?:كيف |شو )?(?:الطقس|الجو|طقس|جو)[?؟!.]*$")
+_WEATHER_AFTER_TOMORROW = re.compile(r"^(?:what(?:'s| is) the |how(?:'s| is) the )?weather(?: like)? (?:the day )?after tomorrow(?: (?:in|for) (.+))?[?؟!.]*$")
+_WEATHER_AFTER_TOMORROW_AR = re.compile(r"^(?:كيف |شو )?(?:الطقس|الجو|طقس|جو) بعد (?:غدا|بكرا|بكره)[?؟!.]*$")
+_RAIN_BARE = re.compile(r"^(?:will it rain|is it going to rain|is it raining) tomorrow[?؟!.]*$")
+_RAIN_NOW_BARE = re.compile(r"^(?:is it raining|will it rain|is it going to rain)[?؟!.]*$")
+_RAIN_BARE_AR = re.compile(r"^هل (?:ستمطر|راح تمطر|بتمطر|رح تمطر)(?: غدا| بكرا)?[?؟!.]*$")
 _RAIN = [re.compile(r"^(?:will it rain|is it going to rain|is it raining)(?: tomorrow)?(?: in| at)? (?:tomorrow )?" + _PLACE + r"$"), re.compile(r"^هل (?:ستمطر|راح تمطر|بتمطر|رح تمطر)(?: غدا| بكرا)?(?: في| ب)? ?(?:غدا |بكرا )?" + _PLACE + r"$")]
 _CUR_PAIR = [re.compile(r"^(?:price of |rate of |سعر |كم سعر |بكم )?(?:ال)?([a-z]{3,10}|[^\d\s]{2,10}) (?:to|in|vs|بال|ب|الى|الي|مقابل) ?(?:ال)?([a-z]{3,10}|[^\d\s]{2,10})$")]
 _WEATHER_BARE = re.compile(r"^(?:weather|شو الطقس|كيف الطقس|الطقس|طقس|شو الجو|كيف الجو|الجو)$")
@@ -939,6 +950,18 @@ def route(text: str) -> tuple[str, dict] | None:
         return "time.until", {"when": d, "tz": "Asia/Damascus"}
     if smalltalk(text):
         return "smalltalk", {"text": text}
+    # batch 27: bare tomorrow/rain questions (no place) must match before _RAIN and
+    # _TOMORROW, whose place groups happily swallow the time word itself.
+    if _WEATHER_AFTER_TOMORROW_AR.match(t):
+        return "weather.forecast", {"place": DEFAULT_CITY, "days": 3}
+    if m := _WEATHER_AFTER_TOMORROW.match(t):
+        return "weather.forecast", {"place": _place(m.group(1)) if m.group(1) else DEFAULT_CITY, "days": 3}
+    if _WEATHER_TOMORROW_BARE.match(t) or _WEATHER_TOMORROW_BARE_AR.match(t) or _WEATHER_TOMORROW_FIRST_AR.match(t):
+        return "weather.forecast", {"place": DEFAULT_CITY, "days": 2}
+    if _RAIN_BARE.match(t) or _RAIN_BARE_AR.match(t):
+        return "weather.forecast", {"place": DEFAULT_CITY, "days": 2}
+    if _RAIN_NOW_BARE.match(t):
+        return "weather.now", {"place": DEFAULT_CITY}
     if m := _first(_RAIN, t):
         return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
     if m := _TOMORROW.match(t):
