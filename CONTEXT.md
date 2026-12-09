@@ -15,7 +15,8 @@ The single source of current state, with verification dates and an honest split 
 - Web served from Cloudflare Pages (`a30-ai-executive.pages.dev`), API on a Railway mirror behind the Pages proxy; old Render services suspended (billing). Database on Neon.
 - Live-proven: login AR and EN, five screens, chat, memory create/delete, tenant isolation (RLS), support-contact and metrics auth gating, offline, 21/21 Android smoke steps on the emulator.
 - Encrypted backup proven restorable (50/50 tables on a throwaway branch).
-- The local gate is `bash scripts/pre_push_gate.sh` (tsc, vitest, pytest in two halves, web build) run from `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`.
+- The local gate is `bash scripts/pre_push_gate.sh` (tsc, vitest, pytest in two halves, web build) run from `01_Projects/A30_AI_Executive/Implementation/AI-Platform/`, with the bilingual eval suite appended as a non-blocking step.
+- A bilingual eval suite lives in `evals/` (frozen AR+EN cases with sha, deterministic checkers, tiered: route assertions, answer contract with mocked HTTP, opt-in model checks). Run `python evals/run_evals.py` from the AI-Platform root; the latest report is `evals/reports/latest.md`. Design: `evals/DESIGN.md`.
 
 Never repeat a "done" claim without checking how it was verified in AI_STATE.md.
 
