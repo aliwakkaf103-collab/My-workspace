@@ -9,7 +9,8 @@ from app import quick_answers as q
 
 
 def test_unit_en():
-    assert q.answer("convert 10 km to miles") == "10 km = 6.21371 mi"
+    # batch 20: unit.convert answers now carry the approved follow-up offer.
+    assert q.answer("convert 10 km to miles") == "10 km = 6.21371 mi\nWant another unit or value?"
     assert q.answer("5 kg in lbs").startswith("5 kg = 11.0231")
 
 

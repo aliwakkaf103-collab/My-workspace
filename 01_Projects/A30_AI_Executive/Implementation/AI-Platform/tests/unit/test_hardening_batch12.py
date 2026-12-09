@@ -52,7 +52,8 @@ class TestUnitRouting(unittest.TestCase):
         self.assertEqual(qa.route("كم غرام ب 2 كيلو"), ("unit.convert", {"value": "2", "from": "kg", "to": "g"}))
 
     def test_answers_are_real(self):
-        self.assertEqual(qa.answer("5 كيلو كم متر"), "5 km = 5000 m")
+        # batch 20: unit.convert answers now carry the approved follow-up offer.
+        self.assertEqual(qa.answer("5 كيلو كم متر"), "5 km = 5000 m\nبدك تحول وحدة أو قيمة تانية؟")
         self.assertIn("22.2222 C", qa.answer("72 فهرنهايت كم مئوية"))
         self.assertIn("45.3592", qa.answer("100 باوند كم كيلو"))
 
