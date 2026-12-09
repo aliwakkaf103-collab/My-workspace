@@ -24,6 +24,7 @@ For a new AI or person. Read in this order, then jump by need.
 | Fix a problem (Arabic) | `docs/TROUBLESHOOTING_AR.md` |
 | Give a first non-technical user a start (Arabic, 10 minutes) | `docs/QUICKSTART_AR.md`, then `docs/USER_GUIDE_AR.md` |
 | Run, test, deploy, probe | `docs/RUNBOOK_QUICKSTART.md`, then `docs/OPERATOR_RUNBOOK.md` (Arabic, daily operation) |
+| Run the bilingual eval suite (routing + answer contract) | `evals/DESIGN.md`, then `python evals/run_evals.py` from the AI-Platform root |
 | Deploy to a fresh host | `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` (Docker/self-host path; the live site runs on Render free) |
 | Back up or restore the database | `docs/DISASTER_RECOVERY.md`, `scripts/neon_backup.py` |
 | Operate the live site (health, logs, rollback, key rotation, restore) | `docs/OPERATIONS_RUNBOOK.md` |

@@ -397,7 +397,7 @@ def prayer_times(args: dict[str, Any]) -> str:
 
 _CC = {"syria": "SY", "سوريا": "SY", "germany": "DE", "ألمانيا": "DE", "المانيا": "DE", "turkey": "TR", "تركيا": "TR", "usa": "US", "america": "US", "أمريكا": "US",
        "uk": "GB", "britain": "GB", "france": "FR", "فرنسا": "FR", "egypt": "EG", "مصر": "EG", "jordan": "JO", "الأردن": "JO", "saudi arabia": "SA", "السعودية": "SA",
-       "sweden": "SE", "السويد": "SE", "canada": "CA", "كندا": "CA"}
+       "sweden": "SE", "السويد": "SE", "canada": "CA", "كندا": "CA", "uae": "AE", "emirates": "AE", "الإمارات": "AE", "الامارات": "AE"}
 
 
 def country_code(v: str) -> str:
