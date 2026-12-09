@@ -25,24 +25,24 @@ _STATIC: dict[str, tuple[str, str]] = {
         "بتذكّر معلومات وتفضيلات انحفظت من محادثاتك، وبتحذف أي واحدة منها وقت ما بدك.",
     ),
     "health_tools": (
-        "Health-wise I can do water intake, protein and caffeine targets, BMI, ideal weight, blood-pressure category, heart-rate zones, sleep cycles, period estimates and steps or pace math.",
-        "بالصحة بقدر احسب شرب المي، البروتين والكافيين، كتلة الجسم، الوزن المثالي، فئة الضغط، مناطق النبض، دورات النوم، تقريب الدورة، وحساب الخطوات والسرعة.",
+        "Health-wise I can do water intake, protein and caffeine targets, BMI, ideal weight, blood-pressure category, heart-rate zones, sleep cycles, period and pregnancy-week estimates and steps or pace math.",
+        "بالصحة بقدر احسب شرب المي، البروتين والكافيين، كتلة الجسم، الوزن المثالي، فئة الضغط، مناطق النبض، دورات النوم، تقريب الدورة وأسابيع الحمل، وحساب الخطوات والسرعة.",
     ),
     "money_tools": (
-        "Money-wise I can do zakat, tips, budgets, VAT, discounts, loans, savings goals, currency rates and Syrian pound note breakdowns.",
-        "بالمصاري بقدر احسب الزكاة، الإكرامية، تقسيم الراتب، الضريبة، الحسومات، الأقساط، أهداف التوفير، أسعار العملات، وتصريف الليرة السورية.",
+        "Money-wise I can do zakat, tips, budgets, VAT, discounts, loans, savings goals, currency rates, Syrian pound note breakdowns, gold karat purity and savings since quitting a habit.",
+        "بالمصاري بقدر احسب الزكاة، الإكرامية، تقسيم الراتب، الضريبة، الحسومات، الأقساط، أهداف التوفير، أسعار العملات، تصريف الليرة السورية، نقاوة عيار الذهب، وتوفير الإقلاع عن عادة.",
     ),
     "fun_tools": (
-        "For fun and everyday stuff: zodiac and Chinese zodiac, dice rolls, clothing sizes, palindromes, rot13, paint and tile estimates, recipe scaling, Elo ratings, note frequencies, pet age and planet ages.",
-        "للفرفشة واليوميات: الأبراج والبرج الصيني، رمي النرد، مقاسات الألبسة والأحذية، الكلمات المتناظرة، rot13، حساب الدهان والبلاط، تكبير الوصفات، نقاط الإيلو، ترددات النوتات، عمر الحيوانات الأليفة والعمر على الكواكب.",
+        "For fun and everyday stuff: zodiac and Chinese zodiac, dice rolls and dice odds, clothing sizes, palindromes, rot13, paint and tile estimates, recipe scaling, Elo ratings, note frequencies and tempo delays, pet age and planet ages, and country calling codes.",
+        "للفرفشة واليوميات: الأبراج والبرج الصيني، رمي النرد واحتمالاته، مقاسات الألبسة والأحذية، الكلمات المتناظرة، rot13، حساب الدهان والبلاط، تكبير الوصفات، نقاط الإيلو، ترددات النوتات وتأخير التمبو، عمر الحيوانات الأليفة والعمر على الكواكب، ورموز نداء الدول.",
     ),
     "home_tools": (
-        "Around the house I can size an air conditioner, estimate battery backup and solar panels, convert watts and amps, and work out TV viewing distance, screen density, ring sizes and aspect ratios.",
-        "بالبيت بقدر حدد حجم المكيف، واحسب مدة البطارية والألواح الشمسية، وأحول الواط والأمبير، وأحسب مسافة التلفزيون وكثافة الشاشة ومقاس الخاتم ونسب الأبعاد.",
+        "Around the house I can size an air conditioner or heater, estimate battery backup and charge time, solar panels and their payback, generator fuel and total load, water tank volume and fill time, concrete mixes and wall blocks, convert watts and amps, and work out TV viewing distance, screen density, ring sizes and aspect ratios.",
+        "بالبيت بقدر حدد حجم المكيف والدفاية، واحسب مدة البطارية ووقت شحنها، الألواح الشمسية واسترداد كلفتها، مازوت المولدة والحمل الكلي، حجم الخزان ووقت تعبئته، خلطات البيتون وبلوك الجدران، وأحول الواط والأمبير، وأحسب مسافة التلفزيون وكثافة الشاشة ومقاس الخاتم ونسب الأبعاد.",
     ),
     "kitchen_tools": (
-        "In the kitchen I can do coffee brew ratios, dough hydration with salt and yeast, yeast conversions, oven temperatures and gas marks, and rice water ratios.",
-        "بالمطبخ بقدر احسب نسبة القهوة للمي، ترطيب العجينة مع الملح والخميرة، تحويلات الخميرة، حرارة الفرن والغاز مارك، ونسبة مي الرز.",
+        "In the kitchen I can do coffee brew ratios, dough hydration with salt and yeast, yeast conversions, oven temperatures and gas marks, rice water ratios, pasta water and salt, pan conversions, sourdough feeding and meat doneness temperatures.",
+        "بالمطبخ بقدر احسب نسبة القهوة للمي، ترطيب العجينة مع الملح والخميرة، تحويلات الخميرة، حرارة الفرن والغاز مارك، نسبة مي الرز، مي وملح المعكرونة، تحويل الصواني، تغذية الخميرة البلدية، ودرجات استواء اللحم.",
     ),
     "storage": (
         "Your data lives in a database, separated per account, so no account can see another account's data.",

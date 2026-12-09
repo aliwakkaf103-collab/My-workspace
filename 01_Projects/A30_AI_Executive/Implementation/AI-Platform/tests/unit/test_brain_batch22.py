@@ -108,7 +108,7 @@ class TestPromptTeaching(unittest.TestCase):
     def test_system_sentence_names_new_families(self):
         # item 6: the everyday-tools sentence teaches the new families.
         from app import phone_nl
-        self.assertIn("home electricity", phone_nl._SYSTEM)
+        self.assertIn("home and utilities", phone_nl._SYSTEM)  # batch 26 reworded the sentence to cover the b25 families
         self.assertIn("kitchen math", phone_nl._SYSTEM)
 
     def test_self_knowledge_pairs(self):

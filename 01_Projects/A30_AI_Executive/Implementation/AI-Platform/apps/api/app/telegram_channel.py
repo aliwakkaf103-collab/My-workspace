@@ -126,6 +126,22 @@ _AR_FALLBACKS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"percent must be 0-100"), "النسبة لازم تكون بين 0 و 100"),
     (re.compile(r"unknown unit; known: [^\n]*"), "وحدة غير معروفة"),
     (re.compile(r"cannot convert (\S+) to (\S+)"), r"ما بقدر حوّل من \1 لـ \2"),
+    # batch 26: failure lines of the b25 everyday tools.
+    (re.compile(r"karat must be one of 8, 9, 10, 14, 18, 21, 22, 24"), "العيار لازم يكون واحد من 8 أو 9 أو 10 أو 14 أو 18 أو 21 أو 22 أو 24"),
+    (re.compile(r"items must list watts, like 150,60,800"), "عدّد الواطات هيك: 150,60,800"),
+    (re.compile(r"kind must be one of chicken, beef, steak, lamb, fish, pork, mince, kebab"), "النوع لازم يكون دجاج أو لحم بقر أو ستيك أو خروف أو سمك أو لحم خنزير أو لحم مفروم أو كباب"),
+    (re.compile(r"shape must be round or square"), "الشكل لازم يكون دائري أو مربع"),
+    (re.compile(r"country not in the table"), "الدولة مو موجودة بالجدول"),
+    (re.compile(r"use 5 fields: minute hour day-of-month month day-of-week"), "استعمل 5 حقول: دقيقة ساعة يوم بالشهر شهر يوم بالأسبوع"),
+    (re.compile(r"bad cron (?:field|step|range)[^\n]*"), "حقل كرون غير صالح"),
+    (re.compile(r"cron field [^\n]* out of range[^\n]*"), "حقل كرون برّا المجال"),
+    (re.compile(r"no run found in the next year; check the fields"), "ما لقيت موعد بالسنة الجاية، تحقق من الحقول"),
+    (re.compile(r"date must be in the future"), "التاريخ لازم يكون بالمستقبل"),
+    (re.compile(r"lmp must not be in the future"), "تاريخ آخر دورة ما بيصير بالمستقبل"),
+    (re.compile(r"lmp must be within the last 44 weeks"), "تاريخ آخر دورة لازم يكون ضمن آخر 44 أسبوع"),
+    (re.compile(r"offsets must be between -14 and \+14"), "الفروقات لازم تكون بين -14 و +14"),
+    (re.compile(r"use 1-12 dice with 2-100 sides"), "استعمل 1-12 نرد بـ 2-100 وجه"),
+    (re.compile(r"since must not be in the future"), "تاريخ البداية ما بيصير بالمستقبل"),
 ]
 
 

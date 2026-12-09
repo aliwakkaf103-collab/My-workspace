@@ -204,7 +204,7 @@ class TestBatch25Registry(unittest.TestCase):
     def test_prompt_size(self):
         from app import brain, chat_actions, phone_nl
         self.assertLess(len(chat_actions.TOOLS_PROMPT), 11500)
-        # 19619 measured on this branch with 201 tools; the budget is 20000.
+        # 19619 measured on b25 with 201 tools (19872 after b26's sentence extension); the budget is 20000.
         self.assertLess(len(phone_nl._SYSTEM + brain.now_line()), 20000)
 
     def test_new_aliases(self):
