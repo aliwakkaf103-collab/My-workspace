@@ -13,6 +13,7 @@ from app import self_knowledge
 from app import answer_tools_b9
 from app import answer_tools_b13
 from app import answer_tools_b17
+from app import answer_tools_b21
 
 _D = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 _AR_NORM = str.maketrans("أإآىة", "اايي" + "ه")
@@ -366,6 +367,32 @@ _RECIPE_RX = re.compile(r"^scale recipe (.+) x ?" + _NUM + r"$|^كبر الوص�
 _SIZE_RX = re.compile(r"^size " + _NUM + r" ?eu in (us|uk)$|^(xs|s|m|l|xl|xxl|3xl) shirt in eu$|^مقاسي " + _NUM + r" اوروبي شو بالامريكي$")
 _DICE_RX = re.compile(r"^roll (\d{1,2}d\d{1,3})$|^ارمي (\d{1,2}d\d{1,3})$")
 _CONTRAST_RX = re.compile(r"^contrast (#[0-9a-f]{6}) (?:and |vs )?(#[0-9a-f]{6})$")
+# batch 21 tools (round 3): home electricity, kitchen, sport, fun, text, color/screen, math, money.
+_WATT_RX = re.compile(r"^amps for " + _NUM + r" ?w(?:atts)?(?: at " + _NUM + r" ?v)?$|^watts for " + _NUM + r" ?a(?:mps)?(?: at " + _NUM + r" ?v)?$|^كم امبير " + _NUM + r" واط$")
+_BATTERY_RX = re.compile(r"^backup " + _NUM + r" ?wh load " + _NUM + r" ?w$|^بطاريه " + _NUM + r" واط ساعه وحمل " + _NUM + r" واط$")
+_SOLAR_RX = re.compile(r"^solar for " + _NUM + r" ?wh(?: per)? day(?: sun " + _NUM + r" ?h)?$|^الواح لـ " + _NUM + r" واط ساعه باليوم$")
+_BTU_RX = re.compile(r"^ac (?:btu )?for " + _NUM + r" ?m2$|^مكيف لغرفه " + _NUM + r" متر$")
+_COFFEE_RX = re.compile(r"^coffee " + _NUM + r" ?g(?: ratio " + _NUM + r")?$|^قهوه " + _NUM + r" غرام$")
+_DOUGH_RX = re.compile(r"^dough " + _NUM + r" ?g flour(?: " + _NUM + r" ?%)?$|^عجينه " + _NUM + r" غرام طحين$")
+_YEAST_RX = re.compile(r"^yeast " + _NUM + r" ?g (instant|dry|fresh)$|^خميره " + _NUM + r" غرام (فوريه|ناشفه|طازجه)$")
+_OVEN_RX = re.compile(r"^oven " + _NUM + r" ?(c|f|gas)$|^oven gas " + _NUM + r"$|^فرن " + _NUM + r" ?(مئويه|فهرنهايت)$")
+_RICE_RX = re.compile(r"^rice " + _NUM + r" cups?( white| brown)?$|^رز " + _NUM + r" كاسات( ابيض| اسمر)?$")
+_RACE_RX = re.compile(r"^predict " + _NUM + r" ?km from " + _NUM + r" ?km in " + _NUM + r" ?min$")
+_ELO_RX = re.compile(r"^elo " + _NUM + r" vs " + _NUM + r" (win|draw|loss)$")
+_NOTE_RX = re.compile(r"^note ([a-g]#?[0-8]|[a-g]b[0-8])$", re.I)
+_PETAGE_RX = re.compile(r"^(dog|cat) age " + _NUM + r"$|^عمر (كلب|قط) " + _NUM + r"$")
+_PLANETS_RX = re.compile(r"^age " + _NUM + r" on planets$|^عمري " + _NUM + r" علي الكواكب$")
+_SPELL_RX = re.compile(r"^spell ([a-z ]{1,40})$", re.I)
+_CAESAR_RX = re.compile(r"^caesar " + _NUM + r"[: ] ?(.+)$", re.I)
+_BINARY_RX = re.compile(r"^binary[: ] ?(.+)$", re.I)
+_MIX_RX = re.compile(r"^mix (#[0-9a-f]{6}) (?:and |with )?(#[0-9a-f]{6})$", re.I)
+_PPI_RX = re.compile(r"^ppi " + _NUM + r" ?x ?" + _NUM + r" at " + _NUM + r" ?in$")
+_ASPECT_RX = re.compile(r"^ratio " + _NUM + r" ?x ?" + _NUM + r"(?: width " + _NUM + r")?$")
+_FRACTION_RX = re.compile(r"^simplify " + _NUM + r"/" + _NUM + r"$|^بسط " + _NUM + r"/" + _NUM + r"$")
+_AMORT_RX = re.compile(r"^amortize " + _NUM + r" at " + _NUM + r" ?% for " + _NUM + r" months$")
+_RING_RX = re.compile(r"^ring size " + _NUM + r" ?mm$|^مقاس خاتم " + _NUM + r" ملم$")
+_TV_RX = re.compile(r"^tv distance " + _NUM + r" ?in$|^مسافه تلفزيون " + _NUM + r" انش$")
+_LETTER_RX = re.compile(r"^grade " + _NUM + r" ?%$", re.I)
 # b13 tools reachable from quick_answers (item 387 ledger; MODEL_ONLY says why the rest have no route).
 ROUTED_B13 = ("steps.convert", "eid.countdown", "hijri.today", "easter.date", "password.gen", "date.dayofyear",
               "water.intake", "ideal.weight", "bp.category", "heart.zones", "pomodoro.plan", "word.goal",
@@ -665,6 +692,80 @@ def route(text: str) -> tuple[str, dict] | None:
         return "dice.roll", {"expr": m.group(1) or m.group(2)}
     if m := _CONTRAST_RX.match(t):
         return "contrast.ratio", {"color1": m.group(1), "color2": m.group(2)}
+    if m := _WATT_RX.match(t):
+        g = [x for x in m.groups() if x]
+        if t.startswith("watts for"):
+            return "watt.amps", {"amps": g[0], "volts": g[1] if len(g) > 1 else "220"}
+        return "watt.amps", {"watts": g[0], "volts": g[1] if len(g) > 1 else "220"}
+    if m := _BATTERY_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "battery.backup", {"wh": g[0], "load_w": g[1]}
+    if m := _SOLAR_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "solar.panels", {"daily_wh": g[0], "sun_hours": g[1] if len(g) > 1 else "4.5"}
+    if m := _BTU_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "btu.ac", {"area_m2": g[0]}
+    if m := _COFFEE_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "coffee.ratio", {"coffee_g": g[0], "ratio": g[1] if len(g) > 1 else "15"}
+    if m := _DOUGH_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "dough.hydration", {"flour_g": g[0], "hydration": g[1] if len(g) > 1 else "65"}
+    if m := _YEAST_RX.match(t):
+        g = [x for x in m.groups() if x]
+        kind = {"فوريه": "instant", "ناشفه": "dry", "طازجه": "fresh"}.get(g[1], g[1])
+        return "yeast.convert", {"grams": g[0], "kind": kind}
+    if m := _OVEN_RX.match(t):
+        g = [x for x in m.groups() if x]
+        unit = g[1] if len(g) > 1 else "gas"
+        unit = {"مئويه": "c", "فهرنهايت": "f"}.get(unit, unit)
+        return "oven.temp", {"value": g[0], "unit": unit}
+    if m := _RICE_RX.match(t):
+        g = [x for x in m.groups() if x]
+        kind = {" ابيض": "white", " اسمر": "brown", " white": "white", " brown": "brown"}.get(g[1] if len(g) > 1 else "", "white")
+        return "rice.water", {"cups": g[0], "kind": kind}
+    if m := _RACE_RX.match(t):
+        return "race.predict", {"target_km": m.group(1), "distance_km": m.group(2), "time_min": m.group(3)}
+    if m := _ELO_RX.match(t):
+        return "elo.calc", {"rating": m.group(1), "opponent": m.group(2), "score": m.group(3)}
+    if m := _NOTE_RX.match(t):
+        return "note.freq", {"note": m.group(1)}
+    if m := _PETAGE_RX.match(t):
+        g = [x for x in m.groups() if x]
+        kind = {"كلب": "dog", "قط": "cat"}.get(g[0], g[0])
+        return "pet.age", {"kind": kind, "years": g[1]}
+    if m := _PLANETS_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "age.planets", {"years": g[0]}
+    if m := _SPELL_RX.match(t):
+        return "text.spell", {"text": m.group(1)}
+    if m := _CAESAR_RX.match(t):
+        return "text.caesar", {"shift": m.group(1), "text": m.group(2)}
+    if m := _BINARY_RX.match(t):
+        return "text.binary", {"text": m.group(1)}
+    if m := _MIX_RX.match(t):
+        return "color.mix", {"color1": m.group(1), "color2": m.group(2)}
+    if m := _PPI_RX.match(t):
+        return "screen.ppi", {"width_px": m.group(1), "height_px": m.group(2), "diagonal_in": m.group(3)}
+    if m := _ASPECT_RX.match(t):
+        args = {"width": m.group(1), "height": m.group(2)}
+        if m.group(3):
+            args["target_w"] = m.group(3)
+        return "aspect.ratio", args
+    if m := _FRACTION_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "fraction.simplify", {"num": g[0], "den": g[1]}
+    if m := _AMORT_RX.match(t):
+        return "amort.table", {"principal": m.group(1), "rate": m.group(2), "months": m.group(3)}
+    if m := _RING_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "ring.size", {"circumference_mm": g[0]}
+    if m := _TV_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "tv.distance", {"diagonal_in": g[0]}
+    if m := _LETTER_RX.match(t):
+        return "grade.letter", {"percent": m.group(1)}
     if _MOON_RX.match(t):
         return "moon.phase", {}
     if _SUN_NOPLACE.match(t):
@@ -854,6 +955,19 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "tiles.calc": answer_tools_b17.tiles_calc, "recipe.scale": answer_tools_b17.recipe_scale,
     "size.convert": answer_tools_b17.size_convert, "dice.roll": answer_tools_b17.dice_roll,
     "contrast.ratio": answer_tools_b17.contrast_ratio,
+    "watt.amps": answer_tools_b21.watt_amps, "battery.backup": answer_tools_b21.battery_backup,
+    "solar.panels": answer_tools_b21.solar_panels, "btu.ac": answer_tools_b21.btu_ac,
+    "coffee.ratio": answer_tools_b21.coffee_ratio, "dough.hydration": answer_tools_b21.dough_hydration,
+    "yeast.convert": answer_tools_b21.yeast_convert, "oven.temp": answer_tools_b21.oven_temp,
+    "rice.water": answer_tools_b21.rice_water, "race.predict": answer_tools_b21.race_predict,
+    "elo.calc": answer_tools_b21.elo_calc, "note.freq": answer_tools_b21.note_freq,
+    "pet.age": answer_tools_b21.pet_age, "age.planets": answer_tools_b21.age_planets,
+    "text.spell": answer_tools_b21.text_spell, "text.caesar": answer_tools_b21.text_caesar,
+    "text.binary": answer_tools_b21.text_binary, "color.mix": answer_tools_b21.color_mix,
+    "screen.ppi": answer_tools_b21.screen_ppi, "aspect.ratio": answer_tools_b21.aspect_ratio,
+    "fraction.simplify": answer_tools_b21.fraction_simplify, "amort.table": answer_tools_b21.amort_table,
+    "ring.size": answer_tools_b21.ring_size, "tv.distance": answer_tools_b21.tv_distance,
+    "grade.letter": answer_tools_b21.grade_letter,
     "misc.quick": lambda a: _misc(a["kind"], a.get("arg", ""), bool(a.get("ar"))),
     "smalltalk": lambda a: smalltalk(a["text"]) or "",
     "special": lambda a: special_calc(a["kind"], a["nums"]) or (_ for _ in ()).throw(ValueError("not math")),
