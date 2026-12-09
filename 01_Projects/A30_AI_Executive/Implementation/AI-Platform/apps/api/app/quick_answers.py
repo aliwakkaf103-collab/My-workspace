@@ -12,6 +12,7 @@ from app import answer_tools, live_tools
 from app import self_knowledge
 from app import answer_tools_b9
 from app import answer_tools_b13
+from app import answer_tools_b17
 
 _D = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 _AR_NORM = str.maketrans("أإآىة", "اايي" + "ه")
@@ -334,11 +335,37 @@ _RULE3_RX = re.compile(r"^rule of three " + _NUM + r" " + _NUM + r" " + _NUM + r
 _BUDGET_RX = re.compile(r"^split (?:my )?(?:salary|income) " + _NUM + r"$|^قسم راتبي " + _NUM + r"$|^قسم (?:مصروف|دخل) " + _NUM + r"$")
 _TAFQIT_RX = re.compile(r"^" + _NUM + r" in arabic words$|^اكتب " + _NUM + r" (?:بالحروف|بالعربي)$|^تفقيط " + _NUM + r"$")
 _DIGITS_RX = re.compile(r"^[\d٠-٩]+ in (english|western|arabic) digits$|^حول (?:ال)?ارقام [\d٠-٩]+ (لعربي|لانجليزي)$")
-_TASHKEEL_RX = re.compile(r"^(?:remove tashkeel from|strip tashkeel)[: ] (.+)$|^شيل التشكيل (?:عن|من) (.+)$")
-_NORMALIZE_AR_RX = re.compile(r"^normalize arabic[: ] (.+)$|^وحد (?:ال)?حروف (.+)$")
+_TASHKEEL_RX = re.compile(r"^(?:remove tashkeel from|strip tashkeel)[: ] ?(.+)$|^شيل التشكيل (?:عن|من) (.+)$")
+_NORMALIZE_AR_RX = re.compile(r"^normalize arabic[: ] ?(.+)$|^وحد (?:ال)?حروف (.+)$")
 _FEELS_RX = re.compile(r"^feels like " + _NUM + r"(?: c)?(?: humidity " + _NUM + r")?(?: wind " + _NUM + r")?$|^شو الحراره المحسوسه " + _NUM + r"$|^الحراره المحسوسه " + _NUM + r"$")
 _PERIOD_RX = re.compile(r"^(?:next period|period next)(?: last)? (\d{4}-\d{2}-\d{2})(?: cycle " + _NUM + r")?$|^دورتي اخرها (\d{4}-\d{2}-\d{2})(?: كل " + _NUM + r" يوم)?$")
 _STEPS2_RX = re.compile(r"^how many steps is " + _NUM + r" km$|^" + _NUM + r" كيلو كم خطو[هة]$")
+# batch 17 (items 389-413): routes for the 25 new b17 tools. Patterns match _norm output.
+_PROTEIN_RX = re.compile(r"^protein for " + _NUM + r" ?kg(?: (sedentary|moderate|athlete))?$|^how much protein (?:should i (?:eat|have)|do i need) for " + _NUM + r" ?kg$|^كم بروتين بدي (?:بوزن )?" + _NUM + r"(?: كيلو)?$")
+_CAFFEINE_RX = re.compile(r"^how much (?:coffee|caffeine) is (?:safe|too much)(?: for " + _NUM + r" ?kg)?$|^كم قهوه (?:مسموح|كثير) باليوم$")
+_ONERM_RX = re.compile(r"^(?:1rm|one rep max) (?:of )?" + _NUM + r" ?x ?(\d+)$|^ماكس " + _NUM + r" ?x ?(\d+)$")
+_PLATES_RX = re.compile(r"^plates for " + _NUM + r" ?kg(?: bar " + _NUM + r")?$")
+_CGPA_RX = re.compile(r"^cgpa of ([\d .:]+)$|^معدلي التراكمي ([\d .:]+)$")
+_ZODIAC_RX = re.compile(r"^(?:what(?:'s| is) my zodiac sign|zodiac sign)(?: for| on)? (\d{4}-\d{2}-\d{2})$|^شو برجي (\d{4}-\d{2}-\d{2})$|^شو برجي (\d{1,2})[-/](\d{1,2})$")
+_CHINESE_RX = re.compile(r"^chinese zodiac (\d{4})$|^برجي الصيني (\d{4})$|^الابراج الصينيه (\d{4})$")
+_LEAP_RX = re.compile(r"^is (\d{4}) a leap year$|^(\d{4}) سنه كبيسه$")
+_FROMDOY_RX = re.compile(r"^day (\d{1,3}) of (\d{4})$|^اليوم (\d{1,3}) من سنه (\d{4})$")
+_AGEDAYS_RX = re.compile(r"^age in days (?:born )?(\d{4}-\d{2}-\d{2})$|^عمري بالايام (\d{4}-\d{2}-\d{2})$|^عمري بالايام (\d{1,2})[-/](\d{1,2})[-/](\d{4})$")
+_TIP_RX = re.compile(r"^tip " + _NUM + r" ?%? on " + _NUM + r"(?: for " + _NUM + r")?$|^اكراميه " + _NUM + r" ?%? من " + _NUM + r"(?: ل ?" + _NUM + r")?$")
+_DENOM_RX = re.compile(r"^break ?down " + _NUM + r" (?:syp|lira|pounds?)$|^صرف " + _NUM + r" ليره$|^صرّف " + _NUM + r" ليره$")
+_OVERTIME_RX = re.compile(r"^overtime " + _NUM + r" ?h(?:ours?)? on salary " + _NUM + r"(?: at " + _NUM + r" ?x)?$|^اضافي " + _NUM + r" ساعات? وراتبي " + _NUM + r"$")
+_DATAPLAN_RX = re.compile(r"^" + _NUM + r" gb (?:left )?for " + _NUM + r" days$|^عندي " + _NUM + r" جيجا وباقي " + _NUM + r" (?:ايام|يوم)$")
+_ROT13_RX = re.compile(r"^rot13[: ] ?(.+)$")
+_REVERSE_RX = re.compile(r"^reverse[: ] ?(.+)$|^اعكس (?:كلمه )?(.+)$")
+_PALINDROME_RX = re.compile(r"^is (.+) a palindrome$|^هل كلمه (.+) متناظره$")
+_EPOCH_RX = re.compile(r"^epoch (\d{6,12})$|^epoch of (\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?)$")
+_CRON_RX = re.compile(r"^explain cron (.+)$|^شو يعني cron (.+)$")
+_URLPARSE_RX = re.compile(r"^parse url (\S+)$|^حلل (?:ال)?رابط (\S+)$")
+_TILES_RX = re.compile(r"^tiles for (?:a )?" + _NUM + r" ?x ?" + _NUM + r" m(?: tile " + _NUM + r")?$|^بلاط لغرفه " + _NUM + r" (?:في|x) " + _NUM + r"(?: بلاطه " + _NUM + r")?$")
+_RECIPE_RX = re.compile(r"^scale recipe (.+) x ?" + _NUM + r"$|^كبر الوصفه (.+) x ?" + _NUM + r"$")
+_SIZE_RX = re.compile(r"^size " + _NUM + r" ?eu in (us|uk)$|^(xs|s|m|l|xl|xxl|3xl) shirt in eu$|^مقاسي " + _NUM + r" اوروبي شو بالامريكي$")
+_DICE_RX = re.compile(r"^roll (\d{1,2}d\d{1,3})$|^ارمي (\d{1,2}d\d{1,3})$")
+_CONTRAST_RX = re.compile(r"^contrast (#[0-9a-f]{6}) (?:and |vs )?(#[0-9a-f]{6})$")
 # b13 tools reachable from quick_answers (item 387 ledger; MODEL_ONLY says why the rest have no route).
 ROUTED_B13 = ("steps.convert", "eid.countdown", "hijri.today", "easter.date", "password.gen", "date.dayofyear",
               "water.intake", "ideal.weight", "bp.category", "heart.zones", "pomodoro.plan", "word.goal",
@@ -554,6 +581,90 @@ def route(text: str) -> tuple[str, dict] | None:
         return "period.next", args
     if m := _STEPS2_RX.match(t):
         return "steps.convert", {"km": next(g for g in m.groups() if g)}
+    # batch 17 routes (items 389-413)
+    if m := _PROTEIN_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        args = {"weight_kg": nums[0]}
+        if len(nums) > 1 and nums[1] in ("sedentary", "moderate", "athlete"):
+            args["activity"] = nums[1]
+        return "protein.goal", args
+    if m := _CAFFEINE_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        return "caffeine.limit", ({"weight_kg": nums[0]} if nums else {})
+    if m := _ONERM_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        return "onerm.calc", {"weight": nums[0], "reps": nums[1]}
+    if m := _PLATES_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        args = {"target": nums[0]}
+        if len(nums) > 1:
+            args["bar"] = nums[1]
+        return "plate.loading", args
+    if m := _CGPA_RX.match(t):
+        return "cgpa.calc", {"pairs": m.group(1) or m.group(2)}
+    if m := _ZODIAC_RX.match(t):
+        g = m.groups()
+        if g[0] or g[1]:
+            return "zodiac.sign", {"date": g[0] or g[1]}
+        return "zodiac.sign", {"date": f"2000-{int(g[3]):02d}-{int(g[2]):02d}"}
+    if m := _CHINESE_RX.match(t):
+        return "chinese.zodiac", {"year": next(g for g in m.groups() if g)}
+    if m := _LEAP_RX.match(t):
+        return "leap.year", {"year": next(g for g in m.groups() if g)}
+    if m := _FROMDOY_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        return "date.from_dayofyear", {"day": nums[0], "year": nums[1]}
+    if m := _AGEDAYS_RX.match(t):
+        g = m.groups()
+        if g[0] or g[1]:
+            return "age.days", {"birthdate": g[0] or g[1]}
+        return "age.days", {"birthdate": f"{g[4]}-{int(g[3]):02d}-{int(g[2]):02d}"}
+    if m := _TIP_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        args = {"percent": nums[0], "bill": nums[1]}
+        if len(nums) > 2:
+            args["people"] = nums[2]
+        return "tip.calc", args
+    if m := _DENOM_RX.match(t):
+        return "currency.denominations", {"amount": next(g for g in m.groups() if g)}
+    if m := _OVERTIME_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        args = {"hours": nums[0], "salary": nums[1]}
+        if len(nums) > 2:
+            args["multiplier"] = nums[2]
+        return "overtime.pay", args
+    if m := _DATAPLAN_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        return "data.plan", {"gb": nums[0], "days": nums[1]}
+    if m := _ROT13_RX.match(t):
+        return "text.rot13", {"text": m.group(1)}
+    if m := _REVERSE_RX.match(t):
+        return "text.reverse", {"text": m.group(1) or m.group(2)}
+    if m := _PALINDROME_RX.match(t):
+        return "text.palindrome", {"text": m.group(1) or m.group(2)}
+    if m := _EPOCH_RX.match(t):
+        return "epoch.convert", {"value": m.group(1) or m.group(2)}
+    if m := _CRON_RX.match(t):
+        return "cron.explain", {"expr": m.group(1) or m.group(2)}
+    if m := _URLPARSE_RX.match(t):
+        return "url.parse", {"url": m.group(1) or m.group(2)}
+    if m := _TILES_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        args = {"length_m": nums[0], "width_m": nums[1]}
+        if len(nums) > 2:
+            args["tile_cm"] = nums[2]
+        return "tiles.calc", args
+    if m := _RECIPE_RX.match(t):
+        return "recipe.scale", {"text": m.group(1), "factor": next(g for g in m.groups()[1:] if g)}
+    if m := _SIZE_RX.match(t):
+        g = [x for x in m.groups() if x]
+        if g[0].lower() in ("xs", "s", "m", "l", "xl", "xxl", "3xl"):
+            return "size.convert", {"size": g[0], "kind": "shirt"}
+        return "size.convert", {"size": g[0], "kind": "shoe", "sex": "men"}
+    if m := _DICE_RX.match(t):
+        return "dice.roll", {"expr": m.group(1) or m.group(2)}
+    if m := _CONTRAST_RX.match(t):
+        return "contrast.ratio", {"color1": m.group(1), "color2": m.group(2)}
     if _MOON_RX.match(t):
         return "moon.phase", {}
     if _SUN_NOPLACE.match(t):
@@ -730,6 +841,19 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "number.words_ar": answer_tools_b13.arabic_number_words, "digit.convert": answer_tools_b13.digit_convert,
     "feels.like": answer_tools_b13.feels_like, "period.next": answer_tools_b13.period_next,
     "arabic.strip_tashkeel": answer_tools_b13.arabic_strip_tashkeel, "arabic.normalize": answer_tools_b13.arabic_normalize,
+    "protein.goal": answer_tools_b17.protein_goal, "caffeine.limit": answer_tools_b17.caffeine_limit,
+    "onerm.calc": answer_tools_b17.onerm_calc, "plate.loading": answer_tools_b17.plate_loading,
+    "cgpa.calc": answer_tools_b17.cgpa_calc, "zodiac.sign": answer_tools_b17.zodiac_sign,
+    "chinese.zodiac": answer_tools_b17.chinese_zodiac, "leap.year": answer_tools_b17.leap_year,
+    "date.from_dayofyear": answer_tools_b17.date_from_dayofyear, "age.days": answer_tools_b17.age_days,
+    "tip.calc": answer_tools_b17.tip_calc, "currency.denominations": answer_tools_b17.currency_denominations,
+    "overtime.pay": answer_tools_b17.overtime_pay, "data.plan": answer_tools_b17.data_plan,
+    "text.rot13": answer_tools_b17.text_rot13, "text.reverse": answer_tools_b17.text_reverse,
+    "text.palindrome": answer_tools_b17.text_palindrome, "epoch.convert": answer_tools_b17.epoch_convert,
+    "cron.explain": answer_tools_b17.cron_explain, "url.parse": answer_tools_b17.url_parse,
+    "tiles.calc": answer_tools_b17.tiles_calc, "recipe.scale": answer_tools_b17.recipe_scale,
+    "size.convert": answer_tools_b17.size_convert, "dice.roll": answer_tools_b17.dice_roll,
+    "contrast.ratio": answer_tools_b17.contrast_ratio,
     "misc.quick": lambda a: _misc(a["kind"], a.get("arg", ""), bool(a.get("ar"))),
     "smalltalk": lambda a: smalltalk(a["text"]) or "",
     "special": lambda a: special_calc(a["kind"], a["nums"]) or (_ for _ in ()).throw(ValueError("not math")),
