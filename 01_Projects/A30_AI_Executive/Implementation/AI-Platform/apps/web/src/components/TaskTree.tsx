@@ -1,3 +1,4 @@
+import { formatUsd } from "../formatUsd";
 import React, { useEffect, useState } from "react";
 import { apiFetch, friendlyError } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
@@ -46,7 +47,7 @@ export function TaskTreeView({ data, lang, reviews = {}, reviewBusy = null, onRe
 }) {
   const s = STR[lang];
   const r = data.rollup;
-  const usd = (n: number) => `$${Number(n).toFixed(2)}`;
+  const usd = (n: number) => formatUsd(n);
   return (
     <section aria-label={s.title} className="task-tree">
       <strong>{s.title}</strong>

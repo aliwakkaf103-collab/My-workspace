@@ -1,10 +1,11 @@
+import { formatUsd } from "../formatUsd";
 import React from "react";
 import { useI18n } from "../i18n/I18nContext";
 
 export type DailyPoint = { date: string; cost_usd: number };
 export type MonthlyPoint = { month: string; cost_usd: number };
 
-const money = (v: number) => `$${v.toFixed(v >= 1 ? 2 : 4)}`;
+const money = (v: number) => formatUsd(v, v >= 1 ? 2 : 4);
 
 function Bars({ points, title }: { points: { label: string; value: number }[]; title: string }) {
   const max = Math.max(0.000001, ...points.map((p) => p.value));

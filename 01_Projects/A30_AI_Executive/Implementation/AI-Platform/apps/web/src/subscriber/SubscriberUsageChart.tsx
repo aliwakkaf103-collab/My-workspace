@@ -1,3 +1,4 @@
+import { formatUsd } from "../formatUsd";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Button, Card } from "../components/ui";
@@ -90,15 +91,15 @@ export function SubscriberUsageChart() {
     >
       {error && <p className="text-danger" role="alert">{error}</p>}
       <div style={{ marginBottom: 8 }}>
-        {t("subUsageTotal")}: <bdi dir="ltr">${total.toFixed(4)}</bdi>
+        {t("subUsageTotal")}: <bdi dir="ltr">{formatUsd(total, 4)}</bdi>
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 120, marginBottom: 16 }}>
         {daily.map((b) => (
           <div
             key={b.day}
             role="img"
-            aria-label={`${b.day}: $${b.cost.toFixed(4)}`}
-            title={`${b.day}: $${b.cost.toFixed(4)}`}
+            aria-label={`${b.day}: ${formatUsd(b.cost, 4)}`}
+            title={`${b.day}: ${formatUsd(b.cost, 4)}`}
             style={{
               flex: 1,
               height: `${Math.max(2, (b.cost / maxCost) * 100)}%`,
@@ -121,7 +122,7 @@ export function SubscriberUsageChart() {
             {tc.pageItems.map(([model, cost]) => (
               <tr key={model}>
                 <td data-label={t("subUsageColModel")}>{model}</td>
-                <td data-label={t("subUsageColCost")}><bdi dir="ltr">${cost.toFixed(4)}</bdi></td>
+                <td data-label={t("subUsageColCost")}><bdi dir="ltr">{formatUsd(cost, 4)}</bdi></td>
               </tr>
             ))}
           </tbody>

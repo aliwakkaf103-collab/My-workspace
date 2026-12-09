@@ -1,3 +1,4 @@
+import { formatUsd } from "../formatUsd";
 import React, { useEffect, useState } from "react";
 import { apiFetch } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
@@ -26,7 +27,7 @@ export type OutlookItem = {
 };
 export type Outlook = { month: string; projected_total_usd: number; items: OutlookItem[]; basis: { window_days: number; groups: number } };
 
-const usd = (n: number) => `$${n.toFixed(2)}`;
+const usd = (n: number) => formatUsd(n);
 
 /** M11 slice 2: where the projected spend comes from, per provider/model. */
 export function OutlookView({ o }: { o: Outlook }) {
