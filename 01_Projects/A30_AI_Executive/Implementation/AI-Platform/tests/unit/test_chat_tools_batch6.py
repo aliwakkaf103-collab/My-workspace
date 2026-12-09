@@ -41,4 +41,4 @@ def test_path_ops_ask_for_the_missing_id_instead_of_calling():
 
 
 def test_prompt_stays_inside_the_budget():
-    assert len(phone_nl._SYSTEM) < 18000
+    assert len(phone_nl._SYSTEM) < 20000

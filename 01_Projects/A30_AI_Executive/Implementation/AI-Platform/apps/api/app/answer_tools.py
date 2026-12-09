@@ -395,6 +395,9 @@ TOOLS.update(_MORE)
 from app.answer_tools_b9 import TOOLS as _B9  # noqa: E402
 
 TOOLS.update(_B9)
+from app.answer_tools_b13 import TOOLS as _B13  # noqa: E402
+
+TOOLS.update(_B13)
 from app.live_tools import TOOLS as _LIVE  # noqa: E402
 
 TOOLS.update(_LIVE)

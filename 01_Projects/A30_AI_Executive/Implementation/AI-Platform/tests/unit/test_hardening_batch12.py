@@ -22,7 +22,8 @@ from app import quick_answers as qa  # noqa: E402
 class TestFxValidation(unittest.TestCase):
     def test_garbage_no_longer_misroutes(self):
         self.assertIsNone(qa.route("علي كم الساعة"))
-        self.assertIsNone(qa.route("10000 steps in km"))
+        # batch 13 routes steps/km phrasings to steps.convert on purpose; the guard here is that they never reach fx.rate.
+        self.assertEqual(qa.route("10000 steps in km"), ("steps.convert", {"steps": "10000"}))
         self.assertIsNone(qa.route("5 كيلو كم خطوه"))
 
     def test_real_pairs_still_route(self):

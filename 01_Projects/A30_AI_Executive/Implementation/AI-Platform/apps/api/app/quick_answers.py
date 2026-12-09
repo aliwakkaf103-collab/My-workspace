@@ -11,6 +11,7 @@ import operator
 from app import answer_tools, live_tools
 from app import self_knowledge
 from app import answer_tools_b9
+from app import answer_tools_b13
 
 _D = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 _AR_NORM = str.maketrans("أإآىة", "اايي" + "ه")
@@ -311,6 +312,12 @@ _QIBLA_CITY = {"دمشق": "damascus", "حلب": "aleppo", "حمص": "homs", "ا
 _QIBLA_RX = re.compile(r"^(?:qibla(?: direction)?|direction of (?:the )?qibla)(?: from| in)?(?: ([a-z ]{2,25}))?$|^(?:اتجاه )?القبله(?: (?:من|في|ب) ?([^\d\s]{2,20}))?$")
 _ZAKAT_RX = re.compile(r"^zakat on " + _NUM + r"$|^(?:كم )?(?:ال)?زكا[هة] (?:على |علي |ل)?" + _NUM + r"$")
 _MOON_RX = re.compile(r"^(?:moon phase(?: today)?|what(?:'s| is) the moon phase|قمر اليوم|شو قمر اليوم|طور القمر(?: الليله| اليوم)?|طور قمر(?: الليله| اليوم)?|حال[ته] القمر)$")
+_STEPS_RX = re.compile(r"^" + _NUM + r" steps? (?:in|to|into) (?:km|kilometers?)$|^" + _NUM + r" km in steps$|^" + _NUM + r" خطو[هة] كم (?:كيلو|كيلومتر)$|^كم خطو[هة] ب ?" + _NUM + r" كيلو$")
+_EID_RX = re.compile(r"^(?:when is|how many days until|متى|متي|كم باقي علي|كم باقي على|كم بقي علي|شو موعد) (ramadan|eid(?: al[- ]?fitr)?|eid al[- ]?adha|arafah|ashura|mawlid|رمضان|عيد الفطر|عيد الاضحي|عيد الأضحى|عيد|العيد|عرفة|عرفه|عاشوراء|المولد)$|^(?:متى|متي|شو موعد) (العيد)$")
+_HIJRI_TODAY_RX = re.compile(r"^(?:hijri date(?: today)?|what(?:'s| is) today(?:'s)? hijri date|التاريخ الهجري(?: اليوم)?|شو التاريخ الهجري|شو تاريخ اليوم بالهجري)$")
+_EASTER_RX = re.compile(r"^(?:when is |متى |متي )?(?:easter|عيد الفصح|عيد القيام[هة])(?: (\d{4}))?$")
+_PASSWORD_RX = re.compile(r"^(?:generate (?:me )?a password|give me a password|اعطني كلمه سر|كلمه سر قويه)$")
+_DAYOFYEAR_RX = re.compile(r"^(?:day of year|what day of the year is it|اي يوم بالسنه|كم يوم بالسنه)$")
 
 
 _NAMED_DAYS = {"christmas": (12, 25, "Christmas"), "الميلاد": (12, 25, "عيد الميلاد"), "عيد الميلاد": (12, 25, "عيد الميلاد"), "new year": (1, 1, "New Year"), "new years": (1, 1, "New Year"), "new year's": (1, 1, "New Year"),
@@ -438,6 +445,22 @@ def route(text: str) -> tuple[str, dict] | None:
         return "qibla.direction", {"city": city}
     if m := _ZAKAT_RX.match(t):
         return "zakat.calc", {"wealth": (m.group(1) or m.group(2)).replace(",", "")}
+    if m := _STEPS_RX.match(t):
+        g = m.groups()
+        if g[0] or g[2]:
+            return "steps.convert", {"steps": (g[0] or g[2]).replace(",", "")}
+        return "steps.convert", {"km": (g[1] or g[3]).replace(",", "")}
+    if m := _EID_RX.match(t):
+        ev = (m.group(1) or m.group(2) or "").strip()
+        return "eid.countdown", {"event": "" if ev in ("عيد", "العيد") else ev}
+    if _HIJRI_TODAY_RX.match(t):
+        return "hijri.today", {}
+    if m := _EASTER_RX.match(t):
+        return "easter.date", {"year": m.group(1) or ""}
+    if _PASSWORD_RX.match(t):
+        return "password.gen", {}
+    if _DAYOFYEAR_RX.match(t):
+        return "date.dayofyear", {}
     if _MOON_RX.match(t):
         return "moon.phase", {}
     if _SUN_NOPLACE.match(t):
@@ -605,6 +628,8 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "sun.times": live_tools.sun_times, "news.headlines": live_tools.news_headlines, "time.world": answer_tools.time_world, "date.weekday": answer_tools.date_weekday, "time.until": answer_tools.time_until, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
     "self.fact": lambda a: self_knowledge.fact_text(a["fact"], bool(a.get("ar"))),
     "zakat.calc": answer_tools_b9.zakat_calc, "qibla.direction": answer_tools_b9.qibla_direction, "moon.phase": answer_tools_b9.moon_phase,
+    "steps.convert": answer_tools_b13.steps_convert, "eid.countdown": answer_tools_b13.eid_countdown, "hijri.today": answer_tools_b13.hijri_today,
+    "easter.date": answer_tools_b13.easter_date, "password.gen": answer_tools_b13.password_gen, "date.dayofyear": answer_tools_b13.day_of_year,
     "misc.quick": lambda a: _misc(a["kind"], a.get("arg", ""), bool(a.get("ar"))),
     "smalltalk": lambda a: smalltalk(a["text"]) or "",
     "special": lambda a: special_calc(a["kind"], a["nums"]) or (_ for _ in ()).throw(ValueError("not math")),
