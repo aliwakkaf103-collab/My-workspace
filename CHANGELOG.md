@@ -2,6 +2,9 @@
 
 Short, dated, newest first. Every change to the repository structure or to a project's state adds a line here in the same change: date, what, why.
 
+## 2026-12-09
+- Added root `CONTEXT.md`: the fast orientation file for any bot connecting to the workspace (what the project is, what works, who Ali is, who his assistant is, how we work, ideas and rules), by the owner's standing instruction. Maintained alongside AI_STATE.md, the runbook and the glossary whenever batch work changes the picture.
+
 ## 2026-12-06
 - Tooling: ruff (defect rules) and pytest-cov added for the API; CI python-tests runs `ruff check .` and a coverage summary, no threshold. Android WebView: third-party cookies off (API is same-origin under /api/v1); autoplay kept for TTS. Android change emulator-smoke-tested after merge only.
 - Fix: literal % in SQL text is now escaped for Postgres (psycopg). The M7 handoff unblock query used LIKE with a literal percent, so on Postgres every worker tenant pass failed with ProgrammingError; found by the embedded-worker check on the CI Postgres copy. SQLite was unaffected.
