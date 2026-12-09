@@ -29,9 +29,9 @@ class TestBatch25Tools(unittest.TestCase):
         self.assertEqual(q.route("حامل من 2026-08-01"), ("pregnancy.week", {"lmp": "2026-08-01"}))
 
     def test_gold_karat(self):
-        self.assertEqual(q.answer("gold 21k"), "21k gold = 87.5% pure")
+        self.assertEqual(q.answer("gold 21k"), "21k gold = 87.5% pure\nWant a currency converted too?")
         self.assertEqual(q.answer("دهب عيار 21 بسعر 75"),
-                         "21k gold = 87.5% pure; at 75 per 24k gram, one 21k gram ~= 65.62 (before making charges)")
+                         "21k gold = 87.5% pure; at 75 per 24k gram, one 21k gram ~= 65.62 (before making charges)\nبدك تحول عملة كمان؟")
         self.assertIsNone(q.answer("gold 23k"))
 
     def test_generator_fuel(self):
@@ -40,18 +40,18 @@ class TestBatch25Tools(unittest.TestCase):
 
     def test_load_calc(self):
         self.assertEqual(q.answer("load 150,60,800 w capacity 1500 w"),
-                         "total load 1010 W (3 items); fits in 1500 W with 490 W to spare (keep ~25% extra for startup surges)")
+                         "total load 1010 W (3 items); fits in 1500 W with 490 W to spare (keep ~25% extra for startup surges)\nWant the generator fuel for that load?")
         self.assertEqual(q.route("حمل 150,60,800 واط"), ("load.calc", {"items": "150,60,800"}))
         self.assertIn("over capacity by 10 W", q.answer("load 150,60,800 w capacity 1000 w"))
 
     def test_heater_watts(self):
         self.assertEqual(q.answer("heater for 12 m2"),
-                         "room 12 m2: about 1200 W of heating (100 W per m2, average insulation and ceiling height)")
+                         "room 12 m2: about 1200 W of heating (100 W per m2, average insulation and ceiling height)\nWant the cost of running it?")
         self.assertEqual(q.route("دفايه لغرفه 12 متر"), ("heater.watts", {"area_m2": "12"}))
 
     def test_tank_calc(self):
-        self.assertEqual(q.answer("tank 100 x 50 x 60 cm"), "tank 100x50x60 cm: 300 L (0.3 m3)")
-        self.assertEqual(q.answer("fill 1000 l at 20 lpm"), "1000 L at 20 L/min: about 50 minutes to fill")
+        self.assertEqual(q.answer("tank 100 x 50 x 60 cm"), "tank 100x50x60 cm: 300 L (0.3 m3)\nWant the volume in other units?")
+        self.assertEqual(q.answer("fill 1000 l at 20 lpm"), "1000 L at 20 L/min: about 50 minutes to fill\nWant the volume in other units?")
         self.assertEqual(q.route("خزان 100 في 50 في 60 سم"),
                          ("tank.calc", {"length_cm": "100", "width_cm": "50", "height_cm": "60"}))
 
@@ -70,7 +70,7 @@ class TestBatch25Tools(unittest.TestCase):
 
     def test_battery_charge(self):
         self.assertEqual(q.answer("charge 100 ah at 10 a"),
-                         "battery 100 Ah at 10 A: about 12 hours (includes ~20% charging losses)")
+                         "battery 100 Ah at 10 A: about 12 hours (includes ~20% charging losses)\nWant backup time for the night too?")
         self.assertEqual(q.route("شحن بطاريه 100 امبير ساعه بـ 10 امبير"), ("battery.charge", {"ah": "100", "amps": "10"}))
 
     def test_meeting_overlap(self):
@@ -79,13 +79,15 @@ class TestBatch25Tools(unittest.TestCase):
         self.assertEqual(q.route("اجتماع بين utc 3 و utc -5"), ("meeting.overlap", {"tz1": "3", "tz2": "-5"}))
 
     def test_date_quarter(self):
-        self.assertEqual(q.answer("quarter of 2026-05-11"), "2026-05-11 is in Q2 2026 (ends 2026-06-30, 50 days left)")
+        self.assertEqual(q.answer("quarter of 2026-05-11"), "2026-05-11 is in Q2 2026 (ends 2026-06-30, 50 days left)\nWant the weekday of a date too?")
         self.assertEqual(q.route("اي ربع 2026-05-11"), ("date.quarter", {"date": "2026-05-11"}))
 
     def test_cron_next(self):
         out = q.answer("cron next 0 9 * * 0")
         self.assertTrue(out.startswith("next runs: "))
-        self.assertTrue(all(t.endswith("09:00") for t in out.split(": ", 1)[1].split(", ")))
+        # batch 28: a suggestion line may follow the answer - check the times only.
+        times = out.split("\n", 1)[0]
+        self.assertTrue(all(t.endswith("09:00") for t in times.split(": ", 1)[1].split(", ")))
         self.assertEqual(q.route("مواعيد كرون 0 9 * * 0"), ("cron.next", {"expr": "0 9 * * 0"}))
         self.assertIsNone(q.answer("cron next 99 9 * * 0"))
         self.assertIsNone(q.answer("cron next not a cron"))
@@ -100,51 +102,51 @@ class TestBatch25Tools(unittest.TestCase):
 
     def test_meat_doneness(self):
         self.assertEqual(q.answer("doneness chicken"),
-                         "chicken: internal 74 C (always well done, no pink; food-safety guidance, use a thermometer)")
+                         "chicken: internal 74 C (always well done, no pink; food-safety guidance, use a thermometer)\nWant the oven temperature converted too?")
         self.assertEqual(q.route("استواء لحم مفروم"), ("meat.doneness", {"kind": "mince"}))
         self.assertIsNone(q.answer("doneness tofu"))
 
     def test_pan_convert(self):
         self.assertEqual(q.answer("pan 20 cm round"),
-                         "round 20 cm = square 17.5 cm (same area 314 cm2); same batter, start checking 5 minutes early")
+                         "round 20 cm = square 17.5 cm (same area 314 cm2); same batter, start checking 5 minutes early\nWant the baking temperature too?")
         # square -> round returns the diameter (first build printed the radius; pinned fixed).
         self.assertEqual(q.answer("pan 20 cm square"),
-                         "square 20 cm = round 22.5 cm (same area 400 cm2); same batter, start checking 5 minutes early")
+                         "square 20 cm = round 22.5 cm (same area 400 cm2); same batter, start checking 5 minutes early\nWant the baking temperature too?")
         self.assertEqual(q.route("صينيه 20 سم مربعه"), ("pan.convert", {"size_cm": "20", "shape": "square"}))
 
     def test_pasta_water(self):
         self.assertEqual(q.answer("pasta 250 g"),
-                         "pasta 250 g: 2.5 L water with 17.5 g salt (about 1 L and 7 g salt per 100 g)")
+                         "pasta 250 g: 2.5 L water with 17.5 g salt (about 1 L and 7 g salt per 100 g)\nWant the rice water ratio too?")
         self.assertEqual(q.route("معكرونه 250 غرام"), ("pasta.water", {"grams": "250"}))
 
     def test_sourdough_feed(self):
         self.assertEqual(q.answer("sourdough feed 50 g"),
-                         "feed 50 g starter at 1:5:5: 250 g flour + 250 g water (peaks in about 6-12 hours at room temperature)")
+                         "feed 50 g starter at 1:5:5: 250 g flour + 250 g water (peaks in about 6-12 hours at room temperature)\nWant the dough hydration too?")
         self.assertEqual(q.route("خميره بلديه 50 غرام"), ("sourdough.feed", {"starter_g": "50"}))
 
     def test_video_size(self):
-        self.assertEqual(q.answer("video 10 min at 8 mbps"), "10 min at 8 Mbps: about 600 MB")
+        self.assertEqual(q.answer("video 10 min at 8 mbps"), "10 min at 8 Mbps: about 600 MB\nWant a print size from a photo too?")
         self.assertEqual(q.route("فيديو 10 دقيقه بـ 8 ميغا"), ("video.size", {"minutes": "10", "mbps": "8"}))
 
     def test_print_size(self):
         self.assertEqual(q.answer("print 3000 x 2000 px"),
-                         "3000x2000 px at 300 dpi: 25.4 x 16.9 cm (10 x 6.7 in)")
+                         "3000x2000 px at 300 dpi: 25.4 x 16.9 cm (10 x 6.7 in)\nWant the pixel density too?")
         self.assertEqual(q.route("طباعه 3000 في 2000 بكسل"), ("print.size", {"width_px": "3000", "height_px": "2000"}))
 
     def test_bpm_delay(self):
         self.assertEqual(q.answer("delay at 120 bpm"),
-                         "at 120 bpm: whole 2000 ms, half 1000 ms, quarter 500 ms, 8th 250 ms, 16th 125 ms")
+                         "at 120 bpm: whole 2000 ms, half 1000 ms, quarter 500 ms, 8th 250 ms, 16th 125 ms\nWant another note value at that tempo?")
         self.assertEqual(q.route("ديلاي 90 bpm"), ("bpm.delay", {"bpm": "90"}))
 
     def test_probability_dice(self):
-        self.assertEqual(q.answer("chance 2d6 at least 8"), "2d6 sum at least 8: 55.56% (20 of 36 outcomes)")
+        self.assertEqual(q.answer("chance 2d6 at least 8"), "2d6 sum at least 8: 55.56% (20 of 36 outcomes)\nWant different dice too?")
         self.assertEqual(q.route("احتمال 3d6 علي الاقل 10"), ("probability.dice", {"n": "3", "s": "6", "x": "10"}))
         self.assertIn("100%", q.answer("chance 2d6 at least 2"))
         self.assertIn("0%", q.answer("chance 2d6 at least 13"))
 
     def test_dial_code(self):
-        self.assertEqual(q.answer("calling code for germany"), "the calling code for germany is +49")
-        self.assertEqual(q.answer("رمز نداء سوريا"), "the calling code for سوريا is +963")
+        self.assertEqual(q.answer("calling code for germany"), "the calling code for germany is +49\nWant the time there right now?")
+        self.assertEqual(q.answer("رمز نداء سوريا"), "the calling code for سوريا is +963\nبدك الوقت هناك هلق؟")
         self.assertIsNone(q.answer("calling code for narnia"))
 
     def test_quit_savings(self):
