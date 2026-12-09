@@ -1,4 +1,5 @@
 import { WakingHint } from "../components/WakingHint";
+import { slugWithFallback, toWorkspaceSlug } from "./workspaceSlug";
 import React, { useEffect, useState } from "react";
 import { beginGoogleNonce, googleStartPath, takeGoogleNonce } from "./googleNonce";
 import { SESSION_EXPIRED_COPY } from "../api/sessionExpiry";
@@ -10,16 +11,6 @@ import { useI18n } from "../i18n/I18nContext";
 import { isGoogleAuthorizationUrl } from "./safeNav";
 
 type AuthMode = "login" | "register" | "reset";
-
-function toWorkspaceSlug(value: string): string {
-  return value
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 64);
-}
 
 function readResetToken(): string {
   if (typeof window === "undefined") return "";
@@ -150,7 +141,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
         setPassword("");
         onAuthenticated();
       } else if (mode === "register") {
-        const normalizedSlug = toWorkspaceSlug(tenantSlug || tenantName);
+        const normalizedSlug = slugWithFallback(tenantSlug, tenantName);
         if (normalizedSlug.length < 2) {
           setError(t("authSlugInvalid"));
           return;
