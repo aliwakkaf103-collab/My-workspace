@@ -999,8 +999,10 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
 }
 
 
-def answer(text: str) -> str | None:
-    """The finished answer, or None when the message is not a clear live question or the source has nothing (the brain then takes over)."""
+def answer(text: str, last_offer: str = "") -> str | None:
+    """The finished answer, or None when the message is not a clear live question or the source has nothing (the brain then takes over).
+    last_offer is the offer the previous bot reply ended with (batch 24 item 22): the same
+    offer twice in a row is dropped, matching the planner path's repeat guard."""
     r = route(text)
     if not r:
         return None
@@ -1013,7 +1015,7 @@ def answer(text: str) -> str | None:
     if out:
         from app import suggestions
 
-        sug = suggestions.for_answer(r[0], out, ar=bool(_AR_RX.search(text or "")))
+        sug = suggestions.for_answer(r[0], out, ar=bool(_AR_RX.search(text or "")), last_offer=last_offer)
         if sug:
             out = out + "\n" + sug
             from app.observability import log_event

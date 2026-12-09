@@ -129,7 +129,8 @@ class Batch16Suggestions(unittest.TestCase):
         self.assertIn("بدك الأرقام بالشكل التاني كمان؟", out_ar)
 
     def test_no_suggestion_for_unmapped_tool(self):
-        out = qa.answer("how many steps is 5 km")
+        # batch 24 mapped steps.convert (it now offers pace.calc); arabic.strip_tashkeel stays unmapped.
+        out = qa.answer("strip tashkeel أَهْلًا")
         self.assertNotIn("Want", out)
 
     def test_no_suggestion_after_failure(self):

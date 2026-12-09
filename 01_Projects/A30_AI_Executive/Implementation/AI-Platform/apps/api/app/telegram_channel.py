@@ -679,7 +679,11 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
     if not wants_web_search(text):
         from app import quick_answers
 
-        quick = quick_answers.answer(text)
+        # batch 24 item 22: the quick path gets the same repeat guard as the action path.
+        from app import suggestions as _sug
+
+        last_bot = next((txt for _t, who, txt in reversed(_HISTORY.get(chat_id, [])) if who == "bot"), "")
+        quick = quick_answers.answer(text, last_offer=_sug.last_offer_of(last_bot))
         if quick:
             log_event("chat.answer_path", layer="quick", surface="telegram")
             _remember(chat_id, "owner", text)

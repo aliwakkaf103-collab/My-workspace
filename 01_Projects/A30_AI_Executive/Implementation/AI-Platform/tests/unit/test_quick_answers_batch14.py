@@ -56,8 +56,9 @@ class Wired(unittest.TestCase):
     def test_telegram_answers_without_the_model(self):
         from app import telegram_channel as tg
         src = Path(tg.__file__).read_text()
-        self.assertIn("quick_answers.answer(text)", src)
-        self.assertLess(src.index("quick_answers.answer(text)"), src.index("phone_nl.run_plan("))
+        # batch 24 item 22: the call now threads last_offer; the pin follows the call shape.
+        self.assertIn("quick_answers.answer(text,", src)
+        self.assertLess(src.index("quick_answers.answer(text,"), src.index("phone_nl.run_plan("))
 
 
 class Arabic(unittest.TestCase):
