@@ -1,4 +1,4 @@
-# A30 eval report - 2026-12-09 02:23 UTC
+# A30 eval report - 2026-12-09 02:37 UTC
 
 Caseset version 1 (sha256 e9c2fc657a769d3c), 135 cases. Non-blocking run.
 
@@ -12,4 +12,4 @@ Caseset version 1 (sha256 e9c2fc657a769d3c), 135 cases. Non-blocking run.
 | lang en | 85 | 85 |
 
 Tier 3 (model output): 0 skipped (no A30_EVAL_MODEL_KEY), 0 passed; model checks run only with a key, never against prod.
-Delta vs previous report (2026-12-09 02:21 UTC): 0 regressions, 0 fixed.
+Delta vs previous report (2026-12-09 02:23 UTC): 0 regressions, 0 fixed.
