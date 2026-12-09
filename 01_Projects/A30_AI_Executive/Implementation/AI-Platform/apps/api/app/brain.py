@@ -39,7 +39,7 @@ GUIDE = (
     "ANYTHING ELSE: if no tool fits but it is a question you can answer from general knowledge, use mode chat and answer it. "
     "Say clearly when you are not sure instead of making something up. "
     "For anything exact (conversions, dates, percentages, statistics, hashes, loans, bases, factors, random picks) use the answer tools instead of computing in your head. "
-    "Everyday life questions have exact tools too - zodiac signs, tips, water intake, protein, caffeine, sizes, dice, tiles, home electricity (amps, batteries, solar, AC sizing), kitchen math (coffee, dough, yeast, oven, rice), and fun math (Elo, note frequencies, pet age, planets): use them instead of estimating. "
+    "Everyday life questions have exact tools too - zodiac signs, tips, water intake, protein, caffeine, sizes, dice, tiles, home and utilities (amps, batteries, solar sizing and payback, AC and heater sizing, generator fuel, water tanks), kitchen math (coffee, dough, yeast, oven, rice, pasta, pans, sourdough, meat temps), construction (concrete, blocks), and fun and personal math (Elo, note frequencies, pet age and food, planets, pregnancy weeks, Quran reading plans, calling codes, dice odds, video and print sizes, quit savings): use them instead of estimating. "
     "For anything current or unknown (weather, rates, prices, people, news, prayer times, holidays) use the live tools or web.search, with source and time. You cannot browse the internet beyond search results. Never open apps to search; never send a question to the tasks screen.\n"
 )
 
@@ -241,6 +241,32 @@ TOOL_ALIASES = {
     "overlap": "meeting.overlap", "quarter": "date.quarter", "quran": "quran.plan",
     "khatma": "quran.plan", "doneness": "meat.doneness", "pan": "pan.convert",
     "pasta": "pasta.water", "sourdough": "sourdough.feed", "bpm": "bpm.delay",
+    # batch 26 (item 4): near-miss names the model may emit for the b25 tools.
+    "pregnancy.calc": "pregnancy.week", "pregnancy.due": "pregnancy.week", "pregnant.week": "pregnancy.week",
+    "gold.price": "gold.karat", "gold.purity": "gold.karat", "karat": "gold.karat",
+    "generator.runtime": "generator.fuel", "generator.hours": "generator.fuel", "fuel.generator": "generator.fuel",
+    "load.check": "load.calc", "watt.load": "load.calc",
+    "heater.size": "heater.watts", "heater.calc": "heater.watts", "heating": "heater.watts",
+    "tank.volume": "tank.calc", "tank.fill": "tank.calc", "tank.size": "tank.calc",
+    "concrete.calc": "concrete.mix", "cement.mix": "concrete.mix",
+    "blocks.calc": "blocks.wall", "wall.blocks": "blocks.wall",
+    "solar.roi": "solar.payback", "payback.solar": "solar.payback",
+    "battery.charge_time": "battery.charge", "charge.time": "battery.charge",
+    "meeting.time": "meeting.overlap", "overlap.meeting": "meeting.overlap",
+    "date.quarter_of": "date.quarter", "quarter.of": "date.quarter",
+    "cron.next_runs": "cron.next", "cron.runs": "cron.next",
+    "quran.khatma": "quran.plan", "khatma.plan": "quran.plan", "quran.reading": "quran.plan",
+    "pet.feeding": "pet.food", "pet.daily_food": "pet.food",
+    "meat.temp": "meat.doneness", "meat.temperature": "meat.doneness", "meat.cooking": "meat.doneness",
+    "pan.size": "pan.convert", "baking.pan": "pan.convert",
+    "pasta.ratio": "pasta.water", "pasta.salt": "pasta.water",
+    "sourdough.feeding": "sourdough.feed", "starter.feed": "sourdough.feed",
+    "video.filesize": "video.size", "video.mb": "video.size",
+    "print.dpi": "print.size", "photo.print": "print.size",
+    "bpm.ms": "bpm.delay", "delay.ms": "bpm.delay", "tempo.delay": "bpm.delay",
+    "probability.roll": "probability.dice", "dice.odds": "probability.dice", "dice.probability": "probability.dice",
+    "dialing.code": "dial.code", "calling.code": "dial.code", "country.code": "dial.code", "phone.code": "dial.code",
+    "quit.smoking": "quit.savings", "habit.savings": "quit.savings",
 }
 
 
@@ -337,6 +363,34 @@ LIVE_ARG_ALIASES: dict[str, dict[str, tuple[str, ...]]] = {
     "ring.size": {"circumference_mm": ("circumference", "mm", "finger")},
     "tv.distance": {"diagonal_in": ("diagonal", "inches", "size")},
     "grade.letter": {"percent": ("pct", "score", "grade")},
+    # batch 26 (item 3): near-miss arg names for the b25 everyday tools.
+    "pregnancy.week": {"lmp": ("last_period", "date", "from", "since")},
+    "gold.karat": {"karat": ("k", "karats", "carat"), "price24": ("price", "gram_price", "price_24k")},
+    "generator.fuel": {"liters": ("fuel", "litres", "l"), "load_w": ("load", "watts", "draw")},
+    "load.calc": {"items": ("watts", "loads", "list"), "capacity_w": ("capacity", "source", "max_w")},
+    "heater.watts": {"area_m2": ("area", "room", "m2", "size")},
+    "tank.calc": {"length_cm": ("length", "l"), "width_cm": ("width", "w"), "height_cm": ("height", "h"),
+                  "volume_l": ("volume", "liters", "litres"), "flow_lpm": ("flow", "rate", "lpm")},
+    "concrete.mix": {"m3": ("volume", "cubic_meters", "cubic")},
+    "blocks.wall": {"area_m2": ("area", "wall", "m2", "size")},
+    "solar.payback": {"cost": ("price", "investment"), "monthly_kwh": ("kwh", "monthly", "saving_kwh"),
+                      "price_per_kwh": ("price", "rate", "tariff")},
+    "battery.charge": {"ah": ("capacity", "amp_hours"), "amps": ("current", "a", "charge_amps")},
+    "meeting.overlap": {"tz1": ("from", "first", "zone1"), "tz2": ("to", "second", "zone2")},
+    "date.quarter": {"date": ("day", "when")},
+    "cron.next": {"expr": ("expression", "cron", "schedule")},
+    "quran.plan": {"date": ("target", "by", "deadline")},
+    "pet.food": {"kg": ("weight", "weight_kg"), "kind": ("pet", "animal", "type")},
+    "meat.doneness": {"kind": ("meat", "type")},
+    "pan.convert": {"size_cm": ("size", "cm", "diameter"), "shape": ("form",)},
+    "pasta.water": {"grams": ("g", "amount", "pasta_g")},
+    "sourdough.feed": {"starter_g": ("starter", "g"), "ratio": ("feed_ratio",)},
+    "video.size": {"minutes": ("duration", "mins", "length"), "mbps": ("bitrate", "rate")},
+    "print.size": {"width_px": ("width", "w"), "height_px": ("height", "h"), "dpi": ("resolution",)},
+    "bpm.delay": {"bpm": ("tempo",)},
+    "probability.dice": {"n": ("dice", "count"), "s": ("sides",), "x": ("target", "sum", "at_least")},
+    "dial.code": {"country": ("name", "country_name")},
+    "quit.savings": {"per_day": ("daily", "amount", "cost_per_day"), "since": ("date", "quit_date", "from")},
 }
 
 
