@@ -30,3 +30,8 @@
 {"id": "route-ar-tempunit-01", "tier": 1, "lang": "ar", "input": "30 درجه مئويه بالفهرنهايت", "expect": {"route": "unit.convert", "args": {"value": "30", "from": "c", "to": "f"}}}
 {"id": "route-ar-tempunit-02", "tier": 1, "lang": "ar", "input": "100 درجه فهرنهايت بمئويه", "expect": {"route": "unit.convert", "args": {"value": "100", "from": "f", "to": "c"}}}
 {"id": "route-ar-nomatch-01", "tier": 1, "lang": "ar", "input": "اكتبيلي قصيده عن البحر", "expect": {"no_route": true}}
+{"id": "route-ar-forecast-week-01", "tier": 1, "lang": "ar", "input": "توقعات الطقس للاسبوع في حلب", "expect": {"route": "weather.forecast", "args": {"place": "حلب", "days": 3}}}
+{"id": "route-ar-avg-01", "tier": 1, "lang": "ar", "input": "كم معدل 10 و 20", "expect": {"route": "misc.quick", "args": {"kind": "text", "arg": "المتوسط = 15"}}}
+{"id": "route-ar-day-tomorrow-01", "tier": 1, "lang": "ar", "input": "بكرا شو يوم", "expect": {"route": "date.weekday", "args": {"date": "tomorrow"}}}
+{"id": "route-ar-km-mi-01", "tier": 1, "lang": "ar", "input": "حول 10 كيلو الى ميل", "expect": {"route": "unit.convert", "args": {"value": "10", "from": "km", "to": "mi"}}}
+{"id": "route-ar-pct-01", "tier": 1, "lang": "ar", "input": "كم 15% من 200", "expect": {"route": "percent.calc", "args": {"kind": "of", "x": "15", "y": "200"}}}

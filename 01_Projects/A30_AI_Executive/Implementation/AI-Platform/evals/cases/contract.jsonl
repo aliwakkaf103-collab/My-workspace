@@ -47,3 +47,4 @@
 {"id": "contract-err-sun-en-01", "tier": 2, "lang": "en", "input": "sunrise in zzznotaplace", "mock": "geo_empty", "expect": {"clean_handoff": true, "no_raw_error": true}}
 {"id": "contract-err-holiday-en-01", "tier": 2, "lang": "en", "input": "next holiday in Syria", "mock": "nager_empty", "expect": {"clean_handoff": true, "no_raw_error": true}}
 {"id": "contract-holiday-past-en-01", "tier": 2, "lang": "en", "input": "next holiday in Syria", "mock": "nager_past", "expect": {"output_contains": ["No more public holidays", "Nager.Date"], "western_digits": true, "no_raw_error": true}}
+{"id": "contract-holiday-uae-en-01", "tier": 2, "lang": "en", "input": "public holidays in uae", "mock": "nager", "expect": {"output_contains": ["Next public holidays in AE", "Nager.Date"], "western_digits": true}}

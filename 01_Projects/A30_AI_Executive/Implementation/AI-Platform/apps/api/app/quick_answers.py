@@ -25,7 +25,7 @@ _WEATHER = [
     re.compile(r"^(?:بدي اعرف |بدي |كيفك |قلي |خبرني عن |شو اخبار |كيف )?(?:كيف |شو |ايش |كيف حال )?(?:الطقس|الجو)(?: اليوم| هلق| الان| الآن)?(?: ب| في| بال| عن| عند)? ?" + _PLACE + r"$"),
     re.compile(r"^(?:طقس|جو) " + _PLACE + r"$"),
 ]
-_FORECAST = [re.compile(r"^(?:weather|forecast)(?: for)? this week(?: in| at| for)? " + _PLACE + r"$"), re.compile(r"^(?:طقس|الطقس|الجو) الاسبوع(?: القادم| الجاي)?(?: ب| في)? ?" + _PLACE + r"$"),re.compile(r"^(?:weather )?forecast(?: for| in)? " + _PLACE + r"$"), re.compile(r"^(?:توقعات الطقس|طقس الاسبوع|حالة الطقس للاسبوع)(?: ب| في)? ?" + _PLACE + r"$")]
+_FORECAST = [re.compile(r"^(?:weather|forecast)(?: for)? this week(?: in| at| for)? " + _PLACE + r"$"), re.compile(r"^(?:طقس|الطقس|الجو) الاسبوع(?: القادم| الجاي)?(?: ب| في)? ?" + _PLACE + r"$"),re.compile(r"^(?:weather )?forecast(?: for| in)? " + _PLACE + r"$"), re.compile(r"^(?:توقعات الطقس|طقس الاسبوع|حالة الطقس للاسبوع)(?: للاسبوع)?(?: ب| في)? ?" + _PLACE + r"$")]
 _TIME = [re.compile(r"^(?:what(?:'s| is) the )?(?:current )?time(?: is it)?(?: right now)? (?:in|at) ([a-z ]{2,25})$"), re.compile(r"^what time is it (?:in|at) ([a-z ]{2,25})$"),
          re.compile(r"^(?:الساعه كم|كم الساعه|شو الوقت|الوقت الان|كم الوقت)(?: الان| هلق)?(?: في| ب)? ?([^\d\s]{2,20}(?: [^\d\s]{2,12})?)$")]
 _FX = [
@@ -181,7 +181,7 @@ def _first(pats: list[re.Pattern[str]], t: str) -> re.Match[str] | None:
 
 
 _DT = r"(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})"
-_WEEKDAY = [re.compile(r"^what day(?: of the week)? (?:is|was|will be) (?:it )?" + _DT + r"$"), re.compile(r"^what day is (?:it )?(today|tomorrow|yesterday)$"),
+_WEEKDAY = [re.compile(r"^what day(?: of the week)? (?:is|was|will be) (?:it )?" + _DT + r"$"), re.compile(r"^what day (?:is|was|will be) (?:it )?(today|tomorrow|yesterday)$"), re.compile(r"^(اليوم|بكرا|غدا|امس|البارحه) شو يوم$"),
             re.compile(r"^(?:اي|ايش|شو) يوم (?:هو |كان |رح يكون )?(?:تاريخ )?" + _DT + r"$"), re.compile(r"^(?:اي|ايش|شو) يوم (اليوم|بكرا|غدا|امس|البارحه)$"),
             re.compile(r"^(?:ما هو |شو )?يوم " + _DT + r"$")]
 _NOW_TIME = re.compile(r"^(?:what(?:'s| is) the time(?: now| right now)?|what time is it(?: now| right now)?|current time|time now|(?:كم|قديش|شو) (?:ال)?(?:ساعه|وقت)(?: الان| هلق| الحين)?|الساعه كم(?: الان| هلق)?|كم الوقت(?: الان| هلق)?)$")
@@ -251,7 +251,7 @@ _DIM = re.compile(r"^(?:how many days (?:are )?in ([a-z]+)|كم يوم في (?:�
 _DATE_TOK = r"(\d{4}-\d{2}-\d{2}|\d{1,2} [^\d\s]{3,12}|[a-z]{3,9} \d{1,2})"
 _BETWEEN = [re.compile(r"^(?:how many days (?:are there )?between|days between) " + _DATE_TOK + r" (?:and|to) " + _DATE_TOK + r"$"),
             re.compile(r"^كم يوم بين " + _DATE_TOK + r" (?:و|الى|الي) ?" + _DATE_TOK + r"$")]
-_AVG = re.compile(r"^(?:(?:the )?average of|(?:the )?mean of|متوسط|معدل) ?([\d., ]{3,60})$")
+_AVG = re.compile(r"^(?:(?:what(?:'s| is) )?(?:the )?(?:average|mean) of|(?:كم )?(?:متوسط|معدل)) ?([\d.,]+(?:\s*(?:,|and|و)?\s*[\d.,]+)*)$")
 _SPLIT = [re.compile(r"^split " + _NUM + r" (?:between|among|by) (\d{1,3})(?: people)?$"), re.compile(r"^(?:قسم|قسمه) " + _NUM + r" (?:على|علي|ع|بين) (\d{1,3})$")]
 _TIP = [re.compile(r"^(?:what(?:'s| is) )?(?:a )?" + _NUM + r" ?% tip (?:on|of) " + _NUM + r"$"), re.compile(r"^tip " + _NUM + r" ?% (?:of|on) " + _NUM + r"$"), re.compile(r"^(?:بقشيش|اكراميه) " + _NUM + r" ?% (?:من|على|علي) " + _NUM + r"$")]
 _SUN_NOPLACE = re.compile(r"^(?:when is |what time is |what(?:'s| is) )?(?:the )?(sunset|sunrise)(?: time)?(?: today)?$|^(?:متي |وقت |شو وقت )?(?:ال)?(غروب|شروق|تغرب|تشرق)(?: الشمس)?(?: اليوم)?$")
@@ -475,12 +475,14 @@ def route(text: str) -> tuple[str, dict] | None:
                 return "time.world", {"zones": z}
     if m := _first(_CONVERT, t):
         f, to = _uw(m.group(2)), _uw(m.group(3))
+        if f == "kg" and to in ("km", "mi", "m", "ft", "in") and m.group(2) in ("كيلو", "kilo", "kilos"):
+            f = "km"  # كيلو/kilo means kilometers when the target is a distance unit
         if f and to:
             return "unit.convert", {"value": m.group(1).replace(",", "."), "from": f, "to": to}
     for pat, kind in _SPECIAL:
         if m := pat.match(t):
             return "special", {"kind": kind, "nums": m.groups()}
-    if m := _first(_PERCENT, re.sub(r"^(?:what(?:'s| is) |كم يساوي |ما هو |احسب )", "", t.replace("٪", "%"))):
+    if m := _first(_PERCENT, re.sub(r"^(?:what(?:'s| is) |كم يساوي |كم |ما هو |احسب )", "", t.replace("٪", "%"))):
         return "percent.calc", {"kind": "of", "x": m.group(1), "y": m.group(2)}
     if m := _MATH.match(t):
         return "calc", {"expr": m.group(1)}

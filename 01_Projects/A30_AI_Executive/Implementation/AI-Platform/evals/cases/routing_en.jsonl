@@ -44,3 +44,5 @@
 {"id": "route-en-unit-01", "tier": 1, "lang": "en", "input": "convert 5 km to miles", "expect": {"route": "unit.convert", "args": {"value": "5", "from": "km", "to": "mi"}}}
 {"id": "route-en-unit-02", "tier": 1, "lang": "en", "input": "convert 100 f to c", "expect": {"route": "unit.convert", "args": {"value": "100", "from": "f", "to": "c"}}}
 {"id": "route-en-nomatch-02", "tier": 1, "lang": "en", "input": "tell me a long story about dragons", "expect": {"no_route": true}}
+{"id": "route-en-avg-01", "tier": 1, "lang": "en", "input": "what is the average of 10 and 20", "expect": {"route": "misc.quick", "args": {"kind": "text", "arg": "Average = 15"}}}
+{"id": "route-en-day-yesterday-01", "tier": 1, "lang": "en", "input": "what day was yesterday", "expect": {"route": "date.weekday", "args": {"date": "yesterday"}}}
