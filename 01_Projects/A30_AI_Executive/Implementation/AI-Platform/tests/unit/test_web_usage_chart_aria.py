@@ -8,4 +8,4 @@ def test_usage_bars_have_accessible_values():
     day and cost as an accessible name."""
     s = (SRC / "SubscriberUsageChart.tsx").read_text()
     assert 'role="img"' in s
-    assert "aria-label={`${b.day}: $${b.cost.toFixed(4)}`}" in s
+    assert "aria-label={`${b.day}: ${formatUsd(b.cost, 4)}`}" in s

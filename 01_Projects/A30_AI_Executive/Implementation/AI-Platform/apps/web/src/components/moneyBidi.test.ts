@@ -11,7 +11,7 @@ describe("money amounts are isolated for RTL", () => {
     expect(overview).toContain('<bdi dir="ltr">');
   });
   it("usage total and cost cell use bdi", () => {
-    expect(usage).toMatch(/<bdi dir="ltr">\$\{total\.toFixed\(4\)\}<\/bdi>/);
-    expect(usage).toMatch(/<bdi dir="ltr">\$\{cost\.toFixed\(4\)\}<\/bdi>/);
+    expect(usage).toMatch(/<bdi dir="ltr">\{formatUsd\(total, 4\)\}<\/bdi>/);
+    expect(usage).toMatch(/<bdi dir="ltr">\{formatUsd\(cost, 4\)\}<\/bdi>/);
   });
 });

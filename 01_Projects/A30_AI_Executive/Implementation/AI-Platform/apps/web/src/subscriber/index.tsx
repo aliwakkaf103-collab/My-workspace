@@ -1,3 +1,4 @@
+import { formatUsd } from "../formatUsd";
 import React from "react";
 import { apiFetch, apiFetchMe, ApiList } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
@@ -38,14 +39,14 @@ async function budgetSummary(): Promise<string> {
   const res = await apiFetch<{ monthly_spend_usd?: number; monthly_limit_usd?: number }>("/budgets");
   const limit = Number(res.monthly_limit_usd) || 0;
   const spend = Number(res.monthly_spend_usd) || 0;
-  if (limit <= 0) return `$${spend.toFixed(2)}`;
+  if (limit <= 0) return formatUsd(spend);
   return `${Math.round((spend / limit) * 100)}%`;
 }
 
 async function usageSummary(): Promise<string> {
   const res = await apiFetch<ApiList>("/usage?limit=100");
   const total = (res.items || []).reduce((sum, r) => sum + (Number(r.cost_usd) || 0), 0);
-  return `$${total.toFixed(4)}`;
+  return formatUsd(total, 4);
 }
 
 async function profileSummary(): Promise<string> {

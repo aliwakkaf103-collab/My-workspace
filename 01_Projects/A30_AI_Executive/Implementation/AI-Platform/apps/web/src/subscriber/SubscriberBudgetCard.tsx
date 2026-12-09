@@ -1,3 +1,4 @@
+import { formatUsd } from "../formatUsd";
 import React, { useCallback, useEffect, useState } from "react";
 import { apiFetch, friendlyError } from "../api/client";
 import { Badge, Button, Card } from "../components/ui";
@@ -50,7 +51,7 @@ export function SubscriberBudgetCard() {
     return "success";
   };
 
-  const fmt = (n: number | undefined) => `$${(n ?? 0).toFixed(2)}`;
+  const fmt = (n: number | undefined) => formatUsd(n);
 
   const daily = budget?.daily_spend_usd ?? 0;
   const monthly = budget?.monthly_spend_usd ?? 0;
