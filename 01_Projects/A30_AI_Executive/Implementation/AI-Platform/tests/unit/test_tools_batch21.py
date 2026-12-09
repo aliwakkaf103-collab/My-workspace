@@ -18,9 +18,9 @@ from app import quick_answers as q  # noqa: E402
 
 class TestBatch21Tools(unittest.TestCase):
     def test_watt_amps(self):
-        self.assertEqual(q.answer("amps for 1000 w"), "1000 W at 220 V = 4.55 A")
-        self.assertEqual(q.answer("watts for 5 a at 220 v"), "5 A at 220 V = 1100 W")
-        self.assertEqual(q.answer("كم امبير 1000 واط"), "1000 W at 220 V = 4.55 A")
+        self.assertTrue(q.answer("amps for 1000 w").startswith("1000 W at 220 V = 4.55 A"))  # batch 24: offer line may follow
+        self.assertTrue(q.answer("watts for 5 a at 220 v").startswith("5 A at 220 V = 1100 W"))  # batch 24: offer line may follow
+        self.assertTrue(q.answer("كم امبير 1000 واط").startswith("1000 W at 220 V = 4.55 A"))  # batch 24: offer line may follow
 
     def test_battery_backup(self):
         self.assertIn("4.2 hours", q.answer("backup 1000 wh load 200 w"))
@@ -35,8 +35,8 @@ class TestBatch21Tools(unittest.TestCase):
         self.assertIn("12000 BTU", q.answer("مكيف لغرفه 20 متر"))
 
     def test_coffee_ratio(self):
-        self.assertEqual(q.answer("coffee 20 g"), "20 g coffee at 1:15: 300 g (ml) water")
-        self.assertEqual(q.answer("قهوه 20 غرام"), "20 g coffee at 1:15: 300 g (ml) water")
+        self.assertTrue(q.answer("coffee 20 g").startswith("20 g coffee at 1:15: 300 g (ml) water"))  # batch 24: offer line may follow
+        self.assertTrue(q.answer("قهوه 20 غرام").startswith("20 g coffee at 1:15: 300 g (ml) water"))  # batch 24: offer line may follow
 
     def test_dough_hydration(self):
         self.assertIn("water 325 g", q.answer("dough 500 g flour"))
@@ -47,9 +47,9 @@ class TestBatch21Tools(unittest.TestCase):
         self.assertIn("9.3 g active dry", q.answer("خميره 7 غرام فوريه"))
 
     def test_oven_temp(self):
-        self.assertEqual(q.answer("oven 180 c"), "180 C = 356 F = gas mark 4")
-        self.assertEqual(q.answer("oven gas 4"), "177 C = 350 F = gas mark 4")
-        self.assertEqual(q.answer("فرن 180 مئويه"), "180 C = 356 F = gas mark 4")
+        self.assertTrue(q.answer("oven 180 c").startswith("180 C = 356 F = gas mark 4"))  # batch 24: offer line may follow
+        self.assertTrue(q.answer("oven gas 4").startswith("177 C = 350 F = gas mark 4"))  # batch 24: offer line may follow
+        self.assertTrue(q.answer("فرن 180 مئويه").startswith("180 C = 356 F = gas mark 4"))  # batch 24: offer line may follow
 
     def test_rice_water(self):
         self.assertIn("3 cups water", q.answer("rice 2 cups"))
@@ -78,7 +78,7 @@ class TestBatch21Tools(unittest.TestCase):
         self.assertEqual(q.answer("spell ali"), "Alfa Lima India")
 
     def test_text_caesar(self):
-        self.assertEqual(q.answer("caesar 3 hello"), "shift 3: khoor")
+        self.assertTrue(q.answer("caesar 3 hello").startswith("shift 3: khoor"))  # batch 24: offer line may follow
 
     def test_text_binary(self):
         self.assertEqual(q.answer("binary hi"), "text -> binary: 01101000 01101001")
@@ -95,8 +95,8 @@ class TestBatch21Tools(unittest.TestCase):
         self.assertIn("height is 720", q.answer("ratio 1920x1080 width 1280"))
 
     def test_fraction_simplify(self):
-        self.assertEqual(q.answer("simplify 12/18"), "12/18 = 2/3 (0.6667)")
-        self.assertEqual(q.answer("بسط 12/18"), "12/18 = 2/3 (0.6667)")
+        self.assertTrue(q.answer("simplify 12/18").startswith("12/18 = 2/3 (0.6667)"))  # batch 24: offer line may follow
+        self.assertTrue(q.answer("بسط 12/18").startswith("12/18 = 2/3 (0.6667)"))  # batch 24: offer line may follow
 
     def test_amort_table(self):
         out = q.answer("amortize 10000 at 12 % for 12 months")
@@ -112,7 +112,7 @@ class TestBatch21Tools(unittest.TestCase):
         self.assertIn("1.7-2.5 m", q.answer("مسافه تلفزيون 55 انش"))
 
     def test_grade_letter(self):
-        self.assertEqual(q.answer("grade 85 %"), "85% = B (standard 90/80/70/60 scale)")
+        self.assertTrue(q.answer("grade 85 %").startswith("85% = B (standard 90/80/70/60 scale)"))  # batch 24: offer line may follow
 
     def test_bad_input_falls_back_to_brain(self):
         # contract: ValueError inside a tool -> answer() is None (clean brain handoff).

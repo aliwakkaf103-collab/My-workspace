@@ -35,6 +35,37 @@ SUGGEST_AFTER: dict[str, tuple[str, str]] = {
     "epoch.convert": ("Want the other direction too?", "بدك التحويل بالاتجاه التاني؟"),
     "digit.convert": ("Want it in Arabic words too?", "بدك ياه تفقيط بالعربي كمان؟"),
     "tip.calc": ("Want it split per person?", "بدك تقسمها عالأشخاص؟"),
+    # batch 24 items 4-14: the b21 everyday tools (wording approved by the owner).
+    "watt.amps": ("Want the electricity cost of running it?", "بدك تحسب كلفة الكهربا لتشغيله؟"),
+    "btu.ac": ("Want the electricity cost of running it?", "بدك تحسب كلفة الكهربا لتشغيله؟"),
+    "battery.backup": ("Want to size solar panels to charge it?", "بدك تحدد ألواح شمسية لشحنها؟"),
+    "solar.panels": ("Want battery backup for the night?", "بدك بطارية احتياطية لليل؟"),
+    "dough.hydration": ("Want the baking temperature too?", "بدك حرارة الفرن للخبز كمان؟"),
+    "yeast.convert": ("Want the dough hydration with it?", "بدك ترطيب العجينة معها؟"),
+    "coffee.ratio": ("Want your safe daily caffeine limit?", "بدك حد الكافيين الآمن باليوم؟"),
+    "oven.temp": ("Want a cooking measure converted too?", "بدك تحول مقياس طبخ كمان؟"),
+    "rice.water": ("Want to scale the recipe up or down?", "بدك تكبر أو تصغر الوصفة؟"),
+    "race.predict": ("Want the pace per km too?", "بدك وتيرة الكيلو كمان؟"),
+    "age.planets": ("Want your exact age in days too?", "بدك عمرك بالأيام كمان؟"),
+    "color.mix": ("Want the contrast ratio of the mix?", "بدك نسبة تباين الخليط؟"),
+    "screen.ppi": ("Want the right viewing distance too?", "بدك مسافة المشاهدة الصح كمان؟"),
+    "tv.distance": ("Want the pixel density at that size?", "بدك كثافة البكسل بهالحجم؟"),
+    "fraction.simplify": ("Want it as a percentage too?", "بدك ياها نسبة مئوية كمان؟"),
+    "amort.table": ("Want just the monthly payment figure?", "بدك بس رقم القسط الشهري؟"),
+    "ring.size": ("Want shoe or shirt sizes too?", "بدك مقاسات أحذية أو قمصان كمان؟"),
+    "grade.letter": ("Want the grade you need on the final?", "بدك العلامة اللي بدك ياها بالفاينل؟"),
+    "text.caesar": ("Want ROT13 instead?", "بدك ROT13 بدالها؟"),
+    # batch 24 items 15-21: older routed tools that had no mapping.
+    "qibla.direction": ("Want today's prayer times too?", "بدك مواقيت الصلاة لليوم كمان؟"),
+    "zodiac.sign": ("Want your Chinese zodiac too?", "بدك برجك الصيني كمان؟"),
+    "chinese.zodiac": ("Want your Western zodiac too?", "بدك برجك الغربي كمان؟"),
+    "moon.phase": ("Want sunrise and sunset too?", "بدك الشروق والغروب كمان؟"),
+    "overtime.pay": ("Want that as a monthly rate?", "بدك ياها راتب شهري؟"),
+    "unit.price": ("Want the discount math too?", "بدك حساب الخصم كمان؟"),
+    "plate.loading": ("Want your one-rep max too?", "بدك الـ one-rep max تبعك كمان؟"),
+    "protein.goal": ("Want your daily water target too?", "بدك هدف المي اليومي كمان؟"),
+    "steps.convert": ("Want your pace from that too?", "بدك وتيرتك منها كمان؟"),
+    "word.goal": ("Want the reading time for a text too?", "بدك وقت قراءة نص كمان؟"),
 }
 
 # Capability each offer points at (drift-pinned against the real registries).
@@ -62,6 +93,35 @@ SUGGEST_TARGET: dict[str, str] = {
     "epoch.convert": "epoch.convert",
     "digit.convert": "number.words_ar",
     "tip.calc": "tip.calc",
+    "watt.amps": "electricity.cost",
+    "btu.ac": "electricity.cost",
+    "battery.backup": "solar.panels",
+    "solar.panels": "battery.backup",
+    "dough.hydration": "oven.temp",
+    "yeast.convert": "dough.hydration",
+    "coffee.ratio": "caffeine.limit",
+    "oven.temp": "cooking.convert",
+    "rice.water": "recipe.scale",
+    "race.predict": "pace.calc",
+    "age.planets": "age.calc",
+    "color.mix": "contrast.ratio",
+    "screen.ppi": "tv.distance",
+    "tv.distance": "screen.ppi",
+    "fraction.simplify": "percent.calc",
+    "amort.table": "loan.payment",
+    "ring.size": "size.convert",
+    "grade.letter": "grade.needed",
+    "text.caesar": "text.rot13",
+    "qibla.direction": "prayer.times",
+    "zodiac.sign": "chinese.zodiac",
+    "chinese.zodiac": "zodiac.sign",
+    "moon.phase": "sun.times",
+    "overtime.pay": "salary.convert",
+    "unit.price": "discount.calc",
+    "plate.loading": "onerm.calc",
+    "protein.goal": "water.intake",
+    "steps.convert": "pace.calc",
+    "word.goal": "reading.time",
 }
 
 OFFER_MAX = 120
@@ -71,14 +131,22 @@ OFFER_MAX = 120
 _FAILURE_RE = re.compile(
     r"^(?:i couldn't|i have no|no wikipedia|i searched but|couldn't|unknown|use 3-letter|amount must|days must|"
     r"i'm searching too fast|use a 2-letter|year must|no more public holidays|that number is not valid|"
+    # batch 24 item 1: the b21 tools' failure shapes (probed missing before their mappings landed).
+    r"kind must be|unit must be|score must be|use a note like|use 6-digit hex|circumference out of|"
+    r"months must be|percent must|text too long|give 1-40|no latin letters|"
     "ما قدرت|ما عندي|ما لقيت|استعمل رمز|المبلغ لازم|عدد الأيام|"
-    "عم أبحث|الرقم غير|ما في عطل|السنة لازم)",
+    "عم أبحث|الرقم غير|ما في عطل|السنة لازم|"
+    # batch 24 item 2: the b22 AR failure lines (telegram localizes before for_answer runs).
+    "نوع|وحدة الحرارة|لازم يكون|لازم تكون|استعمل اسم|استعمل ألوان|برّا مجال|النسبة لازم|النتيجة لازم|النوع لازم|المحيط برّا|عدد الأشهر)",
     re.IGNORECASE,
 )
 
 # Answer content that already satisfies the offer, per tool (item: no redundant offers).
 _SUPPRESS_IF: dict[str, tuple[str, ...]] = {
     "tip.calc": ("per person",),
+    # batch 24 item 23: the amortization answer already prints the monthly payment -
+    # offering 'just the payment figure' after it would be redundant.
+    "amort.table": ("payment", "قسط"),
 }
 
 
