@@ -115,7 +115,7 @@ class TestBrainBatch8(unittest.TestCase):
         self.assertIn("DATES AND PLACES", brain.GUIDE)
         self.assertIn("usage.get", brain.EXAMPLES)
         self.assertIn("30% of 250", brain.EXAMPLES)
-        self.assertLess(len(phone_nl._SYSTEM), 18000)
+        self.assertLess(len(phone_nl._SYSTEM), 20000)
 
     def test_outcome_refused_and_denied(self):
         self.assertEqual(brain.outcome_of(["api.call: denied"]), "failed")

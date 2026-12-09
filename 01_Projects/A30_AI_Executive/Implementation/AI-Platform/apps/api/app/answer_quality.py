@@ -6,7 +6,7 @@ One home for what every model answer needs, so no path can forget a piece:
   always wrapped as UNTRUSTED data, never raising (retrieval must never break chat);
 - persona_for / owner_label: who the assistant is talking to, resolved once;
 - grounding_blocks / grounding_sources: the exact prompt text and the source report;
-- fit_prompt / trim_history: the 18000-char prompt budget (grounding first, history
+- fit_prompt / trim_history: the 20000-char prompt budget (grounding first, history
   second, the question never);
 - guard_reply: post-checks on every model answer - empty reply, action claims,
   invented links, length shaping, markdown for plain-text channels;
@@ -26,7 +26,7 @@ from app.untrusted import wrap_untrusted
 
 logger = logging.getLogger(__name__)
 
-PROMPT_BUDGET = 18000
+PROMPT_BUDGET = 20000
 QUESTION_MAX = 2000
 REPLY_MAX = 700
 

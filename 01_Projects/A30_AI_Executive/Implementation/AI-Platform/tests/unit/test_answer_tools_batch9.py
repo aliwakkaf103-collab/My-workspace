@@ -27,7 +27,7 @@ class TestBatch9(unittest.TestCase):
             self.assertIn(n, at.TOOLS)
             self.assertIn(n, chat_actions.TOOLS)
             self.assertIn(n, phone_nl._SYSTEM)
-        self.assertLess(len(phone_nl._SYSTEM), 18000)
+        self.assertLess(len(phone_nl._SYSTEM), 20000)
 
     def test_hijri(self):
         self.assertIn("1 Ramadan 1445", r("hijri.convert", date="2024-03-11"))
