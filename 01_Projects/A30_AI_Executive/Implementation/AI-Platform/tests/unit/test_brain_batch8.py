@@ -8,7 +8,7 @@ for _pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts",
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from app import brain, chat_actions  # noqa: E402
+from app import answer_quality, brain, chat_actions  # noqa: E402
 
 T, O = chat_actions.TOOLS, chat_actions.API_OPS
 
@@ -115,7 +115,7 @@ class TestBrainBatch8(unittest.TestCase):
         self.assertIn("DATES AND PLACES", brain.GUIDE)
         self.assertIn("usage.get", brain.EXAMPLES)
         self.assertIn("30% of 250", brain.EXAMPLES)
-        self.assertLess(len(phone_nl._SYSTEM), 20000)
+        self.assertLess(len(phone_nl._SYSTEM), answer_quality.PROMPT_BUDGET)
 
     def test_outcome_refused_and_denied(self):
         self.assertEqual(brain.outcome_of(["api.call: denied"]), "failed")

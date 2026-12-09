@@ -1,0 +1,195 @@
+"""The brain's tool catalog: families, the core set and the slim prompt listing.
+
+The original TOOLS_PROMPT printed every schema in full; at 100+ tools that no longer fits
+the prompt budget. The catalog keeps full schemas for the core set the model reaches for
+most, and lists every other tool as name(arg,...) under its family, so every tool stays
+discoverable while the prompt shrinks. FAMILY_PURPOSE doubles as the coverage contract:
+a tool or api op whose prefix has no family fails the batch-14 pinned tests.
+"""
+from __future__ import annotations
+
+import re
+
+# prefix -> one-line purpose (brain-facing English; also printed by /tools).
+# Covers every current prefix plus the batch-13 tool prefixes, so the coverage test
+# keeps passing when b13/tools merges.
+FAMILY_PURPOSE: dict[str, str] = {
+    # owner-facing verbs (his data)
+    "task": "his to-dos",
+    "plan": "preview a plan without running it",
+    "api": "any A30 operation",
+    # live tools (network, source and time quoted)
+    "web": "web search",
+    "weather": "weather now, forecast and feels-like",
+    "feels": "feels-like temperature",
+    "fx": "exchange rates",
+    "crypto": "crypto prices",
+    "prayer": "prayer times",
+    "holiday": "public holidays",
+    "sun": "sunrise and sunset",
+    "wiki": "Wikipedia summaries",
+    # time and dates
+    "time": "current time and time math",
+    "date": "date math and calendars",
+    "week": "week numbers",
+    "calendar": "calendar grids",
+    "duration": "durations",
+    "age": "age from a birthdate",
+    "due_date": "due dates",
+    "tz": "time zone conversion",
+    "hijri": "hijri dates (tabular estimate)",
+    "eid": "countdown to Eid (tabular estimate)",
+    "easter": "Easter dates, Western and Orthodox",
+    "moon": "moon phases",
+    "period": "cycle estimates",
+    "steps": "steps and distance",
+    # math and money
+    "math": "exact arithmetic",
+    "percent": "percentages",
+    "rule": "rule of three",
+    "discount": "discounts",
+    "vat": "VAT",
+    "margin": "margins",
+    "loan": "loan payments",
+    "compound": "compound interest",
+    "savings": "savings goals",
+    "salary": "salary conversion",
+    "rent": "rent rules",
+    "split": "splitting bills",
+    "budget": "budget splits",
+    "unit": "unit and unit-price conversion",
+    "zakat": "zakat amounts",
+    "inflation": "inflation",
+    "fuel": "fuel economy and trip cost",
+    "electricity": "electricity cost",
+    # numbers and sequences
+    "number": "number facts and words",
+    "digit": "digit conversion",
+    "roman": "roman numerals",
+    "fib": "fibonacci",
+    "prime": "primes",
+    "gcd": "gcd and lcm",
+    "quadratic": "quadratic equations",
+    "combinatorics": "permutations and combinations",
+    "stats": "summary statistics",
+    "geometry": "geometry",
+    "gpa": "GPA",
+    "grade": "needed grades",
+    "random": "random numbers and picks",
+    "uuid": "uuid generation",
+    "base": "number bases",
+    # health (plain-language estimates, never medical advice)
+    "bmi": "BMI",
+    "bmr": "BMR",
+    "macros": "macro splits",
+    "water": "water intake",
+    "ideal": "ideal weight range",
+    "bodyfat": "body fat estimate",
+    "bp": "blood pressure categories",
+    "heart": "heart-rate zones",
+    "sleep": "sleep cycles",
+    "pace": "running pace",
+    "speed": "speed math",
+    # text and data
+    "text": "text tools",
+    "arabic": "Arabic text tools",
+    "list": "list tools",
+    "reading": "reading time",
+    "word": "writing goals",
+    "regex": "regex tests",
+    "json": "JSON formatting",
+    "url": "url encoding",
+    "base64": "base64",
+    "hash": "hashes",
+    "morse": "morse code",
+    "color": "color conversion",
+    "password": "passwords",
+    "luhn": "card-number checksums",
+    "iban": "IBAN validation",
+    "ip": "IP networks",
+    "bytes": "byte sizes",
+    "data": "download time",
+    "cooking": "cooking measures",
+    "paint": "paint estimates",
+    "phone": "phone number info",
+    "attendance": "attendance math",
+    "pomodoro": "focus sessions",
+    "qibla": "qibla direction",
+    # api ops (his A30 data through the web API)
+    "agents": "agent definitions and runs",
+    "approvals": "approval queue",
+    "audit": "audit log",
+    "automation": "automation switch",
+    "budgets": "spend budgets",
+    "contacts": "his contacts",
+    "conversations": "his conversations",
+    "dead_letter": "failed tasks",
+    "devices": "paired phones",
+    "documents": "his documents",
+    "health": "platform health",
+    "integrations": "connected services",
+    "knowledge": "knowledge search",
+    "me": "who he is",
+    "memory": "his memories",
+    "monitors": "site monitors",
+    "notification_prefs": "notification preferences",
+    "notifications": "his notifications",
+    "onboarding": "setup checklist",
+    "opportunities": "opportunities",
+    "preferences": "his preferences",
+    "projects": "his projects",
+    "public": "service status",
+    "quiet_hours": "quiet hours",
+    "skill_quota": "skill quota",
+    "skill_runs": "skill runs",
+    "skill_templates": "skill templates",
+    "skills": "skills",
+    "soc": "security monitoring",
+    "task_templates": "task templates",
+    "tasks": "task detail",
+    "tools": "tool list",
+    "usage": "model and request usage",
+}
+
+
+def family_of(name: str) -> str:
+    """The family of a tool or op: its dotted prefix."""
+    return str(name).split(".")[0]
+
+
+# Full schemas stay in the prompt for the tools the model reaches for most; everything
+# else is listed as name(arg,...) under its family. Keep this list short: it is the
+# expensive part of the prompt.
+CORE_TOOLS: tuple[str, ...] = (
+    "task.list", "task.get", "task.create", "task.retry", "task.update",
+    "task.complete", "task.delete", "task.cancel",
+    "time.now", "math.calc", "date.diff", "plan.preview",
+    "web.search", "weather.now", "weather.forecast", "sun.times", "fx.rate",
+    "crypto.price", "prayer.times", "holiday.next", "wiki.summary",
+    "api",
+)
+CORE_SET = frozenset(CORE_TOOLS)
+
+_ARG_NAMES = re.compile(r'"(\w+)"\s*:')
+
+
+def _short(name: str, hint: str) -> str:
+    """name(arg,...) from a schema hint; bare name when the tool takes no args."""
+    args = _ARG_NAMES.findall(hint)
+    return f"{name}({','.join(args)})" if args else name
+
+
+def slim_tools_prompt(tools: dict[str, tuple[str, bool]], api_ops: dict[str, tuple[str, str, str, bool]]) -> str:
+    """The prompt catalog: core tools with full schemas, the rest as short family lines,
+    then the api ops. Deterministic: families and names are sorted."""
+    core = " ".join(f"{k} {tools[k][0]};" for k in CORE_TOOLS if k in tools)
+    families: dict[str, list[str]] = {}
+    for k in sorted(tools):
+        if k in CORE_SET:
+            continue
+        families.setdefault(family_of(k), []).append(_short(k, tools[k][0]))
+    more = " More exact tools by family: " + " ".join(
+        f"{fam}: {', '.join(names)};" for fam, names in sorted(families.items())
+    )
+    ops = " api ops: " + "; ".join(f"{k} = {v[2]}" for k, v in api_ops.items()) + ". "
+    return core + more + ops

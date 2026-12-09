@@ -11,7 +11,7 @@ for _pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts",
         sys.path.insert(0, _p)
 
 from app import answer_tools as at  # noqa: E402
-from app import chat_actions, phone_nl  # noqa: E402
+from app import answer_quality, chat_actions, phone_nl  # noqa: E402
 
 
 def r(tool: str, **a: object) -> str:
@@ -26,7 +26,7 @@ class TestAnswerTools(unittest.TestCase):
             self.assertTrue(chat_actions.valid({"tool": name, "args": {}}))
             self.assertFalse(chat_actions.needs_confirm([{"tool": name, "args": {}}]))
             self.assertIn(name, phone_nl._SYSTEM)
-        self.assertLess(len(phone_nl._SYSTEM), 20000)
+        self.assertLess(len(phone_nl._SYSTEM), answer_quality.PROMPT_BUDGET)
 
     def test_dispatch_through_run_call(self) -> None:
         self.assertIn("100 C", chat_actions.run_call(None, None, {"tool": "unit.convert", "args": {"value": 212, "from": "f", "to": "c"}}))  # type: ignore[arg-type]

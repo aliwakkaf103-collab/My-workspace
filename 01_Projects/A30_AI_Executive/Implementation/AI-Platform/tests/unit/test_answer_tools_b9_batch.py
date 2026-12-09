@@ -13,7 +13,7 @@ for _pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts",
         sys.path.insert(0, _p)
 
 from app import answer_tools as at  # noqa: E402
-from app import chat_actions, phone_nl  # noqa: E402
+from app import answer_quality, chat_actions, phone_nl  # noqa: E402
 from app import quick_answers as qa  # noqa: E402
 
 
@@ -34,7 +34,7 @@ class TestRegistered(unittest.TestCase):
             self.assertIn(n, at.TOOLS)
             self.assertIn(n, chat_actions.TOOLS)
             self.assertIn(n, phone_nl._SYSTEM)
-        self.assertLess(len(phone_nl._SYSTEM), 20000)
+        self.assertLess(len(phone_nl._SYSTEM), answer_quality.PROMPT_BUDGET)
 
 
 class TestMoney(unittest.TestCase):

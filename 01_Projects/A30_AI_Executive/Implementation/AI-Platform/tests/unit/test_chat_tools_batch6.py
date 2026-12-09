@@ -14,7 +14,7 @@ for _pkg in ("apps/api", "apps/worker", "packages/domain", "packages/contracts",
         sys.path.insert(0, _p)
 
 from app import chat_actions as ca  # noqa: E402
-from app import phone_nl  # noqa: E402
+from app import answer_quality, phone_nl  # noqa: E402
 
 NEW = [
     "soc.assets", "soc.rules", "soc.playbooks", "agents.definitions", "agents.definition_resolved", "agents.evaluations", "agents.instances",
@@ -41,4 +41,4 @@ def test_path_ops_ask_for_the_missing_id_instead_of_calling():
 
 
 def test_prompt_stays_inside_the_budget():
-    assert len(phone_nl._SYSTEM) < 20000
+    assert len(phone_nl._SYSTEM) < answer_quality.PROMPT_BUDGET
