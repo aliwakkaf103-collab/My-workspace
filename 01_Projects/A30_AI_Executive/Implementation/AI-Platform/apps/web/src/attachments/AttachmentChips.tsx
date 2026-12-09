@@ -27,10 +27,10 @@ export function AttachmentChips({
           <span className="attach-name" dir="auto" title={a.filename}>
             {a.filename}
           </span>
-          {a.status === "uploading" && <span className="attach-status">{t("attachmentUploading")}</span>}
+          {a.status === "uploading" && <span className="attach-status" role="status">{t("attachmentUploading")}</span>}
           {a.status === "error" && (
             <>
-              <span className="attach-status attach-status-error">{t("attachmentFailed")}</span>
+              <span className="attach-status attach-status-error" role="alert">{t("attachmentFailed")}</span>
               {onRetry && (
                 <button type="button" className="attach-retry" onClick={() => onRetry(a.localId)}>
                   {t("retry")}
