@@ -135,14 +135,15 @@ def _clean(t: Any, n: int) -> str:
 
 def parse_bing_rss(xml: str, limit: int = 4) -> list[dict[str, str]]:
     """Parse a Bing RSS result page into title/url/snippet rows. DTDs and entities are refused (no XML bombs)."""
-    import xml.etree.ElementTree as ET
+    import defusedxml.ElementTree as ET  # pinned dep; stdlib parser is unsafe on untrusted XML
+    from defusedxml.common import DefusedXmlException
     from urllib.parse import urlsplit
 
     if "<!DOCTYPE" in xml[:2000].upper() or "<!ENTITY" in xml.upper():
         return []
     try:
         root = ET.fromstring(xml)
-    except ET.ParseError:
+    except (ET.ParseError, DefusedXmlException):
         return []
     out: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -223,14 +224,15 @@ def web_search(args: dict[str, Any]) -> str:
 
 def parse_news_rss(xml: str, limit: int = 5) -> list[dict[str, str]]:
     """Bing News RSS items: title, source site and date. DTDs and entities are refused; the real article link is taken from the click URL."""
-    import xml.etree.ElementTree as ET
+    import defusedxml.ElementTree as ET  # pinned dep; stdlib parser is unsafe on untrusted XML
+    from defusedxml.common import DefusedXmlException
     from urllib.parse import parse_qs, urlsplit
 
     if "<!DOCTYPE" in xml[:2000].upper() or "<!ENTITY" in xml.upper():
         return []
     try:
         root = ET.fromstring(xml)
-    except ET.ParseError:
+    except (ET.ParseError, DefusedXmlException):
         return []
     out: list[dict[str, str]] = []
     seen: set[str] = set()

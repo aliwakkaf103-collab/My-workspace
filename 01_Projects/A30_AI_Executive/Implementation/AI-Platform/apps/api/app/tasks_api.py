@@ -289,7 +289,10 @@ def _update_task(
         if body.priority is not None:
             sets.append("priority = ?")
             params.append(body.priority)
-        conn.execute(f"UPDATE tasks SET {', '.join(sets)} WHERE id = ? AND tenant_id = ?", params + [task_id, ctx.tenant_id])
+        # The SET clause interpolates only the fixed column literals above
+        # (input/updated_at/title/priority); every value is a bound parameter.
+        # No request data reaches the SQL string itself.
+        conn.execute(f"UPDATE tasks SET {', '.join(sets)} WHERE id = ? AND tenant_id = ?", params + [task_id, ctx.tenant_id])  # nosec B608
         record_audit_event(
             conn, tenant_id=ctx.tenant_id, actor_type="user", actor_id=ctx.user_id, action="task.updated", resource_type="task", resource_id=task_id,
             outcome="success", correlation_id=ctx.correlation_id, trace_id=ctx.trace_id,
