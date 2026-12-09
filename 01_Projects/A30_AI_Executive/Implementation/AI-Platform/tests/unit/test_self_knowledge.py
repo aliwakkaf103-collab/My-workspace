@@ -20,8 +20,8 @@ from app import self_knowledge as sk  # noqa: E402
 
 
 class TestFactsComplete(unittest.TestCase):
-    def test_25_facts(self):
-        self.assertEqual(len(sk.FACT_IDS), 25)
+    def test_28_facts(self):
+        self.assertEqual(len(sk.FACT_IDS), 28)  # 25 through batch 10, +3 in b18 (health/money/fun tools)
 
     def test_every_fact_has_both_languages(self):
         for fid in sk.FACT_IDS:
@@ -64,6 +64,9 @@ class TestDriftProof(unittest.TestCase):
 
 
 _PHRASINGS = {
+    "health_tools": ["what health tools do you have", "شو ادوات الصحه عندك"],
+    "money_tools": ["what money tools can you do", "شو ادوات المصاري عندك"],
+    "fun_tools": ["can you tell my zodiac", "بتعرف شو برجي"],
     "capabilities": ["what can you do", "شو بتقدر تعمل"],
     "hard_limits": ["what can't you do", "شو ما بتقدر تعمل"],
     "identity": ["who are you", "مين انت"],
@@ -101,7 +104,7 @@ class TestRoutes(unittest.TestCase):
                 self.assertEqual(r[0], "self.fact", p)
                 self.assertEqual(r[1]["fact"], fid, p)
 
-    def test_all_25_facts_have_phrasings(self):
+    def test_all_28_facts_have_phrasings(self):
         self.assertEqual(set(_PHRASINGS), set(sk.FACT_IDS))
 
     def test_answer_text_language_matches_question(self):

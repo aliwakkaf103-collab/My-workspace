@@ -136,18 +136,10 @@ def humanize_tool_errors(reply: str, ar: bool = False) -> str:
 
 
 def fill_missing_query(calls: list[dict[str, Any]], text: str) -> list[dict[str, Any]]:
-    """A web.search or wiki.summary call that came without its query/title gets the owner's own message instead of failing."""
-    from app import live_tools
+    """Shared implementation lives in brain (batch 18, item 405); kept here as a thin alias for the existing call sites."""
+    from app import brain as _brain
 
-    out = []
-    for c in calls:
-        tool, args = c.get("tool"), dict(c.get("args") or {})
-        if tool == "web.search" and not str(args.get("query") or "").strip():
-            args["query"] = live_tools.clean_query(text)[:200]
-        elif tool == "wiki.summary" and not str(args.get("title") or "").strip():
-            args["title"] = live_tools.clean_query(text)[:120]
-        out.append({**c, "args": args})
-    return out
+    return _brain.fill_missing_query(calls, text)
 
 
 def live_command(cmd: str, rest: str) -> str | None:
