@@ -1,0 +1,4 @@
+{"id": "route-ar-weather-01", "tier": 1, "lang": "ar", "input": "كيف الجو بدمشق؟", "expect": {"route": "weather.now", "args": {"place": "دمشق"}}}
+{"id": "route-ar-crypto-01", "tier": 1, "lang": "ar", "input": "سعر البيتكوين", "expect": {"route": "crypto.price", "args": {"coin": "بيتكوين"}}}
+{"id": "route-ar-time-01", "tier": 1, "lang": "ar", "input": "كم الساعه بلندن", "expect": {"route": "time.world", "args": {"zones": "Europe/London"}}}
+{"id": "route-ar-weekday-01", "tier": 1, "lang": "ar", "input": "شو يوم اليوم", "expect": {"route": "date.weekday", "args": {"date": "today"}}}

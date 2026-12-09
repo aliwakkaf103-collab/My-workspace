@@ -1,0 +1,4 @@
+{"id": "contract-crypto-en-01", "tier": 2, "lang": "en", "input": "price of bitcoin", "mock": "coingecko_btc", "expect": {"output_contains": ["CoinGecko", "fetched"], "western_digits": true, "no_raw_error": true}}
+{"id": "contract-crypto-ar-01", "tier": 2, "lang": "ar", "input": "سعر البيتكوين", "mock": "coingecko_btc", "expect": {"output_contains": ["CoinGecko", "fetched"], "western_digits": true, "no_raw_error": true}}
+{"id": "contract-fx-en-01", "tier": 2, "lang": "en", "input": "how much is 100 usd to eur", "mock": "erapi_usd_eur", "expect": {"output_contains": ["USD", "EUR", "rate updated"], "western_digits": true, "no_raw_error": true}}
+{"id": "contract-outage-01", "tier": 2, "lang": "en", "input": "price of bitcoin", "mock": "outage", "expect": {"clean_handoff": true, "no_raw_error": true}}

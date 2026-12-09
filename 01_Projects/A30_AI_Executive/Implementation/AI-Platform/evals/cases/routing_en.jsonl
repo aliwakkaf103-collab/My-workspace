@@ -1,0 +1,4 @@
+{"id": "route-en-weather-01", "tier": 1, "lang": "en", "input": "what's the weather in Damascus", "expect": {"route": "weather.now", "args": {"place": "damascus"}}}
+{"id": "route-en-fx-01", "tier": 1, "lang": "en", "input": "how much is 100 usd to eur", "expect": {"route": "fx.rate", "args": {"amount": "100", "from": "usd", "to": "eur"}}}
+{"id": "route-en-weekday-01", "tier": 1, "lang": "en", "input": "what day is today", "expect": {"route": "date.weekday", "args": {"date": "today"}}}
+{"id": "route-en-nomatch-01", "tier": 1, "lang": "en", "input": "write me a poem about the sea", "expect": {"no_route": true}}
