@@ -189,6 +189,27 @@ FAMILY_PURPOSE: dict[str, str] = {
     "screen": "screen pixel density",
     "aspect": "aspect ratios",
     "fraction": "fraction simplifying",
+    # batch 25: families for the b25 everyday tools (wording offered in the batch report for owner review).
+    "pregnancy": "pregnancy week estimates",
+    "gold": "gold karat purity and price",
+    "generator": "generator fuel and runtime",
+    "load": "total electrical load",
+    "heater": "heater sizing",
+    "tank": "tank volume and fill time",
+    "concrete": "concrete mixes",
+    "blocks": "wall block estimates",
+    "meeting": "meeting time overlap",
+    "quran": "Quran reading plans",
+    "meat": "meat doneness temperatures",
+    "pan": "baking pan conversion",
+    "pasta": "pasta water and salt",
+    "sourdough": "sourdough feeding",
+    "video": "video file sizes",
+    "print": "photo print sizes",
+    "bpm": "tempo delay times",
+    "probability": "dice probabilities",
+    "dial": "country calling codes",
+    "quit": "savings since quitting",
 }
 
 
@@ -221,7 +242,10 @@ def _short(name: str, hint: str) -> str:
 
 def slim_tools_prompt(tools: dict[str, tuple[str, bool]], api_ops: dict[str, tuple[str, str, str, bool]]) -> str:
     """The prompt catalog: core tools with full schemas, the rest as short family lines,
-    then the api ops. Deterministic: families and names are sorted."""
+    then the api ops. Deterministic: families and names are sorted.
+    Batch 25: family lines drop the repeated dotted prefix ("date: add(...), diff(...)"
+    instead of "date: date.add(...), date.diff(...)") - the family is printed once before
+    the colon, which saves ~930 chars the 20000-char prompt budget needs for new tools."""
     core = " ".join(f"{k} {tools[k][0]};" for k in CORE_TOOLS if k in tools)
     families: dict[str, list[str]] = {}
     for k in sorted(tools):
@@ -229,7 +253,7 @@ def slim_tools_prompt(tools: dict[str, tuple[str, bool]], api_ops: dict[str, tup
             continue
         families.setdefault(family_of(k), []).append(_short(k, tools[k][0]))
     more = " More exact tools by family: " + " ".join(
-        f"{fam}: {', '.join(names)};" for fam, names in sorted(families.items())
+        f"{fam}: {', '.join(n[len(fam) + 1:] for n in names)};" for fam, names in sorted(families.items())
     )
     ops = " api ops: " + "; ".join(f"{k} = {v[2]}" for k, v in api_ops.items()) + ". "
     return core + more + ops

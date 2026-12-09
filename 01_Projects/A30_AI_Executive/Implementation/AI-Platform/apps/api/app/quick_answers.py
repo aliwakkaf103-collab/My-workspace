@@ -14,6 +14,7 @@ from app import answer_tools_b9
 from app import answer_tools_b13
 from app import answer_tools_b17
 from app import answer_tools_b21
+from app import answer_tools_b25
 
 _D = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 _AR_NORM = str.maketrans("أإآىة", "اايي" + "ه")
@@ -403,6 +404,33 @@ _AMORT_RX = re.compile(r"^amortize " + _NUM + r" at " + _NUM + r" ?% for " + _NU
 _RING_RX = re.compile(r"^ring size " + _NUM + r" ?mm$|^مقاس خاتم " + _NUM + r" ملم$")
 _TV_RX = re.compile(r"^tv distance " + _NUM + r" ?in$|^مسافه تلفزيون " + _NUM + r" انش$")
 _LETTER_RX = re.compile(r"^grade " + _NUM + r" ?%$", re.I)
+# batch 25 tools (round 4): home electricity/water, construction, kitchen, media, music, reference, money.
+_DATE_S = r"([0-9]{1,4}[/\-.][0-9]{1,2}[/\-.][0-9]{1,4})"
+_PREG_RX = re.compile(r"^pregnant since " + _DATE_S + r"$|^حامل من " + _DATE_S + r"$")
+_GOLD_RX = re.compile(r"^gold (\d{1,2})k(?: at " + _NUM + r")?$|^دهب عيار (\d{1,2})(?: بسعر " + _NUM + r")?$")
+_GEN_RX = re.compile(r"^generator " + _NUM + r" ?l(?:iters?)? load " + _NUM + r" ?w$|^مولده " + _NUM + r" ليتر وحمل " + _NUM + r" واط$")
+_LOAD_RX = re.compile(r"^load ([\d, ]+?) ?w(?:atts)?(?: capacity " + _NUM + r" ?w)?$|^حمل ([\d, ]+?) واط(?: ومصدر " + _NUM + r" واط)?$")
+_HEATER_RX = re.compile(r"^heater for " + _NUM + r" ?m2$|^دفايه لغرفه " + _NUM + r" متر$")
+_TANK_RX = re.compile(r"^tank " + _NUM + r" ?x ?" + _NUM + r" ?x ?" + _NUM + r" ?cm$|^fill " + _NUM + r" ?l at " + _NUM + r" ?lpm$|^خزان " + _NUM + r" في " + _NUM + r" في " + _NUM + r" سم$")
+_CONCRETE_RX = re.compile(r"^concrete " + _NUM + r" ?m3$|^بيتون " + _NUM + r" متر مكعب$")
+_BLOCKS_RX = re.compile(r"^blocks for " + _NUM + r" ?m2$|^بلوك لجدار " + _NUM + r" متر$")
+_PAYBACK_RX = re.compile(r"^solar payback " + _NUM + r" cost " + _NUM + r" ?kwh at " + _NUM + r"$|^رد راس مال شمسي " + _NUM + r" توفير " + _NUM + r" كيلواط بـ ?" + _NUM + r"$")
+_CHARGE_RX = re.compile(r"^charge " + _NUM + r" ?ah at " + _NUM + r" ?a$|^شحن بطاريه " + _NUM + r" امبير ساعه بـ ?" + _NUM + r" امبير$")
+_OVERLAP_RX = re.compile(r"^meeting overlap utc ?" + _NUM + r" utc ?" + _NUM + r"$|^اجتماع بين utc ?" + _NUM + r" و ?utc ?" + _NUM + r"$")
+_QUARTER_RX = re.compile(r"^quarter of " + _DATE_S + r"$|^اي ربع " + _DATE_S + r"$")
+_CRONNEXT_RX = re.compile(r"^cron next (.+)$|^مواعيد كرون (.+)$")
+_QURAN_RX = re.compile(r"^quran by " + _DATE_S + r"$|^ختم القران قبل " + _DATE_S + r"$")
+_PETFOOD_RX = re.compile(r"^(dog|cat) food " + _NUM + r" ?kg$|^اكل (كلب|قط) " + _NUM + r" كيلو$")
+_DONENESS_RX = re.compile(r"^doneness (chicken|beef|steak|lamb|fish|pork|mince|kebab)$|^استواء (دجاج|لحم بقر|ستيك|خروف|سمك|لحم خنزير|لحم مفروم|كباب)$")
+_PAN_RX = re.compile(r"^pan " + _NUM + r" ?cm (round|square)$|^صينيه " + _NUM + r" سم (دائريه|مربعه)$")
+_PASTA_RX = re.compile(r"^pasta " + _NUM + r" ?g$|^معكرونه " + _NUM + r" غرام$")
+_SOURDOUGH_RX = re.compile(r"^sourdough feed " + _NUM + r" ?g(?: ratio " + _NUM + r")?$|^خميره بلديه " + _NUM + r" غرام$")
+_VIDEO_RX = re.compile(r"^video " + _NUM + r" ?min at " + _NUM + r" ?mbps$|^فيديو " + _NUM + r" دقيقه بـ ?" + _NUM + r" ميغا$")
+_PRINT_RX = re.compile(r"^print " + _NUM + r" ?x ?" + _NUM + r" ?px(?: at " + _NUM + r" ?dpi)?$|^طباعه " + _NUM + r" في " + _NUM + r" بكسل$")
+_BPM_RX = re.compile(r"^delay at " + _NUM + r" ?bpm$|^ديلاي " + _NUM + r" bpm$", re.I)
+_DICEP_RX = re.compile(r"^chance (\d{1,2}d\d{1,3}) at least (\d+)$|^احتمال (\d{1,2}d\d{1,3}) علي الاقل (\d+)$")
+_DIAL_RX = re.compile(r"^calling code for ([a-z ]{2,25})$|^رمز (?:نداء|اتصال) ([^\d\s]{2,20}(?: [^\d\s]{2,15})?)$")
+_QUIT_RX = re.compile(r"^quit savings " + _NUM + r" per day since " + _DATE_S + r"$|^توفير الاقلاع " + _NUM + r" يوميا من " + _DATE_S + r"$")
 # b13 tools reachable from quick_answers (item 387 ledger; MODEL_ONLY says why the rest have no route).
 ROUTED_B13 = ("steps.convert", "eid.countdown", "hijri.today", "easter.date", "password.gen", "date.dayofyear",
               "water.intake", "ideal.weight", "bp.category", "heart.zones", "pomodoro.plan", "word.goal",
@@ -776,6 +804,89 @@ def route(text: str) -> tuple[str, dict] | None:
         return "tv.distance", {"diagonal_in": g[0]}
     if m := _LETTER_RX.match(t):
         return "grade.letter", {"percent": m.group(1)}
+    if m := _PREG_RX.match(t):
+        return "pregnancy.week", {"lmp": next(g for g in m.groups() if g)}
+    if m := _GOLD_RX.match(t):
+        g = [x for x in m.groups() if x]
+        args = {"karat": g[0]}
+        if len(g) > 1:
+            args["price24"] = g[1]
+        return "gold.karat", args
+    if m := _GEN_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "generator.fuel", {"liters": g[0], "load_w": g[1]}
+    if m := _LOAD_RX.match(t):
+        g = [x for x in m.groups() if x]
+        args = {"items": g[0]}
+        if len(g) > 1:
+            args["capacity_w"] = g[1]
+        return "load.calc", args
+    if m := _HEATER_RX.match(t):
+        return "heater.watts", {"area_m2": next(x for x in m.groups() if x)}
+    if m := _TANK_RX.match(t):
+        g = [x for x in m.groups() if x]
+        if t.startswith("fill"):
+            return "tank.calc", {"volume_l": g[0], "flow_lpm": g[1]}
+        return "tank.calc", {"length_cm": g[0], "width_cm": g[1], "height_cm": g[2]}
+    if m := _CONCRETE_RX.match(t):
+        return "concrete.mix", {"m3": next(x for x in m.groups() if x)}
+    if m := _BLOCKS_RX.match(t):
+        return "blocks.wall", {"area_m2": next(x for x in m.groups() if x)}
+    if m := _PAYBACK_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "solar.payback", {"cost": g[0], "monthly_kwh": g[1], "price_per_kwh": g[2]}
+    if m := _CHARGE_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "battery.charge", {"ah": g[0], "amps": g[1]}
+    if m := _OVERLAP_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "meeting.overlap", {"tz1": g[0], "tz2": g[1]}
+    if m := _QUARTER_RX.match(t):
+        return "date.quarter", {"date": next(x for x in m.groups() if x)}
+    if m := _CRONNEXT_RX.match(t):
+        return "cron.next", {"expr": next(x for x in m.groups() if x)}
+    if m := _QURAN_RX.match(t):
+        return "quran.plan", {"date": next(x for x in m.groups() if x)}
+    if m := _PETFOOD_RX.match(t):
+        g = [x for x in m.groups() if x]
+        kind = {"كلب": "dog", "قط": "cat"}.get(g[0], g[0])
+        return "pet.food", {"kind": kind, "kg": g[1]}
+    if m := _DONENESS_RX.match(t):
+        kind = {"دجاج": "chicken", "لحم بقر": "beef", "ستيك": "steak", "خروف": "lamb", "سمك": "fish",
+                "لحم خنزير": "pork", "لحم مفروم": "mince", "كباب": "kebab"}.get(m.group(1) or m.group(2), m.group(1) or m.group(2))
+        return "meat.doneness", {"kind": kind}
+    if m := _PAN_RX.match(t):
+        g = [x for x in m.groups() if x]
+        shape = {"دائريه": "round", "مربعه": "square"}.get(g[1], g[1])
+        return "pan.convert", {"size_cm": g[0], "shape": shape}
+    if m := _PASTA_RX.match(t):
+        return "pasta.water", {"grams": next(x for x in m.groups() if x)}
+    if m := _SOURDOUGH_RX.match(t):
+        g = [x for x in m.groups() if x]
+        args = {"starter_g": g[0]}
+        if len(g) > 1:
+            args["ratio"] = g[1]
+        return "sourdough.feed", args
+    if m := _VIDEO_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "video.size", {"minutes": g[0], "mbps": g[1]}
+    if m := _PRINT_RX.match(t):
+        g = [x for x in m.groups() if x]
+        args = {"width_px": g[0], "height_px": g[1]}
+        if len(g) > 2:
+            args["dpi"] = g[2]
+        return "print.size", args
+    if m := _BPM_RX.match(t):
+        return "bpm.delay", {"bpm": next(x for x in m.groups() if x)}
+    if m := _DICEP_RX.match(t):
+        g = [x for x in m.groups() if x]
+        n, s = g[0].split("d")
+        return "probability.dice", {"n": n, "s": s, "x": g[1]}
+    if m := _DIAL_RX.match(t):
+        return "dial.code", {"country": next(x for x in m.groups() if x)}
+    if m := _QUIT_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "quit.savings", {"per_day": g[0], "since": g[1]}
     if _MOON_RX.match(t):
         return "moon.phase", {}
     if _SUN_NOPLACE.match(t):
@@ -992,6 +1103,19 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "fraction.simplify": answer_tools_b21.fraction_simplify, "amort.table": answer_tools_b21.amort_table,
     "ring.size": answer_tools_b21.ring_size, "tv.distance": answer_tools_b21.tv_distance,
     "grade.letter": answer_tools_b21.grade_letter,
+    "pregnancy.week": answer_tools_b25.pregnancy_week, "gold.karat": answer_tools_b25.gold_karat,
+    "generator.fuel": answer_tools_b25.generator_fuel, "load.calc": answer_tools_b25.load_calc,
+    "heater.watts": answer_tools_b25.heater_watts, "tank.calc": answer_tools_b25.tank_calc,
+    "concrete.mix": answer_tools_b25.concrete_mix, "blocks.wall": answer_tools_b25.blocks_wall,
+    "solar.payback": answer_tools_b25.solar_payback, "battery.charge": answer_tools_b25.battery_charge,
+    "meeting.overlap": answer_tools_b25.meeting_overlap, "date.quarter": answer_tools_b25.date_quarter,
+    "cron.next": answer_tools_b25.cron_next, "quran.plan": answer_tools_b25.quran_plan,
+    "pet.food": answer_tools_b25.pet_food, "meat.doneness": answer_tools_b25.meat_doneness,
+    "pan.convert": answer_tools_b25.pan_convert, "pasta.water": answer_tools_b25.pasta_water,
+    "sourdough.feed": answer_tools_b25.sourdough_feed, "video.size": answer_tools_b25.video_size,
+    "print.size": answer_tools_b25.print_size, "bpm.delay": answer_tools_b25.bpm_delay,
+    "probability.dice": answer_tools_b25.probability_dice, "dial.code": answer_tools_b25.dial_code,
+    "quit.savings": answer_tools_b25.quit_savings,
     "misc.quick": lambda a: _misc(a["kind"], a.get("arg", ""), bool(a.get("ar"))),
     "smalltalk": lambda a: smalltalk(a["text"]) or "",
     "special": lambda a: special_calc(a["kind"], a["nums"]) or (_ for _ in ()).throw(ValueError("not math")),

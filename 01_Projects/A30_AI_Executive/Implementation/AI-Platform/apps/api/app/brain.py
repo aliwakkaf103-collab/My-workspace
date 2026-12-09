@@ -234,6 +234,13 @@ TOOL_ALIASES = {
     "pet": "pet.age", "planets": "age.planets", "spell": "text.spell", "caesar": "text.caesar",
     "binary": "text.binary", "ppi": "screen.ppi", "fraction": "fraction.simplify",
     "amortize": "amort.table", "ring": "ring.size", "tv": "tv.distance",
+    # batch 25: bare names for the b25 everyday tools.
+    "pregnancy": "pregnancy.week", "pregnant": "pregnancy.week", "gold": "gold.karat",
+    "generator": "generator.fuel", "heater": "heater.watts", "tank": "tank.calc",
+    "concrete": "concrete.mix", "blocks": "blocks.wall", "payback": "solar.payback",
+    "overlap": "meeting.overlap", "quarter": "date.quarter", "quran": "quran.plan",
+    "khatma": "quran.plan", "doneness": "meat.doneness", "pan": "pan.convert",
+    "pasta": "pasta.water", "sourdough": "sourdough.feed", "bpm": "bpm.delay",
 }
 
 
