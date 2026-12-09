@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { versionLabel } from "../components/versionLabel";
 import { apiFetch, friendlyError } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
 import { Badge, Button, Card, ConfirmDialog, SectionHeader, StateBanner } from "../components/ui";
@@ -330,7 +331,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
           </form>
           {rules.map((r) => (
             <div key={String(r.id)} style={{ padding: 8, borderBottom: "1px solid var(--border-subtle)", fontSize: 13 }}>
-              <strong dir="auto">{String(r.name)}</strong> (v{String(r.version)}) — <Badge tone="neutral">{socLabel(String(r.severity))}</Badge>
+              <strong dir="auto">{String(r.name)}</strong> <bdi dir="ltr">{versionLabel(r.version)}</bdi> — <Badge tone="neutral">{socLabel(String(r.severity))}</Badge>
               <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>
                 {String(r.mitre_tactic || "-")} · {String(r.mitre_technique || "-")}
               </div>
