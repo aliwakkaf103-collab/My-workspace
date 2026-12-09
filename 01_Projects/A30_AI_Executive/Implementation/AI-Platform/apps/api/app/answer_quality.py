@@ -154,7 +154,11 @@ def fit_prompt(system: str, question: str, budget: int = PROMPT_BUDGET) -> str:
     nl = cut.rfind("\n")
     if nl > room // 2:
         cut = cut[:nl]
-    return cut.rstrip() + TRIM_MARKER
+    out = cut.rstrip() + TRIM_MARKER
+    from app.observability import log_event
+
+    log_event("answer_quality.prompt_trimmed", before=len(system), after=len(out), question=len(question))
+    return out
 
 
 def trim_history(history: str, budget: int) -> str:
