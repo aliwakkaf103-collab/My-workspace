@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { versionLabel } from "../components/versionLabel";
 import { auditActionLabel, auditResourceLabel, toolNameLabel, toolDescLabel } from "../i18n/auditLabels";
 import { ApiClientError, apiFetch, ApiList, friendlyError, newIdempotencyKey } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
@@ -839,7 +840,7 @@ export function AuditAndAdminScreens({
           {skills.length === 0 && <EmptyState message={t("skillsEmpty")} hint={t("skillsEmptyHint")} />}
           {skills.map((s) => (
             <div key={String(s.id)} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, padding: 8 }}>
-              <span dir="auto">{String(s.name)} v{String(s.version)} — <Badge>{SKILL_STATUS_KEYS[String(s.approval_status)] ? t(SKILL_STATUS_KEYS[String(s.approval_status)]) : statusLabel(t, s.approval_status)}</Badge></span>
+              <span dir="auto">{String(s.name)} <bdi dir="ltr">{versionLabel(s.version)}</bdi> — <Badge>{SKILL_STATUS_KEYS[String(s.approval_status)] ? t(SKILL_STATUS_KEYS[String(s.approval_status)]) : statusLabel(t, s.approval_status)}</Badge></span>
               <SkillRunHistory skillId={String(s.id)} />
               {s.approval_status !== "approved" && (
                 <Button variant="secondary" onClick={async () => { setActionError(null); try { await apiFetch(`/skills/${s.id}/activate`, { method: "POST" }); await onReload(); } catch (err) { setActionError(friendlyError(err)); } }}>
