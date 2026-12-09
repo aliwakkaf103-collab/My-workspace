@@ -24,7 +24,13 @@ for p in [
 
 
 class TestProductionReadinessP9(unittest.TestCase):
+    _ENV_KEYS = ("DATABASE_URL", "APP_ENV", "APP_SECRET_KEY")
+
     def setUp(self) -> None:
+        # Save/restore process env: this module-level app reads APP_SECRET_KEY and
+        # DATABASE_URL at import time, and leaking our values breaks later test
+        # files in the same worker (e.g. tests/unit/test_google_signin.py).
+        self._saved_env = {k: os.environ.get(k) for k in self._ENV_KEYS}
         self.tmp_dir = tempfile.TemporaryDirectory()
         os.environ["DATABASE_URL"] = f"sqlite:///{Path(self.tmp_dir.name) / 'p9_test.db'}"
         os.environ["APP_ENV"] = "development"
@@ -43,6 +49,11 @@ class TestProductionReadinessP9(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.tmp_dir.cleanup()
+        for k, v in self._saved_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
     def test_01_liveness_readiness_prometheus_and_trace_header(self) -> None:
         live = self.client.get("/api/v1/livez")
