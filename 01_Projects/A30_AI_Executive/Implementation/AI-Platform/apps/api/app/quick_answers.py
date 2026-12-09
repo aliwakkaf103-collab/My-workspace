@@ -10,6 +10,7 @@ import operator
 
 from app import answer_tools, live_tools
 from app import self_knowledge
+from app import answer_tools_b9
 
 _D = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 _AR_NORM = str.maketrans("أإآىة", "اايي" + "ه")
@@ -288,6 +289,13 @@ def _between(a: str, b: str, ar: bool) -> str | None:
     return f"{n} يوم بين {d1} و {d2}." if ar else f"{n} days between {d1} and {d2}."
 
 
+_QIBLA_CITY = {"دمشق": "damascus", "حلب": "aleppo", "حمص": "homs", "اللاذقيه": "latakia", "بيروت": "beirut", "عمان": "amman", "القدس": "jerusalem",
+               "بغداد": "baghdad", "القاهره": "cairo", "اسطنبول": "istanbul", "الرياض": "riyadh", "جده": "jeddah", "دبي": "dubai", "الدوحه": "doha", "المدينه": "medina"}
+_QIBLA_RX = re.compile(r"^(?:qibla(?: direction)?|direction of (?:the )?qibla)(?: from| in)? ([a-z ]{2,25})$|^(?:اتجاه )?القبله (?:من|في|ب) ?([^\d\s]{2,20})$")
+_ZAKAT_RX = re.compile(r"^zakat on " + _NUM + r"$|^(?:كم )?(?:ال)?زكا[هة] (?:على |علي |ل)?" + _NUM + r"$")
+_MOON_RX = re.compile(r"^(?:moon phase(?: today)?|what(?:'s| is) the moon phase|قمر اليوم|شو قمر اليوم)$")
+
+
 _NAMED_DAYS = {"christmas": (12, 25, "Christmas"), "الميلاد": (12, 25, "عيد الميلاد"), "عيد الميلاد": (12, 25, "عيد الميلاد"), "new year": (1, 1, "New Year"), "new years": (1, 1, "New Year"), "new year's": (1, 1, "New Year"),
                "راس السنه": (1, 1, "رأس السنة"), "رأس السنه": (1, 1, "رأس السنة"), "السنه الجديده": (1, 1, "رأس السنة")}
 _COUNTDOWN = [re.compile(r"^(?:how many days|how long)(?: are there)? (?:until|till|to|before) (?:the )?(christmas|new year(?:'s|s)?)(?: day| eve)?$"),
@@ -407,6 +415,12 @@ def route(text: str) -> tuple[str, dict] | None:
         return x
     if fid := self_knowledge.match(t):
         return "self.fact", {"fact": fid, "ar": bool(_AR_RX.search(t))}
+    if m := _QIBLA_RX.match(t):
+        return "qibla.direction", {"city": _QIBLA_CITY.get(m.group(1) or m.group(2), m.group(1) or m.group(2))}
+    if m := _ZAKAT_RX.match(t):
+        return "zakat.calc", {"wealth": (m.group(1) or m.group(2)).replace(",", "")}
+    if _MOON_RX.match(t):
+        return "moon.phase", {}
     if _SUN_NOPLACE.match(t):
         return "sun.times", {"place": "damascus"}
     for rx in _BETWEEN:
@@ -553,6 +567,7 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "prayer.times": live_tools.prayer_times, "fx.rate": live_tools.fx_rate, "holiday.next": live_tools.holiday_next, "wiki.summary": live_tools.wiki_summary,
     "sun.times": live_tools.sun_times, "news.headlines": live_tools.news_headlines, "time.world": answer_tools.time_world, "date.weekday": answer_tools.date_weekday, "time.until": answer_tools.time_until, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
     "self.fact": lambda a: self_knowledge.fact_text(a["fact"], bool(a.get("ar"))),
+    "zakat.calc": answer_tools_b9.zakat_calc, "qibla.direction": answer_tools_b9.qibla_direction, "moon.phase": answer_tools_b9.moon_phase,
     "misc.quick": lambda a: _misc(a["kind"], a.get("arg", ""), bool(a.get("ar"))),
     "smalltalk": lambda a: smalltalk(a["text"]) or "",
     "special": lambda a: special_calc(a["kind"], a["nums"]) or (_ for _ in ()).throw(ValueError("not math")),

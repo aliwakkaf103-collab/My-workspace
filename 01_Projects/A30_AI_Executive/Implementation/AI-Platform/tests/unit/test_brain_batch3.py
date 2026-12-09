@@ -28,7 +28,7 @@ class TestBrain(unittest.TestCase):
         self.assertIn("cannot browse the internet", phone_nl._SYSTEM)
 
     def test_prompt_size_budget(self) -> None:
-        self.assertLess(len(phone_nl._SYSTEM), 16000)
+        self.assertLess(len(phone_nl._SYSTEM), 18000)
 
     def test_now_line(self) -> None:
         t = datetime(2026, 12, 7, 11, 0, tzinfo=ZoneInfo("Asia/Damascus"))

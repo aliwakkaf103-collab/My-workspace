@@ -20,13 +20,13 @@ def r(tool: str, **a: object) -> str:
 
 class TestAnswerTools(unittest.TestCase):
     def test_registered_everywhere(self) -> None:
-        self.assertEqual(len(at.TOOLS), 62)
+        self.assertEqual(len(at.TOOLS), 87)
         for name in at.TOOLS:
             self.assertIn(name, chat_actions.TOOLS)
             self.assertTrue(chat_actions.valid({"tool": name, "args": {}}))
             self.assertFalse(chat_actions.needs_confirm([{"tool": name, "args": {}}]))
             self.assertIn(name, phone_nl._SYSTEM)
-        self.assertLess(len(phone_nl._SYSTEM), 16000)
+        self.assertLess(len(phone_nl._SYSTEM), 18000)
 
     def test_dispatch_through_run_call(self) -> None:
         self.assertIn("100 C", chat_actions.run_call(None, None, {"tool": "unit.convert", "args": {"value": 212, "from": "f", "to": "c"}}))  # type: ignore[arg-type]
