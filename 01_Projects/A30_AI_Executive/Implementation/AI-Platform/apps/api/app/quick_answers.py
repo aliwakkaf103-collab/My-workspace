@@ -31,7 +31,8 @@ _WEATHER = [
     re.compile(r"^(?:طقس|جو) " + _PLACE + r"$"),
 ]
 _FORECAST = [re.compile(r"^(?:weather|forecast)(?: for)? this week(?: in| at| for)? " + _PLACE + r"$"), re.compile(r"^(?:طقس|الطقس|الجو) الاسبوع(?: القادم| الجاي)?(?: ب| في)? ?" + _PLACE + r"$"),re.compile(r"^(?:weather )?forecast(?: for| in)? " + _PLACE + r"$"), re.compile(r"^(?:توقعات الطقس|طقس الاسبوع|حالة الطقس للاسبوع)(?: للاسبوع)?(?: ب| في)? ?" + _PLACE + r"$")]
-_TIME = [re.compile(r"^(?:what(?:'s| is) the )?(?:current )?time(?: is it)?(?: right now)? (?:in|at) ([a-z ]{2,25})$"), re.compile(r"^what time is it (?:in|at) ([a-z ]{2,25})$"),
+# batch 23 item 11: a trailing 'now' after the place no longer breaks the city capture.
+_TIME = [re.compile(r"^(?:what(?:'s| is) the )?(?:current )?time(?: is it)?(?: right now)? (?:in|at) ([a-z ]{2,25}?)(?: now| right now)?$"), re.compile(r"^what time is it (?:in|at) ([a-z ]{2,25}?)(?: now| right now)?$"),
          re.compile(r"^(?:الساعه كم|كم الساعه|شو الوقت|الوقت الان|كم الوقت)(?: الان| هلق)?(?: في| ب)? ?([^\d\s]{2,20}(?: [^\d\s]{2,12})?)$")]
 _FX = [
     re.compile(r"^(?:convert |how much is |what is |how many )?([\d,.]+) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?) (?:to|in|into|الى|الي|ب|بال) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?)$"),
@@ -39,6 +40,9 @@ _FX = [
 ]
 _FX_BARE = re.compile(r"^(?:كم )?(?:سعر |بكم )?(الدولار|الدولار الامريكي|الدولار الأمريكي|اليورو)(?: اليوم| هلق| هلا)?$")
 _FX_BARE_CODE = {"الدولار": "USD", "الدولار الامريكي": "USD", "الدولار الأمريكي": "USD", "اليورو": "EUR"}
+# batch 23 item 15: the same bare rate question in English ('dollar rate today').
+_FX_BARE_EN = re.compile(r"^(?:the )?(dollar|usd|euro|eur)(?: rate| price)?(?: today| now)?$")
+_FX_BARE_EN_CODE = {"dollar": "USD", "usd": "USD", "euro": "EUR", "eur": "EUR"}
 _FX_BARE_TARGET = "SYP"  # bare 'dollar rate' means vs the lira for the owner
 _FX_PAIR = re.compile(r"^(?:price of |rate of )?([a-z]{3}) (?:to|in|into|vs|/) ([a-z]{3})(?: rate| today| now)?$")
 _FX_BKAM = re.compile(r"^([\d,.]+)? ?([^\d\s]{2,12}) (?:بكم|بقديش|بقد ايش|كم) ([^\d\s]{2,12})$")
@@ -63,12 +67,15 @@ _SUN = [re.compile(r"^(?:what time is )?(?:the )?(sunrise|sunset)(?: time)?(?: t
         re.compile(r"^(?:متي |وقت |شو وقت )?(?:ال)?(شروق|غروب|تشرق|تغرب)(?: الشمس)?(?: اليوم)?(?: ب| في)? ?" + _PLACE + r"$")]
 _HOLIDAY = [re.compile(r"^(?:next |upcoming )?(?:public )?holidays?(?: in| for)? ([a-z ]{2,25})$"), re.compile(r"^(?:العطل|عطل|اجازات|العطلات)(?: الرسميه| القادمه)?(?: في| ب)? ?([^\d\s]{2,20})$")]
 _WHO = [
-    re.compile(r"^(?:who (?:is|was|were)|what (?:is|are|was)|tell me about) (?!the time|the date|today|my |the (?:president|king|prime|capital|ceo|leader|population|currency|ruler|owner|founder|head)\b|the price|price of|latest|news|your |it\b|this\b|that\b|going|the weather|the price|a good|the best|the capital|the biggest|the tallest)([a-z0-9' .-]{3,50})$"),
-    re.compile(r"^(?:من هو|من هي|مين هو|مين هي|ما هو|ما هي|شو هو|شو هي|ما هي|عرفني على|حدثني عن)(?! (?:انا|انت|الوقت|التاريخ|اليوم|افضل|اكبر|اطول|اغني|سعر|اخبار|الطقس|الجو|رئيس|ملك|عاصمه|عملة|عمله|مؤسس)) ([^\d?؟]{2,40})$"),
+    # batch 23 item 17: current-events topics (war, elections...) are excluded from
+    # wiki in both languages - they go to web search, not a dictionary definition.
+    re.compile(r"^(?:who (?:is|was|were)|what (?:is|are|was)|tell me about) (?!the time|the date|today|my |the (?:president|king|prime|capital|ceo|leader|population|currency|ruler|owner|founder|head)\b|the (?:war|elections?|world cup|earthquake|pandemic|ceasefire|floods?)\b|the price|price of|latest|news|your |it\b|this\b|that\b|going|the weather|the price|a good|the best|the capital|the biggest|the tallest)([a-z0-9' .-]{3,50})$"),
+    re.compile(r"^(?:من هو|من هي|مين هو|مين هي|ما هو|ما هي|شو هو|شو هي|ما هي|عرفني على|حدثني عن)(?! (?:انا|انت|الوقت|التاريخ|اليوم|افضل|اكبر|اطول|اغني|سعر|اخبار|الطقس|الجو|رئيس|ملك|عاصمه|عملة|عمله|مؤسس)| (?:ال)?(?:حرب|حروب|انتخابات|مونديال|زلزال|زلازل|وبا|هدنه|ازمه)) ([^\d?؟]{2,40})$"),
 ]
 
 
 _NEWS = [re.compile(r"^(?:latest |top |today's |the )?news(?: today)?(?: about| on| in| for| from)? ?([a-z0-9' .-]{0,40})$"), re.compile(r"^(?:what(?:'s| is) (?:the )?)?(?:latest|new) (?:news )?(?:about|on|in|from) ([a-z0-9' .-]{2,40})$"),
+         re.compile(r"^what(?:'s| is) the news( today| now| right now|)$"),  # batch 23 item 12
          re.compile(r"^(?:اخر |آخر |احدث |شو |ايش )?(?:ال)?اخبار(?=\s|$)(?: اليوم| الان| هلق)?(?: عن| في| ب| حول)? ?([^\d?؟]{0,40})$")]
 _TAIL = re.compile(r"\s+(?:today|now|right now|اليوم|هلق|الان|الآن)$")
 
@@ -211,6 +218,8 @@ _RAIN = [re.compile(r"^(?:will it rain|is it going to rain|is it raining)(?: tom
 _CUR_PAIR = [re.compile(r"^(?:price of |rate of |سعر |كم سعر |بكم )?(?:ال)?([a-z]{3,10}|[^\d\s]{2,10}) (?:to|in|vs|بال|ب|الى|الي|مقابل) ?(?:ال)?([a-z]{3,10}|[^\d\s]{2,10})$")]
 _WEATHER_BARE = re.compile(r"^(?:weather|شو الطقس|كيف الطقس|الطقس|طقس|شو الجو|كيف الجو|الجو)$")
 _PRAYER_BARE = re.compile(r"^(?:prayer times?|salah times?|مواقيت الصلاه|اوقات الصلاه|وقت الصلاه)$")
+# batch 23 item 9: one named prayer + city ('فجر دمشق', 'صلاة الفجر دمشق').
+_PRAYER_ONE = re.compile(r"^(?:صلاه |وقت صلاه )?(?:ال)?(فجر|صبح|ضحي|ظهر|عصر|مغرب|عشاء)(?: ب| في)? ?([^\d\s]{2,20})$")
 _UNIT_RE = re.compile(r"^كم ([^\d\s]{1,12}) (?:في|ب) ?" + _NUM + r" ?([^\d\s]{1,12})$")
 _UNIT_BKAM = re.compile(r"^([\d,.]+) ?([^\d\s]{1,12}) (?:كم|بكم|بقديش|بقد ايش|قديش) ?([^\d\s]{1,12})$")
 _DIST_UNITS = {"km", "mi", "m", "ft", "in", "cm"}
@@ -315,7 +324,8 @@ _QIBLA_RX = re.compile(r"^(?:qibla(?: direction)?|direction of (?:the )?qibla)(?
 _ZAKAT_RX = re.compile(r"^zakat on " + _NUM + r"$|^(?:كم )?(?:ال)?زكا[هة] (?:على |علي |ل)?" + _NUM + r"$")
 _MOON_RX = re.compile(r"^(?:moon phase(?: today)?|what(?:'s| is) the moon phase|قمر اليوم|شو قمر اليوم|طور القمر(?: الليله| اليوم)?|طور قمر(?: الليله| اليوم)?|حال[ته] القمر)$")
 _STEPS_RX = re.compile(r"^" + _NUM + r" steps? (?:in|to|into) (?:km|kilometers?)$|^" + _NUM + r" km in steps$|^" + _NUM + r" خطو[هة] كم (?:كيلو|كيلومتر)$|^كم خطو[هة] ب ?" + _NUM + r" كيلو$")
-_EID_RX = re.compile(r"^(?:when is|how many days until|متى|متي|كم باقي علي|كم باقي على|كم بقي علي|شو موعد) (ramadan|eid(?: al[- ]?fitr)?|eid al[- ]?adha|arafah|ashura|mawlid|رمضان|عيد الفطر|عيد الاضحي|عيد الأضحى|عيد|العيد|عرفة|عرفه|عاشوراء|المولد)$|^(?:متى|متي|شو موعد) (العيد)$")
+# batch 23 item 10: 'باقي كم يوم عالعيد' word order (third alternative, its own group).
+_EID_RX = re.compile(r"^(?:when is|how many days until|متى|متي|كم باقي علي|كم باقي على|كم بقي علي|شو موعد) (ramadan|eid(?: al[- ]?fitr)?|eid al[- ]?adha|arafah|ashura|mawlid|رمضان|عيد الفطر|عيد الاضحي|عيد الأضحى|عيد|العيد|عرفة|عرفه|عاشوراء|المولد)$|^(?:متى|متي|شو موعد) (العيد)$|^(?:باقي|بقي|ضل) كم يوم (?:على |علي |ع|ل)(العيد|عيد الفطر|عيد الاضحي|رمضان|عرفه|عاشوراء|المولد)$")
 _HIJRI_TODAY_RX = re.compile(r"^(?:hijri date(?: today)?|what(?:'s| is) today(?:'s)? hijri date|التاريخ الهجري(?: اليوم)?|شو التاريخ الهجري|شو تاريخ اليوم بالهجري)$")
 _EASTER_RX = re.compile(r"^(?:when is |متى |متي )?(?:easter|عيد الفصح|عيد القيام[هة])(?: (\d{4}))?$")
 _PASSWORD_RX = re.compile(r"^(?:generate (?:me )?a password|give me a password|اعطني كلمه سر|كلمه سر قويه)$")
@@ -532,7 +542,7 @@ def route(text: str) -> tuple[str, dict] | None:
             return "steps.convert", {"steps": (g[0] or g[2]).replace(",", "")}
         return "steps.convert", {"km": (g[1] or g[3]).replace(",", "")}
     if m := _EID_RX.match(t):
-        ev = (m.group(1) or m.group(2) or "").strip()
+        ev = (m.group(1) or m.group(2) or m.group(3) or "").strip()  # batch 23 item 10: third alternative owns group 3
         return "eid.countdown", {"event": "" if ev in ("عيد", "العيد") else ev}
     if _HIJRI_TODAY_RX.match(t):
         return "hijri.today", {}
@@ -854,7 +864,11 @@ def route(text: str) -> tuple[str, dict] | None:
         return "percent.calc", {"kind": "is", "x": m.group(1), "y": m.group(2)}
     if m := _PERCENT_IS_EN2.match(t):
         return "percent.calc", {"kind": "is", "x": m.group(2), "y": m.group(1)}
-    if m := _MATH.match(t):
+    # batch 23 item 8: '25 times 4', 'how much is 25 times 4', 'احسب 25 ضرب 4' -
+    # fold the word operators to * and strip the lead-in before the strict math match.
+    mt = re.sub(r"\s*(?:times|ضرب)\s*", "*", t)
+    mt = re.sub(r"^(?:how much is|احسبلي) ", "", mt)
+    if m := _MATH.match(mt):
         return "calc", {"expr": m.group(1)}
     if m := _first(_NEWS, t):
         topic = _TAIL.sub("", m.group(1).strip()).strip()
@@ -881,10 +895,20 @@ def route(text: str) -> tuple[str, dict] | None:
         country = _CITY_COUNTRY.get(c.lower()) or _CITY_COUNTRY.get(_place(m.group(1)).lower())
         if country:
             return "prayer.times", {"city": c, "country": country}
+    # batch 23 item 9: 'فجر دمشق' answers with that city's day times (all five are in the reply).
+    if m := _PRAYER_ONE.match(t):
+        c = _city(m.group(2))
+        if "ب" + c in _known_places():
+            c = "ب" + c
+        country = _CITY_COUNTRY.get(c.lower()) or _CITY_COUNTRY.get(_place(m.group(2)).lower())
+        if country:
+            return "prayer.times", {"city": c, "country": country}
     if (m := _first(_PRAYER, t)) and m.group(1).strip() not in ("in", "for", "at"):
         return "prayer.times", {"city": _city(m.group(1)), "country": m.group(2).strip(" ،,")}
     if m := _FX_BARE.match(t):
         return "fx.rate", {"amount": "1", "from": _FX_BARE_CODE[m.group(1)], "to": _FX_BARE_TARGET}
+    if m := _FX_BARE_EN.match(t):  # batch 23 item 15
+        return "fx.rate", {"amount": "1", "from": _FX_BARE_EN_CODE[m.group(1)], "to": _FX_BARE_TARGET}
     if (m := _first(_CUR_PAIR, t)) and _is_cur(m.group(1)) and _is_cur(m.group(2)) and m.group(1) != m.group(2):
         return "fx.rate", {"amount": "1", "from": m.group(1), "to": m.group(2)}
     if (m := _FX_PAIR.match(t)) and _is_cur(m.group(1)) and _is_cur(m.group(2)):
