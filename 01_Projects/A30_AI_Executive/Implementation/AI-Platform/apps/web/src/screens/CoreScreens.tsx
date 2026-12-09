@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { actionTypeLabel } from "../i18n/actionTypeLabel";
 import { TASK_FILTER_ALL, filterTasksByStatus, presentStatuses, readTaskStatusFilter, writeTaskStatusFilter } from "./taskFilter";
 import { statusLabel } from "../i18n/statusLabel";
 import { auditActionLabel } from "../i18n/auditLabels";
@@ -285,13 +286,13 @@ export function PendingApprovalsCard({
         pending.slice(0, 3).map((a) => (
           <div key={String(a.id)} className="approval-row">
             <div className="approval-info">
-              <strong dir="auto">{String(a.action_type)}</strong>
+              <strong dir="auto">{actionTypeLabel(a.action_type, lang)}</strong>
               <Badge tone="warning">{RISK_KEYS[String(a.risk_level)] ? t(RISK_KEYS[String(a.risk_level)]) : String(a.risk_level || "")}</Badge>
               <span className="muted-text small">{relativeTime(a.created_at, t, lang)}</span>
             </div>
             <div className="approval-actions">
-              <Button className="btn btn-primary btn-mini" aria-label={`${t("approve")}: ${String(a.action_type)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "approved" })}>{t("approve")}</Button>
-              <Button variant="secondary" className="btn btn-secondary btn-mini" aria-label={`${t("reject")}: ${String(a.action_type)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "rejected" })}>{t("reject")}</Button>
+              <Button className="btn btn-primary btn-mini" aria-label={`${t("approve")}: ${actionTypeLabel(a.action_type, lang)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "approved" })}>{t("approve")}</Button>
+              <Button variant="secondary" className="btn btn-secondary btn-mini" aria-label={`${t("reject")}: ${actionTypeLabel(a.action_type, lang)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "rejected" })}>{t("reject")}</Button>
             </div>
           </div>
         ))
