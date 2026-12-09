@@ -9,6 +9,7 @@ import ast
 import operator
 
 from app import answer_tools, live_tools
+from app import self_knowledge
 
 _D = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 _AR_NORM = str.maketrans("أإآىة", "اايي" + "ه")
@@ -404,6 +405,8 @@ def route(text: str) -> tuple[str, dict] | None:
         return "date.weekday", {"date": "today"}
     if x := _quick_extra(t):
         return x
+    if fid := self_knowledge.match(t):
+        return "self.fact", {"fact": fid, "ar": bool(_AR_RX.search(t))}
     if _SUN_NOPLACE.match(t):
         return "sun.times", {"place": "damascus"}
     for rx in _BETWEEN:
@@ -549,6 +552,7 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "weather.now": live_tools.weather_now, "weather.forecast": live_tools.weather_forecast, "crypto.price": live_tools.crypto_price,
     "prayer.times": live_tools.prayer_times, "fx.rate": live_tools.fx_rate, "holiday.next": live_tools.holiday_next, "wiki.summary": live_tools.wiki_summary,
     "sun.times": live_tools.sun_times, "news.headlines": live_tools.news_headlines, "time.world": answer_tools.time_world, "date.weekday": answer_tools.date_weekday, "time.until": answer_tools.time_until, "unit.convert": answer_tools.unit_convert, "percent.calc": answer_tools.percent_calc,
+    "self.fact": lambda a: self_knowledge.fact_text(a["fact"], bool(a.get("ar"))),
     "misc.quick": lambda a: _misc(a["kind"], a.get("arg", ""), bool(a.get("ar"))),
     "smalltalk": lambda a: smalltalk(a["text"]) or "",
     "special": lambda a: special_calc(a["kind"], a["nums"]) or (_ for _ in ()).throw(ValueError("not math")),
