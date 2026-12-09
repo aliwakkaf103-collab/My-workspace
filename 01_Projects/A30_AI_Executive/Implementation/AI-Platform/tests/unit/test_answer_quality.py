@@ -40,7 +40,8 @@ class TestQuestionHygiene(unittest.TestCase):
     def test_capped(self):
         # batch 15: a truncated question ends with an ellipsis so the model knows it was cut
         out = aq.sanitize_question("x" * 5000)
-        self.assertEqual(len(out), aq.QUESTION_MAX + 1)
+        # batch 23 item 20: the ellipsis now counts toward the cap (was MAX+1).
+        self.assertEqual(len(out), aq.QUESTION_MAX)
         self.assertTrue(out.endswith("\u2026"))
 
 

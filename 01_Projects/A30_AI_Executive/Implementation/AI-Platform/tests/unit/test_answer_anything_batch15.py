@@ -119,7 +119,8 @@ class Batch15Hygiene(unittest.TestCase):
     def test_truncated_question_gets_ellipsis(self):
         out = aq.sanitize_question("x" * (aq.QUESTION_MAX + 50))
         self.assertTrue(out.endswith("\u2026"))
-        self.assertEqual(len(out), aq.QUESTION_MAX + 1)
+        # batch 23 item 20: the ellipsis now counts toward the cap (was MAX+1).
+        self.assertEqual(len(out), aq.QUESTION_MAX)
 
     def test_failure_line_new_kinds(self):
         self.assertIn("nothing solid", aq.failure_line("search_empty", False))

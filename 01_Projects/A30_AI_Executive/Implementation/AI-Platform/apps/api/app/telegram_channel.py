@@ -686,7 +686,9 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
             quick = localize_reply(quick, is_arabic(text))
             _remember(chat_id, "bot", quick[:600])
             return quick
-    if wants_lookup(text) and not wants_web_search(text):
+    # batch 23 items 1-7+13-17: the shared answer_quality sets (fresh facts, officeholders,
+    # gold, nearby places, current events) take the same search path as local superlatives.
+    if (wants_lookup(text) or answer_quality.wants_lookup(text) or answer_quality.wants_web_search(text)) and not wants_web_search(text):
         from app import live_tools
 
         try:

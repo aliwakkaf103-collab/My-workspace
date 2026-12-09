@@ -55,11 +55,14 @@ _ACTION_CLAIM_RE = re.compile(
     "|رح أذكّر|رح ذكّر|رح أضيف|رح ضيف|رح أنشئ|رح أبعت|رح بعت|رح أرسل|رح أحجز|رح سجّل|رح خزّن|رح أجدول"
     "|بذكّرك"
     # English equivalents
-    "|I(?:'ve| have)? (?:created|added|scheduled|set up|sent|saved|booked|registered)"
-    "|I(?:'ve| have)? just (?:created|added|scheduled|set up|sent|saved|booked|registered)"
-    "|I just (?:created|added|scheduled|set up|sent|saved|booked|registered)"
+    "|I(?:'ve| have)? (?:created|added|scheduled|set up|sent|saved|booked|registered|deleted|removed|updated|changed|cancelled|canceled)"
+    "|I(?:'ve| have)? just (?:created|added|scheduled|set up|sent|saved|booked|registered|deleted|removed|updated|changed|cancelled|canceled)"
+    "|I just (?:created|added|scheduled|set up|sent|saved|booked|registered|deleted|removed|updated|changed|cancelled|canceled)"
     # Syrian dialect spellings (unvocalized, no hamza)
     "|ضفت|سجلت|سجلتلك|بعتت|حجزت|حجزتلك"
+    # batch 23 item 18: delete/update claims (probed passing through before this batch)
+    "|حذفت|حذفتلك|عدلت|عدلتلك|عدّلت|لغيت|شلت|شلتلك|غيرت|بدلت|انحذف|اتعدلت"
+    "|تم حذف|تم تعديل|تم الغاء|تم إلغاء|تم تحديث"
     "|I(?:'ll| will) (?:remind|schedule|book|send|create|add)"
     "|reminder is set|task (?:has been|is) created"
     ")",
@@ -126,8 +129,8 @@ def build_grounding(conn: Any, tenant_id: str, query: str, mem_limit: int = MEM_
 # Shared message-text routing predicates (telegram + web chat import these).
 # ---------------------------------------------------------------------------
 _AR_NORM = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ة": "ه", "ى": "ي", "ئ": "ي", "ؤ": "و"})
-_SUPER = "اطول|اكبر|اسرع|اعلى|اغلى|اغلي|ارخص|اقدم|احدث|اقوى|اخف"
-_QWORD = "من هو|من هي|من هوا|شو هو|شو هي|ما هو|ما هي|اين|متى|كم عمر|وين"
+_SUPER = "اطول|اكبر|اسرع|اعلى|اغلى|اغلي|ارخص|اقدم|احدث|اقوى|اخف|اصغر|اعمق|اقصر"  # batch 23 item 1: smallest/deepest/shortest were missing
+_QWORD = "من هو|من هي|من هوا|شو هو|شو هي|ما هو|ما هي|اين|متى|كم عمر|وين|عاصمه|مين|عدد سكان|كم نسمه"  # batch 23 items 2+3+7: bare 'capital of X', Syrian 'مين', population phrasings
 _WEB_SEARCH = "اخر الاخبار|آخر الأخبار|الأخبار|latest news|breaking news"
 _WEB_SEARCH_STRIP = re.compile(
     r"^(بحث|ابحث|ابحثي|ابحثلي|دور|دورلي|فوت|search|google|look up|look for)\s*(عن|ع|for)?\s*",
@@ -146,7 +149,8 @@ def wants_lookup(text: str) -> bool:
     return bool(
         re.search(r"\bwho (is|was)\b", low)
         or re.search(r"\b(capital|population) of\b", low)
-        or re.search(r"\b(tallest|biggest|largest|fastest|highest|longest|oldest|cheapest|lightest)\b", low)
+        or re.search(r"\b(tallest|biggest|largest|fastest|highest|longest|oldest|cheapest|lightest|most expensive|most powerful|most populous)\b", low)  # batch 23 item 5
+        or re.search(r"\bhow (?:far|old|tall|long|deep) (?:is|are)\b", low)  # batch 23 item 6
         or re.search(_QWORD, low)
         or re.search(_SUPER, low)
     )
@@ -160,6 +164,22 @@ def wants_web_search(text: str) -> bool:
     if re.search(_SUPER, low):
         return True
     if "بحث" in low or "ابحث" in low:
+        return True
+    # batch 23 items 4+13+14+16+17: fresh facts the built-ins can't answer go to the
+    # search path, not the model's memory - winners, officeholders, gold, nearby
+    # places, and current-events topics (war, elections) that wiki would define.
+    if re.search(r"\bwho (?:won|wins)\b", low):
+        return True
+    if re.search(r"من (?:ربح|فاز)|مين (?:كسب|ربح|فاز)", low):
+        return True
+    # note: _AR_NORM folds ئ→ي, so the folded pattern is رييس.
+    if re.search(r"\b(?:president|prime minister|king|leader|ruler) of\b", low) or re.search(r"(?:مين|من) (?:هو )?رييس", low):
+        return True
+    if re.search(r"\bgold (?:price|rate)\b", low) or "سعر الذهب" in low or "سعر الدهب" in low:
+        return True
+    if re.search(r"\b(?:nearest|closest|nearby)\b", low) or "اقرب" in low:
+        return True
+    if re.search(r"\b(?:war|elections?|world cup|earthquake|pandemic|ceasefire)\b", low) or re.search(r"حرب|انتخابات|مونديال|زلزال|وباء|هدنه", low):
         return True
     return bool(re.search(r"\b(search|google|look up|look for)\b", low))
 
@@ -234,6 +254,21 @@ def synthesize_answer(question: str, search_text: str, ar: bool, max_chars: int 
             hay = s.lower()
             if not names or any(n.lower() not in hay for n in names):
                 out = out[: m.start()].rstrip(" .،") + "."
+        # batch 23 item 22: the same fabrication check for inline attributions -
+        # "according to X", "per X", "حسب X", "وفقاً لـ X". A named source that does
+        # not appear in the search text has its attribution dropped, keeping the claim.
+        hay = s.lower()
+        def _drop_inline(mm: re.Match[str]) -> str:
+            name = mm.group(2).strip().lower()
+            return mm.group(0) if name and name in hay else ""
+        out = re.sub(
+            r"\b(according to|as reported by|per)\s+([\w.\u0600-\u06ff][\w .\u0600-\u06ff]{1,40}?)(?=[.,،؛)]|\s*$)",
+            _drop_inline, out, flags=re.IGNORECASE)
+        out = re.sub(
+            r"(?:حسب|وفقا ل|وفقاً ل|بحسب|نقلا عن)\s+([\w.\u0600-\u06ff][\w .\u0600-\u06ff]{1,40}?)(?=[.,،؛)]|\s*$)",
+            lambda mm: mm.group(0) if mm.group(1).strip().lower() in hay else "", out)
+        out = re.sub(r"[ \t]{2,}", " ", out).strip()
+        out = re.sub(r"[ \t]+([.!؟?…،])", r"\1", out)
         return shape_length(out, max_chars)
     except Exception:  # noqa: BLE001 - synthesis must never break the chat
         return None
@@ -297,9 +332,13 @@ TRIM_MARKER = "…"
 def fit_prompt(system: str, question: str, budget: int = PROMPT_BUDGET) -> str:
     """Cap system+question at the budget by trimming the system's tail. The question
     is never touched; an under-budget prompt is returned unchanged."""
-    if len(system) + len(question) <= budget:
+    # batch 23 item 19: the question's effective length is capped at QUESTION_MAX -
+    # callers sanitize questions to QUESTION_MAX before prompting, and an unsanitized
+    # overlong question used to wipe the entire system prompt down to a bare marker.
+    q_len = min(len(question), QUESTION_MAX)
+    if len(system) + q_len <= budget:
         return system
-    room = max(0, budget - len(question) - len(TRIM_MARKER))
+    room = max(0, budget - q_len - len(TRIM_MARKER))
     cut = system[:room]
     nl = cut.rfind("\n")
     if nl > room // 2:
@@ -341,6 +380,12 @@ def strip_invented_links(reply: str, grounding_text: str = "", question: str = "
         url = m.group(0).rstrip(".,!؟?")
         return m.group(0) if url in allowed else ""
     out = _URL_RE.sub(_keep, reply)
+    # batch 23 item 21: stripping was silent; log a count (never the URL itself).
+    removed = len(_URL_RE.findall(reply)) - len(_URL_RE.findall(out))
+    if removed > 0:
+        from app.observability import log_event
+
+        log_event("answer_quality.links_stripped", removed=removed)
     # Dangling-tail cleanup after a removed link: "See ." or a lone space before punctuation.
     out = re.sub(r"[ \t]+([.!؟?…])", r"\1", out)
     out = re.sub(r"(?:^|\s)(?:see|link|المصدر|رابط)\s*[.!؟?…]\s*$", "", out, flags=re.IGNORECASE)
@@ -418,7 +463,8 @@ def sanitize_question(text: str, limit: int = QUESTION_MAX) -> str:
     """Strip control and zero-width/bidi characters and cap length before anything reaches a prompt.
     A truncated question ends with an ellipsis so the model knows the text was cut."""
     t = _CTRL_RE.sub(" ", str(text or "")).strip()
-    return t[:limit] + "\u2026" if len(t) > limit else t
+    # batch 23 item 20: the ellipsis counts toward the limit (was limit+1 chars).
+    return t[: limit - 1] + "\u2026" if len(t) > limit else t
 
 
 _FAILURE_LINES = {
