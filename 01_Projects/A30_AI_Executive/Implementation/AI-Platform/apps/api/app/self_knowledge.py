@@ -24,6 +24,18 @@ _STATIC: dict[str, tuple[str, str]] = {
         "I remember facts and preferences saved from your chats, and you can delete any of them whenever you want.",
         "بتذكّر معلومات وتفضيلات انحفظت من محادثاتك، وبتحذف أي واحدة منها وقت ما بدك.",
     ),
+    "health_tools": (
+        "Health-wise I can do water intake, protein and caffeine targets, BMI, ideal weight, blood-pressure category, heart-rate zones, sleep cycles, period estimates and steps or pace math.",
+        "بالصحة بقدر احسب شرب المي، البروتين والكافيين، كتلة الجسم، الوزن المثالي، فئة الضغط، مناطق النبض، دورات النوم، تقريب الدورة، وحساب الخطوات والسرعة.",
+    ),
+    "money_tools": (
+        "Money-wise I can do zakat, tips, budgets, VAT, discounts, loans, savings goals, currency rates and Syrian pound note breakdowns.",
+        "بالمصاري بقدر احسب الزكاة، الإكرامية، تقسيم الراتب، الضريبة، الحسومات، الأقساط، أهداف التوفير، أسعار العملات، وتصريف الليرة السورية.",
+    ),
+    "fun_tools": (
+        "For fun and everyday stuff: zodiac and Chinese zodiac, dice rolls, clothing sizes, palindromes, rot13, paint and tile estimates, and recipe scaling.",
+        "للفرفشة واليوميات: الأبراج والبرج الصيني، رمي النرد، مقاسات الألبسة والأحذية، الكلمات المتناظرة، rot13، حساب الدهان والبلاط، وتكبير الوصفات.",
+    ),
     "storage": (
         "Your data lives in a database, separated per account, so no account can see another account's data.",
         "بياناتك عايشة بقاعدة بيانات، منفصلة لكل حساب، يعني ما في حساب بيشوف بيانات حساب تاني.",
@@ -194,6 +206,12 @@ _RAW: list[tuple[str, str]] = [
     (r"^شو (?:هو )?الايقاف الطارئ[?؟]*$", "emergency_stop"),
     (r"^(?:how do i teach you|how do i correct you)[?؟]*$", "teach"),
     (r"^(?:كيف علمك|كيف صححلك|كيف بعلمك)[?؟]*$", "teach"),
+    (r"^what health (?:tools|things|stuff) (?:do you have|can you do)[?؟]*$", "health_tools"),
+    (r"^(?:شو ادوات الصحه عندك|شو بتحسبلي بالصحه|شو بتعرف بالصحه)[?؟]*$", "health_tools"),
+    (r"^what money (?:tools|things|stuff) (?:do you have|can you do)[?؟]*$", "money_tools"),
+    (r"^(?:شو ادوات المصاري عندك|شو بتحسبلي بالمصاري|شو بتعرف بالمصاري)[?؟]*$", "money_tools"),
+    (r"^(?:what fun (?:tools|things) (?:do you have|can you do)|can you tell my zodiac)[?؟]*$", "fun_tools"),
+    (r"^(?:شو ادوات الفرفشه عندك|شو في فرفشه عندك|بتعرف شو برجي)[?؟]*$", "fun_tools"),
     (r"^where are my (?:tasks|approvals)[?؟]*$", "where_tasks"),
     (r"^(?:وين مهامي|وين الموافقات|وين مهامي والموافقات)[?؟]*$", "where_tasks"),
 ]
