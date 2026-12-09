@@ -32,3 +32,5 @@ Terms as they appear in the app and docs. Arabic labels are the UI strings in `a
 | Gate | البوابة | The local check before any merge: tsc, vitest, pytest. |
 | Smoke test | اختبار الدخان | Emulator run on production with a qa account. |
 | APK | ملف التطبيق | The Android install file. The debug build is unsigned for distribution. |
+| Waking hint | الخادم عم يصحى من النوم | The calm line shown after 6 s while the free server wakes from sleep (`wakingHint`). |
+| Typing indicator | يكتب الآن… | The status line shown while the assistant writes a reply (`typingDots`). |

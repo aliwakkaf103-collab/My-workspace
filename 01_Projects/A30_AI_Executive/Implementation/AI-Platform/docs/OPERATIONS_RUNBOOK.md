@@ -54,6 +54,14 @@ Not verified from the repo: the Railway project settings and which variables are
 4. External monitor: the uptime-monitor GitHub workflow runs daily against the live API;
    check its latest run under the repo's Actions tab.
 
+### Symptom: the Help and Support screen shows no contact
+
+The screen reads `GET /api/v1/support-contact`. When `SUPPORT_EMAIL` and
+`SUPPORT_WHATSAPP` are unset in the API service's environment, the endpoint returns
+`{"email": null, "whatsapp": null}` and the screen shows only its fallback line, by
+design (no empty rows). Fix: set both variables in the hosting dashboard and redeploy;
+setup detail in `docs/SUPPORT_CONTACT_SETUP.md`.
+
 ## 2. Read logs on the hosting provider
 
 1. Open the provider dashboard and select the API service.
