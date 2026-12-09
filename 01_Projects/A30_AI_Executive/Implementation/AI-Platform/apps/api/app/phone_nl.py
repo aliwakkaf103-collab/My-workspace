@@ -215,7 +215,7 @@ def _chat_grounding(ctx: TenantContext, text: str) -> str:
         with db_session(tenant_id=ctx.tenant_id) as conn:
             is_owner, name = answer_quality.persona_for(conn, ctx.user_id)
             memories, doc_hits = answer_quality.build_grounding(conn, tenant_id=ctx.tenant_id, query=text)
-            return answer_quality.grounding_blocks(memories, doc_hits, answer_quality.owner_label(is_owner, name))
+            return answer_quality.grounding_blocks(memories, doc_hits, answer_quality.owner_label(is_owner, name), budget=6000)
     except Exception:
         return ""
 
