@@ -4,11 +4,6 @@ import { useI18n } from "../i18n/I18nContext";
 /** The free API host sleeps when idle and can take up to a minute to wake. */
 export const WAKING_HINT_DELAY_MS = 6000;
 
-export const WAKING_HINT_COPY = {
-  ar: "الخادم عم يصحى من النوم، ممكن ياخد حتى دقيقة. خلّي الصفحة مفتوحة.",
-  en: "The server is waking up. This can take up to a minute. Keep this page open.",
-} as const;
-
 /** True once `active` has stayed true for `delayMs`. Resets as soon as `active` turns false. */
 export function useSlowHint(active: boolean, delayMs: number = WAKING_HINT_DELAY_MS): boolean {
   const [slow, setSlow] = useState(false);
@@ -25,12 +20,12 @@ export function useSlowHint(active: boolean, delayMs: number = WAKING_HINT_DELAY
 
 /** Shows nothing for the first seconds, then a calm "waking up" line while `active` stays true. */
 export function WakingHint({ active, delayMs }: { active: boolean; delayMs?: number }) {
-  const { lang } = useI18n();
+  const { t } = useI18n();
   const slow = useSlowHint(active, delayMs);
   if (!active || !slow) return null;
   return (
     <p role="status" className="muted-text" data-testid="waking-hint" style={{ margin: "8px 0", textAlign: "center" }}>
-      {WAKING_HINT_COPY[lang === "en" ? "en" : "ar"]}
+      {t("wakingHint")}
     </p>
   );
 }

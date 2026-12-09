@@ -3,7 +3,10 @@ import React from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../i18n/I18nContext";
-import { WAKING_HINT_COPY, WakingHint } from "./WakingHint";
+import { TRANSLATIONS } from "../i18n/translations";
+import { WakingHint } from "./WakingHint";
+
+const WAKING_HINT_COPY = { ar: TRANSLATIONS.ar.wakingHint, en: TRANSLATIONS.en.wakingHint };
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });

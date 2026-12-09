@@ -10,8 +10,3 @@ export function notifySessionExpired(): void {
     // No window (SSR/tests without DOM): nothing to notify.
   }
 }
-
-export const SESSION_EXPIRED_COPY = {
-  ar: "انتهت جلستك. سجّل الدخول من جديد لتكمّل.",
-  en: "Your session expired. Sign in again to continue.",
-} as const;

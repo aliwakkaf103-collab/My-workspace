@@ -1,7 +1,6 @@
 import { WakingHint } from "../components/WakingHint";
 import React, { useEffect, useState } from "react";
 import { beginGoogleNonce, googleStartPath, takeGoogleNonce } from "./googleNonce";
-import { SESSION_EXPIRED_COPY } from "../api/sessionExpiry";
 import { apiFetch, ApiClientError, type AuthTokenSet } from "../api/client";
 import { Button, Card, StateBanner } from "../components/ui";
 import { SkipLink } from "../components/SkipLink";
@@ -258,7 +257,7 @@ export function AuthScreen({ onAuthenticated, sessionExpired = false }: { onAuth
         <Card className="login-card">
           {/* The page's only h1 (the shared Card title would be an h3). Same look as Card's title row. */}
           <h1 style={{ margin: "0 0 12px", fontSize: 16 }}>{mode === "login" ? t("authLoginTitle") : mode === "register" ? t("authRegisterTitle") : t("authResetTitle")}</h1>
-          {sessionExpired && !expiredDismissed && !error && !success && <StateBanner tone="info" message={SESSION_EXPIRED_COPY[lang === "en" ? "en" : "ar"]} id="auth-session-expired" />}
+          {sessionExpired && !expiredDismissed && !error && !success && <StateBanner tone="info" message={t("sessionExpiredBanner")} id="auth-session-expired" />}
           {error && <StateBanner tone="error" message={error} id="auth-error" />}
           {success && <StateBanner tone="success" message={success} id="auth-success" />}
           <WakingHint active={loading} />
