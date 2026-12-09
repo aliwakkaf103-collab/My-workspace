@@ -25,6 +25,10 @@ function Bars({ points, title }: { points: { label: string; value: number }[]; t
 export function UsageChart({ daily, monthly }: { daily: DailyPoint[]; monthly: MonthlyPoint[] }) {
   const { t } = useI18n();
   const total = (rows: { cost_usd: number }[]) => rows.reduce((a, r) => a + r.cost_usd, 0);
+  // A fresh account has no spend rows at all: one calm empty line beats two empty charts.
+  if (!daily.length && !monthly.length) {
+    return <p className="muted-text">{t("usageChartEmpty")}</p>;
+  }
   return (
     <div className="usage-chart" style={{ display: "grid", gap: 16, marginBottom: 14 }}>
       <section aria-labelledby="usage-chart-daily">

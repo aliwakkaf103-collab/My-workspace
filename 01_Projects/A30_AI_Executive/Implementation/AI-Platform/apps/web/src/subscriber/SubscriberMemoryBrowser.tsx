@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card, EmptyState, SkeletonList } from "../components/ui";
 import { statusLabel } from "../i18n/statusLabel";
@@ -18,17 +18,23 @@ export function SubscriberMemoryBrowser() {
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Two quick searches can resolve out of order; only the latest load may apply.
+  const loadSeqRef = useRef(0);
+
   const load = useCallback(async (q: string) => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
     try {
       const path = q.trim() ? `/memory/search?query=${encodeURIComponent(q.trim())}&limit=50` : "/memory/search?limit=50";
       const res = await apiFetch<ApiList>(path);
+      if (seq !== loadSeqRef.current) return;
       setItems(res.items || []);
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
       setError(friendlyError(err));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, []);
 

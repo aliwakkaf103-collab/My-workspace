@@ -17,4 +17,10 @@ describe("P18 UsageChart", () => {
     expect(html.match(/<tr>/g)?.length).toBe(38);
     expect(html).toContain("$1.50");
   });
+  it("shows one empty line instead of empty charts when nothing was spent", () => {
+    const empty = renderToStaticMarkup(<I18nProvider><UsageChart daily={[]} monthly={[]} /></I18nProvider>);
+    expect(empty).toContain("لا يوجد إنفاق");
+    expect(empty).not.toContain("<svg");
+    expect(empty).not.toContain("<table");
+  });
 });

@@ -10,7 +10,8 @@ export const FEATURE_SOON = {
    *  then shows its retry state. */
   ttsListen: false,
   /** "طباعة هذه الصفحة/Print this page": window.print() is a no-op inside the Android
-   *  WebView, so the button does nothing on the phone. */
+   *  WebView, so the button shows "قريبًا" in the app (wave8/PrintButton gates on
+   *  isAndroidApp); it is active in a regular browser. */
   printPage: true,
   /** Device commands (admin): live-probed on a real phone 2026-12-07 (notify, vibrate, clipboard,
    *  ring, torch acked done; open_url needs the manifest <queries> fix in the next APK). */

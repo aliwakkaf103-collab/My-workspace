@@ -242,15 +242,23 @@ describe("P24 citations", () => {
 describe("W33 print and per-screen extras", () => {
   it("shows a print button on audit and memory only", () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
+    // In a regular browser the button is active and calls window.print().
+    const realUA = navigator.userAgent;
+    Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0", configurable: true });
     const { unmount } = wrap(<Wave8Extras screen="audit" projectId="" documents={[]} onReload={vi.fn()} />);
     const btn = screen.getByText(T.w8Print).closest("button")!;
-    // Marked "قريبًا / Soon": window.print() is a no-op in the Android WebView, so the
-    // button stays visible but disabled and badged, and never calls print.
-    expect(btn.disabled).toBe(true);
+    expect(btn.disabled).toBe(false);
     fireEvent.click(btn);
-    expect(print).not.toHaveBeenCalled();
-    expect(screen.getByText(T.soonBadge)).toBeTruthy();
+    expect(print).toHaveBeenCalled();
     unmount();
+    // Inside the Android WebView print() is a no-op: disabled with the Soon badge.
+    Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (Linux; Android 13) Chrome/83.0 A30AndroidApp/1.0", configurable: true });
+    const r2 = wrap(<Wave8Extras screen="audit" projectId="" documents={[]} onReload={vi.fn()} />);
+    const btnApp = screen.getByText(T.w8Print).closest("button")!;
+    expect(btnApp.disabled).toBe(true);
+    expect(screen.getByText(T.soonBadge)).toBeTruthy();
+    r2.unmount();
+    Object.defineProperty(navigator, "userAgent", { value: realUA, configurable: true });
     for (const s of ["tasks", "dashboard", "knowledge"] as const) {
       const r = wrap(<Wave8Extras screen={s} projectId="" documents={[]} onReload={vi.fn()} />);
       expect(screen.queryByText(T.w8Print)).toBeNull();

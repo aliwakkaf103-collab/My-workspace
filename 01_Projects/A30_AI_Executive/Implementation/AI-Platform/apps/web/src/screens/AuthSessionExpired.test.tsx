@@ -3,9 +3,11 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/I18nContext";
-import { SESSION_EXPIRED_COPY } from "../api/sessionExpiry";
+import { TRANSLATIONS } from "../i18n/translations";
 import { AuthScreen } from "./AuthScreen";
 import appSource from "../App.tsx?raw";
+
+const SESSION_EXPIRED_COPY = { ar: TRANSLATIONS.ar.sessionExpiredBanner, en: TRANSLATIONS.en.sessionExpiredBanner };
 
 const render = (expired: boolean) => renderToStaticMarkup(<I18nProvider><AuthScreen onAuthenticated={() => {}} sessionExpired={expired} /></I18nProvider>);
 

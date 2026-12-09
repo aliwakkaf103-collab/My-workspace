@@ -22,6 +22,7 @@ os.environ["A30_LOCKDOWN"] = "false"
 from fastapi.testclient import TestClient  # noqa: E402
 from app.db import init_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.config import settings  # noqa: E402
 from app.services.google_signin import challenge_for, issue_state  # noqa: E402
 
 GOOGLE_ENV = {
@@ -104,7 +105,7 @@ class TestGoogleSignIn(unittest.TestCase):
 
     def test_05_second_login_uses_linked_identity(self) -> None:
         with patch.dict(os.environ, GOOGLE_ENV):
-            state = issue_state(os.environ.get("APP_SECRET_KEY", "dev-secret-change-in-production"), CN)
+            state = issue_state(settings.secret_key, CN)  # sign with the app's configured secret, not ambient env
 
             def fake_post(url, fields):
                 return {"id_token": "header.payload.sig"}
@@ -128,7 +129,7 @@ class TestGoogleSignIn(unittest.TestCase):
 
     def test_06_unknown_google_account_cannot_enter(self) -> None:
         with patch.dict(os.environ, GOOGLE_ENV):
-            state = issue_state(os.environ.get("APP_SECRET_KEY", "dev-secret-change-in-production"), CN)
+            state = issue_state(settings.secret_key, CN)  # sign with the app's configured secret, not ambient env
 
             def fake_post(url, fields):
                 return {"id_token": "header.payload.sig"}
