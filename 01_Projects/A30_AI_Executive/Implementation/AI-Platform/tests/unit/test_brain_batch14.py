@@ -1,5 +1,5 @@
-import json
 import re
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -44,11 +44,20 @@ class Batch14Catalog(unittest.TestCase):
             self.assertIn(chat_actions.TOOLS[name][0], chat_actions.TOOLS_PROMPT, name)
 
     def test_every_tool_name_discoverable_in_prompt(self):
+        from app import brain_catalog
         for name in chat_actions.TOOLS:
-            self.assertIn(name, chat_actions.TOOLS_PROMPT, name)
+            if name in brain_catalog.CORE_SET:
+                self.assertIn(name, chat_actions.TOOLS_PROMPT, name)
+            else:
+                # batch 25: slim family lines drop the repeated dotted prefix
+                # ("date: add(...)" instead of "date: date.add(...)"), so a non-core
+                # tool is discoverable as its family line plus its bare name.
+                fam = brain_catalog.family_of(name)
+                self.assertIn(fam + ": ", chat_actions.TOOLS_PROMPT, name)
+                self.assertRegex(chat_actions.TOOLS_PROMPT, re.escape(fam) + r": [^;]*\b" + re.escape(name.split(".", 1)[1]), name)
 
     def test_prompt_catalog_size(self):
-        # 10877 chars measured after b22 joined b21's 26 names as slim entries (10026 after b17);
+        # 10593 chars measured after b25's prefix compaction and 25 new slim entries (10877 after b22);
         # still well under what the old full-schema listing would cost with 163 tools.
         self.assertLess(len(chat_actions.TOOLS_PROMPT), 11500)
 

@@ -66,11 +66,11 @@ class TestFamilyTeaching(unittest.TestCase):
     def test_slim_entries_carry_arg_names(self):
         # item 4: every new tool appears as name(arg,...) in the slim prompt.
         slim = brain_catalog.slim_tools_prompt(chat_actions.TOOLS, chat_actions.API_OPS)
-        for tool in ("watt.amps(watts", "btu.ac(area_m2)", "dough.hydration(flour_g", "elo.calc(rating"):
+        for tool in ("watt: amps(watts", "btu: ac(area_m2)", "dough: hydration(flour_g", "elo: calc(rating"):  # batch 25: prefix once per family line
             self.assertIn(tool, slim)
 
     def test_composed_prompt_size(self):
-        # item 7: 19903 measured on this branch (163 answer tools); the budget is 20000.
+        # item 7: 19619 measured after b25 (201 tools, prefix-compacted catalog); the budget is 20000.
         from app import phone_nl
         composed = len(phone_nl._SYSTEM + brain.now_line())
         self.assertLess(composed, 20000)

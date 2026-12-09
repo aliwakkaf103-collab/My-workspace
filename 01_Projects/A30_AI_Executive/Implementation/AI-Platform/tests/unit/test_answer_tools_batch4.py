@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import sys
 import unittest
 from pathlib import Path
@@ -18,14 +20,26 @@ def r(tool: str, **a: object) -> str:
     return at.run(tool, a)
 
 
+
+def _assert_discoverable(case, name):
+    # batch 25: slim family lines print the prefix once ("date: add(...)" instead of
+    # "date: date.add(...)"), so a non-core tool shows as its family line plus bare name.
+    from app import brain_catalog, phone_nl
+    if name in brain_catalog.CORE_SET:
+        case.assertIn(name, phone_nl._SYSTEM, name)
+    else:
+        fam, rest = name.split(".", 1)
+        case.assertIn(fam + ": ", phone_nl._SYSTEM, name)
+        case.assertRegex(phone_nl._SYSTEM, re.escape(fam) + r": [^;]*\b" + re.escape(rest), name)
+
 class TestAnswerTools(unittest.TestCase):
     def test_registered_everywhere(self) -> None:
-        self.assertEqual(len(at.TOOLS), 163)  # 112 through b13+b15, +25 in b17, +26 in b22 (b21's 25 + news.headlines)
+        self.assertEqual(len(at.TOOLS), 188)  # 163 through b22 (b21's 25 + news.headlines), +25 in b25
         for name in at.TOOLS:
             self.assertIn(name, chat_actions.TOOLS)
             self.assertTrue(chat_actions.valid({"tool": name, "args": {}}))
             self.assertFalse(chat_actions.needs_confirm([{"tool": name, "args": {}}]))
-            self.assertIn(name, phone_nl._SYSTEM)
+            _assert_discoverable(self, name)
         self.assertLess(len(phone_nl._SYSTEM), answer_quality.PROMPT_BUDGET)
 
     def test_dispatch_through_run_call(self) -> None:

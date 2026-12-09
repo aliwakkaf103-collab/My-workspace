@@ -173,7 +173,8 @@ class Batch18Catalog(unittest.TestCase):
 
     def test_slim_entries_carry_arg_names(self):
         from app.chat_actions import TOOLS_PROMPT
-        for entry in ("water.intake(weight_kg)", "tip.calc(bill", "protein.goal(weight_kg"):
+        # batch 25: family lines carry the prefix once, before the colon.
+        for entry in ("water: intake(weight_kg)", "tip: calc(bill", "protein: goal(weight_kg"):
             self.assertIn(entry, TOOLS_PROMPT)
 
     def test_tools_answer_has_purposes(self):

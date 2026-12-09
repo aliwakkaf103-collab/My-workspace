@@ -2,6 +2,8 @@
 plus the three conservative quick_answers routes (zakat, qibla, moon phase)."""
 from __future__ import annotations
 
+import re
+
 import sys
 import unittest
 from pathlib import Path
@@ -27,13 +29,25 @@ NAMES = ["zakat.calc", "vat.calc", "fuel.trip_cost", "fuel.economy", "electricit
          "password.strength", "morse.codec", "url.codec", "cooking.convert", "data.download_time"]
 
 
+
+def _assert_discoverable(case, name):
+    # batch 25: slim family lines print the prefix once ("date: add(...)" instead of
+    # "date: date.add(...)"), so a non-core tool shows as its family line plus bare name.
+    from app import brain_catalog, phone_nl
+    if name in brain_catalog.CORE_SET:
+        case.assertIn(name, phone_nl._SYSTEM, name)
+    else:
+        fam, rest = name.split(".", 1)
+        case.assertIn(fam + ": ", phone_nl._SYSTEM, name)
+        case.assertRegex(phone_nl._SYSTEM, re.escape(fam) + r": [^;]*\b" + re.escape(rest), name)
+
 class TestRegistered(unittest.TestCase):
     def test_registered_and_in_prompt(self):
         self.assertEqual(len(NAMES), 25)
         for n in NAMES:
             self.assertIn(n, at.TOOLS)
             self.assertIn(n, chat_actions.TOOLS)
-            self.assertIn(n, phone_nl._SYSTEM)
+            _assert_discoverable(self, n)
         self.assertLess(len(phone_nl._SYSTEM), answer_quality.PROMPT_BUDGET)
 
 

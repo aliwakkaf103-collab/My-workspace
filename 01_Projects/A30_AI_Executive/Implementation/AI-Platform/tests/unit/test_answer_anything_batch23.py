@@ -246,7 +246,7 @@ class TestDialectPacks(unittest.TestCase):
 
 class TestPromptBudget(unittest.TestCase):
     def test_composed_prompt_size(self):
-        # item 25: unchanged by this batch (routing/guards only) - 19903 measured on b22;
+        # item 25: 19619 measured on b25 (prefix compaction freed room for 25 new tools);
         # must stay under the 20000 budget.
         from app import brain, phone_nl
         composed = len(phone_nl._SYSTEM + brain.now_line())
