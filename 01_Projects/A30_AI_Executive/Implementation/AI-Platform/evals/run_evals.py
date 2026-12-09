@@ -82,6 +82,12 @@ MOCKS = {
     "nager": {"nager.at": [{"date": "2026-12-25", "name": "Christmas Day"}, {"date": "2027-01-01", "name": "New Year's Day"}]},
     "wikipedia": {"wikipedia.org": {"title": "Albert Einstein", "extract": "German-born theoretical physicist who developed relativity."}},
     "bing_rss": {"bing.com": "RSSXML"},
+    "geo_empty": {"geocoding": {"results": []}},
+    "coingecko_empty": {"coingecko": {}},
+    "wikipedia_empty": {"wikipedia.org": {"title": "Nope", "extract": ""}},
+    "nager_empty": {"nager.at": []},
+    "nager_past": {"nager.at": [{"date": "2020-01-01", "name": "New Year's Day"}]},
+    "erapi_bad": {"er-api": {"result": "error", "rates": {}}},
 }
 
 
@@ -170,9 +176,42 @@ def run_case(case: dict, qa, lt) -> dict:
             problems.append(f"raised {type(exc).__name__}: {str(exc)[:80]}")
         actual = out
         problems.extend(check_output(out, expect))
+    elif case["tier"] == 3:
+        return run_tier3(case)
     else:
         problems.append(f"tier {case['tier']} not implemented in this harness")
     return {"id": case["id"], "tier": case["tier"], "lang": case["lang"], "ok": not problems, "problems": problems, "actual": repr(actual)[:160]}
+
+
+def run_tier3(case: dict) -> dict:
+    """Model-output checks. Opt-in: they call the configured model endpoint, so they
+    run only when A30_EVAL_MODEL_KEY is present in the environment, and they never
+    touch prod. When no key is set the case is SKIPPED (reported, never silently):
+    ok=False would fail a frozen case nobody verified, ok=True would claim an unrun
+    check, so skipped is its own state. Freeze tier-3 expectations only after one
+    keyed run has observed them.
+    """
+    import os
+
+    if not os.environ.get("A30_EVAL_MODEL_KEY"):
+        return {"id": case["id"], "tier": 3, "lang": case["lang"], "ok": None, "problems": ["skipped: A30_EVAL_MODEL_KEY not set"], "actual": "skipped"}
+    # Keyed run: POST the input to a caller-supplied local endpoint and apply the
+    # case's structural checks (language match, Western digits, no flattery opener).
+    # The endpoint is env-configured so this never hardcodes a live URL.
+    import urllib.request
+
+    endpoint = os.environ.get("A30_EVAL_MODEL_URL", "http://127.0.0.1:8000/api/v1/chat/completions")
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps({"input": case["input"], "key": os.environ["A30_EVAL_MODEL_KEY"]}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            out = str(json.loads(resp.read().decode()).get("output") or "")
+    except Exception as exc:  # noqa: BLE001
+        return {"id": case["id"], "tier": 3, "lang": case["lang"], "ok": False, "problems": [f"model call failed: {type(exc).__name__}"], "actual": ""}
+    return {"id": case["id"], "tier": 3, "lang": case["lang"], "ok": not (p := check_output(out, case["expect"])), "problems": p, "actual": out[:160]}
 
 
 def main() -> int:
@@ -189,7 +228,8 @@ def main() -> int:
     started = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
 
     results = [run_case(c, qa, lt) for c in cases]
-    tier3_skipped = not any(c["tier"] == 3 for c in cases)
+    tier3_cases = [c for c in cases if c["tier"] == 3]
+    tier3_skipped = not tier3_cases
 
     def count(pred):
         return sum(1 for r in results if pred(r))
@@ -201,7 +241,8 @@ def main() -> int:
     for r in results:
         per_lang.setdefault(r["lang"], []).append(r)
 
-    passed = count(lambda r: r["ok"])
+    passed = count(lambda r: r["ok"] is True)
+    skipped = count(lambda r: r["ok"] is None)
     total = len(results)
 
     prev = None
@@ -211,35 +252,35 @@ def main() -> int:
             prev = json.loads(latest_json.read_text(encoding="utf-8"))
         except ValueError:
             prev = None
-    prev_pass = {r["id"] for r in prev["results"] if r["ok"]} if prev else set()
-    regressions = [r["id"] for r in results if not r["ok"] and r["id"] in prev_pass]
-    fixed = [r["id"] for r in results if r["ok"] and prev and r["id"] not in prev_pass and any(p["id"] == r["id"] for p in prev["results"])]
+    prev_pass = {r["id"] for r in prev["results"] if r["ok"] is True} if prev else set()
+    regressions = [r["id"] for r in results if r["ok"] is False and r["id"] in prev_pass]
+    fixed = [r["id"] for r in results if r["ok"] is True and prev and r["id"] not in prev_pass and any(p["id"] == r["id"] for p in prev["results"])]
 
     lines = [
         f"# A30 eval report - {started}",
         "",
         f"Caseset version {version} (sha256 {chash}), {total} cases. Non-blocking run.",
         "",
-        f"**{passed}/{total} passed.**",
+        f"**{passed}/{total} passed.**" + (f" ({skipped} skipped)" if skipped else ""),
         "",
         "| Scope | Passed | Total |",
         "|---|---|---|",
     ]
     for tier in sorted(per_tier):
         rows = per_tier[tier]
-        lines.append(f"| tier {tier} | {sum(1 for r in rows if r['ok'])} | {len(rows)} |")
+        lines.append(f"| tier {tier} | {sum(1 for r in rows if r['ok'] is True)} | {len(rows)} |")
     for lang in sorted(per_lang):
         rows = per_lang[lang]
-        lines.append(f"| lang {lang} | {sum(1 for r in rows if r['ok'])} | {len(rows)} |")
+        lines.append(f"| lang {lang} | {sum(1 for r in rows if r['ok'] is True)} | {len(rows)} |")
     lines.append("")
-    lines.append(f"Tier 3 (model output): {'no tier-3 cases in this caseset' if tier3_skipped else 'see cases'}; model checks run only with a key, never against prod.")
+    lines.append(f"Tier 3 (model output): {skipped} skipped (no A30_EVAL_MODEL_KEY), {sum(1 for r in results if r['tier'] == 3 and r['ok'] is True)} passed; model checks run only with a key, never against prod.")
     if prev:
         lines.append(f"Delta vs previous report ({prev.get('started', '?')}): {len(regressions)} regressions, {len(fixed)} fixed.")
     else:
         lines.append("No previous report: this is the baseline.")
     if regressions:
         lines.append(f"REGRESSIONS: {regressions}")
-    failures = [r for r in results if not r["ok"]]
+    failures = [r for r in results if r["ok"] is False]
     if failures:
         lines += ["", "## Failures", ""]
         for r in failures:
@@ -259,7 +300,6 @@ def main() -> int:
     if args.strict and (failures or regressions):
         return 1
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

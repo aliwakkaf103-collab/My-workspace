@@ -38,3 +38,12 @@
 {"id": "contract-pow-en-01", "tier": 2, "lang": "en", "input": "what is 2 to the power of 10", "mock": "none", "expect": {"output_contains": ["1024"], "western_digits": true, "no_raw_error": true}}
 {"id": "contract-holiday-en-02", "tier": 2, "lang": "en", "input": "next holiday in Jordan", "mock": "nager", "expect": {"output_contains": ["Nager.Date", "Christmas"], "western_digits": true, "no_raw_error": true}}
 {"id": "contract-unit-en-01b", "tier": 2, "lang": "en", "input": "convert 5 km to miles", "mock": "none", "expect": {"output_contains": ["3.10686", "mi"], "western_digits": true, "no_raw_error": true}}
+{"id": "contract-err-place-en-01", "tier": 2, "lang": "en", "input": "weather in zzznotaplace", "mock": "geo_empty", "expect": {"clean_handoff": true, "no_raw_error": true}}
+{"id": "contract-err-place-ar-01", "tier": 2, "lang": "ar", "input": "الجو في زززمكانغيرموجود", "mock": "geo_empty", "expect": {"clean_handoff": true, "no_raw_error": true}}
+{"id": "contract-err-coin-en-01", "tier": 2, "lang": "en", "input": "price of notacoin", "mock": "coingecko_empty", "expect": {"clean_handoff": true, "no_raw_error": true}}
+{"id": "contract-err-wiki-en-01", "tier": 2, "lang": "en", "input": "who is Zzz Qqqnonexistent", "mock": "wikipedia_empty", "expect": {"clean_handoff": true, "no_raw_error": true}}
+{"id": "contract-err-fx-en-01", "tier": 2, "lang": "en", "input": "how much is 100 usd to eur", "mock": "erapi_bad", "expect": {"clean_handoff": true, "no_raw_error": true}}
+{"id": "contract-err-forecast-en-01", "tier": 2, "lang": "en", "input": "weather forecast for zzznotaplace", "mock": "geo_empty", "expect": {"clean_handoff": true, "no_raw_error": true}}
+{"id": "contract-err-sun-en-01", "tier": 2, "lang": "en", "input": "sunrise in zzznotaplace", "mock": "geo_empty", "expect": {"clean_handoff": true, "no_raw_error": true}}
+{"id": "contract-err-holiday-en-01", "tier": 2, "lang": "en", "input": "next holiday in Syria", "mock": "nager_empty", "expect": {"clean_handoff": true, "no_raw_error": true}}
+{"id": "contract-holiday-past-en-01", "tier": 2, "lang": "en", "input": "next holiday in Syria", "mock": "nager_past", "expect": {"output_contains": ["No more public holidays", "Nager.Date"], "western_digits": true, "no_raw_error": true}}

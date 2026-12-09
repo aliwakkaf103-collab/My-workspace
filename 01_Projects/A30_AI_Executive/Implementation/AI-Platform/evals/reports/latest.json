@@ -1,7 +1,7 @@
 {
- "started": "2026-12-09 02:20 UTC",
+ "started": "2026-12-09 02:23 UTC",
  "version": "1",
- "hash": "f3926d3c7933a257",
+ "hash": "e9c2fc657a769d3c",
  "results": [
   {
    "id": "contract-crypto-en-01",
@@ -9,7 +9,7 @@
    "lang": "en",
    "ok": true,
    "problems": [],
-   "actual": "'bitcoin: 61,234 USD, +1.5% in 24h (CoinGecko, fetched 2026-12-09 02:20 UTC, can lag a minute)'"
+   "actual": "'bitcoin: 61,234 USD, +1.5% in 24h (CoinGecko, fetched 2026-12-09 02:23 UTC, can lag a minute)'"
   },
   {
    "id": "contract-crypto-ar-01",
@@ -17,7 +17,7 @@
    "lang": "ar",
    "ok": true,
    "problems": [],
-   "actual": "'bitcoin: 61,234 USD, +1.5% in 24h (CoinGecko, fetched 2026-12-09 02:20 UTC, can lag a minute)'"
+   "actual": "'bitcoin: 61,234 USD, +1.5% in 24h (CoinGecko, fetched 2026-12-09 02:23 UTC, can lag a minute)'"
   },
   {
    "id": "contract-fx-en-01",
@@ -121,7 +121,7 @@
    "lang": "en",
    "ok": true,
    "problems": [],
-   "actual": "'Albert Einstein: German-born theoretical physicist who developed relativity. (Wikipedia en, checked 2026-12-09 02:20 UTC)'"
+   "actual": "'Albert Einstein: German-born theoretical physicist who developed relativity. (Wikipedia en, checked 2026-12-09 02:23 UTC)'"
   },
   {
    "id": "contract-wiki-ar-01",
@@ -129,7 +129,7 @@
    "lang": "ar",
    "ok": true,
    "problems": [],
-   "actual": "'Albert Einstein: German-born theoretical physicist who developed relativity. (Wikipedia ar, checked 2026-12-09 02:20 UTC)'"
+   "actual": "'Albert Einstein: German-born theoretical physicist who developed relativity. (Wikipedia ar, checked 2026-12-09 02:23 UTC)'"
   },
   {
    "id": "contract-news-en-01",
@@ -137,7 +137,7 @@
    "lang": "en",
    "ok": true,
    "problems": [],
-   "actual": "\"Latest headlines for 'syria' (Bing News, fetched 2026-12-09 02:20 UTC; headlines are not verified facts):\\n1. Test headline one (example.com, Wed, 09 Dec 2026)"
+   "actual": "\"Latest headlines for 'syria' (Bing News, fetched 2026-12-09 02:23 UTC; headlines are not verified facts):\\n1. Test headline one (example.com, Wed, 09 Dec 2026)"
   },
   {
    "id": "contract-news-ar-01",
@@ -145,7 +145,7 @@
    "lang": "ar",
    "ok": true,
    "problems": [],
-   "actual": "\"Latest headlines for 'سوريا' (Bing News, fetched 2026-12-09 02:20 UTC; headlines are not verified facts):\\n1. Test headline one (example.com, Wed, 09 Dec 2026)"
+   "actual": "\"Latest headlines for 'سوريا' (Bing News, fetched 2026-12-09 02:23 UTC; headlines are not verified facts):\\n1. Test headline one (example.com, Wed, 09 Dec 2026)"
   },
   {
    "id": "contract-crypto-en-02",
@@ -153,7 +153,7 @@
    "lang": "en",
    "ok": true,
    "problems": [],
-   "actual": "'ethereum: 3,050 USD, -0.8% in 24h (CoinGecko, fetched 2026-12-09 02:20 UTC, can lag a minute)'"
+   "actual": "'ethereum: 3,050 USD, -0.8% in 24h (CoinGecko, fetched 2026-12-09 02:23 UTC, can lag a minute)'"
   },
   {
    "id": "contract-fx-en-02",
@@ -225,7 +225,7 @@
    "lang": "en",
    "ok": true,
    "problems": [],
-   "actual": "'Asia/Dubai: Wed 2026-12-09 06:20'"
+   "actual": "'Asia/Dubai: Wed 2026-12-09 06:23'"
   },
   {
    "id": "contract-avg-en-01",
@@ -322,6 +322,86 @@
    "ok": true,
    "problems": [],
    "actual": "'5 km = 3.10686 mi'"
+  },
+  {
+   "id": "contract-err-place-en-01",
+   "tier": 2,
+   "lang": "en",
+   "ok": true,
+   "problems": [],
+   "actual": "None"
+  },
+  {
+   "id": "contract-err-place-ar-01",
+   "tier": 2,
+   "lang": "ar",
+   "ok": true,
+   "problems": [],
+   "actual": "None"
+  },
+  {
+   "id": "contract-err-coin-en-01",
+   "tier": 2,
+   "lang": "en",
+   "ok": true,
+   "problems": [],
+   "actual": "None"
+  },
+  {
+   "id": "contract-err-wiki-en-01",
+   "tier": 2,
+   "lang": "en",
+   "ok": true,
+   "problems": [],
+   "actual": "None"
+  },
+  {
+   "id": "contract-err-fx-en-01",
+   "tier": 2,
+   "lang": "en",
+   "ok": true,
+   "problems": [],
+   "actual": "None"
+  },
+  {
+   "id": "contract-err-forecast-en-01",
+   "tier": 2,
+   "lang": "en",
+   "ok": true,
+   "problems": [],
+   "actual": "None"
+  },
+  {
+   "id": "contract-err-sun-en-01",
+   "tier": 2,
+   "lang": "en",
+   "ok": true,
+   "problems": [],
+   "actual": "None"
+  },
+  {
+   "id": "contract-err-holiday-en-01",
+   "tier": 2,
+   "lang": "en",
+   "ok": true,
+   "problems": [],
+   "actual": "None"
+  },
+  {
+   "id": "contract-holiday-past-en-01",
+   "tier": 2,
+   "lang": "en",
+   "ok": true,
+   "problems": [],
+   "actual": "'No more public holidays listed for SY this year (Nager.Date, fetched 2026-12-09 02:23 UTC).'"
+  },
+  {
+   "id": "contract-holiday-uae-en-01",
+   "tier": 2,
+   "lang": "en",
+   "ok": true,
+   "problems": [],
+   "actual": "\"Next public holidays in AE: 2026-12-25 Christmas Day; 2027-01-01 New Year's Day (Nager.Date; some regions differ; Islamic dates are not covered for every count"
   },
   {
    "id": "route-ar-weather-01",
@@ -578,6 +658,46 @@
    "ok": true,
    "problems": [],
    "actual": "None"
+  },
+  {
+   "id": "route-ar-forecast-week-01",
+   "tier": 1,
+   "lang": "ar",
+   "ok": true,
+   "problems": [],
+   "actual": "('weather.forecast', {'place': 'حلب', 'days': 3})"
+  },
+  {
+   "id": "route-ar-avg-01",
+   "tier": 1,
+   "lang": "ar",
+   "ok": true,
+   "problems": [],
+   "actual": "('misc.quick', {'kind': 'text', 'arg': 'المتوسط = 15'})"
+  },
+  {
+   "id": "route-ar-day-tomorrow-01",
+   "tier": 1,
+   "lang": "ar",
+   "ok": true,
+   "problems": [],
+   "actual": "('date.weekday', {'date': 'tomorrow'})"
+  },
+  {
+   "id": "route-ar-km-mi-01",
+   "tier": 1,
+   "lang": "ar",
+   "ok": true,
+   "problems": [],
+   "actual": "('unit.convert', {'value': '10', 'from': 'km', 'to': 'mi'})"
+  },
+  {
+   "id": "route-ar-pct-01",
+   "tier": 1,
+   "lang": "ar",
+   "ok": true,
+   "problems": [],
+   "actual": "('percent.calc', {'kind': 'of', 'x': '15', 'y': '200'})"
   },
   {
    "id": "route-en-weather-01",
@@ -946,6 +1066,22 @@
    "ok": true,
    "problems": [],
    "actual": "None"
+  },
+  {
+   "id": "route-en-avg-01",
+   "tier": 1,
+   "lang": "en",
+   "ok": true,
+   "problems": [],
+   "actual": "('misc.quick', {'kind': 'text', 'arg': 'Average = 15'})"
+  },
+  {
+   "id": "route-en-day-yesterday-01",
+   "tier": 1,
+   "lang": "en",
+   "ok": true,
+   "problems": [],
+   "actual": "('date.weekday', {'date': 'yesterday'})"
   }
  ]
 }
