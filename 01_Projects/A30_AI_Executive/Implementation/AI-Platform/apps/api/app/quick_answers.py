@@ -318,6 +318,33 @@ _HIJRI_TODAY_RX = re.compile(r"^(?:hijri date(?: today)?|what(?:'s| is) today(?:
 _EASTER_RX = re.compile(r"^(?:when is |متى |متي )?(?:easter|عيد الفصح|عيد القيام[هة])(?: (\d{4}))?$")
 _PASSWORD_RX = re.compile(r"^(?:generate (?:me )?a password|give me a password|اعطني كلمه سر|كلمه سر قويه)$")
 _DAYOFYEAR_RX = re.compile(r"^(?:day of year|what day of the year is it|اي يوم بالسنه|كم يوم بالسنه)$")
+# batch 16 (items 364-381): routes for the b13 tools that had none. Patterns match _norm output:
+# alef forms folded to ا, ta-marbuta to ه, Arabic-Indic digits already western.
+_WATER_RX = re.compile(r"^(?:how much water should i drink|daily water intake) for " + _NUM + r" ?kg$|^i weigh " + _NUM + r" kg,? how much water$|^كم (?:لتر )?(?:مي|ماء) (?:لازم )?اشرب وزني " + _NUM + r"(?: كيلو)?$|^وزني " + _NUM + r" كيلو كم (?:لتر )?(?:مي|ماء) اشرب$")
+_IDEALW_RX = re.compile(r"^ideal weight for " + _NUM + r" ?cm(?: (male|female))?$|^شو (?:هو )?وزني المثالي طولي " + _NUM + r"(?: سم)?$|^الوزن المثالي لطول " + _NUM + r"(?: سم)?$")
+_BP_RX = re.compile(r"^(?:is )?" + _NUM + r" ?[ /] ?" + _NUM + r" (?:a )?(?:good |ok(?:ay)? )?(?:blood pressure|bp)$|^blood pressure " + _NUM + r" ?[ /] ?" + _NUM + r"$|^ضغطي " + _NUM + r" ?(?:/| علي ) ?" + _NUM + r"$")
+_HR_RX = re.compile(r"^(?:heart rate zones|max heart rate) for " + _NUM + r"(?: years? old)?$|^نبضي المثالي (?:بالرياضه )?عمري " + _NUM + r"$")
+_POMO_RX = re.compile(r"^pomodoro(?: plan)? for " + _NUM + r" (hours?|minutes?)$|^بدي اذاكر " + _NUM + r" ساعات? بومودورو$|^بومودورو " + _NUM + r" ساعات?$")
+_WORDGOAL_RX = re.compile(r"^word goal " + _NUM + r" words in " + _NUM + r" days$|^بدي اكتب " + _NUM + r" كلمه ب ?" + _NUM + r" يوم$")
+_ATTEND_RX = re.compile(r"^(?:i attended|attendance) " + _NUM + r" (?:of|out of) " + _NUM + r"(?: target " + _NUM + r")?$|^حاضر " + _NUM + r" من " + _NUM + r"(?: محاضره)?$")
+_PAINT_RX = re.compile(r"^paint for (?:a )?" + _NUM + r" ?x ?" + _NUM + r"(?: ?x ?" + _NUM + r")? room$|^دهان لغرفه " + _NUM + r" (?:في|x) " + _NUM + r"$")
+_PHONE_RX = re.compile(r"^(?:whose number is|who owns|check number) (\+?\d{6,15})$|^شو (?:شركه|شبكه) الرقم (\+?\d{6,15})$")
+_CHEAPER_RX = re.compile(r"^(?:which is cheaper|cheaper):? " + _NUM + r" for " + _NUM + r" or " + _NUM + r" for " + _NUM + r"$|^اي ارخص " + _NUM + r" ب ?" + _NUM + r" ولا " + _NUM + r" ب ?" + _NUM + r"$")
+_RULE3_RX = re.compile(r"^rule of three " + _NUM + r" " + _NUM + r" " + _NUM + r"$|^القاعده الثلاثيه " + _NUM + r" " + _NUM + r" " + _NUM + r"$")
+_BUDGET_RX = re.compile(r"^split (?:my )?(?:salary|income) " + _NUM + r"$|^قسم راتبي " + _NUM + r"$|^قسم (?:مصروف|دخل) " + _NUM + r"$")
+_TAFQIT_RX = re.compile(r"^" + _NUM + r" in arabic words$|^اكتب " + _NUM + r" (?:بالحروف|بالعربي)$|^تفقيط " + _NUM + r"$")
+_DIGITS_RX = re.compile(r"^[\d٠-٩]+ in (english|western|arabic) digits$|^حول (?:ال)?ارقام [\d٠-٩]+ (لعربي|لانجليزي)$")
+_TASHKEEL_RX = re.compile(r"^(?:remove tashkeel from|strip tashkeel)[: ] (.+)$|^شيل التشكيل (?:عن|من) (.+)$")
+_NORMALIZE_AR_RX = re.compile(r"^normalize arabic[: ] (.+)$|^وحد (?:ال)?حروف (.+)$")
+_FEELS_RX = re.compile(r"^feels like " + _NUM + r"(?: c)?(?: humidity " + _NUM + r")?(?: wind " + _NUM + r")?$|^شو الحراره المحسوسه " + _NUM + r"$|^الحراره المحسوسه " + _NUM + r"$")
+_PERIOD_RX = re.compile(r"^(?:next period|period next)(?: last)? (\d{4}-\d{2}-\d{2})(?: cycle " + _NUM + r")?$|^دورتي اخرها (\d{4}-\d{2}-\d{2})(?: كل " + _NUM + r" يوم)?$")
+_STEPS2_RX = re.compile(r"^how many steps is " + _NUM + r" km$|^" + _NUM + r" كيلو كم خطو[هة]$")
+# b13 tools reachable from quick_answers (item 387 ledger; MODEL_ONLY says why the rest have no route).
+ROUTED_B13 = ("steps.convert", "eid.countdown", "hijri.today", "easter.date", "password.gen", "date.dayofyear",
+              "water.intake", "ideal.weight", "bp.category", "heart.zones", "pomodoro.plan", "word.goal",
+              "attendance.calc", "paint.calc", "phone.info", "unit.price", "rule.three", "budget.split",
+              "number.words_ar", "digit.convert", "feels.like", "period.next", "arabic.strip_tashkeel", "arabic.normalize")
+MODEL_ONLY_B13 = {"bodyfat.navy": "needs 4-5 body measurements, not a one-line question"}
 
 
 _NAMED_DAYS = {"christmas": (12, 25, "Christmas"), "الميلاد": (12, 25, "عيد الميلاد"), "عيد الميلاد": (12, 25, "عيد الميلاد"), "new year": (1, 1, "New Year"), "new years": (1, 1, "New Year"), "new year's": (1, 1, "New Year"),
@@ -461,6 +488,72 @@ def route(text: str) -> tuple[str, dict] | None:
         return "password.gen", {}
     if _DAYOFYEAR_RX.match(t):
         return "date.dayofyear", {}
+    if m := _WATER_RX.match(t):
+        return "water.intake", {"weight_kg": next(g for g in m.groups() if g)}
+    if m := _IDEALW_RX.match(t):
+        g = m.groups()
+        height = g[0] or g[2] or g[3]
+        return "ideal.weight", {"height_cm": height, "sex": g[1] or "male"}
+    if m := _BP_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        return "bp.category", {"systolic": nums[0], "diastolic": nums[1]}
+    if m := _HR_RX.match(t):
+        return "heart.zones", {"age": next(g for g in m.groups() if g)}
+    if m := _POMO_RX.match(t):
+        g = [x for x in m.groups() if x]
+        minutes = g[0] if (len(g) > 1 and g[1].startswith("minute")) else str(float(g[0]) * 60) if len(g) > 1 else str(float(g[0]) * 60)
+        return "pomodoro.plan", {"minutes": minutes}
+    if m := _WORDGOAL_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        return "word.goal", {"total_words": nums[0], "days": nums[1]}
+    if m := _ATTEND_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        args = {"attended": nums[0], "total": nums[1]}
+        if len(nums) > 2:
+            args["target_percent"] = nums[2]
+        return "attendance.calc", args
+    if m := _PAINT_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        args = {"length_m": nums[0], "width_m": nums[1]}
+        if len(nums) > 2:
+            args["height_m"] = nums[2]
+        return "paint.calc", args
+    if m := _PHONE_RX.match(t):
+        return "phone.info", {"number": m.group(1) or m.group(2)}
+    if m := _CHEAPER_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        return "unit.price", {"qty1": nums[0], "price1": nums[1], "qty2": nums[2], "price2": nums[3]}
+    if m := _RULE3_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        return "rule.three", {"a": nums[0], "b": nums[1], "c": nums[2]}
+    if m := _BUDGET_RX.match(t):
+        return "budget.split", {"income": next(g for g in m.groups() if g)}
+    if m := _TAFQIT_RX.match(t):
+        return "number.words_ar", {"n": next(g for g in m.groups() if g)}
+    if m := _DIGITS_RX.match(t):
+        to = m.group(1) or m.group(2)
+        digits = re.search(r"[\d٠-٩]+", text)
+        return "digit.convert", {"text": digits.group(0) if digits else "", "to": "arabic" if to in ("arabic", "لعربي") else "western"}
+    if m := _TASHKEEL_RX.match(t):
+        return "arabic.strip_tashkeel", {"text": m.group(1) or m.group(2)}
+    if m := _NORMALIZE_AR_RX.match(t):
+        return "arabic.normalize", {"text": m.group(1) or m.group(2)}
+    if m := _FEELS_RX.match(t):
+        nums = [g for g in m.groups() if g]
+        args = {"temp_c": nums[0]}
+        if len(nums) > 1 and "humidity" in t:
+            args["humidity_percent"] = nums[1]
+        if len(nums) > 2:
+            args["wind_kmh"] = nums[2]
+        return "feels.like", args
+    if m := _PERIOD_RX.match(t):
+        g = [x for x in m.groups() if x]
+        args = {"last": g[0]}
+        if len(g) > 1:
+            args["cycle_days"] = g[1]
+        return "period.next", args
+    if m := _STEPS2_RX.match(t):
+        return "steps.convert", {"km": next(g for g in m.groups() if g)}
     if _MOON_RX.match(t):
         return "moon.phase", {}
     if _SUN_NOPLACE.match(t):
@@ -630,6 +723,13 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "zakat.calc": answer_tools_b9.zakat_calc, "qibla.direction": answer_tools_b9.qibla_direction, "moon.phase": answer_tools_b9.moon_phase,
     "steps.convert": answer_tools_b13.steps_convert, "eid.countdown": answer_tools_b13.eid_countdown, "hijri.today": answer_tools_b13.hijri_today,
     "easter.date": answer_tools_b13.easter_date, "password.gen": answer_tools_b13.password_gen, "date.dayofyear": answer_tools_b13.day_of_year,
+    "water.intake": answer_tools_b13.water_intake, "ideal.weight": answer_tools_b13.ideal_weight, "bp.category": answer_tools_b13.bp_category,
+    "heart.zones": answer_tools_b13.heart_zones, "pomodoro.plan": answer_tools_b13.pomodoro_plan, "word.goal": answer_tools_b13.word_goal,
+    "attendance.calc": answer_tools_b13.attendance_calc, "paint.calc": answer_tools_b13.paint_calc, "phone.info": answer_tools_b13.phone_info,
+    "unit.price": answer_tools_b13.unit_price, "rule.three": answer_tools_b13.rule_three, "budget.split": answer_tools_b13.budget_split,
+    "number.words_ar": answer_tools_b13.arabic_number_words, "digit.convert": answer_tools_b13.digit_convert,
+    "feels.like": answer_tools_b13.feels_like, "period.next": answer_tools_b13.period_next,
+    "arabic.strip_tashkeel": answer_tools_b13.arabic_strip_tashkeel, "arabic.normalize": answer_tools_b13.arabic_normalize,
     "misc.quick": lambda a: _misc(a["kind"], a.get("arg", ""), bool(a.get("ar"))),
     "smalltalk": lambda a: smalltalk(a["text"]) or "",
     "special": lambda a: special_calc(a["kind"], a["nums"]) or (_ for _ in ()).throw(ValueError("not math")),
@@ -648,6 +748,12 @@ def answer(text: str) -> str | None:
         return None
     if out and re.search(r"[\u0600-\u06FF]", text or ""):
         out = _arabic_date(r[0], out)
+    if out:
+        from app import suggestions
+
+        sug = suggestions.for_answer(r[0], out, ar=bool(_AR_RX.search(text or "")))
+        if sug:
+            out = out + "\n" + sug
     return out
 
 
