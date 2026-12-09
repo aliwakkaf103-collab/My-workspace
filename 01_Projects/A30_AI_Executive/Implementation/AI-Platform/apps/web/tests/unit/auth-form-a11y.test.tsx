@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { I18nProvider } from "../../src/i18n/I18nContext";
 import { TRANSLATIONS } from "../../src/i18n/translations";
 import { StateBanner } from "../../src/components/ui";
-import { SESSION_EXPIRED_COPY } from "../../src/api/sessionExpiry";
 import { AuthScreen } from "../../src/screens/AuthScreen";
+
+const SESSION_EXPIRED_COPY = { ar: TRANSLATIONS.ar.sessionExpiredBanner, en: TRANSLATIONS.en.sessionExpiredBanner };
 
 const source = readFileSync("src/screens/AuthScreen.tsx", "utf8");
 
