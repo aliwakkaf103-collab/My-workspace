@@ -86,7 +86,8 @@ APP_HINTS = {
     "Snapchat": "com.snapchat.android",
 }
 
-from app import brain as _brain  # noqa: E402
+from app import brain as _brain
+from app import answer_quality
 from app.chat_actions import TOOLS_PROMPT  # noqa: E402
 
 _SYSTEM = (
@@ -175,7 +176,7 @@ def build_plan(raw: str) -> tuple[str, list[dict[str, Any]]]:
     return say, steps
 
 
-def _plan_with_gemini(text: str) -> str:
+def _plan_with_gemini(text: str, extra_system: str = "") -> str:
     from app.skill_foundry_api import FreeModelUnavailable, _get_router, free_only_router
     from providers.llm import LLMMessage
 
@@ -183,7 +184,8 @@ def _plan_with_gemini(text: str) -> str:
         router_ = free_only_router(_get_router())
     except FreeModelUnavailable as exc:
         raise ApiError(503, "SERVICE_UNAVAILABLE", "Free model is not configured") from exc
-    messages = [LLMMessage(role="system", content=_SYSTEM + _brain.now_line()), LLMMessage(role="user", content=f"<<<REQUEST\n{text}\nREQUEST>>>")]
+    system = answer_quality.fit_prompt(_SYSTEM + _brain.now_line() + extra_system, text)
+    messages = [LLMMessage(role="system", content=system), LLMMessage(role="user", content=f"<<<REQUEST\n{text}\nREQUEST>>>")]
     last: Exception | None = None
     for json_mode in (True, False):
         try:
@@ -200,6 +202,19 @@ def _plan_with_gemini(text: str) -> str:
     raise ApiError(502, "UPSTREAM_ERROR", "The planner is unavailable right now") from last
 
 
+def _chat_grounding(ctx: TenantContext, text: str) -> str:
+    """Grounding block (owner memories + document chunks, untrusted-wrapped) for the
+    planner prompt, so a chat-mode reply can answer about the owner's world too.
+    Never raises and never breaks planning; empty when there is nothing to add."""
+    try:
+        with db_session(tenant_id=ctx.tenant_id) as conn:
+            is_owner, name = answer_quality.persona_for(conn, ctx.user_id)
+            memories, doc_hits = answer_quality.build_grounding(conn, tenant_id=ctx.tenant_id, query=text)
+            return answer_quality.grounding_blocks(memories, doc_hits, answer_quality.owner_label(is_owner, name))
+    except Exception:
+        return ""
+
+
 def run_plan(ctx: TenantContext, device_id: str | None, text: str, source: str, history: str = "") -> tuple[str, str, list[dict[str, Any]]]:
     """Plan with Gemini, validate, queue. Returns (mode, say, step results). Shared by the web route and Telegram."""
     if device_id:
@@ -207,7 +222,11 @@ def run_plan(ctx: TenantContext, device_id: str | None, text: str, source: str, 
             dev = _get_device(conn, ctx.tenant_id, device_id)
             if dev["status"] == "revoked":
                 raise ApiError(409, "CONFLICT", "Device is revoked")
-    raw = _plan_with_gemini((f"Recent conversation:\n{history}\n\nLatest message:\n" if history else "") + text)
+    text = answer_quality.sanitize_question(text, limit=MAX_TEXT)
+    grounding = _chat_grounding(ctx, text)
+    prompt_text = (f"Recent conversation:\n{history}\n\nLatest message:\n" if history else "") + text
+    # Single-arg call when there is no grounding: keeps the old call shape (and its stubs) intact.
+    raw = _plan_with_gemini(prompt_text, extra_system=grounding) if grounding else _plan_with_gemini(prompt_text)
     data = parse_plan(raw)
     mode = _brain.normalize_mode(data) if isinstance(data, dict) else "phone"
     mode = mode if mode in ("chat", "action", "ask") else "phone"
@@ -221,6 +240,15 @@ def run_plan(ctx: TenantContext, device_id: str | None, text: str, source: str, 
         calls = _brain.normalize_calls((data or {}).get("calls"), _ca.TOOLS, _ca.API_OPS) if mode == "action" else []
         return mode, say, calls
     if mode == "chat":
+        # Every guard a model answer passes before anyone reads it: empty reply,
+        # action claims, invented links, length, markdown for plain-text channels.
+        # Telegram keeps an empty say empty: its handler falls back to the full chat
+        # pipeline, so the honest fallback line belongs only where there is none (web).
+        ar = bool(re.search(r"[؀-ۿ]", text))
+        if say.strip():
+            say = answer_quality.guard_reply(say, question=text, grounding_text=grounding, ar=ar, plain=(source == "telegram"))
+        elif source != "telegram":
+            say = answer_quality.empty_fallback(ar)
         return mode, say, []
     if not device_id:
         return "nodevice", say, []

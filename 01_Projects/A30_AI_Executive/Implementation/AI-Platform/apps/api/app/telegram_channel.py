@@ -608,6 +608,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
     import time
 
     from app import chat_actions, phone_nl
+    from app import answer_quality
     from app.lockdown import allowed_emails
 
     with db_session(tenant_id=ctx.tenant_id) as conn:
@@ -699,9 +700,16 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         if exc.status_code == 429:
             return _t(ar, "Too many requests right now, try again in a minute.", "طلبات كتير هلق، جرب بعد دقيقة.")
         log_event("telegram.phone_failed", error_type=type(exc).__name__)
+        if exc.status_code in (502, 503):
+            # honest line instead of silence when the model itself cannot answer
+            return answer_quality.failure_line("provider", ar)
         return None
     except Exception as exc:  # noqa: BLE001 - fall back to normal chat
+        from providers.llm import LLMQuotaExhausted
+
         log_event("telegram.phone_failed", error_type=type(exc).__name__)
+        if isinstance(exc, LLMQuotaExhausted):
+            return answer_quality.failure_line("quota", ar)
         return None
     if mode == "chat":
         say = calm_reply(say or "", text).strip()
