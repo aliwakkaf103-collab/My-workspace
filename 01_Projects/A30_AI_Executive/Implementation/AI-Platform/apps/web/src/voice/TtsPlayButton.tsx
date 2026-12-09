@@ -82,13 +82,13 @@ export function TtsPlayButton({ text, autoplay = false, soon = false }: { text: 
     <button
       type="button"
       className="voice-play-btn"
-      aria-label={phase === "playing" ? t("voicePause") : error ? t("voiceRetry") : t("voicePlay")}
+      aria-label={phase === "loading" ? t("voiceLoading") : phase === "playing" ? t("voicePause") : error ? t("voiceRetry") : t("voicePlay")}
       onClick={() => void play()}
       disabled={soon || phase === "loading"}
       title={error ? t("voiceRetry") : t("voicePlay")}
     >
       {phase === "loading" ? <span className="voice-spinner" aria-hidden>…</span> : phase === "playing" ? <IconPause width={14} height={14} /> : error ? <span aria-hidden>↻</span> : <IconSpeaker width={14} height={14} />}
-      <span className="voice-play-label">{phase === "playing" ? t("voicePauseLabel") : error ? t("voiceRetry") : t("voicePlayLabel")}</span>
+      <span className="voice-play-label">{phase === "loading" ? t("voiceLoading") : phase === "playing" ? t("voicePauseLabel") : error ? t("voiceRetry") : t("voicePlayLabel")}</span>
     </button>
   );
   return soon ? <Soon>{btn}</Soon> : btn;
