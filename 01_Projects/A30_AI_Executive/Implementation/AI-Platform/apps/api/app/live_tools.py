@@ -446,6 +446,7 @@ def wiki_summary(args: dict[str, Any]) -> str:
 
 TOOLS: dict[str, tuple[str, Callable[[dict[str, Any]], str]]] = {
     "web.search": ('{"query": str}', web_search),
+    "news.headlines": ('{"topic": str}  (latest headlines, RSS sources quoted)', news_headlines),
     "weather.now": ('{"place": city name}', weather_now),
     "fx.rate": ('{"from": "USD", "to": "EUR", "amount": optional n}', fx_rate),
     "weather.forecast": ('{"place": city, "days": 1-7 optional}', weather_forecast),

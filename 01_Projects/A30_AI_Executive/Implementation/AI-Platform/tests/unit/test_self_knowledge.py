@@ -21,7 +21,7 @@ from app import self_knowledge as sk  # noqa: E402
 
 class TestFactsComplete(unittest.TestCase):
     def test_28_facts(self):
-        self.assertEqual(len(sk.FACT_IDS), 28)  # 25 through batch 10, +3 in b18 (health/money/fun tools)
+        self.assertEqual(len(sk.FACT_IDS), 30)  # 25 through batch 10, +3 in b18, +2 in b22 (home/kitchen tools)
 
     def test_every_fact_has_both_languages(self):
         for fid in sk.FACT_IDS:
@@ -92,6 +92,8 @@ _PHRASINGS = {
     "emergency_stop": ["what is the emergency stop", "شو الايقاف الطارئ"],
     "teach": ["how do i teach you", "كيف علمك"],
     "where_tasks": ["where are my tasks", "وين مهامي"],
+    "home_tools": ["what home tools do you have", "شو ادوات البيت عندك"],
+    "kitchen_tools": ["what kitchen tools do you have", "شو ادوات المطبخ عندك"],
 }
 
 

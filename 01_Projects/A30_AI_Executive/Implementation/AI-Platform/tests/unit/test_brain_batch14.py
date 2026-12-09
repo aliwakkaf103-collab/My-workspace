@@ -48,9 +48,9 @@ class Batch14Catalog(unittest.TestCase):
             self.assertIn(name, chat_actions.TOOLS_PROMPT, name)
 
     def test_prompt_catalog_size(self):
-        # 10026 chars measured after b17's 25 tools joined as slim entries (9241 after b13);
-        # still well under what the old full-schema listing would cost with 137 tools.
-        self.assertLess(len(chat_actions.TOOLS_PROMPT), 10500)
+        # 10877 chars measured after b22 joined b21's 26 names as slim entries (10026 after b17);
+        # still well under what the old full-schema listing would cost with 163 tools.
+        self.assertLess(len(chat_actions.TOOLS_PROMPT), 11500)
 
     def test_catalog_render_is_deterministic(self):
         a = brain_catalog.slim_tools_prompt(chat_actions.TOOLS, chat_actions.API_OPS)
