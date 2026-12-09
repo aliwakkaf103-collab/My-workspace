@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Button, Card, EmptyState } from "../components/ui";
 import { useI18n } from "../i18n/I18nContext";
@@ -60,14 +60,19 @@ export function SubscriberContactsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  // Debounced searches can resolve out of order; only the latest load may apply.
+  const loadSeqRef = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     try {
       const [list, tl] = await Promise.all([apiFetch<ApiList>(contactsSearchPath(q, tag)), apiFetch<ApiList>("/contacts/tags")]);
+      if (seq !== loadSeqRef.current) return;
       setContacts((list.items || []) as unknown as ContactRow[]);
       setTags((tl.items || []) as unknown as { tag: string; count: number }[]);
       setError(null);
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
       setError(friendlyError(err));
     }
   }, [q, tag]);

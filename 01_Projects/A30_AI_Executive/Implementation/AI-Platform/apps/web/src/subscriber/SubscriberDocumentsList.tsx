@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, ApiList, friendlyError } from "../api/client";
 import { Badge, Button, Card, EmptyState, SkeletonList } from "../components/ui";
 import { statusLabel } from "../i18n/statusLabel";
@@ -30,18 +30,23 @@ export function SubscriberDocumentsList() {
   const [tag, setTag] = useState("");
   const [allTags, setAllTags] = useState<{ tag: string; count: number }[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // Debounced searches can resolve out of order; only the latest load may apply.
+  const loadSeqRef = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
     try {
       const [res, tl] = await Promise.all([apiFetch<ApiList>(documentSearchPath(q, tag)), apiFetch<ApiList>("/document-tags")]);
+      if (seq !== loadSeqRef.current) return;
       setDocs(res.items || []);
       setAllTags((tl.items || []) as unknown as { tag: string; count: number }[]);
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
       setError(friendlyError(err));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, [q, tag]);
 
