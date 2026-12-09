@@ -1,4 +1,5 @@
 import React from "react";
+import { WakingHint } from "./WakingHint";
 import { useFocusTrap } from "./focus";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -55,14 +56,18 @@ export function Card({ title, actions, children, className }: { title?: string; 
 export function SkeletonList({ rows = 4, label }: { rows?: number; label?: string }) {
   const { t } = useI18n();
   return (
-    <div className="skeleton-list" role="status" aria-busy="true" aria-label={label || t("loadingData")}>
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="skeleton-row" aria-hidden="true">
-          <span className="skeleton-line skeleton-line-title" />
-          <span className="skeleton-line skeleton-line-body" />
-        </div>
-      ))}
-    </div>
+    <>
+      <div className="skeleton-list" role="status" aria-busy="true" aria-label={label || t("loadingData")}>
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="skeleton-row" aria-hidden="true">
+            <span className="skeleton-line skeleton-line-title" />
+            <span className="skeleton-line skeleton-line-body" />
+          </div>
+        ))}
+      </div>
+      {/* A skeleton that stays up for 6 s usually means the free API is waking up. */}
+      <WakingHint active />
+    </>
   );
 }
 
