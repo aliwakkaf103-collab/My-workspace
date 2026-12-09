@@ -107,6 +107,14 @@ _AR_FALLBACKS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"I found no Wikipedia page called '(.*?)', try web\.search"), r"ما لقيت صفحة ويكيبيديا باسم '\1'"),
     (re.compile(r"use 3-letter currency codes like USD and EUR"), "استعمل رمز العملة من 3 حروف مثل USD و EUR"),
     (re.compile(r"amount must be a (?:positive )?number"), "المبلغ لازم يكون رقم صحيح"),
+    (re.compile(r"days must be 1 to 7"), "عدد الأيام لازم يكون بين 1 و 7"),
+    (re.compile(r"year must be between 1975 and 2075"), "السنة لازم تكون بين 1975 و 2075"),
+    (re.compile(r"No more public holidays listed for (\w+) this year[^\n]*"), r"ما في عطل رسمية تانية مدرجة لـ \1 هالسنة"),
+    (re.compile(r"use a coin id like bitcoin and a currency like usd"), "استعمل اسم عملة رقمية مثل bitcoin وعملة مثل usd"),
+    (re.compile(r"use a 2-letter country code like US or DE"), "استعمل رمز دولة من حرفين مثل US أو DE"),
+    (re.compile(r"that number is not valid"), "الرقم غير صالح"),
+    (re.compile(r"unknown unit; known: [^\n]*"), "وحدة غير معروفة"),
+    (re.compile(r"cannot convert (\S+) to (\S+)"), r"ما بقدر حوّل من \1 لـ \2"),
 ]
 
 

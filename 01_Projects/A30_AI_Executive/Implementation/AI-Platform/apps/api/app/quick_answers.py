@@ -34,16 +34,24 @@ _FX = [
     re.compile(r"^(?:convert |how much is |what is |how many )?([\d,.]+) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?) (?:to|in|into|الى|الي|ب|بال) ?([a-z]{3}|[^\d\s]{2,12}(?: [^\d\s]{2,10})?)$"),
     re.compile(r"^(?:كم )?(?:يساوي |سعر )?([\d,.]+) ?([^\d\s]{2,12}(?: [^\d\s]{2,10})?) (?:بال|ب|الى|الي) ?([^\d\s]{2,12}(?: [^\d\s]{2,10})?)$"),
 ]
+_FX_BARE = re.compile(r"^(?:كم )?(?:سعر |بكم )?(الدولار|الدولار الامريكي|الدولار الأمريكي|اليورو)(?: اليوم| هلق| هلا)?$")
+_FX_BARE_CODE = {"الدولار": "USD", "الدولار الامريكي": "USD", "الدولار الأمريكي": "USD", "اليورو": "EUR"}
+_FX_BARE_TARGET = "SYP"  # bare 'dollar rate' means vs the lira for the owner
 _FX_PAIR = re.compile(r"^(?:price of |rate of )?([a-z]{3}) (?:to|in|into|vs|/) ([a-z]{3})(?: rate| today| now)?$")
 _FX_BKAM = re.compile(r"^([\d,.]+)? ?([^\d\s]{2,12}) (?:بكم|بقديش|بقد ايش|كم) ([^\d\s]{2,12})$")
 _CRYPTO = [re.compile(r"^(?:price of |what(?:'s| is) the price of |how much is )?(bitcoin|btc|ethereum|eth|solana|dogecoin|xrp|bnb|litecoin)(?: price| now| today)?(?: in usd)?$"),
            re.compile(r"^(?:سعر|كم سعر|بكم) ?(?:ال)?(بيتكوين|بتكوين|ايثيريوم|ايثريوم|سولانا|دوجكوين|ريبل|لايتكوين)(?: اليوم| الان| هلق)?$")]
 _PRAYER = [re.compile(r"^(?:prayer|salah|namaz) times?(?: in| for)? ([a-z ]{2,30}),? ([a-z ]{2,30})$"),
            re.compile(r"^(?:مواقيت|اوقات|موعد) الصلاه(?: ب| في)? ?([^\d\s]{2,20})[ ،,]+([^\d\s]{2,20})$")]
-_CITY_COUNTRY = {"دمشق": "Syria", "حلب": "Syria", "حمص": "Syria", "حماه": "Syria", "اللاذقيه": "Syria", "طرطوس": "Syria", "damascus": "Syria", "aleppo": "Syria", "homs": "Syria",
+_CITY_COUNTRY = {"دمشق": "Syria", "حلب": "Syria", "حمص": "Syria", "حماه": "Syria", "اللاذقيه": "Syria", "latakia": "Syria", "طرطوس": "Syria", "damascus": "Syria", "aleppo": "Syria", "homs": "Syria",
                  "بيروت": "Lebanon", "beirut": "Lebanon", "عمان": "Jordan", "amman": "Jordan", "القاهره": "Egypt", "cairo": "Egypt", "الرياض": "Saudi Arabia", "riyadh": "Saudi Arabia",
-                 "مكه": "Saudi Arabia", "جده": "Saudi Arabia", "dubai": "UAE", "دبي": "UAE", "istanbul": "Turkey", "اسطنبول": "Turkey", "ankara": "Turkey", "انقره": "Turkey",
+                 "مكه": "Saudi Arabia", "جده": "Saudi Arabia", "jeddah": "Saudi Arabia", "المدينه": "Saudi Arabia", "medina": "Saudi Arabia", "القدس": "Palestine", "jerusalem": "Palestine",
+                 "الدوحه": "Qatar", "doha": "Qatar", "dubai": "UAE", "دبي": "UAE", "istanbul": "Turkey", "اسطنبول": "Turkey", "ankara": "Turkey", "انقره": "Turkey",
                  "بغداد": "Iraq", "baghdad": "Iraq", "london": "UK", "لندن": "UK", "berlin": "Germany", "برلين": "Germany", "paris": "France", "باريس": "France"}
+# Default place when a weather/prayer/qibla/sun question names none (owner's home city;
+# time.world already defaults to its timezone). One constant, drift-pinned by tests.
+DEFAULT_CITY = "damascus"
+DEFAULT_COUNTRY = _CITY_COUNTRY[DEFAULT_CITY]
 _PRAYER_CITY = [re.compile(r"^(?:prayer|salah|namaz) times?(?: in| for)? ([a-z ]{2,30})$"), re.compile(r"^(?:مواقيت|اوقات|موعد|مواعيد) الصلاه(?: ب| في)? ?([^\d\s]{2,20})$"),
                  re.compile(r"^(?:وقت|موعد|متي|متي موعد|متي وقت) (?:صلاه |اذان )(?:الفجر|الظهر|العصر|المغرب|العشاء)(?: ب| في)? ?([^\d\s]{2,20})$"),
                  re.compile(r"^الصلاه(?: ب| في) ?([^\d\s]{2,20})$")]
@@ -86,7 +94,10 @@ _CONVERT = [
     re.compile(r"^(?:حول|كم يساوي|كم تساوي|كم|تحويل) ?" + _NUM + r" ?([^\d\s]{1,12}) (?:الى|ل|إلى|ب|الي) ?([^\d\s]{1,12})$"),
 ]
 _PERCENT = [re.compile(r"^" + _NUM + r" ?% ?(?:of|from) " + _NUM + r"$"), re.compile(r"^" + _NUM + r" ?% ?من " + _NUM + r"$")]
-_MATH = re.compile(r"^(?:what(?:'s| is) |كم يساوي |احسب |calc(?:ulate)? )?([\d\s.+\-*/x×÷^()%]{3,60})(?:=\??)?$")
+_PERCENT_IS = re.compile(r"^(?:كم )?(?:نسب[هة]|بالمي[هة]|بالمئ[هة]) " + _NUM + r" (?:من|في) " + _NUM + r"$")
+_PERCENT_IS_EN = re.compile(r"^" + _NUM + r" is what percent of " + _NUM + r"$")
+_PERCENT_IS_EN2 = re.compile(r"^what percent of " + _NUM + r" is " + _NUM + r"$")
+_MATH = re.compile(r"^(?:what(?:'s| is) |whats |كم يساوي |احسب |calc(?:ulate)? )?([\d\s.+\-*/x×÷^()%]{3,60})(?:=\??)?$")
 _OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}
 
 
@@ -195,7 +206,11 @@ _SYM = (("$", " usd "), ("€", " eur "), ("£", " gbp "))
 _TOMORROW = re.compile(r"^(?:tomorrow(?: in)?|غدا|بكرا|بكره|باكر)(?: في| ب)? ?(.{2,40})$")
 _RAIN = [re.compile(r"^(?:will it rain|is it going to rain|is it raining)(?: tomorrow)?(?: in| at)? (?:tomorrow )?" + _PLACE + r"$"), re.compile(r"^هل (?:ستمطر|راح تمطر|بتمطر|رح تمطر)(?: غدا| بكرا)?(?: في| ب)? ?(?:غدا |بكرا )?" + _PLACE + r"$")]
 _CUR_PAIR = [re.compile(r"^(?:price of |rate of |سعر |كم سعر |بكم )?(?:ال)?([a-z]{3,10}|[^\d\s]{2,10}) (?:to|in|vs|بال|ب|الى|الي|مقابل) ?(?:ال)?([a-z]{3,10}|[^\d\s]{2,10})$")]
+_WEATHER_BARE = re.compile(r"^(?:weather|شو الطقس|كيف الطقس|الطقس|طقس|شو الجو|كيف الجو|الجو)$")
+_PRAYER_BARE = re.compile(r"^(?:prayer times?|salah times?|مواقيت الصلاه|اوقات الصلاه|وقت الصلاه)$")
 _UNIT_RE = re.compile(r"^كم ([^\d\s]{1,12}) (?:في|ب) ?" + _NUM + r" ?([^\d\s]{1,12})$")
+_UNIT_BKAM = re.compile(r"^([\d,.]+) ?([^\d\s]{1,12}) (?:كم|بكم|بقديش|بقد ايش|قديش) ?([^\d\s]{1,12})$")
+_DIST_UNITS = {"km", "mi", "m", "ft", "in", "cm"}
 
 
 _SMALL = {
@@ -204,13 +219,15 @@ _SMALL = {
     "evening": (("مساء الخير", "مساء النور", "good evening", "good afternoon"), None),
     "hi": (("مرحبا", "مرحبتين", "اهلا", "اهلين", "هلا", "هلا والله", "هاي", "هلو", "hi", "hello", "hey", "hi there", "hello there"), None),
     "howru": (("كيف حالك", "كيفك", "شو اخبارك", "شلونك", "كيف الحال", "how are you", "how are you doing", "how r u", "whats up", "what's up", "sup"), None),
-    "thanks": (("شكرا", "شكرا لك", "شكرا الك", "شكرا كتير", "شكرا جزيلا", "يعطيك العافيه", "يسلمو", "تسلم", "thanks", "thank you", "thanks a lot", "thx", "ty"), None),
-    "bye": (("مع السلامه", "الى اللقاء", "باي", "bye", "goodbye", "good night", "تصبح على خير"), None),
+    "thanks": (("شكرا", "شكرا لك", "شكرا الك", "شكرا كتير", "شكرا جزيلا", "يعطيك العافيه", "يسلمو", "تسلم", "ممنونك", "ممنون", "thanks", "thank you", "thanks a lot", "thx", "ty"), None),
+    "bye": (("مع السلامه", "الى اللقاء", "باي", "bye", "goodbye", "good night", "goodnight", "see you", "see ya", "تصبح على خير"), None),
+    "ok": (("تمام", "اوكي", "ماشي", "كويس", "ok", "okay", "okey", "k"), None),
 }
 _SMALL_TEXT = {
     "morning": ("صباح النور، كيف فيني ساعدك؟", "Good morning, how can I help?"), "evening": ("مساء النور، كيف فيني ساعدك؟", "Good evening, how can I help?"),
     "hi": ("أهلا فيك، كيف فيني ساعدك؟", "Hi, how can I help?"), "thanks": ("على الرحب والسعة.", "You're welcome."),
     "bye": ("مع السلامة.", "Goodbye."), "howru": ("الحمد لله، تمام. كيف فيني ساعدك؟", "Doing well, thanks. How can I help?"),
+    "ok": ("تمام.", "Okay."),
 }
 
 
@@ -291,9 +308,9 @@ def _between(a: str, b: str, ar: bool) -> str | None:
 
 _QIBLA_CITY = {"دمشق": "damascus", "حلب": "aleppo", "حمص": "homs", "اللاذقيه": "latakia", "بيروت": "beirut", "عمان": "amman", "القدس": "jerusalem",
                "بغداد": "baghdad", "القاهره": "cairo", "اسطنبول": "istanbul", "الرياض": "riyadh", "جده": "jeddah", "دبي": "dubai", "الدوحه": "doha", "المدينه": "medina"}
-_QIBLA_RX = re.compile(r"^(?:qibla(?: direction)?|direction of (?:the )?qibla)(?: from| in)? ([a-z ]{2,25})$|^(?:اتجاه )?القبله (?:من|في|ب) ?([^\d\s]{2,20})$")
+_QIBLA_RX = re.compile(r"^(?:qibla(?: direction)?|direction of (?:the )?qibla)(?: from| in)?(?: ([a-z ]{2,25}))?$|^(?:اتجاه )?القبله(?: (?:من|في|ب) ?([^\d\s]{2,20}))?$")
 _ZAKAT_RX = re.compile(r"^zakat on " + _NUM + r"$|^(?:كم )?(?:ال)?زكا[هة] (?:على |علي |ل)?" + _NUM + r"$")
-_MOON_RX = re.compile(r"^(?:moon phase(?: today)?|what(?:'s| is) the moon phase|قمر اليوم|شو قمر اليوم)$")
+_MOON_RX = re.compile(r"^(?:moon phase(?: today)?|what(?:'s| is) the moon phase|قمر اليوم|شو قمر اليوم|طور القمر(?: الليله| اليوم)?|طور قمر(?: الليله| اليوم)?|حال[ته] القمر)$")
 
 
 _NAMED_DAYS = {"christmas": (12, 25, "Christmas"), "الميلاد": (12, 25, "عيد الميلاد"), "عيد الميلاد": (12, 25, "عيد الميلاد"), "new year": (1, 1, "New Year"), "new years": (1, 1, "New Year"), "new year's": (1, 1, "New Year"),
@@ -416,13 +433,15 @@ def route(text: str) -> tuple[str, dict] | None:
     if fid := self_knowledge.match(t):
         return "self.fact", {"fact": fid, "ar": bool(_AR_RX.search(t))}
     if m := _QIBLA_RX.match(t):
-        return "qibla.direction", {"city": _QIBLA_CITY.get(m.group(1) or m.group(2), m.group(1) or m.group(2))}
+        raw = (m.group(1) or m.group(2) or "").strip()
+        city = _QIBLA_CITY.get(raw, raw) if raw and raw != "direction" else DEFAULT_CITY
+        return "qibla.direction", {"city": city}
     if m := _ZAKAT_RX.match(t):
         return "zakat.calc", {"wealth": (m.group(1) or m.group(2)).replace(",", "")}
     if _MOON_RX.match(t):
         return "moon.phase", {}
     if _SUN_NOPLACE.match(t):
-        return "sun.times", {"place": "damascus"}
+        return "sun.times", {"place": DEFAULT_CITY}
     for rx in _BETWEEN:
         if m := rx.match(t):
             r = _between(m.group(1), m.group(2), bool(_AR_RX.search(t)))
@@ -477,6 +496,8 @@ def route(text: str) -> tuple[str, dict] | None:
         return "weather.forecast", {"place": _place(m.group(1)), "days": 2}
     if m := _UNIT_RE.match(t):
         f, to = _uw(m.group(3)), _uw(m.group(1))
+        if f == "kg" and to in _DIST_UNITS and m.group(3) in ("كيلو", "kilo", "kilos"):
+            f = "km"  # كيلو/kilo means kilometers when the target is a distance unit
         if f and to:
             return "unit.convert", {"value": m.group(2).replace(",", "."), "from": f, "to": to}
     if m := re.match(r"^(?:كيف |شو )?(?:الطقس|الجو|طقس|جو)(?: ب| في)? ?([^\d?؟]{2,30}?) (?:غدا|بكرا|بكره|باكر)$", t) or re.match(r"^(?:what(?:'s| is) the )?weather(?: like)? (?:in |for )?([a-z ]{2,30}?) tomorrow$", t):
@@ -501,6 +522,10 @@ def route(text: str) -> tuple[str, dict] | None:
             return "special", {"kind": kind, "nums": m.groups()}
     if m := _first(_PERCENT, re.sub(r"^(?:what(?:'s| is) |كم يساوي |كم |ما هو |احسب )", "", t.replace("٪", "%"))):
         return "percent.calc", {"kind": "of", "x": m.group(1), "y": m.group(2)}
+    if m := _PERCENT_IS.match(t) or _PERCENT_IS_EN.match(t):
+        return "percent.calc", {"kind": "is", "x": m.group(1), "y": m.group(2)}
+    if m := _PERCENT_IS_EN2.match(t):
+        return "percent.calc", {"kind": "is", "x": m.group(2), "y": m.group(1)}
     if m := _MATH.match(t):
         return "calc", {"expr": m.group(1)}
     if m := _first(_NEWS, t):
@@ -510,6 +535,8 @@ def route(text: str) -> tuple[str, dict] | None:
         return "news.headlines", {"topic": topic}
     if m := _first(_FORECAST, t):
         return "weather.forecast", {"place": _place(m.group(1)), "days": 3}
+    if _WEATHER_BARE.match(t):
+        return "weather.now", {"place": DEFAULT_CITY}
     if m := _first(_WEATHER, t):
         pl = _place(m.group(1))
         if "ب" + pl in _known_places():
@@ -517,6 +544,8 @@ def route(text: str) -> tuple[str, dict] | None:
         return "weather.now", {"place": pl}
     if m := _first(_CRYPTO, t):
         return "crypto.price", {"coin": m.group(1).strip()}
+    if _PRAYER_BARE.match(t):
+        return "prayer.times", {"city": DEFAULT_CITY, "country": DEFAULT_COUNTRY}
     if m := _first(_PRAYER_CITY, t):
         c = _city(m.group(1))
         if "ب" + c in _known_places():
@@ -526,14 +555,22 @@ def route(text: str) -> tuple[str, dict] | None:
             return "prayer.times", {"city": c, "country": country}
     if (m := _first(_PRAYER, t)) and m.group(1).strip() not in ("in", "for", "at"):
         return "prayer.times", {"city": _city(m.group(1)), "country": m.group(2).strip(" ،,")}
+    if m := _FX_BARE.match(t):
+        return "fx.rate", {"amount": "1", "from": _FX_BARE_CODE[m.group(1)], "to": _FX_BARE_TARGET}
     if (m := _first(_CUR_PAIR, t)) and _is_cur(m.group(1)) and _is_cur(m.group(2)) and m.group(1) != m.group(2):
         return "fx.rate", {"amount": "1", "from": m.group(1), "to": m.group(2)}
-    if m := _FX_PAIR.match(t):
+    if (m := _FX_PAIR.match(t)) and _is_cur(m.group(1)) and _is_cur(m.group(2)):
         return "fx.rate", {"amount": "1", "from": m.group(1), "to": m.group(2)}
-    if m := _FX_BKAM.match(t):
+    if (m := _FX_BKAM.match(t)) and _is_cur(m.group(2)) and _is_cur(m.group(3)):
         return "fx.rate", {"amount": m.group(1) or "1", "from": m.group(2), "to": m.group(3)}
-    if m := _first(_FX, t):
+    if (m := _first(_FX, t)) and _is_cur(m.group(2)) and _is_cur(m.group(3)):
         return "fx.rate", {"amount": m.group(1), "from": m.group(2), "to": m.group(3)}
+    if m := _UNIT_BKAM.match(t):
+        f, to = _uw(m.group(2)), _uw(m.group(3))
+        if f == "kg" and to in _DIST_UNITS and m.group(2) in ("كيلو", "kilo", "kilos"):
+            f = "km"  # كيلو/kilo means kilometers when the target is a distance unit
+        if f and to:
+            return "unit.convert", {"value": m.group(1).replace(",", "."), "from": f, "to": to}
     if m := _first(_TEMP, t):
         return "weather.now", {"place": _place(m.group(1))}
     if m := _first(_SUN, t):
