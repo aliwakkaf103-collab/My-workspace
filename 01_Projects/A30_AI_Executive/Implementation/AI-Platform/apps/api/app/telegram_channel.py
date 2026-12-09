@@ -113,6 +113,17 @@ _AR_FALLBACKS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"use a coin id like bitcoin and a currency like usd"), "استعمل اسم عملة رقمية مثل bitcoin وعملة مثل usd"),
     (re.compile(r"use a 2-letter country code like US or DE"), "استعمل رمز دولة من حرفين مثل US أو DE"),
     (re.compile(r"that number is not valid"), "الرقم غير صالح"),
+    # batch 22: failure lines of the b21 everyday tools.
+    (re.compile(r"kind must be instant, dry or fresh"), "نوع الخميرة لازم يكون فورية أو ناشفة أو طازجة"),
+    (re.compile(r"unit must be c, f or gas"), "وحدة الحرارة لازم تكون مئوية أو فهرنهايت أو غاز مارك"),
+    (re.compile(r"score must be win, draw or loss"), "النتيجة لازم تكون فوز أو تعادل أو خسارة"),
+    (re.compile(r"use a note like a4 or c#3"), "استعمل اسم نوتة مثل a4 أو c#3"),
+    (re.compile(r"kind must be white or brown"), "نوع الرز لازم يكون أبيض أو أسمر"),
+    (re.compile(r"kind must be dog or cat"), "النوع لازم يكون كلب أو قط"),
+    (re.compile(r"use 6-digit hex colors like ff8800"), "استعمل ألوان هكس من 6 خانات مثل ff8800"),
+    (re.compile(r"circumference out of the usual ring range"), "المحيط برّا مجال مقاسات الخواتم المعتاد"),
+    (re.compile(r"months must be 480 or less"), "عدد الأشهر لازم يكون 480 أو أقل"),
+    (re.compile(r"percent must be 0-100"), "النسبة لازم تكون بين 0 و 100"),
     (re.compile(r"unknown unit; known: [^\n]*"), "وحدة غير معروفة"),
     (re.compile(r"cannot convert (\S+) to (\S+)"), r"ما بقدر حوّل من \1 لـ \2"),
 ]

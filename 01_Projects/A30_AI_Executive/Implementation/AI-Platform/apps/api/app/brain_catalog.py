@@ -168,6 +168,27 @@ FAMILY_PURPOSE: dict[str, str] = {
     "tasks": "task detail",
     "tools": "tool list",
     "usage": "model and request usage",
+    # batch 22: families for the b21 everyday tools (wording offered in the batch report for owner review).
+    "watt": "watts and amps",
+    "battery": "battery backup time",
+    "solar": "solar panel sizing",
+    "btu": "air-conditioner sizing",
+    "coffee": "coffee brew ratios",
+    "dough": "dough hydration math",
+    "yeast": "yeast conversions",
+    "oven": "oven temperatures",
+    "rice": "rice water ratios",
+    "race": "race time prediction",
+    "elo": "chess Elo ratings",
+    "note": "musical note frequencies",
+    "pet": "pet age in human years",
+    "amort": "loan schedules",
+    "ring": "ring sizes",
+    "tv": "TV viewing distance",
+    "news": "latest news headlines",
+    "screen": "screen pixel density",
+    "aspect": "aspect ratios",
+    "fraction": "fraction simplifying",
 }
 
 

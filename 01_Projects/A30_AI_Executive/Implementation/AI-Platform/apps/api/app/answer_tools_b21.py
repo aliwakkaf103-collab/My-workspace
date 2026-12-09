@@ -8,7 +8,7 @@ full 238-tool registry: none collide with an existing capability.
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, Callable
 
 from app.answer_tools import _fmt
 from app.answer_tools_b9 import _pos
@@ -279,3 +279,34 @@ def grade_letter(a: dict[str, Any]) -> str:
         raise ValueError("percent must be 0-100")
     letter = "A" if pct >= 90 else "B" if pct >= 80 else "C" if pct >= 70 else "D" if pct >= 60 else "F"
     return f"{_fmt(pct)}% = {letter} (standard 90/80/70/60 scale)"
+
+
+# Planner registry (batch 22): same (hint, fn) shape as b9/b13/b17, so chat_actions
+# picks these up and the brain can route to them instead of improvising.
+TOOLS: dict[str, tuple[str, Callable[[dict[str, Any]], str]]] = {
+    "watt.amps": ('{"watts": n or "amps": n, "volts": optional n default 220}  (watts <-> amps)', watt_amps),
+    "battery.backup": ('{"wh": battery watt-hours, "load_w": load watts}  (backup hours estimate)', battery_backup),
+    "solar.panels": ('{"daily_wh": n, "sun_hours": optional n default 4.5}  (panel watts needed)', solar_panels),
+    "btu.ac": ('{"area_m2": n}  (AC size for a room)', btu_ac),
+    "coffee.ratio": ('{"coffee_g": n, "ratio": optional n default 15}  (brew water grams)', coffee_ratio),
+    "dough.hydration": ('{"flour_g": n, "hydration": optional % default 65}  (baker water/salt/yeast grams)', dough_hydration),
+    "yeast.convert": ('{"grams": n, "kind": instant|dry|fresh}  (yeast type conversion)', yeast_convert),
+    "oven.temp": ('{"value": n, "unit": c|f|gas}  (oven C/F/gas-mark conversion)', oven_temp),
+    "rice.water": ('{"cups": n, "kind": optional white|brown}  (rice water ratio)', rice_water),
+    "race.predict": ('{"distance_km": n, "time_min": n, "target_km": n}  (race time prediction, Riegel)', race_predict),
+    "elo.calc": ('{"rating": n, "opponent": n, "score": win|draw|loss, "k": optional 32}  (new chess Elo)', elo_calc),
+    "note.freq": ('{"note": like a4 or c#3}  (musical note frequency)', note_freq),
+    "pet.age": ('{"years": n, "kind": dog|cat}  (pet years in human years)', pet_age),
+    "age.planets": ('{"years": n}  (age on other planets)', age_planets),
+    "text.spell": ('{"text": latin letters}  (NATO phonetic spelling)', text_spell),
+    "text.caesar": ('{"text": str, "shift": n}  (Caesar cipher)', text_caesar),
+    "text.binary": ('{"text": str or binary bytes}  (text <-> binary)', text_binary),
+    "color.mix": ('{"color1": hex, "color2": hex}  (average of two colors)', color_mix),
+    "screen.ppi": ('{"width_px": n, "height_px": n, "diagonal_in": n}  (screen pixel density)', screen_ppi),
+    "aspect.ratio": ('{"width": n, "height": n, "target_w": optional n}  (ratio simplify + scaling)', aspect_ratio),
+    "fraction.simplify": ('{"num": n, "den": n}  (lowest terms + decimal)', fraction_simplify),
+    "amort.table": ('{"principal": n, "rate": annual %, "months": n}  (loan schedule, first rows)', amort_table),
+    "ring.size": ('{"circumference_mm": n}  (US ring size estimate)', ring_size),
+    "tv.distance": ('{"diagonal_in": n}  (TV viewing distance)', tv_distance),
+    "grade.letter": ('{"percent": n}  (percentage to letter grade)', grade_letter),
+}

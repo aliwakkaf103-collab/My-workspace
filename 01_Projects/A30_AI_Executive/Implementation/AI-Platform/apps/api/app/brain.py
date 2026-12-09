@@ -39,7 +39,7 @@ GUIDE = (
     "ANYTHING ELSE: if no tool fits but it is a question you can answer from general knowledge, use mode chat and answer it. "
     "Say clearly when you are not sure instead of making something up. "
     "For anything exact (conversions, dates, percentages, statistics, hashes, loans, bases, factors, random picks) use the answer tools instead of computing in your head. "
-    "Everyday life questions have exact tools too - zodiac signs, tips, water intake, protein, caffeine, sizes, dice, tiles: use them instead of estimating. "
+    "Everyday life questions have exact tools too - zodiac signs, tips, water intake, protein, caffeine, sizes, dice, tiles, home electricity (amps, batteries, solar, AC sizing), kitchen math (coffee, dough, yeast, oven, rice), and fun math (Elo, note frequencies, pet age, planets): use them instead of estimating. "
     "For anything current or unknown (weather, rates, prices, people, news, prayer times, holidays) use the live tools or web.search, with source and time. You cannot browse the internet beyond search results. Never open apps to search; never send a question to the tasks screen.\n"
 )
 
@@ -57,6 +57,10 @@ EXAMPLES = (
     "\"how many days until in 3 weeks\" never; \"what day is it in 3 weeks\" -> {\"mode\":\"action\",\"say\":\"\",\"calls\":[{\"tool\":\"date.diff\",\"args\":{\"from\":\"today\",\"to\":\"in 3 weeks\"}}]}; "
     "\"افتح واتساب لماما رقمها 963991234567\" -> {\"mode\":\"phone\",\"say\":\"فاتح المحادثة، وانت بتبعت.\",\"steps\":[{\"kind\":\"device.open_url\",\"payload\":{\"url\":\"https://wa.me/963991234567\"}}]}; "
     "\"what is the capital of France\" -> {\"mode\":\"chat\",\"say\":\"Paris.\",\"steps\":[]}.\n"
+    "\"how many amps does a 1000w heater draw\" -> {\"mode\":\"action\",\"say\":\"\",\"calls\":[{\"tool\":\"watt.amps\",\"args\":{\"watts\":1000}}]}; "
+    "\"مي لـ ٥٠٠ غرام طحين\" -> {\"mode\":\"action\",\"say\":\"\",\"calls\":[{\"tool\":\"dough.hydration\",\"args\":{\"flour_g\":500}}]}; "
+    "\"مكيف لغرفة ٢٠ متر\" -> {\"mode\":\"action\",\"say\":\"\",\"calls\":[{\"tool\":\"btu.ac\",\"args\":{\"area_m2\":20}}]}; "
+    "\"my elo is 1500, I beat a 1600\" -> {\"mode\":\"action\",\"say\":\"\",\"calls\":[{\"tool\":\"elo.calc\",\"args\":{\"rating\":1500,\"opponent\":1600,\"score\":\"win\"}}]}; "
 )
 
 MODE_ALIASES = {"act": "action", "tool": "action", "tools": "action", "call": "action", "answer": "chat", "reply": "chat", "talk": "chat",
@@ -223,6 +227,13 @@ TOOL_ALIASES = {
     "bmi": "bmi.calc", "zakat": "zakat.calc", "vat": "vat.calc", "gpa": "gpa.calc", "loan": "loan.payment",
     "steps": "steps.convert", "water": "water.intake", "tip": "tip.calc", "zodiac": "zodiac.sign",
     "dice": "dice.roll", "caffeine": "caffeine.limit", "protein": "protein.goal",
+    # batch 22 (item 4): bare names for the b21 everyday tools.
+    "amps": "watt.amps", "watts": "watt.amps", "battery": "battery.backup", "solar": "solar.panels",
+    "ac": "btu.ac", "btu": "btu.ac", "coffee": "coffee.ratio", "dough": "dough.hydration",
+    "yeast": "yeast.convert", "oven": "oven.temp", "rice": "rice.water", "elo": "elo.calc",
+    "pet": "pet.age", "planets": "age.planets", "spell": "text.spell", "caesar": "text.caesar",
+    "binary": "text.binary", "ppi": "screen.ppi", "fraction": "fraction.simplify",
+    "amortize": "amort.table", "ring": "ring.size", "tv": "tv.distance",
 }
 
 
@@ -297,6 +308,28 @@ LIVE_ARG_ALIASES: dict[str, dict[str, tuple[str, ...]]] = {
     "caffeine.limit": {"weight_kg": ("weight", "kg")},
     "tip.calc": {"bill": ("amount", "total", "price"), "percent": ("pct", "tip"), "people": ("persons", "split")},
     "budget.split": {"income": ("salary", "amount", "pay")},
+    # batch 22 (item 4): near-miss arg names for the b21 everyday tools.
+    "watt.amps": {"watts": ("w", "power"), "amps": ("a", "current"), "volts": ("v", "voltage")},
+    "battery.backup": {"wh": ("capacity", "battery", "watt_hours"), "load_w": ("load", "watts", "draw")},
+    "solar.panels": {"daily_wh": ("wh", "need", "daily"), "sun_hours": ("sun", "hours")},
+    "btu.ac": {"area_m2": ("area", "room", "m2", "size")},
+    "coffee.ratio": {"coffee_g": ("coffee", "grams", "g")},
+    "dough.hydration": {"flour_g": ("flour", "grams", "g")},
+    "yeast.convert": {"grams": ("g", "amount")},
+    "oven.temp": {"value": ("temp", "temperature", "degrees")},
+    "rice.water": {"cups": ("cup", "amount")},
+    "race.predict": {"distance_km": ("distance", "km"), "time_min": ("time", "minutes", "min"), "target_km": ("target", "goal")},
+    "elo.calc": {"rating": ("elo", "mine"), "opponent": ("opponent_rating", "theirs")},
+    "note.freq": {"note": ("name", "key")},
+    "pet.age": {"years": ("age", "yrs")},
+    "age.planets": {"years": ("age", "yrs")},
+    "screen.ppi": {"width_px": ("width", "w"), "height_px": ("height", "h"), "diagonal_in": ("diagonal", "inches", "size")},
+    "aspect.ratio": {"width": ("w",), "height": ("h",)},
+    "fraction.simplify": {"num": ("numerator", "top"), "den": ("denominator", "bottom")},
+    "amort.table": {"principal": ("amount", "loan"), "rate": ("interest", "apr")},
+    "ring.size": {"circumference_mm": ("circumference", "mm", "finger")},
+    "tv.distance": {"diagonal_in": ("diagonal", "inches", "size")},
+    "grade.letter": {"percent": ("pct", "score", "grade")},
 }
 
 

@@ -33,8 +33,16 @@ _STATIC: dict[str, tuple[str, str]] = {
         "بالمصاري بقدر احسب الزكاة، الإكرامية، تقسيم الراتب، الضريبة، الحسومات، الأقساط، أهداف التوفير، أسعار العملات، وتصريف الليرة السورية.",
     ),
     "fun_tools": (
-        "For fun and everyday stuff: zodiac and Chinese zodiac, dice rolls, clothing sizes, palindromes, rot13, paint and tile estimates, and recipe scaling.",
-        "للفرفشة واليوميات: الأبراج والبرج الصيني، رمي النرد، مقاسات الألبسة والأحذية، الكلمات المتناظرة، rot13، حساب الدهان والبلاط، وتكبير الوصفات.",
+        "For fun and everyday stuff: zodiac and Chinese zodiac, dice rolls, clothing sizes, palindromes, rot13, paint and tile estimates, recipe scaling, Elo ratings, note frequencies, pet age and planet ages.",
+        "للفرفشة واليوميات: الأبراج والبرج الصيني، رمي النرد، مقاسات الألبسة والأحذية، الكلمات المتناظرة، rot13، حساب الدهان والبلاط، تكبير الوصفات، نقاط الإيلو، ترددات النوتات، عمر الحيوانات الأليفة والعمر على الكواكب.",
+    ),
+    "home_tools": (
+        "Around the house I can size an air conditioner, estimate battery backup and solar panels, convert watts and amps, and work out TV viewing distance, screen density, ring sizes and aspect ratios.",
+        "بالبيت بقدر حدد حجم المكيف، واحسب مدة البطارية والألواح الشمسية، وأحول الواط والأمبير، وأحسب مسافة التلفزيون وكثافة الشاشة ومقاس الخاتم ونسب الأبعاد.",
+    ),
+    "kitchen_tools": (
+        "In the kitchen I can do coffee brew ratios, dough hydration with salt and yeast, yeast conversions, oven temperatures and gas marks, and rice water ratios.",
+        "بالمطبخ بقدر احسب نسبة القهوة للمي، ترطيب العجينة مع الملح والخميرة، تحويلات الخميرة، حرارة الفرن والغاز مارك، ونسبة مي الرز.",
     ),
     "storage": (
         "Your data lives in a database, separated per account, so no account can see another account's data.",
@@ -212,6 +220,10 @@ _RAW: list[tuple[str, str]] = [
     (r"^(?:شو ادوات المصاري عندك|شو بتحسبلي بالمصاري|شو بتعرف بالمصاري)[?؟]*$", "money_tools"),
     (r"^(?:what fun (?:tools|things) (?:do you have|can you do)|can you tell my zodiac)[?؟]*$", "fun_tools"),
     (r"^(?:شو ادوات الفرفشه عندك|شو في فرفشه عندك|بتعرف شو برجي)[?؟]*$", "fun_tools"),
+    (r"^what (?:home|house) (?:tools|things|stuff) (?:do you have|can you do)[?؟]*$", "home_tools"),
+    (r"^(?:شو ادوات البيت عندك|شو بتحسبلي للبيت)[?؟]*$", "home_tools"),
+    (r"^what kitchen (?:tools|things|stuff) (?:do you have|can you do)[?؟]*$", "kitchen_tools"),
+    (r"^(?:شو ادوات المطبخ عندك|شو بتحسبلي بالمطبخ)[?؟]*$", "kitchen_tools"),
     (r"^where are my (?:tasks|approvals)[?؟]*$", "where_tasks"),
     (r"^(?:وين مهامي|وين الموافقات|وين مهامي والموافقات)[?؟]*$", "where_tasks"),
 ]
