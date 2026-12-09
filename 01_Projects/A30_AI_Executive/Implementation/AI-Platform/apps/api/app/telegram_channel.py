@@ -762,6 +762,12 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
             )
         else:
             reply = humanize_tool_errors(chat_actions.run_calls(request, ctx, fill_missing_query(calls, text), "telegram"), ar)
+            if len(calls) == 1:
+                from app import suggestions
+
+                sug = suggestions.for_answer(str(calls[0].get("tool")), reply or "", ar)
+                if sug:
+                    reply = (reply or "") + "\n" + sug
     elif mode == "nodevice":
         reply = _t(ar, "Your phone is not linked to A30 yet, so I can't control it.", "موبايلك مو مربوط مع A30 لسا، فما بقدر أتحكم فيه.")
     else:

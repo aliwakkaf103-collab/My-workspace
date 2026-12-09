@@ -24,7 +24,7 @@ class TestFxValidation(unittest.TestCase):
         self.assertIsNone(qa.route("علي كم الساعة"))
         # batch 13 routes steps/km phrasings to steps.convert on purpose; the guard here is that they never reach fx.rate.
         self.assertEqual(qa.route("10000 steps in km"), ("steps.convert", {"steps": "10000"}))
-        self.assertIsNone(qa.route("5 كيلو كم خطوه"))
+        self.assertEqual(qa.route("5 كيلو كم خطوه"), ("steps.convert", {"km": "5"}))  # b16: AR steps phrasing routed like the EN one above
 
     def test_real_pairs_still_route(self):
         self.assertEqual(qa.route("usd to syp"), ("fx.rate", {"amount": "1", "from": "usd", "to": "syp"}))

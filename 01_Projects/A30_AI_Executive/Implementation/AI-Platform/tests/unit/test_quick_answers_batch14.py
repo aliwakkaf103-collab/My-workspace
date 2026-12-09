@@ -45,7 +45,7 @@ class Route(unittest.TestCase):
 
     def test_answer_runs_tool_and_falls_through(self):
         with mock.patch.dict(qa._TOOLS, {"weather.now": lambda a: "ok " + a["place"]}):
-            self.assertEqual(qa.answer("weather in Homs"), "ok homs")
+            self.assertEqual(qa.answer("weather in Homs"), "ok homs\nWant tomorrow's forecast too?")  # b16: suggestion line appended
         def boom(a): raise ValueError("nope")
         with mock.patch.dict(qa._TOOLS, {"wiki.summary": boom}):
             self.assertIsNone(qa.answer("who is Nobody Here"))
