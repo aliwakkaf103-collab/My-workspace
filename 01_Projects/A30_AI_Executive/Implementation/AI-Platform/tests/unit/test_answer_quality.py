@@ -52,6 +52,16 @@ class TestPromptBudget(unittest.TestCase):
         self.assertTrue(out.endswith(aq.TRIM_MARKER))
         self.assertIn("line one", out)
 
+    def test_trim_is_logged(self):
+        # item 288: silent budget trimming is invisible without an observability event
+        with mock.patch("app.observability.log_event") as ev:
+            aq.fit_prompt("x" * 20000, "q")
+        ev.assert_called_once()
+        self.assertEqual(ev.call_args.args[0], "answer_quality.prompt_trimmed")
+        with mock.patch("app.observability.log_event") as ev2:
+            aq.fit_prompt("short", "q")
+        ev2.assert_not_called()
+
     def test_trim_history_drops_oldest_with_marker(self):
         hist = "\n".join(f"msg {i} " + "y" * 50 for i in range(100))
         out = aq.trim_history(hist, 500)
