@@ -188,7 +188,8 @@ def _plan_with_gemini(text: str, extra_system: str = "") -> str:
         router_ = free_only_router(_get_router())
     except FreeModelUnavailable as exc:
         raise ApiError(503, "SERVICE_UNAVAILABLE", "Free model is not configured") from exc
-    system = answer_quality.fit_prompt(_SYSTEM + _brain.now_line() + extra_system, text)
+    # Grounding is appended AFTER the budget trim so it is never the part that gets cut.
+    system = answer_quality.fit_prompt(_SYSTEM + _brain.now_line(), text) + extra_system
     messages = [LLMMessage(role="system", content=system), LLMMessage(role="user", content=f"<<<REQUEST\n{text}\nREQUEST>>>")]
     last: Exception | None = None
     for json_mode in (True, False):
