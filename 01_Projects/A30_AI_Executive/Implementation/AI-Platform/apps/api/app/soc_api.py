@@ -17,6 +17,7 @@ from app.deps import ApiError, require_perm
 from app.envelope import ok_response
 from app.helpers import hash_payload, record_audit_event, require_uuid, utc_after, utc_now
 from app.observability import metrics
+from app.tool_risk import RISK_LEVEL_FOR_CLASS, risk_for
 from contracts import (
     AuthorizedAssetCreateRequest,
     DetectionRuleCreateRequest,
@@ -204,13 +205,14 @@ def _propose_soc_response(
             raise ApiError(400, "VALIDATION_ERROR", "Tenant requires at least one project for approval tracking")
 
         payload = {"incident_id": incident_id, "action_type": body.action_type, "target_ref": body.target_ref}
+        risk_level = RISK_LEVEL_FOR_CLASS[risk_for(f"soc.{body.action_type}").cls]
         conn.execute(
             """
             INSERT INTO approval_requests
                 (id, tenant_id, project_id, action_type, risk_level, payload, payload_hash, reason, status, expires_at, created_at)
-            VALUES (?, ?, ?, ?, 'high', ?, ?, ?, 'pending', ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
             """,
-            (app_id, ctx.tenant_id, proj["id"], f"soc.{body.action_type}", json.dumps(payload), hash_payload(payload), body.reason, utc_after(24), now),
+            (app_id, ctx.tenant_id, proj["id"], f"soc.{body.action_type}", risk_level, json.dumps(payload), hash_payload(payload), body.reason, utc_after(24), now),
         )
         conn.execute(
             """

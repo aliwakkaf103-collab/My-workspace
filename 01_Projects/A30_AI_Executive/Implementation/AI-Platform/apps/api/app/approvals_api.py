@@ -16,6 +16,7 @@ from app.db import db_session
 from app.control_api import is_emergency_stopped
 from app.deps import ApiError, TenantContext, require_perm
 from app.envelope import ok_response
+from app.tool_risk import preview_for
 from app.helpers import (
     _decode_ts_cursor,
     _encode_ts_cursor,
@@ -62,6 +63,8 @@ def _list_approvals(
         sql += " ORDER BY created_at DESC, id DESC LIMIT ?"
         params.append(limit + 1)
         rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+    for row in rows:
+        row["risk"] = preview_for(row.get("action_type"))
     next_cursor = _encode_ts_cursor(rows[limit - 1]["created_at"], rows[limit - 1]["id"]) if len(rows) > limit else None
     return ok_response(request, {"items": rows[:limit], "next_cursor": next_cursor})
 
