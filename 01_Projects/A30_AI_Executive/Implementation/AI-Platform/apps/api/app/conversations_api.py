@@ -488,7 +488,42 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_i
         except Exception:
             task_reply = None  # task-status intent must never break chat
         if task_reply:
+            from app.observability import log_event
+
+            log_event("chat.answer_path", layer="task_status", surface="web")
             return task_reply, []
+    ar = answer_quality.is_arabic(latest_user_message)
+    has_images = bool(history and history[-1].images)
+    if latest_user_message and not has_images:
+        # Deterministic quick answers before any model call (same layer telegram uses).
+        from app import quick_answers
+
+        quick = quick_answers.answer(latest_user_message)
+        if quick:
+            from app.observability import log_event
+
+            log_event("chat.answer_path", layer="quick", surface="web")
+            return quick, []
+        # Search-then-synthesize: fact questions and explicit search asks try live
+        # search first; any failure falls through to the model below.
+        if answer_quality.wants_lookup(latest_user_message) or answer_quality.wants_web_search(latest_user_message):
+            from app import live_tools
+            from app.observability import log_event
+
+            try:
+                found = live_tools.web_search({"query": live_tools.clean_query(latest_user_message)[:200]})
+            except ValueError:
+                found = ""
+            except Exception:
+                found = ""
+            if found.startswith("I searched but found no reliable results"):
+                log_event("chat.answer_path", layer="search_empty", surface="web")
+                return answer_quality.failure_line("search_empty", ar), []
+            if found:
+                ans = answer_quality.synthesize_answer(latest_user_message, found, ar)
+                if ans:
+                    log_event("chat.answer_path", layer="search", surface="web")
+                    return answer_quality.guard_reply(ans, question=latest_user_message, grounding_text=found, ar=ar), []
     # Grounding (memories + document chunks) is built by the shared answer-quality
     # layer: never raises, always untrusted-wrapped, same on every chat surface.
     memories, doc_hits = answer_quality.build_grounding(conn, tenant_id=tenant_id, query=latest_user_message)
@@ -496,9 +531,11 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_i
     is_owner, user_name = _persona_for_user(conn, user_id)
     owner_label = answer_quality.owner_label(is_owner, user_name)
     system_prompt = _chat_system_prompt(is_owner, user_name)
-    grounding_text = answer_quality.grounding_blocks(memories, doc_hits, owner_label)
-    system_prompt += grounding_text
+    # Fit the base prompt first, then append grounding (trimmed to its own budget,
+    # document chunks first), so grounding survives the trim - same order as phone_nl.
     system_prompt = answer_quality.fit_prompt(system_prompt, latest_user_message)
+    grounding_text = answer_quality.grounding_blocks(memories, doc_hits, owner_label, budget=6000)
+    system_prompt += grounding_text
     messages = [LLMMessage(role="system", content=system_prompt), *history]
     resp, _profile, _reason = tracked_generate(_get_chat_router(), "chat_reply", 
         messages=messages,
@@ -506,7 +543,10 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_i
         complexity="low",
         remaining_budget_usd=1.0,
     )
-    return answer_quality.guard_reply(resp.content.strip(), question=latest_user_message, grounding_text=grounding_text, ar=True), sources
+    from app.observability import log_event
+
+    log_event("chat.answer_path", layer="model", surface="web")
+    return answer_quality.guard_reply(resp.content.strip(), question=latest_user_message, grounding_text=grounding_text, ar=ar), sources
 
 
 # Post-filter for the chat reply. The chat path performs no tool calls, so any reply

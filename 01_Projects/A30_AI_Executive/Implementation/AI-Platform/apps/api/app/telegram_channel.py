@@ -79,8 +79,8 @@ def send_telegram_message(chat_id: str, text: str) -> None:
 
 _AR_NORM = str.maketrans("أإآى", "اايي")
 _SUPER = re.compile(
-    r"(?:\b(?:tallest|shortest|richest|poorest|biggest|largest|smallest|oldest|youngest|fastest|slowest|strongest|baldest|ugliest|most famous|highest|deepest|longest|heaviest)\b"
-    r"|(?:^|\s)و?(?:ال)?(?:اطول|اقصر|اغني|افقر|اكبر|اصغر|اقدم|اسرع|ابطا|اصلع|اجلح|انزع|اقوي|اجمل|اقبح|اشهر|اعلي|اعمق|اثقل)(?:\s|$))", re.I)
+    r"(?:\b(?:tallest|shortest|richest|poorest|biggest|largest|smallest|oldest|youngest|fastest|slowest|strongest|baldest|ugliest|most famous|highest|deepest|longest|heaviest|cheapest|lightest)\b"
+    r"|(?:^|\s)و?(?:ال)?(?:اطول|اقصر|اغني|افقر|اكبر|اصغر|اقدم|اسرع|ابطا|اصلع|اجلح|انزع|اقوي|اجمل|اقبح|اشهر|اعلي|اعمق|اثقل|اغلي|ارخص|اخف)(?:\s|$))", re.I)
 _QWORD = re.compile(r"(^|\s)(?:مين|من|شو|ما|ماهو|ماهي|وين|اين|كم|هل|who|what|which|where|how)(?:\s|$)|(?:في|ب)العالم|\bin the world\b|\bever\b|\?|؟", re.I)
 
 
@@ -679,9 +679,15 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         from app import live_tools
 
         try:
-            found = live_tools.web_search({"query": text[:200]})
+            found = live_tools.web_search({"query": live_tools.clean_query(text)[:200]})
         except ValueError as exc:
             found = str(exc)
+        if found.startswith("I searched but found no reliable results"):
+            log_event("chat.answer_path", layer="search_empty", surface="telegram")
+            _remember(chat_id, "owner", text)
+            empty = answer_quality.failure_line("search_empty", ar)
+            _remember(chat_id, "bot", empty)
+            return empty
         ans = answer_quality.synthesize_answer(text, found, ar)
         if ans:
             found = answer_quality.guard_reply(ans, question=text, grounding_text=found, ar=ar, plain=True)
@@ -699,7 +705,11 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         try:
             found = live_tools.web_search({"query": q[:200]})
         except ValueError:
-            return _t(ar, "I couldn't search right now. I can't browse the internet beyond a quick Wikipedia lookup, try again in a minute.", "ما قدرت ابحث هلق. ما بقدر أتصفح الإنترنت غير بحث سريع بويكيبيديا، جرب بعد دقيقة.")
+            log_event("chat.answer_path", layer="search_failed", surface="telegram")
+            return answer_quality.failure_line("search_failed", ar)
+        if found.startswith("I searched but found no reliable results"):
+            log_event("chat.answer_path", layer="search_empty", surface="telegram")
+            return answer_quality.failure_line("search_empty", ar)
         ans = answer_quality.synthesize_answer(text, found, ar)
         if ans:
             log_event("chat.answer_path", layer="synthesis", surface="telegram")
@@ -713,7 +723,7 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         mode, say, results = phone_nl.run_plan(ctx, str(dev["id"]) if dev else None, text[: phone_nl.MAX_TEXT], source="telegram", history=_hist(chat_id))
     except ApiError as exc:
         if exc.status_code == 429:
-            return _t(ar, "Too many requests right now, try again in a minute.", "طلبات كتير هلق، جرب بعد دقيقة.")
+            return answer_quality.failure_line("rate_limited", ar)
         log_event("telegram.phone_failed", error_type=type(exc).__name__)
         if exc.status_code in (502, 503):
             # honest line instead of silence when the model itself cannot answer
