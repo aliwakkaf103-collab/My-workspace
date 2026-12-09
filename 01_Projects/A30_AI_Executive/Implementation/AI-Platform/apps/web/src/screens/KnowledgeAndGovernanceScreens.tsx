@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { versionLabel } from "../components/versionLabel";
+import { actionTypeLabel } from "../i18n/actionTypeLabel";
 import { auditActionLabel, auditResourceLabel, toolNameLabel, toolDescLabel } from "../i18n/auditLabels";
 import { ApiClientError, apiFetch, ApiList, friendlyError, newIdempotencyKey } from "../api/client";
 import { guardedSubmit, parseBoundedAmount } from "../components/guard";
@@ -415,18 +416,18 @@ export function ToolsAndApprovalsScreen({
                 <label className="hit44" style={{ marginInlineEnd: 8 }}>
                   <input
                     type="checkbox"
-                    aria-label={`${t("approvalSelectRow")}: ${String(a.action_type)}`}
+                    aria-label={`${t("approvalSelectRow")}: ${actionTypeLabel(a.action_type, lang)}`}
                     checked={selected.includes(String(a.id))}
                     onChange={(e) => setSelected((cur) => (e.target.checked ? [...cur, String(a.id)] : cur.filter((x) => x !== String(a.id))))}
                   />
                 </label>
               )}
-              <strong dir="auto">{String(a.action_type)}</strong> <Badge tone="warning">{RISK_KEYS[String(a.risk_level)] ? t(RISK_KEYS[String(a.risk_level)]) : String(a.risk_level)}</Badge> <Badge>{APPROVAL_STATUS_KEYS[String(a.status)] ? t(APPROVAL_STATUS_KEYS[String(a.status)]) : statusLabel(t, a.status)}</Badge>
+              <strong dir="auto">{actionTypeLabel(a.action_type, lang)}</strong> <Badge tone="warning">{RISK_KEYS[String(a.risk_level)] ? t(RISK_KEYS[String(a.risk_level)]) : String(a.risk_level)}</Badge> <Badge>{APPROVAL_STATUS_KEYS[String(a.status)] ? t(APPROVAL_STATUS_KEYS[String(a.status)]) : statusLabel(t, a.status)}</Badge>
             </div>
             {a.status === "pending" && (
               <div style={{ display: "flex", gap: 8 }}>
-                <Button aria-label={`${t("approve")}: ${String(a.action_type)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "approved" })}>{t("approve")}</Button>
-                <Button variant="danger" aria-label={`${t("reject")}: ${String(a.action_type)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "rejected" })}>{t("reject")}</Button>
+                <Button aria-label={`${t("approve")}: ${actionTypeLabel(a.action_type, lang)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "approved" })}>{t("approve")}</Button>
+                <Button variant="danger" aria-label={`${t("reject")}: ${actionTypeLabel(a.action_type, lang)}`} onClick={() => setPendingAction({ id: String(a.id), decision: "rejected" })}>{t("reject")}</Button>
               </div>
             )}
           </div>
@@ -461,7 +462,7 @@ export function ToolsAndApprovalsScreen({
           // One call per item to the existing decision endpoint; a failure never stops the rest.
           for (const id of ids) {
             const row = approvals.find((x) => String(x.id) === id);
-            const label = String(row?.action_type ?? id);
+            const label = row ? actionTypeLabel(row.action_type, lang) : id;
             try {
               await apiFetch(`/approvals/${id}/decision`, { method: "POST", body: JSON.stringify({ decision, reason: decision }) });
               results.push({ id, label, ok: true });
