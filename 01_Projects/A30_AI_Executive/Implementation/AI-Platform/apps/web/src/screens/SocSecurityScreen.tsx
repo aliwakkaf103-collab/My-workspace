@@ -21,10 +21,13 @@ export const SOC_LABEL_KEYS: Record<string, TranslationKey> = {
   detected: "socStatusDetected", triaged: "socStatusTriaged", resolved: "socStatusResolved",
   domain: "socAssetTypeDomain", ip_cidr: "socAssetTypeIpCidr", service: "socAssetTypeService",
   cloud_account: "socAssetTypeCloudAccount", repository: "socAssetTypeRepository",
-  revoke_session: "socActionRevokeSession", block_ip: "socActionBlockIp",
-  rotate_credential: "socActionRotateCredential", isolate_workload: "socActionIsolateWorkload",
-  notify_soc: "socActionNotifySoc",
+  preserve_evidence: "socActionPreserveEvidence", revoke_sessions: "socActionRevokeSessions",
+  disable_account: "socActionDisableAccount", isolate_device: "socActionIsolateDevice",
+  rotate_secret: "socActionRotateSecret",
 };
+
+/** Must equal the pattern of IncidentResponseProposeRequest.action_type in packages/contracts. */
+export const SOC_RESPONSE_ACTIONS = ["preserve_evidence", "revoke_sessions", "disable_account", "isolate_device", "rotate_secret"] as const;
 
 export function SocSecurityScreen({ assets, events, rules, incidents, onReload }: SocSecurityScreenProps) {
   const { t } = useI18n();
@@ -53,7 +56,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
 
   // Correlate & Propose Response
   const [incidentTitle, setIncidentTitle] = useState("");
-  const [responseAction, setResponseAction] = useState("revoke_session");
+  const [responseAction, setResponseAction] = useState<string>("revoke_sessions");
   const [responseTarget, setResponseTarget] = useState("");
   const [responseReason, setResponseReason] = useState("");
   const [lastResponseId, setLastResponseId] = useState("");
@@ -350,7 +353,7 @@ export function SocSecurityScreen({ assets, events, rules, incidents, onReload }
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
           <select className="input" aria-label={t("socResponseActionLabel")} value={responseAction} onChange={(e) => setResponseAction(e.target.value)}>
-            {["revoke_session", "block_ip", "rotate_credential", "isolate_workload", "notify_soc"].map((v) => (
+            {SOC_RESPONSE_ACTIONS.map((v) => (
               <option key={v} value={v}>{socLabel(v)}</option>
             ))}
           </select>
