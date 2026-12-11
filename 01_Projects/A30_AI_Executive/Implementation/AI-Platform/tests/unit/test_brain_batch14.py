@@ -68,8 +68,11 @@ class Batch14Catalog(unittest.TestCase):
         self.assertEqual(a, chat_actions.TOOLS_PROMPT)
 
     def test_every_api_op_in_system_prompt(self):
+        # batch 29: ops use the compacted "family: rest = hint" form in the prompt.
         for op in chat_actions.API_OPS:
-            self.assertIn(op, phone_nl._SYSTEM, op)
+            fam, rest = op.split(".", 1)
+            self.assertRegex(phone_nl._SYSTEM,
+                             re.escape(fam) + r": [^;]*\b" + re.escape(rest) + r" = ", op)
 
     def test_examples_json_parses_and_names_real_tools(self):
         jsons = _example_jsons()

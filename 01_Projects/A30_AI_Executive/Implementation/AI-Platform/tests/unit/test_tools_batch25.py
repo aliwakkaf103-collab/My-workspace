@@ -176,7 +176,8 @@ class TestBatch25Registry(unittest.TestCase):
 
     def test_no_name_collisions(self):
         from app import chat_actions
-        self.assertEqual(len(chat_actions.TOOLS), 201)
+        # batch 29: +25 tools (201 -> 226).
+        self.assertEqual(len(chat_actions.TOOLS), 226)
 
     def test_family_purposes_exist(self):
         from app import brain_catalog, chat_actions

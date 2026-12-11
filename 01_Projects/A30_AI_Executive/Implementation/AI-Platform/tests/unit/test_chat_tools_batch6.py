@@ -1,6 +1,7 @@
 """Program batch 6: 23 more read-only chat gateway operations."""
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -30,7 +31,9 @@ def test_op_is_a_read_only_documented_route_listed_in_the_prompt(name):
     method, path, hint, confirm = ca.API_OPS[name]
     assert method == "GET" and confirm is False
     assert "get" in SPEC["/api/v1" + path]
-    assert name in phone_nl._SYSTEM
+    # batch 29: ops use the compacted "family: rest = hint" form in the prompt.
+    fam, rest = name.split(".", 1)
+    assert re.search(re.escape(fam) + r": [^;]*\b" + re.escape(rest) + r" = ", phone_nl._SYSTEM), name
     assert ca.valid({"tool": "api", "args": {"op": name}})
     assert not ca.needs_confirm([{"tool": "api", "args": {"op": name}}])
 

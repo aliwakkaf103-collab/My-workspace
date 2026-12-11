@@ -34,7 +34,7 @@ def _assert_discoverable(case, name):
 
 class TestAnswerTools(unittest.TestCase):
     def test_registered_everywhere(self) -> None:
-        self.assertEqual(len(at.TOOLS), 188)  # 163 through b22 (b21's 25 + news.headlines), +25 in b25
+        self.assertEqual(len(at.TOOLS), 213)  # 163 through b22 (b21's 25 + news.headlines), +25 in b25, +25 in b29
         for name in at.TOOLS:
             self.assertIn(name, chat_actions.TOOLS)
             self.assertTrue(chat_actions.valid({"tool": name, "args": {}}))

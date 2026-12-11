@@ -210,6 +210,27 @@ FAMILY_PURPOSE: dict[str, str] = {
     "probability": "dice probabilities",
     "dial": "country calling codes",
     "quit": "savings since quitting",
+    # batch 29
+    "gas": "cooking gas duration",
+    "diesel": "diesel heating fuel",
+    "inverter": "inverter and UPS sizing",
+    "cable": "wire ampacity",
+    "lighting": "room lighting",
+    "wallpaper": "wallpaper rolls",
+    "curtain": "curtain fabric",
+    "stairs": "stair dimensions",
+    "fence": "fence posts",
+    "mortar": "mortar estimates",
+    "rebar": "rebar estimates",
+    "pizza": "pizza dough",
+    "bulgur": "bulgur cooking",
+    "typing": "typing speed",
+    "tire": "tire size codes",
+    "led": "LED resistors",
+    "capacitor": "capacitor codes",
+    "resistor": "resistor color codes",
+    "lawn": "lawn seeding",
+    "plant": "plant spacing",
 }
 
 
@@ -255,5 +276,22 @@ def slim_tools_prompt(tools: dict[str, tuple[str, bool]], api_ops: dict[str, tup
     more = " More exact tools by family: " + " ".join(
         f"{fam}: {', '.join(n[len(fam) + 1:] for n in names)};" for fam, names in sorted(families.items())
     )
-    ops = " api ops: " + "; ".join(f"{k} = {v[2]}" for k, v in api_ops.items()) + ". "
+    # batch 29: same prefix compaction for api ops ("agents: catalog = ..., definitions = ...");
+    # simple arg lists are dequoted ('query project_id,status' for 'query {"project_id","status"}',
+    # 'name(required)' for 'name required'), while hints carrying colons, pipes or inner quotes
+    # keep their braces so their meaning survives.
+    def _dequote(hint: str) -> str:
+        def _fix(mm: re.Match[str]) -> str:
+            inner = mm.group(1)
+            if not re.fullmatch(r'"[\w ]+"(?: required)?(?:,"[\w ]+"(?: required)?)*', inner):
+                return mm.group(0)
+            parts = re.findall(r'"([\w ]+)"( required)?', inner)
+            return ",".join(p + ("(required)" if req else "") for p, req in parts)
+        return re.sub(r"\{([^{}]*)\}", _fix, hint)
+    op_families: dict[str, list[str]] = {}
+    for k, v in api_ops.items():
+        op_families.setdefault(family_of(k), []).append(f"{k[len(family_of(k)) + 1:]} = {_dequote(v[2])}")
+    ops = " api ops: " + " ".join(
+        f"{fam}: {', '.join(items)};" for fam, items in sorted(op_families.items())
+    ) + ". "
     return core + more + ops

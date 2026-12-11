@@ -15,6 +15,7 @@ from app import answer_tools_b13
 from app import answer_tools_b17
 from app import answer_tools_b21
 from app import answer_tools_b25
+from app import answer_tools_b29
 
 _D = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 _AR_NORM = str.maketrans("أإآىة", "اايي" + "ه")
@@ -442,6 +443,32 @@ _BPM_RX = re.compile(r"^delay at " + _NUM + r" ?bpm$|^ديلاي " + _NUM + r" b
 _DICEP_RX = re.compile(r"^chance (\d{1,2}d\d{1,3}) at least (\d+)$|^احتمال (\d{1,2}d\d{1,3}) علي الاقل (\d+)$")
 _DIAL_RX = re.compile(r"^calling code for ([a-z ]{2,25})$|^رمز (?:نداء|اتصال) ([^\d\s]{2,20}(?: [^\d\s]{2,15})?)$")
 _QUIT_RX = re.compile(r"^quit savings " + _NUM + r" per day since " + _DATE_S + r"$|^توفير الاقلاع " + _NUM + r" يوميا من " + _DATE_S + r"$")
+_GAS_RX = re.compile(r"^gas " + _NUM + r" ?kg " + _NUM + r" ?h a day$|^غاز " + _NUM + r" كيلو " + _NUM + r" ساعه باليوم$")
+_DIESEL_RX = re.compile(r"^diesel " + _NUM + r" ?l " + _NUM + r" ?h a day$|^مازوت " + _NUM + r" ليتر " + _NUM + r" ساعه باليوم$")
+_TANKER_RX = re.compile(r"^water tanker " + _NUM + r" ?l(?: at " + _NUM + r")?$|^صهريج مي " + _NUM + r" ليتر(?: بـ ?" + _NUM + r")?$")
+_PHONECHG_RX = re.compile(r"^charge phone " + _NUM + r" ?mah at " + _NUM + r" ?w$|^شحن موبايل " + _NUM + r" ملي امبير بشاحن " + _NUM + r" واط$")
+_INVERTER_RX = re.compile(r"^inverter for " + _NUM + r" ?w$|^انفرتر لـ ?" + _NUM + r" واط$")
+_CABLE_RX = re.compile(r"^cable for " + _NUM + r" ?a$|^سلك لـ ?" + _NUM + r" امبير$")
+_LIGHT_RX = re.compile(r"^lighting for " + _NUM + r" ?m2 (living|bedroom|kitchen|office|bathroom|hallway)$|^اضاءه لغرفه " + _NUM + r" متر (معيشه|نوم|مطبخ|مكتب|حمام|ممر)$")
+_WALLPAPER_RX = re.compile(r"^wallpaper for " + _NUM + r" ?m2$|^ورق جدران لـ ?" + _NUM + r" متر$")
+_CURTAIN_RX = re.compile(r"^curtains for " + _NUM + r" ?m$|^ستاير لعرض " + _NUM + r" متر$")
+_STAIRS_RX = re.compile(r"^stairs for " + _NUM + r" ?cm$|^درج لارتفاع " + _NUM + r" سم$")
+_FENCE_RX = re.compile(r"^fence " + _NUM + r" ?m(?: spacing " + _NUM + r" ?m)?$|^سور " + _NUM + r" متر$")
+_MORTAR_RX = re.compile(r"^mortar for " + _NUM + r" ?m2$|^مونه لجدار " + _NUM + r" متر$")
+_REBAR_RX = re.compile(r"^rebar for " + _NUM + r" ?m3 (slab|beam|column)$|^حديد لـ ?" + _NUM + r" متر مكعب (بلاطه|جوائز|اعمده)$")
+_PIZZA_RX = re.compile(r"^pizza dough " + _NUM + r"(?: " + _NUM + r" ?cm)?$|^عجينه بيتزا " + _NUM + r"(?: " + _NUM + r" سم)?$")
+_BULGUR_RX = re.compile(r"^bulgur " + _NUM + r" ?g (coarse|fine)$|^برغل " + _NUM + r" غرام (خشن|ناعم)$")
+_TURKISH_RX = re.compile(r"^turkish coffee " + _NUM + r" cups? (sada|medium|sweet)$|^قهوه تركيه " + _NUM + r" فناجين (ساده|وسط|زياده)$")
+_TYPING_RX = re.compile(r"^typing " + _NUM + r" chars in " + _NUM + r" ?min$|^كتابه " + _NUM + r" حرف بـ ?" + _NUM + r" دقيقه$")
+_TIRE_RX = re.compile(r"^tire (\d{3}/\d{2}r\d{2})$|^عجله (\d{3}/\d{2}r\d{2})$")
+_LED_RX = re.compile(r"^led on " + _NUM + r" ?v(?: led " + _NUM + r" ?v)?(?: " + _NUM + r" ?ma)?$|^ليد علي " + _NUM + r" فولت$")  # _norm folds على->علي
+_CAP_RX = re.compile(r"^capacitor (\d{3})$|^مكثف (\d{3})$")
+_COLORS = r"(?:black|brown|red|orange|yellow|green|blue|violet|grey|gray|white|gold|silver)"
+_RESISTOR_RX = re.compile(r"^resistor ((?:" + _COLORS + r" ){3}" + _COLORS + r")$")
+_BPACK_RX = re.compile(r"^battery pack " + _NUM + r" ?v " + _NUM + r" ?mah (\d+)s(\d+)p$|^بطاريات " + _NUM + r" فولت " + _NUM + r" ملي امبير (\d+) تسلسل (\d+) توازي$")
+_LAWN_RX = re.compile(r"^lawn seed " + _NUM + r" ?m2$|^بذور عشب لـ ?" + _NUM + r" متر$")
+_SPACING_RX = re.compile(r"^plants " + _NUM + r" ?m2 spacing " + _NUM + r" ?cm$|^زراعه " + _NUM + r" متر بمسافه " + _NUM + r" سم$")
+_FITR_RX = re.compile(r"^zakat fitr " + _NUM + r"(?: at " + _NUM + r")?$|^زكاه الفطر لـ ?" + _NUM + r"(?: بسعر " + _NUM + r")?$")
 # b13 tools reachable from quick_answers (item 387 ledger; MODEL_ONLY says why the rest have no route).
 ROUTED_B13 = ("steps.convert", "eid.countdown", "hijri.today", "easter.date", "password.gen", "date.dayofyear",
               "water.intake", "ideal.weight", "bp.category", "heart.zones", "pomodoro.plan", "word.goal",
@@ -898,6 +925,93 @@ def route(text: str) -> tuple[str, dict] | None:
     if m := _QUIT_RX.match(t):
         g = [x for x in m.groups() if x]
         return "quit.savings", {"per_day": g[0], "since": g[1]}
+    if m := _GAS_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "gas.duration", {"kg": g[0], "hours_day": g[1]}
+    if m := _DIESEL_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "diesel.heat", {"liters": g[0], "hours_day": g[1]}
+    if m := _TANKER_RX.match(t):
+        g = [x for x in m.groups() if x]
+        args = {"liters": g[0]}
+        if len(g) > 1:
+            args["price"] = g[1]
+        return "water.tanker", args
+    if m := _PHONECHG_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "phone.charge", {"mah": g[0], "watts": g[1]}
+    if m := _INVERTER_RX.match(t):
+        return "inverter.va", {"watts": next(x for x in m.groups() if x)}
+    if m := _CABLE_RX.match(t):
+        return "cable.ampacity", {"amps": next(x for x in m.groups() if x)}
+    if m := _LIGHT_RX.match(t):
+        g = [x for x in m.groups() if x]
+        kind = {"معيشه": "living", "نوم": "bedroom", "مطبخ": "kitchen", "مكتب": "office", "حمام": "bathroom", "ممر": "hallway"}.get(g[1], g[1])
+        return "lighting.lumens", {"area_m2": g[0], "kind": kind}
+    if m := _WALLPAPER_RX.match(t):
+        return "wallpaper.rolls", {"area_m2": next(x for x in m.groups() if x)}
+    if m := _CURTAIN_RX.match(t):
+        return "curtain.fabric", {"width_m": next(x for x in m.groups() if x)}
+    if m := _STAIRS_RX.match(t):
+        return "stairs.calc", {"height_cm": next(x for x in m.groups() if x)}
+    if m := _FENCE_RX.match(t):
+        g = [x for x in m.groups() if x]
+        args = {"length_m": g[0]}
+        if len(g) > 1:
+            args["spacing_m"] = g[1]
+        return "fence.calc", args
+    if m := _MORTAR_RX.match(t):
+        return "mortar.calc", {"area_m2": next(x for x in m.groups() if x)}
+    if m := _REBAR_RX.match(t):
+        g = [x for x in m.groups() if x]
+        kind = {"بلاطه": "slab", "جوائز": "beam", "اعمده": "column"}.get(g[1], g[1])
+        return "rebar.estimate", {"m3": g[0], "kind": kind}
+    if m := _PIZZA_RX.match(t):
+        g = [x for x in m.groups() if x]
+        args = {"count": g[0]}
+        if len(g) > 1:
+            args["size_cm"] = g[1]
+        return "pizza.dough", args
+    if m := _BULGUR_RX.match(t):
+        g = [x for x in m.groups() if x]
+        kind = {"خشن": "coarse", "ناعم": "fine"}.get(g[1], g[1])
+        return "bulgur.water", {"grams": g[0], "kind": kind}
+    if m := _TURKISH_RX.match(t):
+        g = [x for x in m.groups() if x]
+        kind = {"ساده": "sada", "وسط": "medium", "زياده": "sweet"}.get(g[1], g[1])
+        return "coffee.turkish", {"cups": g[0], "sweetness": kind}
+    if m := _TYPING_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "typing.wpm", {"chars": g[0], "minutes": g[1]}
+    if m := _TIRE_RX.match(t):
+        return "tire.decode", {"code": next(x for x in m.groups() if x)}
+    if m := _LED_RX.match(t):
+        g = m.groups()
+        args = {"supply_v": next(x for x in g if x)}
+        if g[1] or g[2]:
+            if g[1]:
+                args["led_v"] = g[1]
+            if g[2]:
+                args["ma"] = g[2]
+        return "led.resistor", args
+    if m := _CAP_RX.match(t):
+        return "capacitor.code", {"code": next(x for x in m.groups() if x)}
+    if m := _RESISTOR_RX.match(t):
+        return "resistor.decode", {"bands": m.group(1)}
+    if m := _BPACK_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "battery.pack", {"cell_v": g[0], "cell_mah": g[1], "series": g[2], "parallel": g[3]}
+    if m := _LAWN_RX.match(t):
+        return "lawn.seed", {"area_m2": next(x for x in m.groups() if x)}
+    if m := _SPACING_RX.match(t):
+        g = [x for x in m.groups() if x]
+        return "plant.spacing", {"area_m2": g[0], "spacing_cm": g[1]}
+    if m := _FITR_RX.match(t):
+        g = [x for x in m.groups() if x]
+        args = {"persons": g[0]}
+        if len(g) > 1:
+            args["price_per_kg"] = g[1]
+        return "zakat.fitr", args
     if _MOON_RX.match(t):
         return "moon.phase", {}
     if _SUN_NOPLACE.match(t):
@@ -1139,6 +1253,19 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
     "print.size": answer_tools_b25.print_size, "bpm.delay": answer_tools_b25.bpm_delay,
     "probability.dice": answer_tools_b25.probability_dice, "dial.code": answer_tools_b25.dial_code,
     "quit.savings": answer_tools_b25.quit_savings,
+    "gas.duration": answer_tools_b29.gas_duration, "diesel.heat": answer_tools_b29.diesel_heat,
+    "water.tanker": answer_tools_b29.water_tanker, "phone.charge": answer_tools_b29.phone_charge,
+    "inverter.va": answer_tools_b29.inverter_va, "cable.ampacity": answer_tools_b29.cable_ampacity,
+    "lighting.lumens": answer_tools_b29.lighting_lumens, "wallpaper.rolls": answer_tools_b29.wallpaper_rolls,
+    "curtain.fabric": answer_tools_b29.curtain_fabric, "stairs.calc": answer_tools_b29.stairs_calc,
+    "fence.calc": answer_tools_b29.fence_calc, "mortar.calc": answer_tools_b29.mortar_calc,
+    "rebar.estimate": answer_tools_b29.rebar_estimate, "pizza.dough": answer_tools_b29.pizza_dough,
+    "bulgur.water": answer_tools_b29.bulgur_water, "coffee.turkish": answer_tools_b29.coffee_turkish,
+    "typing.wpm": answer_tools_b29.typing_wpm, "tire.decode": answer_tools_b29.tire_decode,
+    "led.resistor": answer_tools_b29.led_resistor, "capacitor.code": answer_tools_b29.capacitor_code,
+    "resistor.decode": answer_tools_b29.resistor_decode, "battery.pack": answer_tools_b29.battery_pack,
+    "lawn.seed": answer_tools_b29.lawn_seed, "plant.spacing": answer_tools_b29.plant_spacing,
+    "zakat.fitr": answer_tools_b29.zakat_fitr,
     "misc.quick": lambda a: _misc(a["kind"], a.get("arg", ""), bool(a.get("ar"))),
     "smalltalk": lambda a: smalltalk(a["text"]) or "",
     "special": lambda a: special_calc(a["kind"], a["nums"]) or (_ for _ in ()).throw(ValueError("not math")),

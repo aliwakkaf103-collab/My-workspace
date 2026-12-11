@@ -407,6 +407,9 @@ TOOLS.update(_B21)
 from app.answer_tools_b25 import TOOLS as _B25  # noqa: E402
 
 TOOLS.update(_B25)
+from app.answer_tools_b29 import TOOLS as _B29  # noqa: E402
+
+TOOLS.update(_B29)
 from app.live_tools import TOOLS as _LIVE  # noqa: E402
 
 TOOLS.update(_LIVE)
