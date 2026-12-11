@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { actionTypeLabel } from "../i18n/actionTypeLabel";
 import { TASK_FILTER_ALL, filterTasksByStatus, presentStatuses, readTaskStatusFilter, writeTaskStatusFilter } from "./taskFilter";
 import { statusLabel } from "../i18n/statusLabel";
+import { formatUsd } from "../formatUsd";
 import { auditActionLabel } from "../i18n/auditLabels";
 import { apiFetch, ApiList, friendlyError, newIdempotencyKey } from "../api/client";
 import { isEscapeDismiss } from "../components/keys";
@@ -203,11 +204,12 @@ function PlatformHealthCard() {
 }
 
 function BudgetBar({ label, spend, limit, warn, critical }: { label: string; spend: number; limit: number; warn: number; critical: number }) {
+  const safeLimit = Number.isFinite(limit) ? limit : 0;
   const pct = limit > 0 ? Math.min(100, (spend / limit) * 100) : 0;
   const color = pct >= critical ? "var(--danger)" : pct >= warn ? "var(--warning)" : "var(--success)";
   return (
     <div style={{ marginBottom: 8 }}>
-      <p style={{ margin: "0 0 4px" }}>{label}: <strong dir="ltr">${spend.toFixed(4)}</strong> / <bdi dir="ltr">${limit}</bdi></p>
+      <p style={{ margin: "0 0 4px" }}>{label}: <strong dir="ltr">{formatUsd(spend, 4)}</strong> / <bdi dir="ltr">${safeLimit}</bdi></p>
       <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} style={{ height: 6, borderRadius: 3, background: "var(--border)" }}>
         <div style={{ height: 6, borderRadius: 3, width: pct + "%", background: color, transition: "width .4s" }} />
       </div>
