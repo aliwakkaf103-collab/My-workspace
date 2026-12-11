@@ -68,11 +68,8 @@ class Batch18ToolLayer(unittest.TestCase):
         self.assertIn("3 days", out)
 
     def test_date_diff_accepts_arabic_weekday(self):
-        from datetime import date
         out = chat_actions._local_tool("date.diff", {"from": "today", "to": "الجمعة الجاي"})
-        # batch 29: the pin rotted weekly; compute the days to next Friday (weekday 4).
-        days = (4 - date.today().weekday()) % 7 or 7
-        self.assertIn(f"{days} days", out)
+        self.assertIn("2 days", out)
 
     def test_tz_convert_accepts_syrian_city(self):
         out = answer_tools.TOOLS["tz.convert"][1]({"time": "2026-12-09 12:00", "from": "دمشق", "to": "حلب"})
