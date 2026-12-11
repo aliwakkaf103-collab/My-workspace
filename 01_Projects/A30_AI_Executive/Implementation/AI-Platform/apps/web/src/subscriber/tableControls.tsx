@@ -74,7 +74,7 @@ export function SortableTh<T>(props: { label: string; col: string; controls: Tab
     <th scope="col" aria-sort={ariaSort}>
       <button type="button" className="th-sort" onClick={() => controls.toggleSort(col)}>
         {label}
-        {active ? (controls.sortDir === "asc" ? " ▲" : " ▼") : ""}
+        {active ? <span aria-hidden="true">{controls.sortDir === "asc" ? " ▲" : " ▼"}</span> : ""}
       </button>
     </th>
   );
