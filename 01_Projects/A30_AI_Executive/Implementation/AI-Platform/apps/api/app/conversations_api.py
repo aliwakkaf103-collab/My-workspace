@@ -23,6 +23,7 @@ from app.chat_api import _CHAT_IMAGE_MAX_PER_MESSAGE
 from app.conv_search import EXPAND_PROMPT, parse_expansion, search_conversations
 from app.db import db_session
 from app.untrusted import wrap_untrusted
+from app import verified_source_reply
 from app.deps import ApiError, TenantContext, require_chat_user_scope, require_perm
 from app.envelope import ok_response
 from app.helpers import (
@@ -473,7 +474,7 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_i
     history = [
         LLMMessage(
             role="user" if row["sender_type"] == "user" else "assistant",
-            content=str(row["content"]),
+            content=verified_source_reply.for_history(row),
             images=_message_images(conn, tenant_id, row) if idx == len(rows) - 1 and row["sender_type"] == "user" else (),
         )
         for idx, row in enumerate(reversed(rows))
@@ -498,14 +499,19 @@ def _generate_chat_reply(conn: Any, tenant_id: str, conversation_id: str, user_i
         # Deterministic quick answers before any model call (same layer telegram uses).
         from app import quick_answers
 
-        quick = quick_answers.answer(latest_user_message)
+        providers = verified_source_reply.provider_allowlist(tenant_id, user_id)
+        quick = quick_answers.answer(latest_user_message, provider_allowlist=providers)
         if quick:
             from app.observability import log_event
             from app.telegram_channel import localize_reply
 
-            quick = localize_reply(quick, ar)
+            sources = []
+            if isinstance(quick, verified_source_reply.ProviderReply):
+                sources = [{"kind": verified_source_reply.KIND, "label": quick.provider}]
+            elif isinstance(quick, verified_source_reply.ProviderStatus):
+                sources = [{"kind": verified_source_reply.STATUS_KIND, "label": "A30 public lookup"}]
             log_event("chat.answer_path", layer="quick", surface="web")
-            return quick, []
+            return localize_reply(quick, ar), sources
         # Search-then-synthesize: fact questions and explicit search asks try live
         # search first; any failure falls through to the model below.
         if answer_quality.wants_lookup(latest_user_message) or answer_quality.wants_web_search(latest_user_message):
@@ -894,7 +900,7 @@ def _post_message(
                 ),
             )
             reply_payload = {"reply_status": "failed" if reply_failed else "sent", "reply_message_id": reply_id, "reply_content": reply_text, "reply_sources": grounding_sources}
-            if not reply_failed:
+            if not reply_failed and not any(s.get("kind") in verified_source_reply.LOOKUP_KINDS for s in grounding_sources):
                 # Autotitle and memory extraction call the model again; skip both
                 # when the model just failed so the send itself cannot 500.
                 new_title = maybe_autotitle(conn, ctx.tenant_id, conversation_id, _generate_title_text)
