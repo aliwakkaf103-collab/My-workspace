@@ -18,6 +18,8 @@ Rules:
 
 from __future__ import annotations
 
+from app.verified_source_reply import for_history
+
 import hashlib
 import json
 import re
@@ -167,13 +169,13 @@ def maybe_autotitle(
 
         order = "DESC" if refresh else "ASC"
         rows = conn.execute(
-            f"SELECT sender_type, content FROM messages WHERE tenant_id = ? AND conversation_id = ? ORDER BY sequence_no {order} LIMIT ?",  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
+            f"SELECT sender_type, content, attachments FROM messages WHERE tenant_id = ? AND conversation_id = ? ORDER BY sequence_no {order} LIMIT ?",  # nosec B608 - only fixed fragments, placeholders or schema identifiers are interpolated; all values are bound parameters
             (tenant_id, conversation_id, CONTEXT_MESSAGES),
         ).fetchall()
         if refresh:
             rows = list(reversed(rows))
         transcript = "\n".join(
-            f"{'User' if r['sender_type'] == 'user' else 'Assistant'}: {str(r['content'])[:300]}" for r in rows
+            f"{'User' if r['sender_type'] == 'user' else 'Assistant'}: {for_history(r)[:300]}" for r in rows
         )
         if refresh:
             raw = generate([("system", REFRESH_SYSTEM_PROMPT), ("user", f"Current title: {current}\n---\n{transcript}")])
