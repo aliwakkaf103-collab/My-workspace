@@ -68,8 +68,28 @@ class Batch18ToolLayer(unittest.TestCase):
         self.assertIn("3 days", out)
 
     def test_date_diff_accepts_arabic_weekday(self):
-        out = chat_actions._local_tool("date.diff", {"from": "today", "to": "الجمعة الجاي"})
-        self.assertIn("2 days", out)
+        from datetime import datetime
+        from unittest import mock
+        from zoneinfo import ZoneInfo
+
+        # Fixed clock: a weekday name is the next occurrence, strictly future,
+        # so on a Friday "الجمعة الجاي" is the following Friday (+7).
+        fri = date(2026, 12, 11)  # a Friday
+        self.assertEqual(brain.parse_date("الجمعة الجاي", today=fri), date(2026, 12, 18))
+        sat = date(2026, 12, 12)
+        self.assertEqual(brain.parse_date("الجمعة الجاي", today=sat), date(2026, 12, 18))
+        # Tool layer with brain's own datetime clock frozen (no midnight race),
+        # real Arabic parsing, exact output.
+        tz = ZoneInfo("Asia/Damascus")
+        cases = (
+            (datetime(2026, 12, 11, 12, 0, tzinfo=tz), "7 days from 2026-12-11 to 2026-12-18"),
+            (datetime(2026, 12, 12, 12, 0, tzinfo=tz), "6 days from 2026-12-12 to 2026-12-18"),
+        )
+        for frozen, want in cases:
+            with mock.patch.object(brain, "datetime") as dt:
+                dt.now.return_value = frozen
+                out = chat_actions._local_tool("date.diff", {"from": "today", "to": "الجمعة الجاي"})
+            self.assertEqual(out, want, frozen.isoformat())
 
     def test_tz_convert_accepts_syrian_city(self):
         out = answer_tools.TOOLS["tz.convert"][1]({"time": "2026-12-09 12:00", "from": "دمشق", "to": "حلب"})
