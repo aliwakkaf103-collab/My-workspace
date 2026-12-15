@@ -693,18 +693,22 @@ def _try_phone(ctx: TenantContext, text: str, request: Request | None = None, ch
         _PENDING.pop(chat_id, None)
         return _t(ar, "That confirmation expired after 10 minutes, so I did nothing. Ask me again.", "انتهت صلاحية التأكيد بعد ١٠ دقايق، فما نفذت شي. اطلبها مرة تانية.")
     if not wants_web_search(text):
-        from app import quick_answers
+        from app import quick_answers, verified_source_reply
 
         # batch 24 item 22: the quick path gets the same repeat guard as the action path.
         from app import suggestions as _sug
 
         last_bot = next((txt for _t, who, txt in reversed(_HISTORY.get(chat_id, [])) if who == "bot"), "")
-        quick = quick_answers.answer(text, last_offer=_sug.last_offer_of(last_bot))
+        providers = verified_source_reply.provider_allowlist(ctx.tenant_id, ctx.user_id)
+        quick = quick_answers.answer(text, last_offer=_sug.last_offer_of(last_bot), provider_allowlist=providers)
         if quick:
             log_event("chat.answer_path", layer="quick", surface="telegram")
             _remember(chat_id, "owner", text)
+            from app.verified_source_reply import PLACEHOLDER, ProviderReply
+
+            external = isinstance(quick, ProviderReply)
             quick = localize_reply(quick, is_arabic(text))
-            _remember(chat_id, "bot", quick[:600])
+            _remember(chat_id, "bot", PLACEHOLDER if external else quick[:600])
             return quick
     # batch 23 items 1-7+13-17: the shared answer_quality sets (fresh facts, officeholders,
     # gold, nearby places, current events) take the same search path as local superlatives.
