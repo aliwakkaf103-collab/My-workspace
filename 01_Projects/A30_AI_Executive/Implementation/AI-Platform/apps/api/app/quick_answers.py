@@ -1146,10 +1146,17 @@ _TOOLS: dict[str, Callable[[dict], str]] = {
 }
 
 
-def answer(text: str, last_offer: str = "") -> str | None:
+def answer(text: str, last_offer: str = "", *, provider_allowlist: frozenset[str] = frozenset()) -> str | None:
     """The finished answer, or None when the message is not a clear live question or the source has nothing (the brain then takes over).
     last_offer is the offer the previous bot reply ended with (batch 24 item 22): the same
     offer twice in a row is dropped, matching the planner path's repeat guard."""
+    from app import provider_directory, wiki_ar_pageviews
+    from app.verified_source_reply import ProviderStatus
+
+    if directory := provider_directory.lookup(text or "", bool(provider_allowlist), provider_allowlist):
+        return ProviderStatus(directory)
+    if result := wiki_ar_pageviews.lookup(text or "", enabled='wiki-ar-pageviews' in provider_allowlist):
+        return result
     r = route(text)
     if not r:
         return None
