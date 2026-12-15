@@ -57,7 +57,7 @@ class _Conn:
         self.c = sqlite3.connect(":memory:")
         self.c.row_factory = sqlite3.Row
         self.c.execute("CREATE TABLE conversations (id TEXT, tenant_id TEXT, title TEXT, updated_at TEXT)")
-        self.c.execute("CREATE TABLE messages (tenant_id TEXT, conversation_id TEXT, sequence_no INT, sender_type TEXT, content TEXT)")
+        self.c.execute("CREATE TABLE messages (tenant_id TEXT, conversation_id TEXT, sequence_no INT, sender_type TEXT, content TEXT, attachments TEXT DEFAULT '[]')")
         self.c.execute(
             "CREATE TABLE audit_events (id TEXT, tenant_id TEXT, actor_type TEXT, actor_id TEXT, action TEXT, resource_type TEXT,"
             " resource_id TEXT, outcome TEXT, correlation_id TEXT, trace_id TEXT, metadata TEXT, occurred_at TEXT,"
@@ -71,7 +71,7 @@ class _Conn:
         start = self.c.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
         for i in range(start, start + n):
             self.c.execute(
-                "INSERT INTO messages VALUES ('t1','11111111-1111-4111-8111-111111111111',?,?,?)", (i + 1, "user" if i % 2 == 0 else "agent", f"رسالة {i + 1}")
+                "INSERT INTO messages (tenant_id, conversation_id, sequence_no, sender_type, content) VALUES ('t1','11111111-1111-4111-8111-111111111111',?,?,?)", (i + 1, "user" if i % 2 == 0 else "agent", f"رسالة {i + 1}")
             )
 
     def execute(self, sql, params=()):
@@ -197,6 +197,8 @@ class TestAutoTitleApi(unittest.TestCase):
         login = cls.client.post("/api/v1/auth/session", json={"email": f"{slug}@example.test", "password": "Strong-Chat-Password-2026!"})
         assert login.status_code == 200, login.text
         cls.headers = {"Authorization": f"Bearer {login.json()['data']['access_token']}"}
+        cls.tenant_id = login.json()['data']['tenant_id']
+        cls.user_id = login.json()['data']['user_id']
         cls.project_id = cls.client.get("/api/v1/projects", headers=cls.headers).json()["data"]["items"][0]["id"]
 
     @classmethod
@@ -228,6 +230,55 @@ class TestAutoTitleApi(unittest.TestCase):
             return self.client.post(f"/api/v1/conversations/{conv_id}/messages", json={"content": text}, headers=self.headers)
         finally:
             m._generate_title_text, m._generate_chat_reply = orig_title, orig_reply
+
+    def test_wikimedia_first_canary_web_provenance(self):
+        from contextlib import nullcontext
+        from unittest.mock import patch
+        from app import conversations_api as m, wiki_ar_pageviews as wiki
+        from app.verified_source_reply import KIND
+
+        self.addCleanup(wiki._count.cache_clear)
+        wiki._count.cache_clear()
+        public_fixture = {'items': [dict(project='ar.wikipedia', access='all-access', agent='user',
+                                        granularity='monthly', timestamp='2024010100', views=265926355)]}
+        with (patch.dict(os.environ, {'A30_PUBLIC_PROVIDER_LOOKUPS':'true','A30_PUBLIC_PROVIDER_ALLOWLIST':'wiki-ar-pageviews','A30_PUBLIC_PROVIDER_PILOT_TENANT_ID': self.tenant_id, 'A30_PUBLIC_PROVIDER_PILOT_USER_ID': self.user_id}),
+              nullcontext() if os.getenv('A30_WIKIMEDIA_CANARY_LIVE') == '1' else patch.object(wiki.public_provider_http,'get',return_value=public_fixture),
+              patch.object(m,'_extract_memory_candidates') as memory):
+            url = f"/api/v1/conversations/{self._create()['id']}/messages"
+            response = self.client.post(url, json={'content':'مشاهدات ويكيبيديا العربية: 2024-01'},headers=self.headers)
+            self.assertEqual(response.status_code,202)
+            data=response.json()['data']
+            self.assertIn('265,926,355',data['reply_content'])
+            self.assertIn('مو عدد أشخاص',data['reply_content'])
+            self.assertEqual(data['reply_sources'][0]['kind'],KIND)
+            self.assertEqual(data['reply_sources'][0]['label'],'Wikimedia Analytics API')
+            memory.assert_not_called()
+
+    def test_wikimedia_disabled_and_no_result_do_not_reach_model(self):
+        from unittest.mock import patch
+        from app import conversations_api as m, wiki_ar_pageviews as wiki
+        from app.verified_source_reply import STATUS_KIND
+        self.addCleanup(wiki._count.cache_clear)
+        wiki._count.cache_clear()
+        ctx={'A30_PUBLIC_PROVIDER_ALLOWLIST':'wiki-ar-pageviews',
+             'A30_PUBLIC_PROVIDER_PILOT_TENANT_ID': self.tenant_id,
+             'A30_PUBLIC_PROVIDER_PILOT_USER_ID': self.user_id}
+        url = f"/api/v1/conversations/{self._create()['id']}/messages"
+        with (patch.object(wiki.public_provider_http,'get',side_effect=ValueError('fixture unavailable')) as fetch,
+              patch.object(m, '_extract_memory_candidates') as memory,
+              patch.object(m, 'maybe_autotitle') as title,
+              patch.object(m, 'tracked_generate', side_effect=AssertionError('model reached')) as model):
+            for flag, message in [('0','not enabled'),('1','No verified')]:
+                with patch.dict(os.environ, {**ctx,'A30_PUBLIC_PROVIDER_LOOKUPS':flag}):
+                    response = self.client.post(url, json={'content':'arabic wikipedia monthly views: 2024-01'},headers=self.headers)
+                self.assertEqual(response.status_code,202)
+                data=response.json()['data']
+                self.assertIn(message,data['reply_content'])
+                self.assertEqual(data['reply_sources'],[{'kind':STATUS_KIND,'label':'A30 public lookup'}])
+                if flag=='0':
+                    fetch.assert_not_called()
+            fetch.assert_called_once()
+            memory.assert_not_called(); title.assert_not_called(); model.assert_not_called()
 
     def _fill(self, conv_id: str, n_exchanges: int, title_fn):
         last = None
@@ -295,3 +346,14 @@ if __name__ == "__main__":
         self.assertNotIn("خطة السفر", row["metadata"])
         self.assertEqual(meta["title_hash"], hashlib.sha256("خطة السفر".encode("utf-8")).hexdigest())
         self.assertEqual(meta["messages"], 10)
+
+
+def test_provider_pilot_output_omitted_from_autotitle():
+    from app.verified_source_reply import KIND, PLACEHOLDER
+    conn = _Conn('', messages=8)
+    conn.execute('UPDATE messages SET content = ?, attachments = ? WHERE sequence_no = 2',
+                 ('Provider metadata sentinel', json.dumps([{'type':'grounding_source','kind':KIND,'label':'Wikimedia Analytics API'}])))
+    seen=[]
+    maybe_autotitle(conn,'t1',CID,lambda m: seen.append(m) or 'عنوان')
+    assert PLACEHOLDER in seen[0][1][1]
+    assert 'Provider metadata sentinel' not in seen[0][1][1]
