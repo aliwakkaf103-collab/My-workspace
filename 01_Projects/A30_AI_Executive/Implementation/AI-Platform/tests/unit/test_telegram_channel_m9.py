@@ -134,6 +134,59 @@ class TestTelegramM9(unittest.TestCase):
             rows = c.execute("SELECT sender_type, content FROM messages WHERE tenant_id = 'ta' ORDER BY sequence_no").fetchall()
         self.assertEqual([(r["sender_type"], r["content"]) for r in rows][-2:], [("user", "hello"), ("agent", "hi from A30")])
 
+    def test_wikimedia_canary_toggle_directory_and_private_history(self):
+        from contextlib import nullcontext
+        from fastapi.testclient import TestClient
+        from app.main import app
+        from app import wiki_ar_pageviews as wiki
+        from app.verified_source_reply import PLACEHOLDER
+        self._link()
+        self.sent.clear()
+        with db_session() as c:
+            c.execute("UPDATE users SET access_tier = 'super_admin' WHERE id = 'u1'")
+        def restore_tier():
+            with db_session() as c:
+                c.execute("UPDATE users SET access_tier = 'chat_user' WHERE id = 'u1'")
+        self.addCleanup(restore_tier)
+        self.addCleanup(tg._HISTORY.pop, '7', None)
+        self.addCleanup(wiki._count.cache_clear)
+        wiki._count.cache_clear()
+        mocker = mock.patch.object(tg, 'send_typing', return_value=None)
+        mocker.start()
+        self.addCleanup(mocker.stop)
+        for patcher in (mock.patch.object(tg, 'send_telegram_message', side_effect=self.send),
+                        mock.patch.dict(os.environ, {'TELEGRAM_WEBHOOK_SECRET':'local-pilot-fixture'})):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        client=TestClient(app)
+        self.addCleanup(client.close)
+        webhook='/api/v1/channels/telegram/webhook/ta'
+        headers={tg.SECRET_HEADER:'local-pilot-fixture'}
+        rejected=client.post(webhook,json=_update(993,7,'public source examples'))
+        self.assertEqual(rejected.status_code,401)
+        self.assertFalse(self.sent)
+        def update(key,text):
+            response=client.post(webhook,json=_update(key,7,text),headers=headers)
+            self.assertEqual(response.status_code,200)
+            self.assertTrue(response.json()['data']['ok'])
+
+        public_fixture = {'items':[dict(project='ar.wikipedia',access='all-access',agent='user',granularity='monthly',timestamp='2024010100',views=265926355)]}
+        with (mock.patch.dict(os.environ, {'A30_PUBLIC_PROVIDER_LOOKUPS':'true','A30_PUBLIC_PROVIDER_ALLOWLIST':'*'}),
+              mock.patch.object(wiki.public_provider_http,'get',side_effect=AssertionError('disabled provider reached')) as blocked):
+            update(994,'public source examples')
+            self.assertIn('No public-source lookups',self.sent[-1][1])
+            update(997,'arabic wikipedia monthly views: 2024-01')
+            self.assertIn('not enabled',self.sent[-1][1])
+            blocked.assert_not_called()
+        with (mock.patch.dict(os.environ, {'A30_PUBLIC_PROVIDER_LOOKUPS':'true','A30_PUBLIC_PROVIDER_ALLOWLIST':'wiki-ar-pageviews','A30_PUBLIC_PROVIDER_PILOT_TENANT_ID':'ta','A30_PUBLIC_PROVIDER_PILOT_USER_ID':'u1'}),
+              nullcontext() if os.getenv('A30_WIKIMEDIA_CANARY_LIVE') == '1' else mock.patch.object(wiki.public_provider_http,'get',return_value=public_fixture)):
+            update(995,'public source examples')
+            self.assertIn('arabic wikipedia monthly views: 2024-01',self.sent[-1][1])
+            self.assertNotIn('Crossref',self.sent[-1][1])
+            update(996,'arabic wikipedia monthly views: 2024-01')
+            self.assertIn('265,926,355',self.sent[-1][1])
+            self.assertEqual(tg._HISTORY['7'][-1][2], PLACEHOLDER)
+
     # 10 owner free text routes through the phone planner; chat mode falls back to normal chat
     def test_owner_free_text_runs_phone_plan_and_chat_falls_back(self) -> None:
         import json as _j
